@@ -9,17 +9,18 @@ Stand: 2026-12-11
 
 ## E1: Oberflächen-Gerüst
 
-Status: offen
+Status: in Arbeit
 
 Ziel: Die App läuft mit allen Ansichten und Demodaten; die Bedienung lässt sich beurteilen, Geplantes ist sichtbar gekennzeichnet.
 
-Voraussetzung: T1
+Voraussetzung: T1 (Arbeit begonnen, Freigabe der Roadmap steht noch aus)
 
-- [ ] T5 Tauri-Gerüst mit kit, Einstellungen und Sprachumschaltung
-- [ ] T6 Fensterrahmen: Ansichtsleiste, Auswahlleiste, Seitenleiste, Zeitleiste
-- [ ] T7 Alle Ansichten als Gerüst mit erfundenen Demodaten
-- [ ] T8 Befehlspalette, Kontextmenü und Tastenkürzel
-- [ ] T9 Geplante Funktionen sichtbar kennzeichnen (blass, Etappe, Hinweis beim Klick)
+- [ ] T18 Review des Gerüsts
+- [x] T5 Tauri-Gerüst mit kit, Einstellungen und Sprachumschaltung
+- [~] T6 Fensterrahmen: Ansichtsleiste, Auswahlleiste, Seitenleiste, Zeitleiste
+- [~] T7 Alle Ansichten als Gerüst mit erfundenen Demodaten
+- [~] T8 Befehlspalette, Kontextmenü und Tastenkürzel
+- [x] T9 Geplante Funktionen sichtbar kennzeichnen (blass, Etappe, Hinweis beim Klick)
 
 Prüfung: Der Nutzer klickt sich durch die App und bestätigt die Bedienung.
 
@@ -34,9 +35,10 @@ Voraussetzung: E1
 - [ ] T10 GEDCOM-Leser: Zeichen, Zeilen, Datensätze, tolerant mit Bericht
 - [ ] T11 Datumsleser mit deutschen und englischen Formen
 - [ ] T12 Ancestry-Dialekt
-- [ ] T13 Projektordner und SQLite-Schema (Identität, `imp_*`, `usr_*`)
+- [~] T13 Projektordner und SQLite-Schema (Identität, `imp_*`, `usr_*`)
 - [ ] T14 Erster Import in ein neues Projekt mit Bericht
 - [ ] T15 Echte Daten in Personenliste, Seitenleiste und Übersicht
+- [~] T16 Medien aus lokalen Dateiverweisen
 
 Prüfung: Beide Beispieldateien sind als Projekte importiert, der Bericht nennt jede Abweichung, die Personenliste stimmt mit Ancestry überein.
 

@@ -1,0 +1,2 @@
+# Test files keep their bytes: line endings and BOM are part of what the import must handle
+testdata/** -text

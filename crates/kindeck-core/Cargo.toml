@@ -1,0 +1,21 @@
+[package]
+name = "kindeck-core"
+description = "KinDeck core: tolerant GEDCOM reading, project folders and media"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+encoding_rs = "0.8"
+unicode-normalization = "0.1"
+walkdir = "2"
+uuid = { version = "1", features = ["v4"] }
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,51 @@
+//! The invented project in testdata/medien-beispiel: every form of media reference, read from a copy so
+//! the test never writes into the repository.
+
+use kindeck_core::media::{self, Found, Status};
+use kindeck_core::project::Project;
+use std::path::{Path, PathBuf};
+
+fn copy_dir(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap().flatten() {
+        let target = to.join(e.file_name());
+        if e.file_type().unwrap().is_dir() {
+            if e.file_name() != ".kindeck" {
+                copy_dir(&e.path(), &target);
+            }
+        } else {
+            std::fs::copy(e.path(), target).unwrap();
+        }
+    }
+}
+
+fn testdata() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/medien-beispiel")
+}
+
+#[test]
+fn every_reference_form() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("medien-beispiel");
+    copy_dir(&testdata(), &dir);
+    let before = std::fs::read(dir.join("Beispiel.ged")).unwrap();
+
+    let p = Project::init(&dir, "Beispiel.ged").unwrap();
+    let scan = p.scan().unwrap();
+    assert_eq!(scan.people.len(), 2);
+    assert_eq!(scan.family_partners[0].partners, ["@I2@", "@I1@"]);
+    let (items, sum) = media::collect(&scan, &p.resolver());
+    let by_title = |t: &str| items.iter().find(|i| i.title.as_deref() == Some(t)).unwrap();
+
+    assert_eq!((by_title("Taufe Anna").status, by_title("Taufe Anna").found), (Status::Inside, Some(Found::AsWritten)));
+    assert_eq!(by_title("Hochzeit").found, Some(Found::IgnoringCase));
+    assert!(by_title("Hochzeit").primary);
+    assert_eq!(by_title("Urkunde Karl").found, Some(Found::ByName));
+    assert_eq!(by_title("Ortschronik").owners, ["@F1@"]);
+    assert_eq!(by_title("Foto ohne Datei").status, Status::NoFile);
+    assert_eq!(by_title("Weblink").status, Status::Online);
+    assert_eq!(by_title("Fehlt").status, Status::Missing);
+    assert_eq!((sum.inside, sum.no_file, sum.online, sum.missing), (4, 1, 1, 1));
+
+    assert_eq!(std::fs::read(dir.join("Beispiel.ged")).unwrap(), before, "the GEDCOM file is never changed");
+}

@@ -1,0 +1,439 @@
+// Everything that floats over the window: dialogs, the two menus of the side bar's head, the command
+// palette and the toast. Floating panels use the kit's overlay roles (`--sx-overlay`).
+
+import { createElement, useEffect, useMemo, useRef, useState } from "react";
+import { FolderInput, Settings as Gear, X } from "lucide-react";
+import "@bespex/themes/appearance";
+import type { Appearance } from "@bespex/themes";
+import { defaultProjectsRoot, pickFolder, setSetting } from "../backend";
+import { closeProject, go, importFile, openFolder, takeIn } from "../actions";
+import { choice, keyLabel, lang, setLang, t, type LangChoice } from "../i18n";
+import { AXES_USED, setAppearance, useAppearance } from "../theme";
+import { update, useApp, VIEWS } from "../store";
+import { Mark, VIEW_NAME } from "./Frame";
+import { size } from "./Viewer";
+
+function Dlg({ title, wide, children, foot, onClose }: { title: string; wide?: boolean; children: React.ReactNode; foot?: React.ReactNode; onClose?: () => void }) {
+  const close = onClose ?? (() => update({ dialog: null, ask: null }));
+  return (
+    <div className="veil" onClick={close}>
+      <section className={`dlg ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div className="dh">
+          <h2>{title}</h2>
+          <span className="sp" />
+          <button className="ib" onClick={close} title={`${t("Close")} (Esc)`}>
+            <X size={16} />
+          </button>
+        </div>
+        <div className="db">{children}</div>
+        {foot && <div className="df">{foot}</div>}
+      </section>
+    </div>
+  );
+}
+
+/** The kit's picker, `<sx-appearance>`: a custom element, so made with createElement. */
+function AppearancePicker() {
+  const ref = useRef<HTMLElement & { value: Appearance }>(null);
+  const appearance = useAppearance();
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.value = appearance;
+    const changed = (e: Event) => setAppearance((e as CustomEvent<Appearance>).detail);
+    el.addEventListener("change", changed);
+    return () => el.removeEventListener("change", changed);
+  }, [appearance]);
+  return createElement("sx-appearance", { ref, lang, axes: AXES_USED.join(" ") });
+}
+
+function SettingsDlg() {
+  const s = useApp();
+  const [root, setRoot] = useState("");
+  useEffect(() => {
+    void defaultProjectsRoot().then(setRoot);
+  }, []);
+  const languages: [LangChoice, string][] = [
+    ["system", t("As the system")],
+    ["en", "English"],
+    ["de", "Deutsch"],
+  ];
+  return (
+    <Dlg title={t("Settings")} wide>
+      <h4 className="cap">{t("Language")}</h4>
+      <span className="seg" role="radiogroup" aria-label={t("Language")}>
+        {languages.map(([v, l]) => (
+          <button key={v} role="radio" aria-checked={choice === v} className={choice === v ? "on" : ""} onClick={() => setLang(v)}>
+            {l}
+          </button>
+        ))}
+      </span>
+      <h4 className="cap">{t("Appearance")}</h4>
+      <AppearancePicker />
+      <h4 className="cap">{t("Projects")}</h4>
+      <div className="line">
+        <span className="mute">{t("New projects go to")}</span>
+        <span className="mono">{root}</span>
+        <button
+          className="btn"
+          onClick={async () => {
+            const dir = await pickFolder(t("Folder for new projects"));
+            if (dir) {
+              await setSetting("projectsRoot", dir);
+              setRoot(dir);
+            }
+          }}
+        >
+          {t("Change …")}
+        </button>
+      </div>
+      <h4 className="cap">{t("Display")}</h4>
+      <Toggles />
+      <h4 className="cap">{t("Online services")}</h4>
+      <label className="chk" data-plan={t("Map tiles from OpenFreeMap; sends only the map section (E5)")}>
+        <input type="checkbox" disabled /> {t("Map tiles from OpenFreeMap")} <span className="pb">E5</span>
+      </label>
+      <label className="chk" data-plan={t("Place search with GOV and Nominatim, only on request (E5)")}>
+        <input type="checkbox" disabled /> {t("Place search online, on request")} <span className="pb">E5</span>
+      </label>
+      <div className="foot">{t("Personal data never leave the computer. Place names only if you switch a service on.")}</div>
+      {s.project && <div className="foot">{t("Project folder: {dir}", { dir: s.project.dir })}</div>}
+    </Dlg>
+  );
+}
+
+function Toggles() {
+  const s = useApp();
+  return (
+    <>
+      <label className="chk">
+        <input
+          type="checkbox"
+          checked={s.showPlanned}
+          onChange={(e) => {
+            update({ showPlanned: e.target.checked });
+            void setSetting("showPlanned", e.target.checked);
+          }}
+        />
+        {t("Show planned functions")}
+      </label>
+      <label className="chk">
+        <input
+          type="checkbox"
+          checked={s.showHints}
+          onChange={(e) => {
+            update({ showHints: e.target.checked });
+            void setSetting("showHints", e.target.checked);
+          }}
+        />
+        {t("Show hints")}
+      </label>
+    </>
+  );
+}
+
+/** Asks before media from outside are moved into the project (D9). */
+function TakeInDlg() {
+  const s = useApp();
+  const outside = s.media?.items.filter((i) => i.status === "outside") ?? [];
+  const [copy, setCopy] = useState(false);
+  const [chosen, setChosen] = useState<Set<number>>(() => new Set(outside.map((i) => i.id)));
+  const [busy, setBusy] = useState(false);
+  const total = outside.filter((i) => chosen.has(i.id)).reduce((a, i) => a + (i.size ?? 0), 0);
+  return (
+    <Dlg
+      title={t("Take media into the project")}
+      wide
+      foot={
+        <>
+          <label className="chk" style={{ marginRight: "auto" }}>
+            <input type="checkbox" checked={copy} onChange={(e) => setCopy(e.target.checked)} />
+            {t("Copy instead of move")}
+          </label>
+          <button className="btn" onClick={() => update({ dialog: null })}>
+            {t("Cancel")}
+          </button>
+          <button
+            className="btn pri"
+            disabled={!chosen.size || busy}
+            onClick={async () => {
+              setBusy(true);
+              await takeIn([...chosen], copy ? "copy" : "move");
+            }}
+          >
+            <FolderInput size={14} />
+            {copy ? t("Copy {n}", { n: chosen.size }) : t("Move {n}", { n: chosen.size })}
+          </button>
+        </>
+      }
+    >
+      <p style={{ marginTop: 0 }}>
+        {t("These files lie outside the project folder. KinDeck moves them to media/ in the project. The GEDCOM file stays unchanged; KinDeck remembers where each reference leads now.")}
+      </p>
+      <p className="mute">
+        {t("Another program that points to the old place will not find them after a move. Copy keeps the originals.")}
+      </p>
+      <div className="card" style={{ padding: "4px 10px", maxHeight: "40vh", overflow: "auto" }}>
+        {outside.map((i) => (
+          <label key={i.id} className="mrow" style={{ gridTemplateColumns: "22px minmax(0,1fr) minmax(0,1.6fr) 70px" }}>
+            <input
+              type="checkbox"
+              checked={chosen.has(i.id)}
+              onChange={(e) => {
+                const next = new Set(chosen);
+                if (e.target.checked) next.add(i.id);
+                else next.delete(i.id);
+                setChosen(next);
+              }}
+            />
+            <span>{i.name}</span>
+            <span className="mono mute">{i.path}</span>
+            <span className="mute" style={{ textAlign: "right" }}>
+              {size(i.size)}
+            </span>
+          </label>
+        ))}
+      </div>
+      <div className="foot">
+        {t("{n} files, {size} · to: {dir}/media/", { n: chosen.size, size: size(total), dir: s.project?.dir ?? "" })}
+      </div>
+    </Dlg>
+  );
+}
+
+function AskDlg() {
+  const a = useApp().ask!;
+  return (
+    <Dlg title={a.title} onClose={() => update({ ask: null })} foot={
+      <>
+        <button className="btn" onClick={() => update({ ask: null })} style={{ marginRight: "auto" }}>
+          {t("Cancel")}
+        </button>
+        {a.options.map((o) => (
+          <button key={o.label} className={`btn ${o.primary ? "pri" : ""} opt`} onClick={o.run} title={o.hint}>
+            {o.label}
+          </button>
+        ))}
+      </>
+    }>
+      <div className="ask">
+        <p style={{ marginTop: 0 }}>{a.text}</p>
+        {a.options.some((o) => o.hint) && (
+          <div className="kv">
+            {a.options
+              .filter((o) => o.hint)
+              .map((o) => (
+                <span key={o.label} style={{ display: "contents" }}>
+                  <span>{o.label}</span>
+                  <span className="mono">{o.hint}</span>
+                </span>
+              ))}
+          </div>
+        )}
+      </div>
+    </Dlg>
+  );
+}
+
+function KeysDlg() {
+  const keys: [string, string][] = [
+    ["Ctrl+K", "Search and commands"],
+    ["Alt+1 … 9", "Switch view"],
+    ["Ctrl+,", "Settings"],
+    ["F1", "Keyboard shortcuts"],
+    ["← →", "Previous and next medium in the viewer"],
+    ["Enter", "Show the medium large"],
+    ["Esc", "Close"],
+  ];
+  return (
+    <Dlg title={t("Keyboard shortcuts")}>
+      <div className="kv">
+        {keys.map(([k, v]) => (
+          <span key={k} style={{ display: "contents" }}>
+            <span>
+              <kbd>{keyLabel(k)}</kbd>
+            </span>
+            <span>{t(v)}</span>
+          </span>
+        ))}
+      </div>
+    </Dlg>
+  );
+}
+
+function AboutDlg() {
+  const p = useApp().project;
+  return (
+    <Dlg title={p ? p.name : t("About KinDeck")} foot={p && <button className="btn" onClick={() => { update({ dialog: null }); void closeProject(); }}>{t("Close project")}</button>}>
+      <div className="line" style={{ gap: 12 }}>
+        <span className="tile" style={{ width: 40, height: 40, borderRadius: 9 }}>
+          <Mark size={24} />
+        </span>
+        <div>
+          <b style={{ fontSize: 16 }}>KinDeck</b>
+          <div className="unc">{t("Version {v} · part of be spex", { v: "0.1.0" })}</div>
+        </div>
+      </div>
+      <p>{t("An analytical viewer for genealogy data from GEDCOM files: dashboard, statistics, map and time instead of a family tree.")}</p>
+      {p && (
+        <div className="kv">
+          <span>{t("Project folder")}</span>
+          <span className="mono">{p.dir}</span>
+          <span>{t("GEDCOM file")}</span>
+          <span className="mono">{p.gedcom}</span>
+          <span>{t("Project id")}</span>
+          <span className="mono">{p.id}</span>
+        </div>
+      )}
+    </Dlg>
+  );
+}
+
+interface Cmd {
+  kind: string;
+  label: string;
+  sub?: string;
+  run: () => void;
+}
+
+function Palette() {
+  const s = useApp();
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState(0);
+  const items = useMemo<Cmd[]>(() => {
+    const query = q.toLowerCase().trim();
+    const out: Cmd[] = [];
+    const close = (f: () => void) => () => {
+      update({ dialog: null });
+      f();
+    };
+    if (s.project) VIEWS.forEach((v) => (!query || t(VIEW_NAME[v]).toLowerCase().includes(query)) && out.push({ kind: t("View"), label: t(VIEW_NAME[v]), run: close(() => go(v)) }));
+    const cmds: [string, () => void][] = [
+      [t("Open folder"), () => void openFolder()],
+      [t("Import GEDCOM"), () => void importFile()],
+      [t("Settings"), () => update({ dialog: "settings" })],
+      [t("Keyboard shortcuts"), () => update({ dialog: "keys" })],
+    ];
+    if (s.project) cmds.push([t("Close project"), () => void closeProject()]);
+    cmds.forEach(([l, run]) => (!query || l.toLowerCase().includes(query)) && out.push({ kind: t("Command"), label: l, run: close(run) }));
+    if (query.length >= 2 && s.media) {
+      s.media.items
+        .filter((i) => `${i.title ?? ""} ${i.name}`.toLowerCase().includes(query))
+        .slice(0, 8)
+        .forEach((i) => out.push({ kind: t("Medium"), label: i.title || i.name, sub: i.rel ?? undefined, run: close(() => update({ view: "media", mediaFilter: "all", inspect: { type: "media", id: i.id }, inspOpen: true })) }));
+    }
+    return out.slice(0, 16);
+  }, [q, s.project, s.media]);
+  const cur = Math.min(sel, Math.max(0, items.length - 1));
+  return (
+    <div className="veil" onClick={() => update({ dialog: null })}>
+      <section className="dlg pal" onClick={(e) => e.stopPropagation()}>
+        <input
+          autoFocus
+          placeholder={t("View, command or medium …")}
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setSel(0);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") setSel(Math.min(cur + 1, items.length - 1));
+            else if (e.key === "ArrowUp") setSel(Math.max(cur - 1, 0));
+            else if (e.key === "Enter") items[cur]?.run();
+            else return;
+            e.preventDefault();
+          }}
+        />
+        <div style={{ padding: "5px 0" }}>
+          {items.map((it, i) => (
+            <div key={i} className={`it ${i === cur ? "on" : ""}`} onClick={it.run} onMouseEnter={() => setSel(i)}>
+              <span className="k">{it.kind}</span>
+              {it.label}
+              <span className="s">{it.sub}</span>
+            </div>
+          ))}
+          {!items.length && <div className="it unc">{t("Nothing found")}</div>}
+        </div>
+        <div className="foot" style={{ padding: "6px 18px 10px", margin: 0, borderTop: "1px solid var(--sx-overlay-line)" }}>
+          {t("People, places and names can be found after the full import (E2).")}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Menus() {
+  const s = useApp();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!s.menu) return;
+    const away = (e: MouseEvent) => {
+      const el = e.target as HTMLElement;
+      if (!ref.current?.contains(el) && !el.closest(".shead")) update({ menu: null });
+    };
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [s.menu]);
+  if (!s.menu) return null;
+  const close = (f: () => void) => () => {
+    update({ menu: null });
+    f();
+  };
+  return (
+    <div className="menu" ref={ref} style={{ left: s.menu.x, top: s.menu.y }}>
+      {s.menu.kind === "quick" ? (
+        <>
+          <div className="cap">{t("Quick settings")}</div>
+          <div className="mi">
+            {t("Language")}
+            <select className="field" value={choice} onChange={(e) => setLang(e.target.value as LangChoice)}>
+              <option value="system">{t("As the system")}</option>
+              <option value="de">Deutsch</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div className="cap">{t("Display")}</div>
+          <div style={{ padding: "0 10px" }}>
+            <Toggles />
+          </div>
+          <hr />
+          <button onClick={close(() => update({ dialog: "settings" }))}>
+            <Gear size={15} />
+            {t("All settings …")}
+            <span className="s">{keyLabel("Ctrl+,")}</span>
+          </button>
+        </>
+      ) : (
+        <>
+          <button onClick={close(() => update({ dialog: "about" }))}>{t("About KinDeck")}</button>
+          <button onClick={close(() => update({ dialog: "keys" }))}>
+            {t("Keyboard shortcuts")}
+            <span className="s">F1</span>
+          </button>
+          <hr />
+          <button onClick={close(() => void openFolder())}>{t("Open folder …")}</button>
+          <button onClick={close(() => void importFile())}>{t("Import GEDCOM …")}</button>
+          {s.project && <button onClick={close(() => void closeProject())}>{t("Close project")}</button>}
+        </>
+      )}
+    </div>
+  );
+}
+
+export function Overlays() {
+  const s = useApp();
+  return (
+    <>
+      {s.dialog === "settings" && <SettingsDlg />}
+      {s.dialog === "takein" && <TakeInDlg />}
+      {s.dialog === "keys" && <KeysDlg />}
+      {s.dialog === "about" && <AboutDlg />}
+      {s.dialog === "palette" && <Palette />}
+      {s.ask && <AskDlg />}
+      <Menus />
+      <div id="toast" className={s.toast ? "show" : ""}>
+        {s.toast?.text}
+      </div>
+    </>
+  );
+}

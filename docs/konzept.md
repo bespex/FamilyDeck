@@ -94,23 +94,29 @@ etwas später hinkommt.
 
 ## 3. Fensteraufbau
 
+Der Rahmen folgt CodeDeck und FileDeck: Seitenleisten mit 44 px hohem Kopf, Überschriften in Kapitälchen
+mit Zähler, das Deck als ruhige, abgesetzte Bühne, Farbthemen und Stile aus dem be spex kit.
+
 ```
-┌ Logo │ Projekt ▾ │ Auswahl: [Chip ×][Chip ×]      594 von 1 925 ↶ ★ │ Strg K │ GEDCOM einspielen │ ◧ ┐
-├──┬──────────────────────────────────────────────────────────────────┬───────────────────────────┤
-│▣ │                                                                  │ Seitenleiste              │
-│☺ │   Ansicht: Frage im Kopf, Werkzeuge rechts                       │ Person · Ort · Anmerkung  │
-│▥ │                                                                  │ Aktionen                  │
-│▱ │                                                                  │ Lebenslauf, Familie       │
-│⫴ │                                                                  │ Belege                    │
-│⊶ │                                                                  │ ┃ Eigene Daten            │
-│⚠ │                                                                  │                           │
-│▤ │                                                                  │                           │
-│⚙ ├──────────────────────────────────────────────────────────────────┴───────────────────────────┤
-│  │ Zeitraum 1810–1869 │ ▁▂▃▅▆█▇▅▃▂ Geburten je Jahrzehnt, ziehen zum Wählen                       │
-└──┴─────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ KinDeck  ⚟ ⚙ ─────────┬ ▣ Übersicht  Werkzeuge           Was steckt in diesen Daten? ┬ DETAILS      ◧ ┐
+│ [Suchen …    Strg K]  ├ ⏷ AUSWAHL [Chip ×][Chip ×]                  594 von 1 925 ↶ ★ ┤                │
+│ PROJEKT               │                                                              │ Person · Ort · │
+│  FS Familie Schulte   │   Inhalt der Ansicht                                         │ Medium         │
+│ ANSICHTEN             │                                                              │ Aktionen       │
+│  Übersicht            │                                                              │ Lebenslauf …   │
+│  Personen      1 925  │                                                              │ ┃ Eigene Daten │
+│  Medien          639  │                                                              │                │
+│  …                    │                                                              │                │
+│ GRUPPEN  3            ├──────────────────────────────────────────────────────────────┤                │
+│ + GEDCOM einspielen   │ Lebenszeit im Zeitraum │ ▁▂▃▅▆█▇▅▃▂ ziehen zum Wählen        │                │
+└───────────────────────┴──────────────────────────────────────────────────────────────┴────────────────┘
 ```
 
-Die Leiste links trägt Zähler: offene Prüfpunkte, Anzahl der Anmerkungen.
+- **Kopf links:** Logo mit App-Menü (Über KinDeck, Tastenkürzel, Ordner öffnen, Projekt schließen),
+  Schnelleinstellungen (Sprache, Geplantes zeigen, Bedienhinweise), Zahnrad für alle Einstellungen.
+- **Deck-Kopf:** Ansicht mit Symbol, ihre Werkzeuge, rechts kursiv die Frage, die sie beantwortet.
+- Die Leiste links trägt Zähler: Personen, Medien (Warnfarbe bei Problemen), offene Prüfpunkte.
+- Der Betrachter für Bilder und Dokumente legt sich über das Deck; Seitenleisten und Zeitleiste bleiben.
 
 ## 4. Ansichten
 
@@ -118,6 +124,7 @@ Die Leiste links trägt Zähler: offene Prüfpunkte, Anzahl der Anmerkungen.
 |---|---|---|
 | Übersicht | Was steckt in diesen Daten? | Kennzahlen (Personen, Familien, Orte, Zeitraum, Lebensspanne, Datenqualität), Ereignisse je Jahrzehnt, kleine Karte, Nachnamen, Regionen, Berufe, Forschungsstand und Tags, letzter Import. Kacheln sind Module: anordnen, ein-/ausblenden, groß öffnen, je Projekt gespeichert |
 | Personen | Wer gehört zur Auswahl? | Tabelle, sortierbar, Suche in der Auswahl, wählbare Spalten, CSV-Export |
+| Medien | Welche Bilder und Dokumente gibt es? | Bilder und Dokumente als Kacheln mit Personen, Filter (Bilder, Dokumente, ohne Datei), Medien ohne Datei als Liste; Doppelklick oder Enter öffnet den Betrachter (Bild, PDF, HTML ohne Skripte, Text, Ton, Video, sonst Programm des Systems), ← → blättert; Medien außerhalb des Projektordners lassen sich nach Rückfrage übernehmen (D9, D10) |
 | Statistik | Wie haben sich Leben und Familien verändert? | Lebensspanne, Kindersterblichkeit, Heiratsalter (Mann/Frau), Kinder je Familie, Wanderungen zwischen Regionen, Berufe je Epoche, Vornamen-Moden; später Saisonalität, Generationenabstand, Wiederheirat, eigene Abfrage |
 | Karte & Zeit | Wo lebten sie, und wohin zogen sie? | Orte als Kreise nach Häufigkeit, Wanderungen als Bögen, Zeitfenster mit Abspielen, Filter nach Ereignisart; später Dichtekarte, historische Grenzen, Lebenswege einzeln |
 | Vergleich | Worin unterscheiden sich zwei Gruppen? | A = Auswahl, B = Region, gespeicherte Gruppe oder per Rechtsklick; Kennzahlen nebeneinander; später dritte Gruppe und Verlauf über die Zeit |

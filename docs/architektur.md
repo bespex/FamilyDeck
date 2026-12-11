@@ -23,27 +23,70 @@ ausgeliefert. **iPad** läuft damit nicht; denkbar wäre später ein Web-Betrach
 
 ## 2. Projekt auf der Platte
 
-```
-~/KinDeck/Familie-Beispiel/
-  project.json        Id, Name, Formatversion, Quelle
-  project.db          Importdaten und eigene Daten (SQLite)
-  gedcom/             jede importierte Datei unverändert, mit Zeitstempel
-  attachments/        eigene Anhänge
-  backups/            Datenbank vor jedem Import
-```
-
-- **Weitergabe:** ein Zip-Archiv `<Name>.kindeck` mit konsistentem Datenbankabzug (`VACUUM INTO`).
-  Wahlweise ohne lebende Personen und ohne Anmerkungen; dann fehlen auch die GEDCOM-Originale.
-- Kartenkacheln sind Cache des Rechners (`~/.cache/kindeck`), Geocoding-Ergebnisse gehören ins Projekt.
-
-## 3. Quellcode (geplant)
+Ein Projekt ist ein **gewöhnlicher Ordner**: die GEDCOM-Datei, ihre Medien und daneben, was KinDeck
+anlegt (D9). Der Ordner bleibt auch ohne KinDeck lesbar, und ein Genealogieprogramm kann weiter
+hineinexportieren.
 
 ```
-crates/kindeck-core/   gedcom/ (lexer, records, date, place, dialect/ancestry)  model/  import/  matching/  query/  geo/
-src-tauri/             Befehle zwischen Kern und Oberfläche
-src/                   views/  modules/ (Kacheln)  selection/  inspector/  map/  graph/  i18n/
-testdata/              nur erfundene GEDCOM-Dateien
+Ahnen-Beispiel/                Projektordner
+  Beispiel.ged                 die GEDCOM-Datei; KinDeck liest sie nur
+  Beispiel-Medien/ …           Medien, die schon da lagen; bleiben, wie sie sind
+  media/                       nur bei Bedarf: Medien, die nach Rückfrage von außerhalb übernommen wurden
+  .kindeck/                    alles von KinDeck
+    project.json               Id, Name, GEDCOM-Datei, Formatversion, Ordner der GEDCOM beim Import
+    media.json                 Umleitungen: Originaltext von `FILE` → Pfad im Projekt
+    project.db                 Importdaten und eigene Daten (SQLite, ab E2)
+    history/                   frühere Fassungen der GEDCOM-Datei, je Re-Import eine
+    backups/                   Datenbank vor jedem Import
 ```
+
+**Zwei Wege zum Projekt:**
+
+1. **Ordner öffnen:** Der Nutzer wählt einen Ordner mit einer GEDCOM-Datei (und ihren Medien). KinDeck
+   benutzt genau diesen Ordner und legt nur `.kindeck/` an. Liegen mehrere GEDCOM-Dateien darin, wählt
+   der Nutzer eine; ein Ordner ist ein Projekt.
+2. **GEDCOM-Datei einspielen:** KinDeck legt im Projekte-Ordner (Einstellung, Vorgabe `~/KinDeck`) einen
+   neuen Ordner an und kopiert die Datei hinein. Liegen die meisten verwiesenen Medien schon im Ordner der
+   Datei, schlägt KinDeck stattdessen vor, diesen Ordner als Projekt zu benutzen (Weg 1).
+
+**Medien außerhalb des Projektordners** (absoluter Pfad oder relativ zu einem Ordner, aus dem die Datei
+kam) zeigt KinDeck zuerst dort, wo sie liegen. Auf Rückfrage verschiebt es sie nach `media/`; wahlweise
+kopiert es nur, damit ein anderes Programm, das auf die alten Pfade zeigt, weiterarbeitet. Die GEDCOM-Datei
+ändert sich dabei nicht: `media.json` merkt sich, wohin der Verweis jetzt führt. Vorhandene Dateien werden
+nie überschrieben; bei gleichem Namen kommt der Name des alten Ordners davor.
+
+**Noch nicht aufgelöst:** Windows-Pfade (`C:\…`) auf Linux werden über die Suche nach dem Dateinamen im
+Projektordner gefunden, wenn die Dateien mitkopiert wurden; sonst stehen sie als „fehlt“ im Bericht.
+Online-Verweise (`http…`) bleiben Weblinks und werden nicht geladen (`docs/gedcom.md` Abschnitt 6).
+
+**Re-Import:** Eine neue Fassung ersetzt die GEDCOM-Datei im Projektordner erst nach der Vorschau; die
+alte wandert nach `.kindeck/history/`. Schreibt ein Genealogieprogramm selbst in den Ordner, bemerkt
+KinDeck die geänderte Prüfsumme beim Öffnen und bietet den Re-Import an.
+
+- **Weitergabe:** der ganze Ordner, als Zip `<Name>.kindeck`, mit konsistentem Datenbankabzug (`VACUUM
+  INTO`). Wahlweise ohne lebende Personen und ohne Anmerkungen; dann fehlt auch die GEDCOM-Datei.
+- Einstellungen und zuletzt geöffnete Projekte stehen in `~/.config/kindeck/config.toml`, Vorschaubilder
+  und Kartenkacheln im Cache des Rechners (`~/.cache/kindeck`). Geocoding-Ergebnisse gehören ins Projekt.
+
+## 3. Quellcode
+
+```
+crates/kindeck-core/   gedcom/ (Zeichen, Zeilen, schneller Durchlauf)  media.rs  project.rs
+                       geplant: gedcom/ (records, date, place, dialect/…)  model/  import/  matching/  query/  geo/
+src-tauri/             Befehle zwischen Kern und Oberfläche, Einstellungen (~/.config/kindeck/config.toml)
+src/                   App.tsx, store.ts, actions.ts, backend.ts (mit Attrappen für die Vorschau im Browser),
+                       components/ (Rahmen, Details, Betrachter, Dialoge), views/, i18n.ts + i18n.de.ts
+testdata/              nur erfundene GEDCOM-Dateien und Medien
+```
+
+- **Starten:** `./run.sh [Ordner|Datei]` (Entwicklung mit Neuladen), `./run.sh --release`. Ohne Tauri
+  läuft die Oberfläche mit erfundenen Daten im Browser: `npx vite`, Port 1450.
+- **Dateien im Fenster:** Das Fenster lädt Bilder und Dokumente über das Asset-Protokoll von Tauri. Frei
+  gegeben werden zur Laufzeit nur der Projektordner und einzelne Medien außerhalb, die die GEDCOM-Datei
+  nennt. PDF zeigt pdf.js, weil WebKitGTK keinen eigenen PDF-Betrachter hat; HTML läuft in einem
+  `iframe` ohne Skripte (`sandbox`).
+- **Prüfen:** `cargo test -p kindeck-core`, `cargo clippy --workspace --all-targets`, `npx tsc --noEmit`.
+  `cargo run --example survey -- <datei.ged>` gibt für echte Dateien nur Zahlen aus.
 
 ## 4. Datenmodell
 
@@ -55,7 +98,7 @@ Drei Gruppen von Tabellen in einer Datenbank, damit ein Re-Import ganz oder gar 
 |---|---|
 | `entity` | eigene UUID, Art (Person, Familie, Ort, Quelle), Zustand `aktiv` · `fehlt` · `zusammengeführt` |
 | `entity_key` | woran sie wiedererkannt wird: Ancestry-ID, `_UID`, XREF, Fingerabdruck, manuelle Zuordnung; je Import |
-| `import_run` | Zeitpunkt, Datei, Prüfsumme, Quellprogramm, Dialekt, Zählwerte, Bericht, Änderungsprotokoll |
+| `import_run` | Zeitpunkt, Datei, Ordner der Datei beim Einspielen (Basis für relative Medienpfade), Prüfsumme, Quellprogramm, Dialekt, Zählwerte, Bericht, Änderungsprotokoll |
 
 ### Importdaten `imp_*` (jederzeit aus der Datei neu aufbaubar)
 
@@ -65,7 +108,8 @@ Drei Gruppen von Tabellen in einer Datenbank, damit ein Re-Import ganz oder gar 
 | `imp_family`, `imp_member` | Partner und Kinder, Art der Kindschaft |
 | `imp_event` | Art, Person oder Familie, Datum, Ort, Wert (Beruf, Todesursache), Typ bei `EVEN`/`FACT` |
 | `imp_place` | Originaltext, Teile, normalisierter Schlüssel |
-| `imp_source`, `imp_citation`, `imp_repo`, `imp_note`, `imp_media`, `imp_link` | Belege, Notizen, Medien, Weblinks |
+| `imp_source`, `imp_citation`, `imp_repo`, `imp_note`, `imp_link` | Belege, Notizen, Weblinks |
+| `imp_media`, `imp_media_ref` | Medium: `FILE`-Text, aufgelöster Pfad, Zustand (gefunden, fehlt, mehrdeutig), Art, Titel; Verknüpfung zu Person, Ereignis oder Quelle (`docs/gedcom.md` Abschnitt 6) |
 | `imp_tag` | Tags aus dem Quellprogramm (Ancestry `_MTTAG`), getrennt von eigenen Tags |
 | `imp_raw` | Originalzeilen je Datensatz, damit nichts verloren geht |
 
@@ -81,6 +125,7 @@ spätester Tag. Statistiken rechnen mit dem Intervall und weisen Unsicheres aus 
 | `usr_research` | Forschungsstand (offen, belegt, unklar), offene Frage |
 | `usr_place` | Koordinaten, Korrektur, Zusammenlegung von Schreibweisen |
 | `usr_geocode` | Cache: Suchtext, Treffer, Dienst, bestätigt |
+| `usr_media_root` | weitere Medienordner und Pfadersetzungen (`C:\Ahnen` → `/home/x/Ahnen`), gewählte Treffer bei mehrdeutigen Medien |
 | `usr_link` | eigene Verknüpfungen (vermutlich identisch, Pate, Hypothese) |
 | `usr_view` | gespeicherte Gruppen (Auswahlen), Dashboard-Anordnung |
 
@@ -98,7 +143,8 @@ spätester Tag. Statistiken rechnen mit dem Intervall und weisen Unsicheres aus 
 
 1. **Ancestry-ID:** Ancestry schreibt die Personen-ID als XREF (`@I<Zahl>@`). Bleibt sie zwischen Exporten
    desselben Baums gleich (noch zu prüfen, `TODO.md`), ist sie der sichere Schlüssel.
-2. `_UID`/`UID` (andere Programme): sicher.
+2. `_UID`/`UID` (andere Programme, z. B. RootsMagic): sicher. RootsMagic schreibt zusätzlich `_AMTID`
+   mit der Ancestry-Personen-ID; damit lassen sich Ancestry- und RootsMagic-Exporte verbinden.
 3. XREF anderer Programme nur zusammen mit Plausibilität (Name ähnlich, Geburtsjahr ±2, Geschlecht),
    weil manche Programme neu nummerieren.
 4. Eindeutiger Fingerabdruck: Name, Geburtsdatum, Geburtsort, Eltern.

@@ -61,9 +61,72 @@ Erkannt an `HEAD.SOUR` = `Ancestry.com Family Trees`. Befunde aus den beiden Bei
 | Standardereignisse | `BIRT`, `DEAT`, `MARR`, `BAPM`, `CHR`, `BURI`, `RESI`, `CONF`, `ENGA`, `EMIG`, `ADOP`, `GRAD`, `OCCU` | Standard |
 | fehlt | keine `PEDI`-Angaben, kaum `OCCU` (Berufe stehen in `_EMPLOY`) | Kindschaft gilt als leiblich, wenn nichts anderes angegeben |
 
-Medien selbst liegen nicht in der Datei, nur ihre Beschreibung. Ancestry-Bilder bleiben Verweise.
+Medien selbst liegen nicht in der Datei, nur ihre Beschreibung. Im Ancestry-Export ist `FILE` leer; ein
+Medium hat nur Titel, Format, Maße und die Ancestry-Kennung `_OID`. Download-Links
+(`mediasvc.ancestry.com`) kommen praktisch nicht vor, ein Abruf bräuchte die nicht öffentliche
+Ancestry-Schnittstelle. KinDeck holt deshalb nichts von Ancestry; es zeigt solche Medien mit Titel als
+„ohne Datei“ und verknüpft lokale Dateien (Abschnitt 6, D8). Wer Medien aus Ancestry braucht, exportiert
+über ein Programm mit Ancestry-Abgleich (z. B. RootsMagic), das sie mit relativen Pfaden ablegt.
 
-## 6. Weitere Dialekte (später)
+## 6. Medien und Dateiverweise (D8)
+
+KinDeck zeigt Medien, die als Datei auf dem Rechner liegen. Es liest sie nur, kopiert, verschiebt oder
+löscht nie etwas und schickt nichts ins Netz.
+
+**Formen von `FILE`**, die der Leser versteht:
+
+| Form | Beispiel (erfunden) | Auflösung |
+|---|---|---|
+| relativ mit Ordner | `Medien\Taufe 1871.jpg`, `Medien/Taufe 1871.jpg` | relativ zum Ordner der GEDCOM-Datei |
+| nur Dateiname | `Taufe 1871.jpg` | im Ordner der GEDCOM-Datei, dann in den Medienordnern |
+| absolut, Linux | `/home/x/Ahnen/Taufe.jpg` | wie angegeben |
+| absolut, Windows | `C:\Ahnen\Medien\Taufe.jpg` | über eine Pfadersetzung (`C:\Ahnen` → `/home/x/Ahnen`), sonst Suche nach Dateiname |
+| `file://`-URI | `file:///home/x/Taufe.jpg` | dekodieren, dann wie absolut |
+| URL | `https://…` | bleibt Weblink, wird nicht geladen |
+
+**Auflösung, in dieser Reihenfolge:**
+
+1. Trennzeichen vereinheitlichen (`\` → `/`), Unicode normalisieren (NFC), `./` und `..` auflösen.
+2. Relativ zum **Ordner, aus dem die GEDCOM-Datei eingespielt wurde**, nicht zur Kopie im Projekt. Der
+   Ordner steht je Import in `import_run`; ein späterer Import aus einem anderen Ordner gilt für sich.
+3. Pfadersetzungen und weitere **Medienordner** aus den eigenen Daten des Projekts (`usr_media_root`).
+4. Nicht gefunden: dieselbe Prüfung ohne Unterscheidung von Groß- und Kleinschreibung (Exporte aus
+   Windows), dann Suche nach dem Dateinamen in den Medienordnern. Ein eindeutiger Treffer gilt, mehrere
+   Treffer kommen zur Auswahl in „Prüfen“.
+5. Bleibt der Verweis offen, steht er mit Originaltext als „fehlt“ im Bericht. Der Import bricht nicht ab (D6).
+
+Dieselbe Datei kann an vielen Stellen verwiesen sein (Person, Ereignis, Quelle). Sie ist ein Medium mit
+mehreren Verknüpfungen. Medien folgen beim Re-Import ihrem aufgelösten Pfad, Verknüpfungen den Personen.
+
+**Anzeige:** Vorschaubilder für Bilder und die erste PDF-Seite, abgelegt im Cache des Rechners
+(`~/.cache/kindeck`, nicht im Projekt). Öffnen im Programm des Systems. Der Bericht und „Prüfen“ nennen
+gefunden, fehlt und mehrdeutig; Klick zeigt die betroffenen Personen.
+
+**Ablage:** Medien gehören in den Projektordner (D9, `docs/architektur.md` Abschnitt 2). Liegen sie
+außerhalb, verschiebt oder kopiert KinDeck sie auf Rückfrage nach `media/` und merkt sich die Umleitung in
+`.kindeck/media.json`; die GEDCOM-Datei bleibt unverändert.
+
+**Befund aus einem RootsMagic-Export des Nutzers** (Struktur): 2 076 Verweise in eingebetteten `OBJE`
+(Stufe 1 bis 3, keine `OBJE`-Datensätze), alle relativ mit Windows-Trennzeichen, alle mit Leerzeichen,
+67 mit Umlauten. Alle Ziele liegen in einem Unterordner neben der GEDCOM-Datei und sind auflösbar; gut
+400 Dateien werden mehrfach verwiesen. Endungen: jpg, pdf, png, html.
+
+## 7. RootsMagic-Dialekt
+
+Erkannt an `HEAD.SOUR` = `RootsMagic`. Befunde aus einem Export des Nutzers (GEDCOM 5.5.1, UTF-8 mit
+BOM, CRLF; rund 1 400 Personen):
+
+| Merkmal | Befund | Umgang |
+|---|---|---|
+| XREF | fortlaufend `@I1@`, `@I2@` … | nicht als dauerhafter Schlüssel, nur mit Plausibilität |
+| `_UID` | an jeder Person | sicherer Schlüssel fürs Wiedererkennen |
+| `_AMTID` | an jeder Person, Form `<Personen-ID>:<Zahl>:<Baum-ID>`; die Personen-ID stimmt bei allen Personen mit dem XREF des Ancestry-Exports desselben Baums überein | Ancestry-Personen-ID als Schlüssel, verbindet Ancestry- und RootsMagic-Exporte |
+| Medien | eingebettete `OBJE` mit `FILE`, `FORM`, `TITL`, `_TYPE`, `_PRIM`, `_SCBK` | Abschnitt 6; `_PRIM` = Hauptbild, `_SCBK` aufbewahren |
+| `_TMPLT`, `_STMPLT`, `_BIBL`, `_SUBQ` | Quellvorlagen mit Feldern | aufbewahren, Bibliografie (`_BIBL`) als Anzeigetext |
+| `_WEBTAG` | Weblinks | `imp_link` |
+| `_DATE`, `_EVDEF`, `_FREL`, `_MREL` | Sortierdatum, Ereignisdefinitionen, Beziehung zu Vater und Mutter | `_FREL`/`_MREL` als Art der Kindschaft, Rest aufbewahren |
+
+## 8. Weitere Dialekte (später)
 
 MyHeritage, Gramps, FamilySearch, Legacy, GEDCOM 7 (`.gdz`). Jeder Dialekt bekommt erfundene Testdateien
 in `testdata/` mit genau den gefundenen Eigenheiten.

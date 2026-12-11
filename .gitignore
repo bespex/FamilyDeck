@@ -2,5 +2,12 @@
 node_modules/
 target/
 dist/
+src-tauri/gen/
+# Real family data never goes into the repository; invented test files in testdata/ do
 *.ged
+!testdata/**/*.ged
 *.kindeck
+
+# KinDeck adds this to a project folder; test data stay clean
+testdata/**/.kindeck/
+testdata/**/media/

@@ -1,0 +1,291 @@
+//! Project folders (D9, docs/architektur.md section 2): a plain folder with the GEDCOM file, its media
+//! and `.kindeck/` for everything KinDeck adds. The GEDCOM file is only ever read.
+
+use crate::gedcom::{self, Scan};
+use crate::media::{self, Resolver};
+use crate::{Error, Result};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+/// KinDeck's own folder inside a project.
+pub const DIR: &str = ".kindeck";
+/// Raised when the layout of `.kindeck/` changes in a way older versions cannot read.
+pub const FORMAT: u32 = 1;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Meta {
+    pub id: String,
+    pub name: String,
+    pub format: u32,
+    /// The GEDCOM file, relative to the project folder.
+    pub gedcom: String,
+    /// The folder the GEDCOM file came from; relative media paths mean this folder.
+    pub import_dir: PathBuf,
+    /// SHA-256 of the GEDCOM file at the last import; a change means a new version is there.
+    pub checksum: String,
+    /// Seconds since 1970.
+    pub created: u64,
+}
+
+pub struct Project {
+    pub dir: PathBuf,
+    pub meta: Meta,
+    /// Original `FILE` text → path in the project (media.json).
+    pub redirects: BTreeMap<String, String>,
+}
+
+/// What a path the user picked is, so the interface can offer the right next step.
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "type", rename_all = "kebab-case")]
+pub enum Inspection {
+    /// A folder that is a KinDeck project already.
+    Project {
+        dir: PathBuf,
+        name: String,
+    },
+    /// A folder with GEDCOM files (names relative to it).
+    Folder {
+        dir: PathBuf,
+        gedcoms: Vec<String>,
+    },
+    /// A single GEDCOM file. `media_beside` counts how many of its media lie in its folder.
+    File {
+        file: PathBuf,
+        dir: PathBuf,
+        media: usize,
+        media_beside: usize,
+        folder_is_project: bool,
+    },
+    Nothing {
+        path: PathBuf,
+    },
+}
+
+fn now() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
+fn is_gedcom(p: &Path) -> bool {
+    p.extension().is_some_and(|e| e.eq_ignore_ascii_case("ged"))
+}
+
+pub fn checksum(file: &Path) -> Result<String> {
+    let bytes = std::fs::read(file)?;
+    Ok(Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// GEDCOM files directly in a folder, sorted.
+pub fn gedcoms_in(dir: &Path) -> Vec<String> {
+    let mut out: Vec<String> = std::fs::read_dir(dir)
+        .map(|rd| {
+            rd.flatten()
+                .filter(|e| e.path().is_file() && is_gedcom(&e.path()))
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect()
+        })
+        .unwrap_or_default();
+    out.sort();
+    out
+}
+
+pub fn is_project(dir: &Path) -> bool {
+    dir.join(DIR).join("project.json").is_file()
+}
+
+pub fn inspect(path: &Path) -> Inspection {
+    if path.is_dir() {
+        if is_project(path)
+            && let Ok(p) = Project::open(path)
+        {
+            return Inspection::Project { dir: p.dir, name: p.meta.name };
+        }
+        let gedcoms = gedcoms_in(path);
+        return if gedcoms.is_empty() {
+            Inspection::Nothing { path: path.into() }
+        } else {
+            Inspection::Folder { dir: path.into(), gedcoms }
+        };
+    }
+    if path.is_file() && is_gedcom(path) {
+        let dir = path.parent().unwrap_or(Path::new("/")).to_path_buf();
+        let (media, media_beside) = std::fs::read(path)
+            .map(|b| {
+                let scan = gedcom::scan(&b);
+                let r = Resolver::new(&dir, &dir, BTreeMap::new());
+                let (_, s) = media::collect(&scan, &r);
+                (s.files, s.inside)
+            })
+            .unwrap_or((0, 0));
+        return Inspection::File { folder_is_project: is_project(&dir), file: path.into(), dir, media, media_beside };
+    }
+    Inspection::Nothing { path: path.into() }
+}
+
+impl Project {
+    pub fn open(dir: &Path) -> Result<Self> {
+        let k = dir.join(DIR);
+        let meta: Meta = serde_json::from_slice(&std::fs::read(k.join("project.json")).map_err(|_| Error::NoProject)?)?;
+        let redirects = std::fs::read(k.join("media.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        Ok(Self { dir: dir.to_path_buf(), meta, redirects })
+    }
+
+    /// Way 1: the folder with the GEDCOM file becomes the project. Only `.kindeck/` is added.
+    pub fn init(dir: &Path, gedcom: &str) -> Result<Self> {
+        if is_project(dir) {
+            return Self::open(dir);
+        }
+        let file = dir.join(gedcom);
+        if !file.is_file() {
+            return Err(Error::NoGedcom);
+        }
+        let name = Path::new(gedcom).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| gedcom.to_owned());
+        let meta = Meta {
+            id: uuid::Uuid::new_v4().to_string(),
+            name,
+            format: FORMAT,
+            gedcom: gedcom.to_owned(),
+            import_dir: dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf()),
+            checksum: checksum(&file)?,
+            created: now(),
+        };
+        let p = Self { dir: dir.to_path_buf(), meta, redirects: BTreeMap::new() };
+        p.save()?;
+        Ok(p)
+    }
+
+    /// Way 2: a new folder in `root`, named after the file, with a copy of it. Media stay where they
+    /// are until the user moves them in; relative paths still mean the file's old folder.
+    pub fn create_from_file(file: &Path, root: &Path) -> Result<Self> {
+        if !file.is_file() || !is_gedcom(file) {
+            return Err(Error::NotGedcom);
+        }
+        let stem = file.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "KinDeck".into());
+        let mut dir = root.join(&stem);
+        let mut n = 2;
+        while dir.exists() {
+            dir = root.join(format!("{stem} {n}"));
+            n += 1;
+        }
+        std::fs::create_dir_all(&dir)?;
+        let name = file.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        std::fs::copy(file, dir.join(&name))?;
+        let mut p = Self::init(&dir, &name)?;
+        p.meta.import_dir = file.parent().and_then(|d| d.canonicalize().ok()).unwrap_or_default();
+        p.save()?;
+        Ok(p)
+    }
+
+    pub fn save(&self) -> Result<()> {
+        let k = self.dir.join(DIR);
+        std::fs::create_dir_all(&k)?;
+        write_atomic(&k.join("project.json"), &serde_json::to_vec_pretty(&self.meta)?)?;
+        if !self.redirects.is_empty() {
+            write_atomic(&k.join("media.json"), &serde_json::to_vec_pretty(&self.redirects)?)?;
+        }
+        Ok(())
+    }
+
+    pub fn gedcom_path(&self) -> PathBuf {
+        self.dir.join(&self.meta.gedcom)
+    }
+
+    pub fn scan(&self) -> Result<Scan> {
+        Ok(gedcom::scan(&std::fs::read(self.gedcom_path())?))
+    }
+
+    pub fn resolver(&self) -> Resolver {
+        let base = if self.meta.import_dir.is_dir() { self.meta.import_dir.clone() } else { self.dir.clone() };
+        Resolver::new(&self.dir, &base, self.redirects.clone())
+    }
+
+    /// The GEDCOM file differs from the last import (e.g. the genealogy program exported anew).
+    pub fn changed(&self) -> bool {
+        checksum(&self.gedcom_path()).map(|c| c != self.meta.checksum).unwrap_or(false)
+    }
+
+    /// Moves or copies outside media in and remembers where their `FILE` texts lead now.
+    pub fn take_in(&mut self, ids: &[usize], mode: media::Mode) -> Result<Vec<media::Outcome>> {
+        let scan = self.scan()?;
+        let (items, _) = media::collect(&scan, &self.resolver());
+        let chosen: Vec<&media::MediaItem> = items.iter().filter(|i| ids.contains(&i.id) && i.status == media::Status::Outside).collect();
+        let plan = media::plan(&chosen, &self.dir);
+        let out = media::execute(&plan, &self.dir, mode);
+        for (t, o) in plan.iter().zip(&out) {
+            if o.error.is_none() {
+                for orig in &t.originals {
+                    self.redirects.insert(orig.clone(), t.to.clone());
+                }
+            }
+        }
+        self.save()?;
+        Ok(out)
+    }
+}
+
+/// Written beside and moved into place: a crash never leaves half a file.
+fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+    let part = path.with_extension("part");
+    std::fs::write(&part, bytes)?;
+    std::fs::rename(&part, path)?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    const GED: &str = "0 HEAD\n1 SOUR Test\n0 @I1@ INDI\n1 NAME Anna /Beispiel/\n1 OBJE\n2 FILE Medien\\Anna.jpg\n0 TRLR\n";
+
+    #[test]
+    fn folder_becomes_project_and_gedcom_stays_untouched() {
+        let d = tempfile::tempdir().unwrap();
+        fs::create_dir(d.path().join("Medien")).unwrap();
+        fs::write(d.path().join("Medien/Anna.jpg"), b"x").unwrap();
+        fs::write(d.path().join("Familie.ged"), GED).unwrap();
+        assert!(matches!(inspect(d.path()), Inspection::Folder { .. }));
+
+        let p = Project::init(d.path(), "Familie.ged").unwrap();
+        assert_eq!(p.meta.name, "Familie");
+        assert!(matches!(inspect(d.path()), Inspection::Project { .. }));
+        assert_eq!(fs::read_to_string(d.path().join("Familie.ged")).unwrap(), GED);
+        assert!(!p.changed());
+        let (_, s) = media::collect(&p.scan().unwrap(), &p.resolver());
+        assert_eq!(s.inside, 1);
+
+        let again = Project::open(d.path()).unwrap();
+        assert_eq!(again.meta.id, p.meta.id);
+        fs::write(d.path().join("Familie.ged"), format!("{GED}\n")).unwrap();
+        assert!(again.changed());
+    }
+
+    #[test]
+    fn file_import_creates_folder_media_stay_outside_until_taken_in() {
+        let d = tempfile::tempdir().unwrap();
+        let src = d.path().join("Export");
+        fs::create_dir_all(src.join("Medien")).unwrap();
+        fs::write(src.join("Medien/Anna.jpg"), b"x").unwrap();
+        fs::write(src.join("Familie.ged"), GED).unwrap();
+        match inspect(&src.join("Familie.ged")) {
+            Inspection::File { media, media_beside, .. } => assert_eq!((media, media_beside), (1, 1)),
+            other => panic!("{other:?}"),
+        }
+
+        let root = d.path().join("KinDeck");
+        let mut p = Project::create_from_file(&src.join("Familie.ged"), &root).unwrap();
+        assert_eq!(p.dir, root.join("Familie"));
+        let (items, s) = media::collect(&p.scan().unwrap(), &p.resolver());
+        assert_eq!(s.outside, 1);
+
+        let out = p.take_in(&[items[0].id], media::Mode::Copy).unwrap();
+        assert!(out[0].error.is_none());
+        assert!(src.join("Medien/Anna.jpg").exists(), "copy keeps the original");
+        let p = Project::open(&p.dir).unwrap();
+        let (_, s) = media::collect(&p.scan().unwrap(), &p.resolver());
+        assert_eq!((s.inside, s.outside), (1, 0));
+        assert_eq!(fs::read_to_string(p.gedcom_path()).unwrap(), GED);
+    }
+}

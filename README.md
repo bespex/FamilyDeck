@@ -15,7 +15,18 @@ danach fragt.
 - **Toleranter Import:** GEDCOM 5.5.1 und 7, Abweichungen werden verstanden oder aufbewahrt, nicht
   abgelehnt. Ancestry-Exporte zuerst.
 
-**Stand:** Konzept und Clickdummy. Was als Nächstes kommt: `ROADMAP.md`.
+**Stand:** Gerüst der App. KinDeck öffnet einen Ordner mit einer GEDCOM-Datei als Projekt (oder legt für
+eine einzelne Datei einen an), zeigt Kennzahlen der Datei und alle Medien mit einem Betrachter für Bilder,
+PDF und HTML. Die übrigen Ansichten sind sichtbar und als geplant gekennzeichnet. Was als Nächstes kommt:
+`ROADMAP.md`.
+
+```
+./run.sh                    # Entwicklung, mit Neuladen
+./run.sh ~/Ahnen/Familie    # gleich einen Ordner öffnen
+./run.sh --release          # optimiert bauen und starten
+```
+
+Voraussetzungen: Rust, Node.js mit npm und die Tauri-Abhängigkeiten für Linux (WebKitGTK 4.1).
 
 | Thema | Dokument |
 |---|---|

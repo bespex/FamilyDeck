@@ -1,0 +1,80 @@
+import { StrictMode, useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import App from "./App";
+import { lang, onLang, t } from "./i18n";
+import "./index.css";
+import "./theme";
+import { inTauri, settings } from "./backend";
+import { step } from "./components/Viewer";
+import { go, openLaunchPath } from "./actions";
+import { get, toast, update, VIEWS } from "./store";
+import { viewable } from "./views/Media";
+import * as store from "./store";
+
+// The preview only: the state readable from outside, for test scripts
+if (!inTauri) Object.assign(window, { kd: { store } });
+
+void openLaunchPath();
+void settings().then((s) => update({ showPlanned: s.showPlanned ?? true, showHints: s.showHints ?? true }));
+
+// The right mouse button belongs to KinDeck (context menus come with E1), not to the web view's menu
+// with Reload and Inspect. Text fields keep theirs; Shift + right click still opens it for developers.
+document.addEventListener("contextmenu", (e) => {
+  const editable = (e.target as HTMLElement).closest("input, textarea, [contenteditable=true]");
+  if (!editable && !e.shiftKey) e.preventDefault();
+});
+
+// Planned parts answer a click with what they will do and when (AGENTS.md)
+document.addEventListener(
+  "click",
+  (e) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>("[data-plan]");
+    if (!el) return;
+    e.preventDefault();
+    e.stopPropagation();
+    toast(t("Planned: {what}", { what: el.dataset.plan ?? "" }));
+  },
+  true,
+);
+
+document.addEventListener("keydown", (e) => {
+  const s = get();
+  const ctrl = e.ctrlKey || e.metaKey;
+  const inField = /INPUT|TEXTAREA|SELECT/.test((document.activeElement as HTMLElement | null)?.tagName ?? "");
+  if (ctrl && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    update({ dialog: "palette", menu: null });
+  } else if (ctrl && e.key === ",") {
+    e.preventDefault();
+    update({ dialog: "settings", menu: null });
+  } else if (e.key === "F1") {
+    e.preventDefault();
+    update({ dialog: "keys" });
+  } else if (e.key === "Escape") {
+    if (s.menu) update({ menu: null });
+    else if (s.dialog || s.ask) update({ dialog: null, ask: null });
+    else if (s.viewer != null) update({ viewer: null });
+  } else if (e.altKey && /^[1-9]$/.test(e.key) && s.project) {
+    e.preventDefault();
+    go(VIEWS[Number(e.key) - 1]);
+  } else if (s.viewer != null && !s.dialog && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+    e.preventDefault();
+    step(e.key === "ArrowRight" ? 1 : -1);
+  } else if (e.key === "Enter" && !inField && !s.dialog && s.view === "media" && s.inspect?.type === "media" && s.viewer == null) {
+    const id = s.inspect.id;
+    if (s.media && viewable(s.media.items, s.mediaFilter).some((m) => m.id === id)) update({ viewer: id });
+  }
+});
+
+/** The app, drawn anew in a new language. */
+function Root() {
+  const [current, setCurrent] = useState(lang);
+  useEffect(() => onLang(() => setCurrent(lang)), []);
+  return <App key={current} />;
+}
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <Root />
+  </StrictMode>,
+);

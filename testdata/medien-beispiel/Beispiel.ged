@@ -1,0 +1,50 @@
+﻿0 HEAD
+1 SOUR RootsMagic
+2 NAME RootsMagic
+2 VERS 10.0
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Anna /Beispiel/
+1 SEX F
+1 _UID 0A1B2C3D4E5F
+1 BIRT
+2 DATE 12 MAR 1871
+2 OBJE
+3 FILE Medien\Kirche\Taufe Anna 1871.png
+3 FORM png
+3 TITL Taufe Anna
+1 OBJE
+2 FILE Medien\Familie\Hochzeit 1895.png
+2 FORM png
+2 TITL Hochzeit
+2 _PRIM Y
+0 @I2@ INDI
+1 NAME Karl /Beispiel/
+1 SEX M
+1 OBJE
+2 FILE C:\Ahnen\Medien\Urkunde Karl.pdf
+2 FORM pdf
+2 TITL Urkunde Karl
+1 OBJE
+2 FILE 
+2 FORM jpg
+2 TITL Foto ohne Datei
+1 OBJE
+2 FILE https://example.org/bild.jpg
+2 TITL Weblink
+0 @F1@ FAM
+1 HUSB @I2@
+1 WIFE @I1@
+1 MARR
+2 DATE 1895
+1 OBJE
+2 FILE Medien/Ortschronik.html
+2 FORM html
+2 TITL Ortschronik
+1 OBJE
+2 FILE Medien\fehlt.jpg
+2 TITL Fehlt
+0 TRLR
