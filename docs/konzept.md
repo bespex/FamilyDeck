@@ -209,7 +209,8 @@ im Repo).
 - **Platz:** Die Leiste steht links im Deck, neben der Navigation, und ist so breit wie ihre Einträge
   (170 bis 340 px). Sie lässt sich zuklappen (Einstellung der App); zugeklappt bleibt nur ein schmaler
   Streifen mit dem Knopf zum Aufklappen, nichts Schwebendes an anderer Stelle.
-- **Gruppenköpfe** im Inhalt stehen in der Akzentfarbe, damit die Gliederung beim Scrollen auffällt.
+- **Gruppenköpfe** im Inhalt und Abschnitte der Leiste stehen hell und fett in der vollen Schriftfarbe,
+  Abschnitte der Leiste mit einer Linie darüber. Nicht in der Akzentfarbe: Die bleibt dem Anklickbaren.
 - Die Sortierung gilt je Reiter und bleibt für die Sitzung; die Vorgabe ist die in der Tabelle.
 
 ## 5. Anmerkungen
