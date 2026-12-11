@@ -69,15 +69,17 @@ im Import (`imp_place`, D2) und sind in den Details sichtbar (P7).
   wenn der Name unbekannt ist; „Hof“, „Ortsteil“, „OT“ machen ihn zum Ortsteil, der Teil rechts davon ist
   dann der Ort.
 
-**Umgesetzt (T37)** in `crates/kindeck-core/src/places.rs`, Verzeichnis `crates/kindeck-core/data/place-levels.tsv`
-(rund 3 400 Einträge, erzeugt von `tools/place-levels.mjs`):
+**Umgesetzt (T37)** in `crates/kindeck-core/src/places/mod.rs`, Verzeichnis `crates/kindeck-core/data/place-levels.tsv`
+(rund 3 500 Einträge mit Ebene, Lebensdauer und Zugehörigkeit, erzeugt von `tools/place-levels.mjs`):
 
 - Ein Name kann mehrere Ebenen haben („Westfalen“: Landschaft und, als Kurzname der Provinz, Land;
   historische Staaten: Staat oder, neben einem heutigen Staat, Land). Von rechts nimmt jeder Teil die
   höchste seiner Ebenen, die unter der seines rechten Nachbarn liegt.
 - Verglichen wird ohne Groß- und Kleinschreibung, mit ausgeschriebenen Umlauten und ohne Akzente
   („Preussen“ = „Preußen“); was in Klammern steht, zählt nicht.
-- Kürzel („USA“, „DDR“, US-Staaten als „IA“) gelten nur ganz rechts.
+- Kürzel („USA“, „DDR“, US-Staaten als „IA“) gelten ganz rechts, weiter links nur, wenn sie in dem Teil
+  rechts von ihnen liegen („NDS, D“). Gängige deutsche Kürzel, die Wikidata nicht kennt („D“, „NDS“, „LK“),
+  ergänzt das Erzeugungsskript.
 - Staaten und Länder werden auch **ungefähr** gefunden: mit ein bis zwei Tippfehlern oder als erstes
   Wort eines längeren Teils („Deutschland BRD“). Solche Teile sind markiert (`approx`), damit Prüfen sie
   zeigt. Staatsnamen stehen zusätzlich auf Französisch, Niederländisch, Italienisch, Spanisch, Latein,
@@ -97,6 +99,24 @@ im Import (`imp_place`, D2) und sind in den Details sichtbar (P7).
 - Passt eine kurze Schreibweise zu **mehreren** vollständigen (gleicher Ortsname in zwei Ländern), wird
   nicht zusammengeführt; der Fall steht in „Prüfen“ mit den Kandidaten, vorgeschlagen nach den übrigen
   Orten derselben Person.
+
+**Umgesetzt (T38)** in `crates/kindeck-core/src/places/curate.rs` (Regeln) und `geo.rs` (Tabellen):
+
+- **Widerspruch** heißt: zwei verschiedene Einträge des Verzeichnisses auf derselben Ebene, die nicht
+  beide stimmen können. Kein Widerspruch sind ein Eintrag im anderen, eine Landschaft neben einem Kreis
+  (zwei Ordnungen), und Einträge, die nie gleichzeitig bestanden (Provinz Hannover, dann Niedersachsen).
+- **Staaten** widersprechen sich nur außerhalb einer gemeinsamen Staatenfolge, unabhängig von den Jahren,
+  weil Grenzen wanderten: Preußen, Deutsches Reich und Deutschland sind eine Folge, Preußen und Polen
+  wegen der Ostgebiete auch, Preußen und Österreich nicht. Die Folgen stehen als kleine Liste in
+  `places/mod.rs` (`SUCCESSIONS`); ein historischer Staat zählt mit dem Staat, in dem er lag.
+- **Verschoben** ist ein Teil, der eine Ebene tiefer steht als alles, was das Verzeichnis unter dem Namen
+  kennt („Ort, Hannover, Preußen“: die Provinz an der Stelle des Kreises). Er sagt über seine Ebene nichts
+  Sicheres und widerspricht nichts.
+- Die vollständigste Schreibweise gründet den Ort, kürzere schließen sich an. Passt eine zu mehreren
+  Orten, bleibt sie ein eigener Ort und steht mit den Kandidaten in „Prüfen › Orte prüfen“; der
+  Vorschlag nach den übrigen Orten der Person und das Entscheiden kommen mit T39.
+- Auf den Beispieldateien werden aus 334 und 580 Ortstexten 224 und 349 Orte; bis zu 19 Schreibweisen
+  sind ein Ort, mehrfach bleiben nur Namen verschiedener Orte (zwei Kreise, zwei US-Staaten).
 - Jeder Ortstext behält seine eigene Identität (Original). Die Zusammenführung ist eine eigene,
   jederzeit neu berechenbare Zuordnung „Ortstext → kuratierter Ort“ (Abschnitt 10), keine Verschmelzung
   von Identitäten. Der Nutzer kann sie in „Prüfen“ trennen oder selbst Orte zusammenlegen

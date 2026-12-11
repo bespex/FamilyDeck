@@ -25,14 +25,10 @@
   - Fertig, wenn: `docs/uebersicht.md` Abschnitt 7 erfüllt ist. Gebaut und geprüft: Demo-Projekt in beiden Darstellungen (Browser-Vorschau, 1280 × 760), die Datei mit wenigen Personen (Test), die Sätze auf beiden Beispieldateien (Rechnung, ohne Oberfläche).
   - [ ] Sichtprüfung durch den Nutzer in der App: beide Darstellungen mit den echten Projekten, Absprung und Zurück, Ausgangsperson benennen
   - Siehe: docs/uebersicht.md#7-fertig-wenn
-- [ ] T38 Kuratierte Orte: Schreibweisen desselben Ortes zusammenführen
-  - Warum: Rund ein Viertel der Ortsnamen steht in mehreren Schreibweisen; jede zählt heute als eigener Ort und als Wanderung.
-  - Fertig, wenn: `geo_*`-Tabellen ordnen jeden Ortstext einem kuratierten Ort zu (Stufen 1 und 2), neu berechnet bei Änderung von Import, Verzeichnis oder `usr_place`; mehrdeutige stehen mit Kandidaten in „Prüfen“, unscharfe Angaben (nur Region) sind als solche markiert; der Importbericht nennt Ortstexte und Orte.
-  - Siehe: docs/orte.md#4-zusammenführen-eine-identität-je-ort
 - [ ] T39 Region je Ebene und Wanderungen zwischen kuratierten Orten
   - Warum: Wanderungen wie „Land → Landschaft darin“ sind Artefakte der Schreibweise, keine Bewegungen.
   - Fertig, wenn: Datensatz liefert Orte mit Region je Ebene; Statistik, Vergleich, Auswahl und Karte fragen eine Ebene (umschaltbar), „ohne {Ebene}“ ist sichtbar; Wanderungen folgen den Regeln in Abschnitt 5; `region()` in `src/data.ts` ist entfernt; mit beiden Beispieldateien keine Wanderung zwischen Schreibweisen desselben Ortes.
-  - [ ] Abschnitt „Orte“ in Prüfen und Schreibweisen in den Details des Ortes
+  - [ ] In „Prüfen › Orte prüfen“ entscheiden (Ort wählen, getrennt lassen, zusammenlegen; `usr_place.same_as`), Kandidaten nach den übrigen Orten der Person vorschlagen
   - Siehe: docs/orte.md#5-region-und-wanderungen
 - [ ] T40 Orte: Kuratiert und Original umschalten
   - Warum: Man soll sehen, was die Datei wirklich sagt, und der Kuratierung nicht blind folgen müssen.

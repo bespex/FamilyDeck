@@ -6,6 +6,7 @@ import { FileText, Images, Info, X, FolderSearch } from "lucide-react";
 import { LOCALE, T, t, tError } from "../i18n";
 import { update, useApp, type MediaTab } from "../store";
 import { FOUND_LABEL } from "./Media";
+import { data } from "../data";
 import { go } from "../actions";
 import { fmt } from "../components/Frame";
 import { setSetting } from "../backend";
@@ -106,7 +107,8 @@ export function FileCards({ below = false }: { below?: boolean }) {
           <Kpi label={t("Time span")} value="–" sub={t("no dated event")} />
         )}
         {p.import ? (
-          <Kpi label={t("Places")} value={fmt(p.import.counts.places)} sub={t("different place names")} />
+          // Places as merged (docs/orte.md section 4), and how many ways the file writes them
+          <Kpi label={t("Places")} value={fmt(data().places.filter((x) => !x.vague).length)} sub={t("{n} place names in the file", { n: fmt(p.import.counts.places) })} />
         ) : (
           <Kpi label={t("Places")} value="–" sub={t("from the places (E2)")} plan={t("Places and regions from the place names (E2)")} />
         )}

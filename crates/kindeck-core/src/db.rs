@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 /// Raised with every change of the schema. `imp_*` can be rebuilt from the file at any time; a change
 /// to identity or `usr_*` needs a migration that keeps what is there.
-pub const SCHEMA: i32 = 1;
+pub const SCHEMA: i32 = 2;
 
 pub fn path(dir: &Path) -> PathBuf {
     dir.join(project::DIR).join("project.db")
@@ -38,6 +38,14 @@ fn prepare(mut conn: Connection) -> Result<Connection> {
         0 => {
             let tx = conn.transaction()?;
             tx.execute_batch(TABLES)?;
+            tx.execute_batch(GEO)?;
+            tx.pragma_update(None, "user_version", SCHEMA)?;
+            tx.commit()?;
+        }
+        1 => {
+            // 2 adds the curated places; they are computed, so a new table is all it takes
+            let tx = conn.transaction()?;
+            tx.execute_batch(GEO)?;
             tx.pragma_update(None, "user_version", SCHEMA)?;
             tx.commit()?;
         }
@@ -302,6 +310,32 @@ CREATE TABLE usr_view (
   kind TEXT NOT NULL,               -- group, project
   name TEXT, data TEXT NOT NULL,    -- JSON
   created INTEGER NOT NULL, changed INTEGER NOT NULL
+);
+"#;
+
+/// `geo_*`: the curated places (docs/orte.md sections 4 and 10). A layer over the import data,
+/// computed again whenever the import, the shipped directory or `usr_place` change; nothing of the
+/// user's own lives here (D2).
+const GEO: &str = r#"
+CREATE TABLE geo_place (
+  id TEXT PRIMARY KEY,              -- the identity of its fullest place text
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL,               -- place, region (a text naming only a region: no station of its own)
+  levels TEXT NOT NULL,             -- JSON: level → name, as the fullest text naming it writes it
+  approx INTEGER NOT NULL           -- a part was found by a near name only
+);
+CREATE TABLE geo_text (
+  text TEXT PRIMARY KEY,            -- identity of a place text (imp_place.entity)
+  place TEXT NOT NULL REFERENCES geo_place(id) ON DELETE CASCADE,
+  via TEXT NOT NULL                 -- text, directory, user: what put it there
+);
+CREATE TABLE geo_doubt (
+  text TEXT PRIMARY KEY,            -- a text that fits several places: it stays a place of its own
+  candidates TEXT NOT NULL          -- JSON array of geo_place ids
+);
+CREATE TABLE geo_state (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL               -- stage, input: what the curation was computed from
 );
 "#;
 

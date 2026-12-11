@@ -306,6 +306,15 @@ export function PlaceDetails({ id }: { id: string }) {
         <div className="src">
           {pl.lat != null && pl.lon != null ? `${pl.lat.toFixed(2)}° N, ${Math.abs(pl.lon).toFixed(2)}° ${pl.lon < 0 ? "W" : t("E")} · ${t("coordinates of the demo")}` : `${pl.full ?? pl.name} · ${t("from GEDCOM · read-only")}`}
         </div>
+        {pl.vague && <div className="src">{t("Names only a region: no place of its own")}</div>}
+        {pl.texts && (
+          <details className="src">
+            <summary>{t("Written {n} ways in the file", { n: pl.texts.length })}</summary>
+            {pl.texts.map((x) => (
+              <div key={x}>{x}</div>
+            ))}
+          </details>
+        )}
       </div>
       <div className="acts">
         <button className="act" onClick={() => addFilter("place", id)}>

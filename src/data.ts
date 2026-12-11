@@ -20,6 +20,12 @@ export interface Place {
   name: string;
   /** As written in the file, when that is more than the name. */
   full?: string;
+  /** Every spelling the file uses for it, the fullest first; more than one when they were merged. */
+  texts?: string[];
+  /** Only a region is named ("Ostfriesland, Deutschland"): an unsharp statement, not a place. */
+  vague?: boolean;
+  /** A part was found by a near name only: a typing error, shown in "Prüfen". */
+  approx?: boolean;
   region: string;
   /** Coordinates come with the place service (E5); the demo has them. */
   lat: number | null;
@@ -101,6 +107,8 @@ export interface Data {
   MOVES: Move[];
   /** Deaths before birth: mistakes real trees have (the demo puts some in on purpose). */
   anomalies: { p: string; died: number; born: number }[];
+  /** Places whose text fits several others (docs/orte.md section 4), with the places it could be. */
+  placeDoubts?: { place: string; candidates: string[] }[];
 }
 
 let real: Data | null = null;
@@ -148,8 +156,10 @@ export const TYPE: Record<string, string> = { birth: "BIRT", death: "DEAT", marr
 const DEATH = new Set(["DEAT", "burial", "cremation", "funeral", "cause-of-death", "probate"]);
 const MOVE = new Set(["emigration", "immigration", "arrival", "departure"]);
 
-/** The part of a place that groups it: the state or province, which stands before the country. */
-function region(parts: string[]): string {
+/** The part of a place that groups it: the land or province the directory found, else the part that
+ *  stands before the country. */
+function region(parts: string[], levels?: Partial<Record<string, string>>): string {
+  if (levels?.land || levels?.region) return (levels.land ?? levels.region)!;
   const n = parts.length;
   return (n >= 3 ? parts[n - 2] : n === 2 ? parts[1] : "") ?? "";
 }
@@ -182,7 +192,17 @@ export function fromCore(raw: Dataset): Data {
   const PLACES: Record<string, Place> = {};
   raw.places.forEach((p) => {
     const name = p.parts.find((x) => x) ?? p.name;
-    PLACES[p.id] = { id: p.id, name, full: p.name === name ? undefined : p.name, region: region(p.parts), lat: null, lon: null };
+    PLACES[p.id] = {
+      id: p.id,
+      name,
+      full: p.name === name ? undefined : p.name,
+      texts: p.texts && p.texts.length > 1 ? p.texts : undefined,
+      vague: p.kind === "region" || undefined,
+      approx: p.approx || undefined,
+      region: region(p.parts, p.levels),
+      lat: null,
+      lon: null,
+    };
   });
 
   const PI: Record<string, Person> = {};
@@ -256,5 +276,5 @@ export function fromCore(raw: Dataset): Data {
   const count: Record<string, number> = {};
   P.forEach((p) => p.regions.forEach((r) => (count[r] = (count[r] ?? 0) + 1)));
   const regions = Object.keys(count).sort((a, b) => count[b] - count[a]);
-  return { P, F, PI, FI, PLACES, places: Object.values(PLACES), regions, MOVES, anomalies };
+  return { P, F, PI, FI, PLACES, places: Object.values(PLACES), regions, MOVES, anomalies, placeDoubts: raw.placeDoubts ?? [] };
 }

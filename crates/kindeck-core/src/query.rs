@@ -16,6 +16,17 @@ pub struct Dataset {
     pub people: Vec<Person>,
     pub families: Vec<Family>,
     pub places: Vec<Place>,
+    /// Place texts that fit more than one place: each stays a place of its own until the user decides
+    pub place_doubts: Vec<PlaceDoubt>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaceDoubt {
+    /// The place of the text itself
+    pub place: String,
+    /// The places it could be
+    pub candidates: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -81,11 +92,20 @@ pub struct Family {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Place {
+    /// The curated place (docs/orte.md section 4): one for all spellings of it
     pub id: String,
-    /// As written
+    /// The fullest spelling, as written
     pub name: String,
-    /// Smallest part first
+    /// Of that spelling, smallest part first
     pub parts: Vec<String>,
+    /// `place`, or `region` for a text that names only a region
+    pub kind: String,
+    /// What it lies in, by level (region, land, state)
+    pub levels: HashMap<String, String>,
+    /// Every spelling that means it, the fullest first
+    pub texts: Vec<String>,
+    /// A part of it was found by a near name only (a typing error)
+    pub approx: bool,
 }
 
 /// Year, quality, day and month, and the words where they say more.
@@ -115,12 +135,48 @@ fn dated(text: Option<String>) -> When {
 pub fn dataset(conn: &Connection) -> Result<Dataset> {
     let mut out = Dataset::default();
 
+    // Places are the curated ones: an event names the place its text belongs to, so three spellings
+    // of a village are one place in every view
+    crate::places::geo::refresh(conn)?;
     let mut place_ids: HashMap<i64, String> = HashMap::new();
-    let mut stmt = conn.prepare("SELECT id, entity, text, parts FROM imp_place ORDER BY id")?;
-    for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?)))? {
-        let (id, entity, name, parts) = row?;
-        place_ids.insert(id, entity.clone());
-        out.places.push(Place { id: entity, name, parts: serde_json::from_str(&parts).unwrap_or_default() });
+    let mut at: HashMap<String, usize> = HashMap::new();
+    let mut stmt = conn.prepare(
+        "SELECT g.id, g.kind, g.levels, i.text, i.parts, g.approx FROM geo_place g JOIN imp_place i ON i.entity = g.id ORDER BY i.id",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, String>(2)?,
+            r.get::<_, String>(3)?,
+            r.get::<_, String>(4)?,
+            r.get::<_, bool>(5)?,
+        ))
+    })?;
+    for row in rows {
+        let (id, kind, levels, name, parts, approx) = row?;
+        at.insert(id.clone(), out.places.len());
+        let parts = serde_json::from_str(&parts).unwrap_or_default();
+        out.places.push(Place { id, name, parts, kind, levels: serde_json::from_str(&levels).unwrap_or_default(), texts: vec![], approx });
+    }
+    let mut stmt = conn.prepare("SELECT i.id, i.text, t.place FROM imp_place i JOIN geo_text t ON t.text = i.entity ORDER BY i.id")?;
+    for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?)))? {
+        let (id, text, place) = row?;
+        if let Some(&k) = at.get(&place) {
+            out.places[k].texts.push(text);
+        }
+        place_ids.insert(id, place);
+    }
+    let mut stmt = conn.prepare("SELECT t.place, d.candidates FROM geo_doubt d JOIN geo_text t ON t.text = d.text ORDER BY d.text")?;
+    for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
+        let (place, candidates) = row?;
+        out.place_doubts.push(PlaceDoubt { place, candidates: serde_json::from_str(&candidates).unwrap_or_default() });
+    }
+    // The fullest spelling first
+    for p in &mut out.places {
+        if let Some(k) = p.texts.iter().position(|t| *t == p.name) {
+            p.texts.swap(0, k);
+        }
     }
 
     // imp row → position in `out`
@@ -346,7 +402,8 @@ mod tests {
     #[test]
     fn people_families_and_places_by_identity() {
         let (_, d) = data("ancestry.ged");
-        assert_eq!((d.people.len(), d.families.len(), d.places.len()), (3, 1, 5));
+        // Five place texts, four places: "Musterdorf" is the Musterdorf in Westfalen
+        assert_eq!((d.people.len(), d.families.len(), d.places.len()), (3, 1, 4));
         let karl = &d.people[0];
         assert_eq!(
             (karl.given.as_str(), karl.surname.as_str(), karl.sex, karl.media, karl.citations),

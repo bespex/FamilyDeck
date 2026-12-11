@@ -17,6 +17,57 @@ export function ReviewTools() {
   );
 }
 
+/** Place texts KinDeck did not merge on its own (docs/orte.md section 4): those that fit several
+ *  places, and those found by a near name. Deciding comes with T39; until then the list says what waits. */
+function PlacesToCheck() {
+  const { PLACES, placeDoubts = [], places } = data();
+  const near = places.filter((p) => p.approx);
+  const vague = places.filter((p) => p.vague).length;
+  const where = (id: string) => {
+    const p = PLACES[id];
+    return p ? [p.name, p.region].filter(Boolean).join(", ") : "?";
+  };
+  const place = (id: string) => ({ className: "lnk", onClick: () => update({ inspect: { type: "place", id } }) });
+  return (
+    <Card
+      title={t("Places to check")}
+      span="s6"
+      foot={vague ? t("{n} place texts name only a region; they count for the region, not as a place.", { n: vague }) : undefined}
+    >
+      {placeDoubts.length + near.length === 0 && <div className="unc">{t("nothing found")}</div>}
+      {placeDoubts.slice(0, 40).map((d) => (
+        <div className="rrow" key={d.place}>
+          <span className="grow">
+            <span {...place(d.place)}>{PLACES[d.place]?.full ?? PLACES[d.place]?.name}</span>
+            <br />
+            <span className="unc">
+              {t("could be")}{" "}
+              {d.candidates.map((c, i) => (
+                <span key={c}>
+                  {i > 0 && " · "}
+                  <span {...place(c)}>{where(c)}</span>
+                </span>
+              ))}
+            </span>
+          </span>
+          <button className="btn" data-plan={t("Choose the place or keep it apart (T39)")}>
+            {t("decide …")}
+          </button>
+        </div>
+      ))}
+      {near.slice(0, 20).map((p) => (
+        <div className="rrow" key={p.id}>
+          <span className="grow">
+            <span {...place(p.id)}>{p.full ?? p.name}</span>
+            <br />
+            <span className="unc">{t("read with a near name: {r}", { r: p.region || "?" })}</span>
+          </span>
+        </div>
+      ))}
+    </Card>
+  );
+}
+
 export function Review() {
   const { demo, reviewKind } = useApp();
   const { P, PI, PLACES } = data();
@@ -140,6 +191,7 @@ export function Review() {
           ]}
         />
       </Card>
+      {!demo && <PlacesToCheck />}
       <Card title={t("Places without coordinates")} span="s3" own>
         {!demo && <div className="unc" data-plan={t("Coordinates and proposals for places from GOV and Nominatim (E5)")}>{t("{n} places, none with coordinates yet.", { n: noPlace })} <span className="pb">E5</span></div>}
         {(demo ? places : []).map(([name, proposal]) => (

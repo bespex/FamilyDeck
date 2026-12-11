@@ -73,7 +73,10 @@ export interface DatasetEvent {
 export interface Dataset {
   people: { id: string; xref: string; sex: "M" | "F" | "U"; given: string; surname: string; childOf: string[]; partnerIn: string[]; tags: string[]; events: DatasetEvent[]; media: number; citations: number }[];
   families: { id: string; xref: string; partners: [string, string][]; children: string[]; events: DatasetEvent[] }[];
-  places: { id: string; name: string; parts: string[] }[];
+  /** Curated places (docs/orte.md section 4): one for all spellings of it. */
+  places: { id: string; name: string; parts: string[]; kind?: "place" | "region"; levels?: Partial<Record<"region" | "land" | "state", string>>; texts?: string[]; approx?: boolean }[];
+  /** Place texts that fit several places: they wait for the user in "Prüfen". */
+  placeDoubts?: { place: string; candidates: string[] }[];
 }
 /** A saved selection of a real project. */
 export interface StoredGroup {

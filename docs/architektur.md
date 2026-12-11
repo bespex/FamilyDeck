@@ -83,7 +83,7 @@ crates/kindeck-core/   gedcom/ (Zeichen mit ANSEL, Zeilen, Datensätze mit Beric
                        model.rs (Personen, Familien, Ereignisse, Belege, Medien: herstellerneutral, D13)
                        db.rs (project.db: Schema)  import.rs (erster Import)  media.rs  project.rs
                        query.rs (Datensatz für die Ansichten, gespeicherte Gruppen)
-                       places.rs (Ebenen, T37)  geplant: matching/  geo/
+                       places/ (Ebenen T37, curate.rs + geo.rs: kuratierte Orte T38)  geplant: matching/
 src-tauri/             Befehle zwischen Kern und Oberfläche, Einstellungen (~/.config/kindeck/config.toml)
 src/                   App.tsx, store.ts, actions.ts, backend.ts (mit Attrappen für die Vorschau im Browser),
                        components/ (Rahmen, Details, Betrachter, Dialoge, Diagramme), views/, i18n.ts + i18n.de.ts
@@ -159,8 +159,16 @@ Projektordner wird kopiert und synchronisiert, und eine Datenbank aus drei Datei
 
 ### Kuratierte Orte `geo_*` (jederzeit neu berechenbar)
 
-Kuratierte Orte, Zuordnung Ortstext → Ort, Ebenen, Koordinaten, Stufe und Fassung der Verzeichnisse;
-berechnet aus `imp_place`, den Verzeichnissen und `usr_place` (`docs/orte.md` Abschnitt 10).
+Berechnet aus `imp_place`, dem mitgelieferten Verzeichnis und `usr_place.same_as` (`docs/orte.md`
+Abschnitte 4 und 10), neu nur, wenn sich eines davon oder die Regeln ändern (`places::geo::refresh`, beim
+Laden des Datensatzes). Seit Schema 2.
+
+| Tabelle | Inhalt |
+|---|---|
+| `geo_place` | kuratierter Ort: Kennung der vollständigsten Schreibweise, Name, Art (Ort oder nur Region), Ebenen, ungefähr gefunden |
+| `geo_text` | Ortstext → kuratierter Ort, mit Herkunft der Zuordnung (Text, Verzeichnis, Nutzer) |
+| `geo_doubt` | Ortstexte, die zu mehreren Orten passen, mit den Kandidaten |
+| `geo_state` | Stufe und Eingabe, aus der berechnet wurde |
 
 ### Importdaten `imp_*` (jederzeit aus der Datei neu aufbaubar)
 

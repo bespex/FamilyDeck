@@ -7,6 +7,9 @@
 //! `tools/place-levels.mjs`): countries, lands and provinces of today and of history, districts and
 //! landscapes. Places themselves are not in it; the first part of a text is the place.
 
+pub mod curate;
+pub mod geo;
+
 use std::collections::HashMap;
 use std::sync::OnceLock;
 use unicode_normalization::UnicodeNormalization;
@@ -40,6 +43,38 @@ pub struct Entry {
     pub countries: Vec<String>,
     /// What it lay in, with the years where they are known.
     pub within: Vec<Within>,
+    /// A landscape (Ostfriesland), not a district: the two are separate orders and never contradict.
+    pub landscape: bool,
+    /// The years it existed, where known.
+    pub from: Option<i32>,
+    pub to: Option<i32>,
+}
+
+impl Entry {
+    /// Whether two entries named at the same level can both be right about one place: the same entry, one
+    /// lying in the other, a landscape beside a district, or two that never existed at the same time
+    /// (a province and the land that followed it).
+    pub fn agrees(&self, other: &Entry, level: Level) -> bool {
+        if self.item == other.item || self.landscape != other.landscape {
+            return true;
+        }
+        if self.within.iter().any(|w| w.item == other.item) || other.within.iter().any(|w| w.item == self.item) {
+            return true;
+        }
+        // Two states name the same ground only within one succession: Prussia and Germany, Prussia and
+        // Poland (the eastern provinces), never Prussia and Austria. A state counts with the states it
+        // lay in (a grand duchy in the German Confederation). Years do not matter here: borders moved.
+        if level == Level::State {
+            let ground = |e: &'_ Entry| -> Vec<String> {
+                std::iter::once(e.item.clone()).chain(e.countries.iter().cloned()).chain(e.within.iter().map(|w| w.item.clone())).collect()
+            };
+            let (a, b) = (ground(self), ground(other));
+            return SUCCESSIONS.iter().any(|g| a.iter().any(|i| g.contains(&i.as_str())) && b.iter().any(|i| g.contains(&i.as_str())));
+        }
+        let (a0, a1) = (self.from.unwrap_or(i32::MIN), self.to.unwrap_or(i32::MAX));
+        let (b0, b1) = (other.from.unwrap_or(i32::MIN), other.to.unwrap_or(i32::MAX));
+        a1 <= b0 || b1 <= a0
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -68,7 +103,7 @@ struct Found {
 
 fn is_abbr(name: &str) -> bool {
     let letters = name.chars().filter(|c| *c != '.').count();
-    (2..=5).contains(&letters) && name.chars().all(|c| c.is_uppercase() || c == '.')
+    (1..=5).contains(&letters) && name.chars().all(|c| c.is_uppercase() || c == '.')
 }
 
 /// The edit distance of two short strings, two swapped letters counting as one error ("Germnay");
@@ -97,7 +132,7 @@ fn distance(a: &str, b: &str, max: usize) -> Option<usize> {
     Some(prev[b.len()]).filter(|d| *d <= max)
 }
 
-const SHIPPED: &str = include_str!("../data/place-levels.tsv");
+const SHIPPED: &str = include_str!("../../data/place-levels.tsv");
 
 impl Directory {
     /// The directory KinDeck ships, read once.
@@ -116,15 +151,19 @@ impl Directory {
             if col.len() < 5 {
                 continue;
             }
-            let levels: Vec<Level> = col[1]
+            let mut levels: Vec<Level> = col[1]
                 .chars()
                 .filter_map(|c| match c {
                     'S' => Some(Level::State),
                     'L' => Some(Level::Land),
-                    'G' => Some(Level::Region),
+                    'G' | 'R' => Some(Level::Region),
                     _ => None,
                 })
                 .collect();
+            levels.dedup();
+            let landscape = col[1].contains('R') && !col[1].contains('G');
+            let (from, to) =
+                col.get(5).and_then(|y| y.split_once('-')).map(|(a, b)| (a.parse().ok(), b.parse().ok())).unwrap_or((None, None));
             let within = col[3]
                 .split(',')
                 .filter(|s| !s.is_empty())
@@ -151,6 +190,9 @@ impl Directory {
                 item: col[0].into(),
                 name: names.iter().find(|n| !is_abbr(n)).unwrap_or(&names[0]).to_string(),
                 levels,
+                landscape,
+                from,
+                to,
                 countries: col[2].split(',').filter(|s| !s.is_empty()).map(String::from).collect(),
                 within,
             });
@@ -199,7 +241,8 @@ impl Directory {
         let k = key(bare);
         let widest =
             |list: &[usize]| list.iter().copied().filter(|&i| self.entries[i].levels.iter().any(|l| *l >= Level::Land)).collect::<Vec<_>>();
-        if let Some(first) = k.split(' ').next().filter(|_| k.contains(' ')) {
+        // The first word only when it is a word of its own, not a mark like "LK"
+        if let Some(first) = k.split(' ').next().filter(|w| k.contains(' ') && w.chars().count() >= 4) {
             let e = widest(self.by_name.get(first).map(Vec::as_slice).unwrap_or(&[]));
             if !e.is_empty() {
                 return Found { entries: e, approx: true };
@@ -288,8 +331,27 @@ pub struct Part {
 }
 
 /// Words that make a part a region or a place even when its name is unknown (docs/orte.md section 3).
+/// States that followed each other on much of the same ground, by Wikidata item. One state may be in
+/// several: the German Reich in the German, Polish, Czech and Russian ones (provinces that changed
+/// hands). Pairs of states in no common list never follow each other.
+const SUCCESSIONS: &[&[&str]] = &[
+    // Germany: Holy Roman Empire, Confederations, Empire, Weimar, Nazi state, occupation, FRG, GDR, Prussia
+    &["Q12548", "Q175211", "Q151624", "Q150981", "Q43287", "Q1206012", "Q41304", "Q7318", "Q2415901", "Q183", "Q16957", "Q27306", "Q38872"],
+    // Austria: duchy, archduchy, empire, Austria-Hungary, republic
+    &["Q12548", "Q151624", "Q3624335", "Q699964", "Q131964", "Q28513", "Q40"],
+    // Poland, with the German states that held its west and north
+    &["Q36", "Q1649871", "Q207272", "Q211274", "Q27306", "Q38872", "Q43287", "Q1206012", "Q41304", "Q7318", "Q12548", "Q151624"],
+    // Czech lands
+    &["Q213", "Q33946", "Q28513", "Q131964", "Q699964", "Q12548", "Q1206012", "Q7318"],
+    // Russia, with East Prussia
+    &["Q159", "Q34266", "Q15180", "Q27306", "Q38872", "Q43287", "Q1206012", "Q7318"],
+    &["Q55", "Q170072"],
+    &["Q142", "Q71084"],
+    &["Q35", "Q756617"],
+];
+
 const REGION_WORDS: &[&str] =
-    &["kreis", "landkreis", "amt", "bezirk", "regierungsbezirk", "oberamt", "landdrostei", "county", "district", "powiat", "okres"];
+    &["kreis", "lk", "landkreis", "amt", "bezirk", "regierungsbezirk", "oberamt", "landdrostei", "county", "district", "powiat", "okres"];
 const PLACE_WORDS: &[&str] = &["kirchspiel", "gemeinde", "parish", "pfarrei", "parafia", "farnost"];
 const PART_WORDS: &[&str] = &["ortsteil", "ot", "hof", "gut"];
 
@@ -319,7 +381,18 @@ pub fn split(text: &str, dir: &Directory) -> Vec<Part> {
     let mut ceiling: Option<Level> = None;
     let below = |l: Level, c: Option<Level>| c.is_none_or(|c| l < c);
     for (i, t) in texts.iter().enumerate().rev() {
-        let found = dir.find(t, i == n - 1);
+        let mut found = dir.find(t, i == n - 1);
+        // Inside the text an abbreviation counts only when it lies in the part to its right ("NDS, D"):
+        // two or three capitals are too often something else ("IA, Deutschland")
+        if found.entries.is_empty()
+            && is_abbr(t)
+            && let Some(right) = out.last().filter(|p| !p.entries.is_empty())
+            && let Some(cands) = dir.by_abbr.get(&key(t))
+        {
+            let items: Vec<&str> = right.entries.iter().map(|&e| dir.entries[e].item.as_str()).collect();
+            let inside = |e: &Entry| e.countries.iter().chain(e.within.iter().map(|w| &w.item)).any(|c| items.contains(&c.as_str()));
+            found.entries = cands.iter().copied().filter(|&e| inside(&dir.entries[e])).collect();
+        }
         let known = dir.levels_of(&found.entries);
         let fitting = known.iter().copied().find(|&l| below(l, ceiling));
         let entries = |l: Level| found.entries.iter().copied().filter(|&e| dir.entries[e].levels.contains(&l)).collect::<Vec<_>>();

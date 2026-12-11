@@ -78,7 +78,7 @@ Ziel: Orte werden aufgelöst und korrigiert, die Karte zeigt Stationen und Wande
 Voraussetzung: E2; T2 erst für T41 (Ortsnamen ins Netz)
 
 - [x] T37 Ortsverzeichnis und Ebenen je Ortsteil
-- [ ] T38 Kuratierte Orte: Schreibweisen desselben Ortes zusammenführen
+- [x] T38 Kuratierte Orte: Schreibweisen desselben Ortes zusammenführen
 - [ ] T39 Region je Ebene und Wanderungen zwischen kuratierten Orten
 - [ ] T40 Orte: Kuratiert und Original umschalten
 - [ ] T41 Ortsverzeichnisse laden: GeoNames je Land und Mini-GOV
