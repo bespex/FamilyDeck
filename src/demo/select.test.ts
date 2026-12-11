@@ -4,6 +4,8 @@ import { get, update } from "../store";
 import { grown } from "../testdata/families";
 import { count, jump, match, regionPath, setSel, undo } from "./select";
 
+// The test families name their districts: ask regions there
+update({ regionLevel: "region" });
 const d = grown();
 beforeEach(() => {
   setData(d);

@@ -16,6 +16,8 @@ import { migrations, where } from "./modules/where";
 import { who } from "./modules/who";
 import { regionSequence } from "./regions";
 import { REGISTRY } from "./registry";
+// The test families name their districts: ask regions there
+update({ regionLevel: "region" });
 
 const context: Context = { thisYear: 2026, coords: false, start: null, cmpB: null, sel: {}, project: null, media: null, demo: false };
 const [small, large] = [tiny(), grown()];

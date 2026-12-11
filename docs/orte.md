@@ -149,7 +149,8 @@ mit den meisten erkannten Ebenen). Die Ansichten fragen nach der Region **auf ei
 **Umgesetzt (T39)** in `src/data.ts` (`regionAt`, `stations`) und `src/demo/select.ts` (`regionPath`):
 
 - Ein Schalter **Gegend | Land** gilt für alle Ansichten zugleich (Kopf von Statistik und Vergleich; die
-  Karte bekommt ihn mit den Koordinaten, T41), für die Sitzung, Vorgabe Gegend.
+  Karte bekommt ihn mit den Koordinaten, T41), für die Sitzung. Vorgabe vorläufig **Land** (Nutzer,
+  2026-12-11): die meisten Ortsangaben nennen keinen Kreis; mit GeoNames (T41) wieder Gegend.
 - Eine Regions-Bedingung in der Auswahl behält ihre Ebene („Gegend: Ostfriesland“), auch wenn die
   Ansichten umschalten; gespeicherte Gruppen bedeuten später dasselbe.
 - „ohne Gegend“ bzw. „ohne Land“ ist ein eigener Wert in der Auswahl; Wanderungen und das Band der
@@ -170,7 +171,7 @@ mit den meisten erkannten Ebenen). Die Ansichten fragen nach der Region **auf ei
 
 ## 7. Festlegungen
 
-- **Vorgabe der Regionsebene: Gegend**, weil Familienforschung in Landschaften und Kreisen denkt und
+- **Vorgabe der Regionsebene: Gegend** (vorläufig Land, bis T41 die Gegenden ergänzt), weil Familienforschung in Landschaften und Kreisen denkt und
   Länder für norddeutsche Linien kaum unterscheiden; Land ist umschaltbar.
 - **Heirat als Station:** Der Heiratsort ist oft der Ort der Braut. Er zählt als Station, ist aber in
   der Statistik der Wanderungen abwählbar (Filter nach Ereignisart, wie auf der Karte geplant).

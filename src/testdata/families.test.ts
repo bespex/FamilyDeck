@@ -2,6 +2,9 @@ import { beforeEach, expect, test } from "vitest";
 import { defaultStart, setData, stations, type Person, type Place } from "../data";
 import { chips, match, metrics } from "../demo/select";
 import { grown, tiny } from "./families";
+import { update } from "../store";
+// The test families name their districts: ask regions there
+update({ regionLevel: "region" });
 
 beforeEach(() => setData(null));
 

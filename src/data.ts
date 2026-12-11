@@ -4,6 +4,7 @@
 // no sex, no coordinates; the types say so.
 
 import type { Dataset, DatasetEvent } from "./backend";
+import { get } from "./store";
 import { demo, THIS_YEAR, type Status } from "./demo/data";
 
 export { FLIGHT, THIS_YEAR, type Status } from "./demo/data";
@@ -223,7 +224,7 @@ function inOrder(ev: Ev[]): Ev[] {
   return keyed.sort((a, b) => a.key - b.key || a.i - b.i).map((k) => k.e);
 }
 
-export function fromCore(raw: Dataset, level: RegionLevel = "region"): Data {
+export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel): Data {
   rawData = raw;
   const PLACES: Record<string, Place> = {};
   raw.places.forEach((p) => {

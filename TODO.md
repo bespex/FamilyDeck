@@ -34,6 +34,7 @@
   - Fertig, wenn: GeoNames-Länderdatei auf Wunsch geladen und im Cache, Zuordnung mit historischen Namen (Stufe 3); Mini-GOV unverändert geladen und gelesen (Stufe 4); Namensnennungen in „Über KinDeck“.
   - [ ] Vorher prüfen: Spalten des Mini-GOV (Zugehörigkeiten, Zeiträume, Koordinaten) und Größe der Länderdateien von GeoNames
   - Siehe: docs/orte.md#9-quellen-der-verzeichnisse, docs/online-dienste.md
+  - [ ] Danach Vorgabe der Regionsebene wieder auf Gegend (`regionLevel` in `src/store.ts`)
 - [ ] T42 Statistik: Mindestzahlen, Fälle je Balken und Hinweis bei zu wenigen Fällen
   - Warum: Ein Balken aus 4 Personen sieht aus wie einer aus 400 und legt einen Befund nahe, den es nicht gibt.
   - Fertig, wenn: jede Karte zeigt die Fälle, Stufen tragfähig/dünn/zu wenig wie im Konzept; eine Karte ohne tragfähigen Abschnitt zeigt den Satz und die Einzelfälle als Punkte.
