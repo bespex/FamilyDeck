@@ -1,0 +1,6 @@
+.scratch/
+node_modules/
+target/
+dist/
+*.ged
+*.kindeck

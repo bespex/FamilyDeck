@@ -1,0 +1,160 @@
+# Konzept: Funktionen und Bedienung
+
+Stand 2026-12-11. Der Clickdummy (`.scratch/clickdummy/index.html`) zeigt alles hier Beschriebene mit
+erfundenen Daten.
+
+## 1. Wofür KinDeck da ist
+
+Wer seine Familie erforscht, hat nach Jahren in Ancestry oder MyHeritage Tausende Personen, aber wenig
+Überblick. Stammbaum-Programme zeigen Linien; sie beantworten keine Fragen über viele Menschen zugleich.
+KinDeck beantwortet solche Fragen:
+
+- Wer lebte wann und wo? Wohin sind Zweige gezogen, und wann?
+- Wie haben sich Lebensdauer, Kindersterblichkeit, Heiratsalter, Familiengröße, Berufe, Vornamen verändert?
+- Worin unterscheiden sich zwei Linien, Regionen oder Jahrhunderte?
+- Wo sind Lücken, Widersprüche, unbelegte Angaben? Was ist als Nächstes zu tun?
+- Wie sind zwei bestimmte Menschen verwandt?
+
+KinDeck ist kein Editor. Die GEDCOM-Datei bleibt die Quelle, gepflegt im Programm des Nutzers. KinDeck
+liest sie, wertet sie aus und legt eigene Beobachtungen daneben.
+
+## 2. Bedienphilosophie
+
+### P1 Fragen statt Bäume
+
+Jede Ansicht beginnt mit einer Frage (sie steht im Kopf der Ansicht: „Wo lebten sie, und wohin zogen
+sie?“). Der Einstieg ist die Übersicht mit Kennzahlen, nicht eine Person. Ein Graph entsteht nur als
+Antwort auf eine konkrete Frage: Vorfahren dieser Person, Nachkommen dieses Paares, Pfad zwischen diesen
+beiden.
+
+### P2 Eine Auswahl für alles
+
+Oben steht immer die **Auswahl**: die Bedingungen, die gerade gelten, als Chips (Region Westfalen ·
+Name Schulte · lebte 1810–1869). Alle Ansichten zeigen dieselbe Auswahl: Wechselt man von der Statistik
+zur Karte, sieht man dieselben Menschen. Daneben steht, wie viele Personen es von wie vielen sind.
+
+- Chip × entfernt eine Bedingung, **Strg+Z** nimmt die letzte Änderung zurück.
+- Eine Auswahl lässt sich als **Gruppe** speichern (Lesezeichen), wieder aufrufen und vergleichen.
+- Bedingungen: Lebenszeit, Name, Region, Ort, Geschlecht, Beruf, Tag, Forschungsstand, Nachkommen von,
+  Datenlücke. Später: Ausschließen, Oder-Verknüpfung, eigene Abfrage.
+
+### P3 Alles Sichtbare ist ein Einstieg (Drill-Down)
+
+Jede Zahl, jeder Balken, jeder Name, jeder Ort lässt sich anklicken:
+
+| Geste | Wirkung |
+|---|---|
+| Klick | grenzt die Auswahl ein (Balken 1850er → lebte 1850–1859) |
+| Umschalt+Klick | grenzt ein und zeigt die Personen |
+| Rechtsklick | Menü: eingrenzen, als Liste, auf der Karte, mit der Auswahl vergleichen, ausschließen, anmerken |
+| Klick auf Person oder Ort | Details in der Seitenleiste, ohne die Ansicht zu verlassen |
+| ✎ an Kachel, Fakt, Beziehung | Anmerkung dazu |
+
+So führt der Weg von „Kindersterblichkeit je 50 Jahre“ über „1800–1849, Ostpreußen“ zur Liste der
+Kinder und weiter zur einzelnen Familie, ohne dass man je eine Filtermaske ausfüllt.
+
+### P4 Zeit ist immer da
+
+Unten liegt die **Zeitleiste**: Geburten je Jahrzehnt, grau für alle, farbig für die Auswahl. Ziehen
+wählt einen Zeitraum, Doppelklick hebt ihn auf. Die Karte hat zusätzlich ein eigenes Zeitfenster zum
+Abspielen.
+
+### P5 Kontext statt Seitenwechsel
+
+Rechts sitzt die **Seitenleiste** (Inspektor). Sie zeigt die gewählte Person, den Ort oder die Anmerkung,
+die man gerade schreibt. Die Ansicht in der Mitte bleibt stehen. Aus der Seitenleiste führen Aktionen
+weiter: Vorfahren, Nachkommen als Auswahl, Lebensweg auf der Karte, Pfad zu …, anmerken.
+
+### P6 Ehrlich mit Unsicherheit
+
+Genealogische Daten sind lückenhaft. KinDeck zeigt das, statt es zu glätten:
+
+- ungefähre Daten („um 1850“, „vor 1790“) grau; Statistiken rechnen mit dem Zeitraum, den das Datum
+  meint, und nennen unter jedem Diagramm, wie viele Personen ohne Angabe nicht mitgezählt sind;
+- Wanderungen heißen „belegte Stationen“, nicht Wege;
+- fehlende Eltern im Graphen sind gestrichelte Kästen „unbekannt“, kein leerer Raum.
+
+### P7 Herkunft ist sichtbar
+
+Was aus der GEDCOM-Datei kommt, ist nur lesbar und trägt seine Herkunft (`@I…@ · aus GEDCOM`). Eigene
+Daten (Anmerkungen, Tags, Forschungsstand, Ortskorrekturen) stehen in einem eigenen, farbig markierten
+Block „Eigene Daten · bleibt bei Re-Import“. Der Nutzer sieht jederzeit, was ein Re-Import ersetzt und
+was er behält.
+
+### P8 Die Zukunft ist schon da, aber ehrlich
+
+Geplante Funktionen erscheinen an ihrem späteren Platz, blass und mit Etappe („E5“). Ein Klick sagt, was
+dort kommen wird. So lässt sich die Bedienung früh beurteilen, und es entsteht keine Überraschung, wo
+etwas später hinkommt.
+
+### P9 Tastatur und Suche
+
+**Strg+K** öffnet die Befehlspalette: Personen, Orte, Nachnamen (als Auswahl), Ansichten, Befehle.
+**Alt+1 … 8** wechselt die Ansicht. Esc schließt, was offen ist.
+
+## 3. Fensteraufbau
+
+```
+┌ Logo │ Projekt ▾ │ Auswahl: [Chip ×][Chip ×]      594 von 1 925 ↶ ★ │ Strg K │ GEDCOM einspielen │ ◧ ┐
+├──┬──────────────────────────────────────────────────────────────────┬───────────────────────────┤
+│▣ │                                                                  │ Seitenleiste              │
+│☺ │   Ansicht: Frage im Kopf, Werkzeuge rechts                       │ Person · Ort · Anmerkung  │
+│▥ │                                                                  │ Aktionen                  │
+│▱ │                                                                  │ Lebenslauf, Familie       │
+│⫴ │                                                                  │ Belege                    │
+│⊶ │                                                                  │ ┃ Eigene Daten            │
+│⚠ │                                                                  │                           │
+│▤ │                                                                  │                           │
+│⚙ ├──────────────────────────────────────────────────────────────────┴───────────────────────────┤
+│  │ Zeitraum 1810–1869 │ ▁▂▃▅▆█▇▅▃▂ Geburten je Jahrzehnt, ziehen zum Wählen                       │
+└──┴─────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+Die Leiste links trägt Zähler: offene Prüfpunkte, Anzahl der Anmerkungen.
+
+## 4. Ansichten
+
+| Ansicht | Frage | Inhalt |
+|---|---|---|
+| Übersicht | Was steckt in diesen Daten? | Kennzahlen (Personen, Familien, Orte, Zeitraum, Lebensspanne, Datenqualität), Ereignisse je Jahrzehnt, kleine Karte, Nachnamen, Regionen, Berufe, Forschungsstand und Tags, letzter Import. Kacheln sind Module: anordnen, ein-/ausblenden, groß öffnen, je Projekt gespeichert |
+| Personen | Wer gehört zur Auswahl? | Tabelle, sortierbar, Suche in der Auswahl, wählbare Spalten, CSV-Export |
+| Statistik | Wie haben sich Leben und Familien verändert? | Lebensspanne, Kindersterblichkeit, Heiratsalter (Mann/Frau), Kinder je Familie, Wanderungen zwischen Regionen, Berufe je Epoche, Vornamen-Moden; später Saisonalität, Generationenabstand, Wiederheirat, eigene Abfrage |
+| Karte & Zeit | Wo lebten sie, und wohin zogen sie? | Orte als Kreise nach Häufigkeit, Wanderungen als Bögen, Zeitfenster mit Abspielen, Filter nach Ereignisart; später Dichtekarte, historische Grenzen, Lebenswege einzeln |
+| Vergleich | Worin unterscheiden sich zwei Gruppen? | A = Auswahl, B = Region, gespeicherte Gruppe oder per Rechtsklick; Kennzahlen nebeneinander; später dritte Gruppe und Verlauf über die Zeit |
+| Graph | Wie hängen diese Menschen zusammen? | Vorfahren mit wählbarer Tiefe; später Nachkommen, Verwandtschaftspfad mit Bezeichnung („Cousin 2. Grades“), Netz der Auswahl |
+| Prüfen | Was muss ich nach dem Import klären? | unsichere Zuordnungen mit Kandidaten, Personen, die in der neuen Datei fehlen, Unplausibles (Tod vor Geburt, Mutter 52), Lücken, Orte ohne Koordinaten mit Vorschlägen |
+| Anmerkungen | Was habe ich mir notiert? | alle Anmerkungen mit Anker und Zusammenhang; Export als Markdown und als Vorlage für eine KI |
+
+Dazu Dialoge: **Projekte** (wechseln, neu, Archiv öffnen, weitergeben mit „ohne lebende Personen“),
+**GEDCOM einspielen** (Datei → Erkannt → Vorschau → Übernehmen), **Einstellungen** (Farbthema,
+Sprache, Online-Dienste).
+
+## 5. Anmerkungen
+
+Anmerkungen sind die eigene Stimme des Forschers neben den importierten Daten. Sie hängen an einem Anker:
+
+| Anker | Was mitgespeichert wird |
+|---|---|
+| Kennzahl | Name der Kennzahl, Wert zum Zeitpunkt der Anmerkung, die Auswahl, unter der sie galt |
+| Person | die Identität der Person |
+| Fakt | Person und Ereignis (Art, Jahr) |
+| Beziehung | beide Personen und die Art (Vater, Mutter, Partner) |
+| Ort | die Identität des Ortes |
+
+- Ändert ein Re-Import den Wert einer angemerkten Kennzahl, zeigt KinDeck alt und neu.
+- Verliert eine Anmerkung ihren Anker (Person fehlt in der neuen Datei), landet sie in „Prüfen“.
+- **Export für eine KI:** jede Anmerkung mit ihrem Zusammenhang (Lebensdaten der Person, Ereignisse,
+  Eltern, Auswahl und Wert der Kennzahl), dazu ein Auftrag („Prüfe die Beobachtungen, schlage Quellen und
+  nächste Schritte vor“). Später als MCP-Server, über den eine KI das Projekt direkt befragt (Idee).
+
+## 6. Projekte
+
+Ein Projekt ist ein Forschungsstand mit einer GEDCOM-Quelle, zum Beispiel eine Familienlinie. Mehrere
+Projekte liegen nebeneinander; das letzte öffnet beim Start. Aufbau auf der Platte und Weitergabe:
+`docs/architektur.md`.
+
+## 7. Was ausdrücklich nicht dazugehört
+
+- Bearbeiten von Personen, Familien und Daten (dafür gibt es das Stammbaum-Programm des Nutzers).
+- Ein Stammbaum als Startbild oder Poster.
+- Abgleich mit Online-Stammbäumen oder Hinweise („Hints“) aus Datenbanken.
