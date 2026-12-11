@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T48, I9. -->
+<!-- Nächste Kennungen: T48, I10. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -28,10 +28,6 @@
 - [ ] T46 Karte mit echten Orten
   - Warum: Die Karte zeigt bisher nur das Demo-Projekt.
   - Fertig, wenn: Karte & Zeit zeigt Orte und Wanderungen eines echten Projekts auf einer Grundkarte (OpenFreeMap, nach T2), mit Schaltern Kuratiert/Original und Gegend/Land; über 90 % der Ereignisse der Beispieldateien liegen auf der Karte.
-- [ ] T47 Mini-GOV laden und lesen
-  - Warum: Historische Zugehörigkeit (Kirchspiele, alte Kreise) für Stufe 4.
-  - Fertig, wenn: Mini-GOV auf Wunsch unverändert geladen und nur gelesen, Zuordnung zu kuratierten Orten.
-  - Vorher: Seite und Spalten des Mini-GOV mit dem Nutzer klären (genealogy.net sperrt automatische Abrufe).
 - [ ] T42 Statistik: Mindestzahlen, Fälle je Balken und Hinweis bei zu wenigen Fällen
   - Warum: Ein Balken aus 4 Personen sieht aus wie einer aus 400 und legt einen Befund nahe, den es nicht gibt.
   - Fertig, wenn: jede Karte zeigt die Fälle, Stufen tragfähig/dünn/zu wenig wie im Konzept; eine Karte ohne tragfähigen Abschnitt zeigt den Satz und die Einzelfälle als Punkte.
@@ -47,6 +43,8 @@
 
 ## Ideen
 <!-- Entwürfe. Nicht ohne ausdrückliche Freigabe umsetzen. -->
+- I9 Kreis von 1900 als Regionsebene
+  - GOV bietet Gemeinden und Wohnplätze mit Zugehörigkeit von 1900 (Kreis, Regierungsbezirk, Provinz); daraus eine dritte Ebene „Kreis 1900“ neben Gegend und Land. Auf den Beispieldateien träfen die Dateien nur ein Viertel der Orte, deshalb zurückgestellt (`docs/orte.md` Abschnitt 9).
 - I1 MCP-Server
   - KinDeck stellt Projekt, Auswahl und Anmerkungen einer KI über MCP bereit, damit sie Fragen direkt
     beantwortet und Rechercheschritte vorschlägt (Konvention: kit `docs/mcp.md`).

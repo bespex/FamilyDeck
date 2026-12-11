@@ -15,6 +15,7 @@ import { AXES_USED, setAppearance, useAppearance } from "../theme";
 import { update, useApp, VIEWS } from "../store";
 import { Mark, VIEW_NAME } from "./Frame";
 import { size } from "./Viewer";
+import { GovSetup } from "./GovSetup";
 
 function Dlg({ title, wide, children, foot, onClose }: { title: string; wide?: boolean; children: React.ReactNode; foot?: React.ReactNode; onClose?: () => void }) {
   const close = onClose ?? (() => update({ dialog: null, ask: null }));
@@ -92,6 +93,8 @@ function SettingsDlg() {
       </div>
       <h4 className="cap">{t("Display")}</h4>
       <Toggles />
+      <h4 className="cap">{t("Places: Mini-GOV")}</h4>
+      <GovSetup />
       <h4 className="cap">{t("Online services")}</h4>
       <label className="chk" data-plan={t("Map tiles from OpenFreeMap; sends only the map section (E5)")}>
         <input type="checkbox" disabled /> {t("Map tiles from OpenFreeMap")} <span className="pb">E5</span>
@@ -156,6 +159,20 @@ function commonStart(items: MediaItem[]): string {
 
 /** Where else the media of the project lie (docs/gedcom.md, section 6): folders that are searched, and
  *  replacements for paths written on another computer. Kept with the project's own data. */
+/** Once at the first start: the Mini-GOV, before the first project's places are computed. */
+function GovDlg() {
+  const close = () => {
+    void setSetting("govAsked", true);
+    update({ dialog: null });
+  };
+  return (
+    <Dlg title={t("Set up the place directory")} onClose={close} foot={<button className="btn" onClick={close}>{t("Later")}</button>}>
+      <GovSetup />
+      <div className="foot">{t("You can do this later at any time in the settings.")}</div>
+    </Dlg>
+  );
+}
+
 function MediaRootsDlg() {
   const s = useApp();
   const [roots, setRoots] = useState<MediaRoot[] | null>(null);
@@ -406,7 +423,8 @@ function AboutDlg() {
       </div>
       <p>{t("An analytical viewer for genealogy data from GEDCOM files: dashboard, statistics, map and time instead of a family tree.")}</p>
       <p className="unc" style={{ fontSize: 12 }}>
-        {t("Places: coordinates and place names from GeoNames (geonames.org), licensed under CC BY 4.0; levels of places from Wikidata, CC0.")}
+        {t("Places: coordinates and place names from GeoNames (geonames.org), licensed under CC BY 4.0; levels of places from Wikidata, CC0.")}{" "}
+        {t("With the Mini-GOV: GOV, the Geschichtliches Ortsverzeichnis of the Verein für Computergenealogie (gov.genealogy.net), CC BY-ND 4.0.")}
       </p>
       {p && (
         <div className="kv">
@@ -724,6 +742,7 @@ export function Overlays() {
   return (
     <>
       {s.dialog === "settings" && <SettingsDlg />}
+      {s.dialog === "gov" && <GovDlg />}
       {s.dialog === "takein" && <TakeInDlg />}
       {s.dialog === "mediaroots" && <MediaRootsDlg />}
       {s.dialog === "keys" && <KeysDlg />}

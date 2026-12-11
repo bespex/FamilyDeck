@@ -76,7 +76,7 @@ Status: in Arbeit
 
 Ziel: Orte werden aufgelöst und korrigiert, die Karte zeigt Stationen und Wanderungen über die Zeit.
 
-Voraussetzung: E2; T2 erst für T46 (Grundkarte) und T47
+Voraussetzung: E2; T2 erst für T46 (Grundkarte)
 
 - [x] T37 Ortsverzeichnis und Ebenen je Ortsteil
 - [x] T38 Kuratierte Orte: Schreibweisen desselben Ortes zusammenführen
@@ -84,7 +84,7 @@ Voraussetzung: E2; T2 erst für T46 (Grundkarte) und T47
 - [x] T40 Orte: Kuratiert und Original umschalten
 - [x] T41 Orte mit Koordinaten: GeoNames-Auszug mitliefern
 - [ ] T46 Karte mit echten Orten
-- [ ] T47 Mini-GOV laden und lesen
+- [x] T47 Mini-GOV laden und lesen
 
 Prüfung: Keine Wanderung zwischen Schreibweisen desselben Ortes; über 90 % der Ereignisse der Beispieldateien liegen auf der Karte, Mehrdeutiges ist in „Prüfen“ lösbar.
 

@@ -20,6 +20,7 @@ fn input(conn: &Connection) -> Result<String> {
     RULES.hash(&mut h);
     super::SHIPPED.hash(&mut h);
     super::gazetteer::SHIPPED.hash(&mut h);
+    super::gov::stamp().hash(&mut h);
     let run: Option<i64> = conn.query_row("SELECT max(id) FROM import_run", [], |r| r.get(0))?;
     run.hash(&mut h);
     let mut stmt = conn.prepare(
@@ -51,7 +52,10 @@ pub fn refresh(conn: &Connection) -> Result<bool> {
         .query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))?
         .collect::<rusqlite::Result<_>>()?;
     let written: HashMap<&str, &str> = texts.iter().map(|(e, t)| (e.as_str(), t.as_str())).collect();
-    let found = locate(&mut c.places, &written, Directory::shipped(), Gazetteer::shipped(), &user_at);
+    let gov = super::gov::gazetteer();
+    let mut sources = vec![Gazetteer::shipped()];
+    sources.extend(gov.as_deref());
+    let found = locate(&mut c.places, &written, Directory::shipped(), &sources, &user_at);
 
     // The user's word goes first: a text the user called another spelling of a place joins that
     // place, whatever the directory says
@@ -140,11 +144,11 @@ fn locate(
     places: &mut [Curated],
     written: &HashMap<&str, &str>,
     dir: &Directory,
-    gaz: &Gazetteer,
+    sources: &[&Gazetteer],
     user: &HashMap<String, (f64, f64)>,
 ) -> Vec<Found> {
     let mut found = vec![Found::default(); places.len()];
-    let mut open: Vec<(usize, Vec<usize>)> = Vec::new();
+    let mut open: Vec<(usize, &Gazetteer, Vec<usize>)> = Vec::new();
     for (i, p) in places.iter_mut().enumerate() {
         if let Some(&at) = user.get(&p.id) {
             found[i] = Found { at: Some(at), sure: true, ..Default::default() };
@@ -159,9 +163,12 @@ fn locate(
             .filter(|(l, _)| **l >= Level::Region)
             .map(|(l, n)| (*l, dir.lookup(n).iter().copied().filter(|&e| dir.entries[e].levels.contains(l)).collect()))
             .collect();
-        let mut cands = gaz.candidates(dir, &p.name, &levels);
+        // The place itself in each source first (the shipped gazetteer, then GOV with its hamlets),
+        // only then its neighbour
         let mut near = None;
-        if cands.is_empty() {
+        let mut hit = sources.iter().map(|g| (*g, g.candidates(dir, &p.name, &levels))).find(|(_, c)| !c.is_empty());
+        // Only places whose land or district contradicts the text: the neighbour it names may fit better
+        if hit.as_ref().is_none_or(|(_, c)| c[0].weak) {
             // A hamlet the gazetteer lacks: the village its text names after it; or the town a
             // district is named after ("Hamlet, Kreis Town"), never a landscape or a land
             let parts = written.get(p.id.as_str()).map(|t| super::split(t, dir)).unwrap_or_default();
@@ -170,15 +177,19 @@ fn locate(
                 Some(Level::Region) => !x.entries.iter().any(|&e| dir.entries[e].landscape),
                 _ => false,
             };
-            for part in parts.iter().skip(1).filter(|x| !x.text.is_empty()).filter(town) {
-                cands = gaz.candidates(dir, &part.text, &levels);
-                if !cands.is_empty() {
-                    near = Some(part.text.clone());
-                    break;
+            'parts: for part in parts.iter().skip(1).filter(|x| !x.text.is_empty()).filter(town) {
+                for g in sources {
+                    let c = g.candidates(dir, &part.text, &levels);
+                    if !c.is_empty() && (hit.is_none() || !c[0].weak) {
+                        hit = Some((g, c));
+                        near = Some(part.text.clone());
+                        break 'parts;
+                    }
                 }
             }
         }
-        let Some(&best) = cands.first() else { continue };
+        let Some((gaz, cands)) = hit else { continue };
+        let best = cands[0];
         let first = best.spot;
         let top: Vec<usize> = cands.iter().filter(|c| c.confirmed == best.confirmed && c.weak == best.weak).map(|c| c.spot).collect();
         let spot = |s: usize| (gaz.spots[s].lat, gaz.spots[s].lon);
@@ -188,7 +199,7 @@ fn locate(
             fill(p, dir, gaz, first);
         } else {
             found[i].near = near;
-            open.push((i, top));
+            open.push((i, gaz, top));
         }
     }
     // Where the family lived: the middle of the places found for sure. Of several places of one name,
@@ -198,7 +209,7 @@ fn locate(
     lats.sort_by(f64::total_cmp);
     lons.sort_by(f64::total_cmp);
     let home = (lats.get(lats.len() / 2).copied().unwrap_or(51.0), lons.get(lons.len() / 2).copied().unwrap_or(10.0));
-    for (i, mut top) in open {
+    for (i, gaz, mut top) in open {
         top.sort_by(|&a, &b| km((gaz.spots[a].lat, gaz.spots[a].lon), home).total_cmp(&km((gaz.spots[b].lat, gaz.spots[b].lon), home)));
         // One option per place: the gazetteer may hold a place twice (a town and its seat)
         let mut kept: Vec<usize> = Vec::new();

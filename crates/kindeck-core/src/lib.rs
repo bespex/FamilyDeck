@@ -39,6 +39,8 @@ pub enum Error {
     Newer,
     #[error("The project's own files are damaged: {0}")]
     Damaged(&'static str),
+    #[error("Not a Mini-GOV file: {0}")]
+    NotMiniGov(&'static str),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

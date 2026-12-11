@@ -25,6 +25,12 @@ pub fn preview_dir(project: &str) -> PathBuf {
     xdg("XDG_CACHE_HOME", ".cache").join("kindeck").join(safe).join("previews")
 }
 
+/// The Mini-GOV the user chose, kept unchanged, and KinDeck's index of it (`places::gov`): for every
+/// project on this computer.
+pub fn gov_dir() -> PathBuf {
+    xdg("XDG_DATA_HOME", ".local/share").join("kindeck/gov")
+}
+
 pub fn state_file() -> PathBuf {
     xdg("XDG_STATE_HOME", ".local/state").join("kindeck/ui.json")
 }

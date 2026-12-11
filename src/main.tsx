@@ -4,7 +4,7 @@ import App from "./App";
 import { lang, onLang, t } from "./i18n";
 import "./index.css";
 import "./theme";
-import { inTauri, settings } from "./backend";
+import { govInfo, inTauri, settings } from "./backend";
 import { step } from "./components/Viewer";
 import { go, openDemo, openLaunchPath } from "./actions";
 import { undo } from "./demo/select";
@@ -29,7 +29,11 @@ if (!inTauri) {
 }
 
 void openLaunchPath();
-void settings().then((s) => update({ showPlanned: s.showPlanned ?? true, showHints: s.showHints ?? true }));
+void settings().then(async (s) => {
+  update({ showPlanned: s.showPlanned ?? true, showHints: s.showHints ?? true });
+  // The Mini-GOV once at the first start (docs/orte.md section 9); later in the settings
+  if (inTauri && !s.govAsked && !(await govInfo())) update({ dialog: "gov" });
+});
 
 // The right mouse button belongs to KinDeck (context menus come with E1), not to the web view's menu
 // with Reload and Inspect. Text fields keep theirs; Shift + right click still opens it for developers.

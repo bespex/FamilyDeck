@@ -14,6 +14,8 @@ thiserror.workspace = true
 encoding_rs = "0.8"
 # The shipped gazetteer is gzip: a pure-Rust inflater, nothing to install
 flate2 = "1"
+# The Mini-GOV comes as a zip file (deflate only)
+zip = { version = "2", default-features = false, features = ["deflate"] }
 unicode-normalization = "0.1"
 walkdir = "2"
 uuid = { version = "1", features = ["v4"] }

@@ -211,6 +211,8 @@ export interface Settings {
   projectsRoot?: string;
   showPlanned?: boolean;
   showHints?: boolean;
+  /** The Mini-GOV was offered at the first start. */
+  govAsked?: boolean;
 }
 
 // ---- Settings ----
@@ -334,6 +336,38 @@ export interface PlaceOption { gn: number; lat: number; lon: number; within: str
 export function setPlaceLocation(place: string, at: [number, number] | null): Promise<void> {
   if (core()) return invoke("set_place_location", { place, at });
   return Promise.resolve();
+}
+
+/** The Mini-GOV on this computer (docs/orte.md section 9): chosen once, kept unchanged. */
+export interface GovInfo { file: string; entries: number; places: number }
+
+export function govInfo(): Promise<GovInfo | null> {
+  // Not of a project: also while the demo runs
+  if (inTauri) return invoke<GovInfo | null>("gov_info");
+  return Promise.resolve(null);
+}
+
+export function govInstall(path: string): Promise<GovInfo> {
+  if (inTauri) return invoke<GovInfo>("gov_install", { path });
+  return Promise.reject(new Error("Only in the app"));
+}
+
+export function govRemove(): Promise<void> {
+  if (inTauri) return invoke("gov_remove");
+  return Promise.resolve();
+}
+
+export function openGovPage(): Promise<void> {
+  if (inTauri) return invoke("open_gov_page");
+  window.open("http://www.genealogy.net/gov/minigov/", "_blank", "noopener");
+  return Promise.resolve();
+}
+
+export async function pickGov(title: string): Promise<string | null> {
+  if (!inTauri) return null;
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const r = await open({ title, filters: [{ name: "Mini-GOV", extensions: ["zip", "txt"] }] });
+  return typeof r === "string" ? r : null;
 }
 
 export function mergePlaces(place: string, into: string): Promise<void> {

@@ -281,6 +281,34 @@ fn set_place_location(app: State<'_, App>, place: String, at: Option<(f64, f64)>
     kindeck_core::places::geo::set_location(&database(&app)?, &place, at).map_err(err)
 }
 
+/// The Mini-GOV installed on this computer, if any.
+#[tauri::command]
+fn gov_info() -> Option<kindeck_core::places::gov::Info> {
+    kindeck_core::places::gov::info(&settings::gov_dir())
+}
+
+/// Reads the Mini-GOV the user chose (seconds: 100 MB of text), off the main thread.
+#[tauri::command]
+async fn gov_install(path: PathBuf) -> Result<kindeck_core::places::gov::Info, String> {
+    tauri::async_runtime::spawn_blocking(move || kindeck_core::places::gov::install(&path, &settings::gov_dir()))
+        .await
+        .map_err(err)?
+        .map_err(err)
+}
+
+#[tauri::command]
+fn gov_remove() -> Result<(), String> {
+    kindeck_core::places::gov::remove(&settings::gov_dir()).map_err(err)
+}
+
+/// The download page of the Mini-GOV, in the browser: a fixed address, nothing of the user goes along.
+#[tauri::command]
+fn open_gov_page() -> Result<(), String> {
+    tauri_plugin_opener::open_url(GOV_PAGE, None::<&str>).map_err(err)
+}
+
+const GOV_PAGE: &str = "http://www.genealogy.net/gov/minigov/";
+
 /// Two places made one: every spelling of `place` becomes one of `into`.
 #[tauri::command]
 fn merge_places(app: State<'_, App>, place: String, into: String) -> Result<(), String> {
@@ -454,6 +482,7 @@ pub fn run() {
     unsafe {
         libc::mallopt(libc::M_MMAP_THRESHOLD, 4 * 1024 * 1024);
     }
+    kindeck_core::places::gov::use_dir(settings::gov_dir());
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -495,6 +524,10 @@ pub fn run() {
             set_place_same_as,
             merge_places,
             set_place_location,
+            gov_info,
+            gov_install,
+            gov_remove,
+            open_gov_page,
             take_in_media,
             open_external,
             reveal,

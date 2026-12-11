@@ -100,7 +100,16 @@ function WhereItLies() {
     <Card
       title={t("Where does it lie?")}
       span="s6"
-      foot={missing ? t("{n} places are not in the shipped gazetteer (Germany, Poland, Czechia, Austria, Netherlands, Denmark) and stay off the map.", { n: missing }) : undefined}
+      foot={
+        missing ? (
+          <>
+            {t("{n} places are in no place directory and stay off the map.", { n: missing })}{" "}
+            <span className="lnk" onClick={() => update({ dialog: "gov" })}>
+              {t("Mini-GOV …")}
+            </span>
+          </>
+        ) : undefined
+      }
     >
       {rows.length === 0 && <div className="unc">{t("nothing found")}</div>}
       {rows.slice(0, 40).map(({ p, n }) => (

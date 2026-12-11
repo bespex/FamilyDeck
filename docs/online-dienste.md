@@ -25,7 +25,8 @@ für immer:
    höchstens auf Wunsch, mit ganzer Länderdatei. Namensnennung in „Über KinDeck“.
 3. **GOV, Geschichtliches Ortsverzeichnis** (genealogy.net): historische Orte, Kirchspiele, alte Kreise
    und Zugehörigkeiten über die Zeit; für deutsche Familienforschung der wertvollste Dienst. Der
-   Mini-GOV-Export (CC BY-ND 4.0) wird auf Wunsch unverändert geladen und nur gelesen, Einzelabfragen
+   Mini-GOV-Export (CC BY-ND 4.0) lädt der Nutzer selbst herunter (Link und Anleitung beim ersten Start
+   und in den Einstellungen); KinDeck bewahrt ihn unverändert auf und liest ihn ohne Netz. Einzelabfragen
    am Webservice gehen nur bei eingeschaltetem Dienst hinaus.
 4. **Nominatim** (OpenStreetMap), nur auf Knopfdruck: höchstens eine Anfrage je Sekunde, eigener
    Programmname, Ergebnisse dauerhaft im Projekt (Nutzungsregeln von Nominatim).

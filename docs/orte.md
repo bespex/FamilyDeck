@@ -205,8 +205,19 @@ der Welt kennen, nur die der Datei; die Verzeichnisse erlauben, sie ohne Netz zu
 - Namensnennungen stehen in „Über KinDeck“ und im Projektarchiv, wenn es Daten dieser Quellen enthält.
 - Meyers Gazetteer ist für die Forschung wertvoll, hat aber weder Lizenz noch Gesamt-Download; KinDeck
   verweist höchstens per Link darauf.
-- Was die Spalten des Mini-GOV genau enthalten (Zugehörigkeiten, Zeiträume, Koordinaten), ist vor der
-  Umsetzung zu prüfen (T47); genealogy.net sperrt automatische Abrufe, die Angaben kommen vom Nutzer.
+- **Mini-GOV (T47, umgesetzt):** eine Textdatei `gov-data_<Datum>.txt` (gepackt etwa 25 MB, entpackt
+  etwa 110 MB, 1,3 Millionen Einträge) von `http://www.genealogy.net/gov/minigov/`, Spalten: Kennung,
+  Typ, Typnummer, Name heute, letzter deutscher Name, Staat (Kfz-Zeichen), Zugehörigkeit 1 bis 4 als
+  Kennungen anderer Einträge (in Deutschland Bundesland, Regierungsbezirk, Kreis, Gemeinde),
+  Postleitzahl, Breite, Länge. Die Zugehörigkeit ist die heutige, ohne Zeiträume. Der Nutzer lädt die
+  Datei herunter und wählt sie beim ersten Start oder in den Einstellungen; KinDeck bewahrt sie
+  unverändert in `~/.local/share/kindeck/gov/` auf und legt daneben für sich einen Index im Format des
+  GeoNames-Auszugs an (rund 820.000 Orte mit Koordinaten, ohne Friedhöfe, Kirchen, Ämter), einmal etwa
+  4 Sekunden. Gefragt wird er nach dem Auszug: erst der Ort selbst in GeoNames, dann im GOV, erst danach
+  der Nachbarort. Auf den Beispieldateien liegen damit 98 und 99 % der Ereignisse mit Ort auf der Karte.
+- **Stand 1900:** GOV bietet auch Gemeinden und Wohnplätze mit Zugehörigkeit von 1900 an (Kreis,
+  Regierungsbezirk, Provinz). Auf den Beispieldateien träfen sie nur ein Viertel der Orte; zurückgestellt
+  als Idee (I9).
 
 ## 10. Original und kuratiert
 

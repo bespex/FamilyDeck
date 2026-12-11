@@ -51,6 +51,18 @@ export async function decidePlace(text: string, sameAs: string | null, merge = f
   }
 }
 
+/** A directory of places came or went (the Mini-GOV): the open project's places are computed anew. */
+export async function placesChanged() {
+  if (!get().project || get().demo) return;
+  try {
+    const raw = await be.dataset();
+    if (raw) setData(fromCore(raw, get().regionLevel));
+    update({});
+  } catch (e) {
+    toast(tError(String(e)));
+  }
+}
+
 /** Where a place lies, as the user chose it in "Prüfen" (docs/orte.md section 10, stage 3). */
 export async function locatePlace(place: string, at: [number, number] | null) {
   try {
