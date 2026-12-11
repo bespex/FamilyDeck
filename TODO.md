@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T19, I7. -->
+<!-- Nächste Kennungen: T22, I7. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -22,6 +22,12 @@
   - [ ] Oberfläche: nur `var(--sx-…)`, alle Texte über `t()` mit Deutsch, Geplantes gekennzeichnet
   - [ ] Echte App mit der Kopie unter `.scratch/Beispieldaten/rootsmagic-kopie` und mit `testdata/` durchklicken
   - Siehe: .scratch/prompts/review-geruest.md
+- [ ] T21 Beim Einspielen einer Datei den Projektordner wählen lassen
+  - Warum: Heute legt KinDeck den Ordner fest unter `<Projektordner-Wurzel>/<Dateiname>/` an; der Nutzer soll Ort und Namen bestimmen.
+  - Fertig, wenn: Der Dialog „KinDeck kopiert die GEDCOM-Datei in einen neuen Ordner. Medien außerhalb lassen sich danach übernehmen.“ zeigt den vorgeschlagenen Ordner (Wurzel aus den Einstellungen + Dateiname) und lässt ihn ändern; ein bestehender, nicht leerer Ordner wird nicht überschrieben, sondern abgelehnt oder als Projekt angeboten.
+  - [ ] `Project::create_from_file` und Befehl `create_project` nehmen den Zielordner entgegen
+  - [ ] Dialog in `src/actions.ts` (`importFile`) mit Ordnerwahl, Texte über `t()` mit Deutsch
+  - Siehe: docs/ENTSCHEIDUNGEN.md (D9), docs/architektur.md#2
 - [~] T6 Fensterrahmen: Ansichtsleiste, Auswahlleiste, Seitenleiste, Zeitleiste
   - Fertig, wenn: Auswahl mit Chips, Zurück und Gruppen wirkt in allen Ansichten.
   - Stand: Rahmen steht; Auswahl, Zurück, Gruppen und Zeitleiste sind noch Platzhalter.
@@ -45,6 +51,18 @@
   - Siehe: docs/architektur.md#4-datenmodell
 - [ ] T14 Erster Import in ein neues Projekt mit Bericht
 - [ ] T15 Echte Daten in Personenliste, Seitenleiste und Übersicht
+- [ ] T19 Medienansicht schnell machen
+  - Warum: Die Ansicht lädt jede Vorschau als Original (im Beispiel 639 Dateien, 281 MB) und zeichnet alle Kacheln.
+  - Fertig, wenn: 1 000 Medien öffnen in unter einer Sekunde und scrollen flüssig.
+  - [ ] Vorschaubilder im Rust-Kern verkleinern (etwa 320 px) und in `~/.cache/kindeck/<Projekt>/` ablegen, Schlüssel Pfad + Größe + Änderungszeit
+  - [ ] erste Seite von PDFs als Vorschau
+  - [ ] nur sichtbare Kacheln zeichnen (Virtualisierung)
+- [ ] T20 Medien in Reitern und Gruppen, mit Jahresleiste
+  - Warum: Hunderte Medien als eine Kachelwand sind unübersichtlich; die Einteilung muss sich auf die Datei stützen.
+  - Fertig, wenn: Reiter Personen, Ereignisse, Quellen, Ohne Datei mit Gruppen nach Anker; die Zeitleiste zählt Medien je Jahr, „ohne Jahr“ steht daneben; mit beiden Dialekten geprüft.
+  - [ ] Scan merkt sich je Verweis den Anker (Person, Familie, Ereignis, Beleg mit Quelle) und das Datum
+  - [ ] Jahr nach T11 (Datumsleser): eigenes Datum, sonst Ereignis; nie geschätzt
+  - Siehe: docs/konzept.md (Medien gliedern), docs/gedcom.md (Woran Medien hängen)
 - [~] T16 Medien aus lokalen Dateiverweisen
   - Warum: Bilder und Dokumente zu Personen zeigen, ohne sie von Ancestry zu holen (D8).
   - Fertig, wenn: alle Verweise des RootsMagic-Exports werden aufgelöst (relativ zur GEDCOM-Datei, `\` als Trenner, Umlaute, Leerzeichen), fehlende stehen im Bericht, Vorschaubilder erscheinen in der Seitenleiste.
@@ -52,7 +70,6 @@
   - [ ] Pfadersetzung für ganze Ordner (alter Pfad → neuer Pfad) in den Einstellungen des Projekts
   - [~] RootsMagic-Dialekt: erkannt, eingebettete `OBJE` gelesen; `_UID`, `_AMTID` noch nicht ausgewertet
   - [x] erfundene Testdatei mit Medienordner in `testdata/`
-  - [ ] Vorschaubilder verkleinert zwischenspeichern (`~/.cache/kindeck`), statt Originale zu laden
   - Siehe: docs/gedcom.md#6-medien-und-dateiverweise-d8
 
 ## Ideen

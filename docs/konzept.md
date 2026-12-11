@@ -136,6 +136,31 @@ Dazu Dialoge: **Projekte** (wechseln, neu, Archiv öffnen, weitergeben mit „oh
 **GEDCOM einspielen** (Datei → Erkannt → Vorschau → Übernehmen), **Einstellungen** (Farbthema,
 Sprache, Online-Dienste).
 
+### Medien gliedern
+
+Medien liegen in Reitern und darin in Gruppen. Eingeteilt wird nur nach dem, was die GEDCOM-Datei sicher
+sagt: **wo ein Medium hängt**. Was auf einem Bild zu sehen ist (Porträt, Kirchenbuch, Urkunde), steht in
+keiner der Beispieldateien zuverlässig und wird darum nicht geraten (P6).
+
+| Reiter | Enthält, was in der Datei hängt an | Gruppen im Reiter |
+|---|---|---|
+| Personen | einer Person oder Familie direkt | je Person oder Familie, folgt der Auswahl |
+| Ereignisse | einem Ereignis oder einem Beleg zu einem Ereignis | Geburt, Taufe, Heirat, Tod, Wohnort, … |
+| Quellen | einem Beleg (Quellenangabe) | je Quelle, nach ihrem Titel |
+| Alben | einem Album des Herstellers (Ancestry `_ALBU`), nur wenn es welche gibt | je Album |
+| Ohne Datei | Verweis leer, im Netz oder nicht gefunden | Grund |
+
+- Ein Medium mit mehreren Verweisen steht in jedem Reiter und jeder Gruppe, zu der ein Verweis gehört;
+  die Kachel zeigt, wie oft es verwendet wird. Nichts wird nur einem Ort zugeschlagen.
+- Quer dazu filtert die Art nach dem Format der Datei (Bild, PDF, HTML, Ton, Video); das ist sicher.
+  Herstellerangaben wie `_TYPE photo/document` folgen nur dem Format und bringen nichts Neues.
+- **Jahresleiste:** In der Medienansicht zählt die Zeitleiste unten Medien je Jahr statt Lebenszeiten;
+  ziehen wählt einen Zeitraum. Das Jahr eines Mediums ist sein eigenes Datum (falls der Dialekt eines
+  hat), sonst das Datum des Ereignisses, an dem es hängt. Alle übrigen stehen ehrlich als „ohne Jahr“
+  neben der Leiste, anklickbar; aus Lebensdaten wird kein Jahr geschätzt.
+- Gruppen sind eingeklappt mit Zähler und den ersten Vorschauen; auf Wunsch die Liste als Tabelle.
+- Jede Gruppe sagt, woher sie kommt („hängt an der Taufe“), wie überall in KinDeck (P7).
+
 ## 5. Anmerkungen
 
 Anmerkungen sind die eigene Stimme des Forschers neben den importierten Daten. Sie hängen an einem Anker:

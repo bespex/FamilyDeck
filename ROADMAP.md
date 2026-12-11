@@ -16,6 +16,7 @@ Ziel: Die App läuft mit allen Ansichten und Demodaten; die Bedienung lässt sic
 Voraussetzung: T1 (Arbeit begonnen, Freigabe der Roadmap steht noch aus)
 
 - [ ] T18 Review des Gerüsts
+- [ ] T21 Beim Einspielen einer Datei den Projektordner wählen lassen
 - [x] T5 Tauri-Gerüst mit kit, Einstellungen und Sprachumschaltung
 - [~] T6 Fensterrahmen: Ansichtsleiste, Auswahlleiste, Seitenleiste, Zeitleiste
 - [~] T7 Alle Ansichten als Gerüst mit erfundenen Demodaten
@@ -39,6 +40,8 @@ Voraussetzung: E1
 - [ ] T14 Erster Import in ein neues Projekt mit Bericht
 - [ ] T15 Echte Daten in Personenliste, Seitenleiste und Übersicht
 - [~] T16 Medien aus lokalen Dateiverweisen
+- [ ] T19 Medienansicht schnell machen
+- [ ] T20 Medien in Reitern und Gruppen, mit Jahresleiste
 
 Prüfung: Beide Beispieldateien sind als Projekte importiert, der Bericht nennt jede Abweichung, die Personenliste stimmt mit Ancestry überein.
 

@@ -111,6 +111,29 @@ außerhalb, verschiebt oder kopiert KinDeck sie auf Rückfrage nach `media/` und
 67 mit Umlauten. Alle Ziele liegen in einem Unterordner neben der GEDCOM-Datei und sind auflösbar; gut
 400 Dateien werden mehrfach verwiesen. Endungen: jpg, pdf, png, html.
 
+### Woran Medien hängen (Befund)
+
+Ausgezählt in den drei Beispieldateien, nur Struktur:
+
+| Anker des `OBJE` | RootsMagic | Ancestry 1 | Ancestry 2 |
+|---|---:|---:|---:|
+| Person direkt (`INDI`) | 1 101 | 1 245 | 597 |
+| Ereignis direkt (`INDI/BIRT`, `FAM/MARR`, …) | 231 | 214 | 76 |
+| Beleg unter einem Ereignis (`BIRT/SOUR`, …) | 396 | 269 | 109 |
+| Beleg sonst (`NAME/SOUR`, `SEX/SOUR`, `INDI/SOUR`) | 348 | 518 | 161 |
+| Herstellereigenes (`_EMPLOY`, `_MILT`, `_ALBU`, …) | 0 | 3 | 9 |
+| zusammen | 2 076 | 2 249 | 952 |
+
+- Ancestry hängt Medien auch an eigene Ereignisse (`_EMPLOY`, `_MILT`); das Dialekt-Modul ordnet sie
+  den Ereignissen zu. `_ALBU` sind Alben, die der Nutzer selbst angelegt hat: eine sichere Gruppe, wenn
+  es sie gibt.
+- Art des Inhalts: RootsMagic schreibt `_TYPE photo` oder `document`, genau passend zum Format
+  (Bilder gegen PDF und HTML); Ancestry schreibt `TYPE image` oder `story`. Ob ein Bild ein Porträt
+  oder ein Kirchenbuch zeigt, steht nirgends.
+- Eigenes Datum: RootsMagic `_DATE` bei 231 Verweisen (so viele, wie direkt an Ereignissen hängen; ob es
+  deren Datum wiederholt, ist noch zu prüfen), Ancestry keines. Sonst trägt das Ereignis das Jahr.
+- Daraus folgt die Gliederung nach Anker in `docs/konzept.md` (Medien gliedern).
+
 ## 7. RootsMagic-Dialekt
 
 Erkannt an `HEAD.SOUR` = `RootsMagic`. Befunde aus einem Export des Nutzers (GEDCOM 5.5.1, UTF-8 mit
