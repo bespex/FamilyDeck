@@ -61,7 +61,7 @@ export function KinFigure({ pic, large }: { pic: KinPic; large: boolean }) {
         </span>
         {!pic.chosen && large && ` · ${t("the youngest person, not chosen")}`}
         {" · "}
-        <span className="lnk" onClick={() => update({ dialog: "palette" })} title={t("Search a person; “As the start” in the details makes them the start")}>
+        <span className="lnk" onClick={() => update({ dialog: "pick-start" })} title={t("Start the project from another person: ancestor fan and graph")}>
           {t("Another person …")}
         </span>
       </div>

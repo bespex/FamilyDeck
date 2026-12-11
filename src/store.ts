@@ -3,11 +3,12 @@
 
 import { useSyncExternalStore } from "react";
 import type { MediaList, ProjectInfo } from "./backend";
+import type { MediaSort } from "./views/mediaGroups";
 
 export type View = "dash" | "people" | "media" | "stats" | "map" | "compare" | "graph" | "review" | "notes";
 export const VIEWS: View[] = ["dash", "people", "media", "stats", "map", "compare", "graph", "review", "notes"];
 
-export type Dialog = "settings" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "export-md" | "export-ai" | null;
+export type Dialog = "settings" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "pick-start" | "pick-graph" | "export-md" | "export-ai" | null;
 export type Menu = { kind: "quick" | "app"; x: number; y: number } | null;
 /** What an annotation hangs on; `value` is the figure as it was, `ref` the person it belongs to. */
 export interface NoteDraft {
@@ -96,8 +97,12 @@ export interface AppState {
   mediaKind: MediaKind;
   /** The years the year bar chose in the media view, or "none": the media without a year. */
   mediaYears: [number, number] | "none" | null;
-  /** Groups of the media view that are opened. */
-  mediaOpen: string[];
+  /** The order each tab of the media view shows, as chosen in its contents bar (for the session). */
+  mediaSort: Partial<Record<MediaTab, MediaSort>>;
+  /** The contents bar of the media view is shown (a setting of the app). */
+  mediaToc: boolean;
+  /** The decade the pointer is on in the contents bar: the year bar shows it. */
+  mediaHover: [number, number] | null;
   inspect: Inspect;
   inspOpen: boolean;
   /** A medium shown large over the Deck (D10). */
@@ -148,7 +153,9 @@ let state: AppState = {
   mediaTab: "all",
   mediaKind: "all",
   mediaYears: null,
-  mediaOpen: [],
+  mediaSort: {},
+  mediaToc: true,
+  mediaHover: null,
   inspect: null,
   inspOpen: true,
   viewer: null,

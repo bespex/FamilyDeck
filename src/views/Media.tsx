@@ -1,26 +1,21 @@
 // All media of the project (docs/gedcom.md section 6, docs/konzept.md "Medien gliedern"): tabs by where a
-// medium hangs in the file, groups inside them, the kind of file across. Only the rows in sight are
+// medium hangs in the file, groups inside them, the kind of file across. Groups are always open; the
+// contents bar on the left lists them, follows the scrolling and jumps (D18). Only the rows in sight are
 // drawn, and tiles show small previews the core made (T19): a family archive has hundreds of scans.
 // A click shows details on the right, a double click (or Enter) opens the viewer.
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, File, FileCode2, FileQuestion, FileText, FolderInput, FolderSearch, Globe, ImageOff, Music, Star, Video, type LucideIcon } from "lucide-react";
-import { fileUrl, openExternal, previewUrl, reveal, storePreview, type FileKind, type MediaItem, type MediaStatus } from "../backend";
+import { File, FileCode2, FileQuestion, FileText, FolderInput, FolderSearch, Globe, ImageOff, ListTree, Music, PanelRightClose, PanelRightOpen, Search, Star, Video, type LucideIcon } from "lucide-react";
+import { fileUrl, openExternal, previewUrl, reveal, setSetting, storePreview, type FileKind, type MediaItem } from "../backend";
 import { plural, t } from "../i18n";
 import { contextMenu, evName, selected } from "../demo/select";
 import { data, TYPE } from "../data";
 import { get, update, useApp, type AppState, type MediaKind, type MediaTab } from "../store";
+import { groupMedia, hasFile, SORT_LABEL, SORTS, STATUS_LABEL, yearStarts, type MediaSort, type MGroup, type Who } from "./mediaGroups";
+
+export { STATUS_LABEL };
 
 export const KIND_ICON: Record<FileKind, LucideIcon> = { image: ImageOff, pdf: FileText, html: FileCode2, text: FileText, audio: Music, video: Video, other: File };
-
-export const STATUS_LABEL: Record<MediaStatus, string> = {
-  inside: "in the project",
-  outside: "outside the folder",
-  ambiguous: "several candidates",
-  missing: "not found",
-  online: "web link",
-  "no-file": "no file named",
-};
 
 /** How a file was found (`media::Found`). */
 export const FOUND_LABEL: Record<string, string> = {
@@ -33,9 +28,6 @@ export const FOUND_LABEL: Record<string, string> = {
   redirected: "taken into the project by KinDeck",
 };
 
-const hasFile = (i: MediaItem) => i.status === "inside" || i.status === "outside";
-const ofKind = (i: MediaItem, k: MediaKind) => k === "all" || (k === "image" ? i.kind === "image" : i.kind !== "image");
-
 export function owners(item: MediaItem, names: Record<string, string>): string {
   const n = item.owners.map((o) => names[o]).filter(Boolean);
   if (!n.length) return item.owners.length ? plural(item.owners.length, "record") : t("not linked");
@@ -43,16 +35,6 @@ export function owners(item: MediaItem, names: Record<string, string>): string {
 }
 
 // ---- What the view shows ----
-
-export interface MGroup {
-  key: string;
-  label: string;
-  /** Where the group comes from, as everywhere in KinDeck (P7): "hangs at the baptism". */
-  from?: string;
-  items: MediaItem[];
-  /** Media without a file: a list, not tiles. */
-  list?: boolean;
-}
 
 /** The people of the selection by their GEDCOM number, or null while everybody is selected. */
 function chosen(s: AppState): Set<string> | null {
@@ -74,53 +56,33 @@ export function mediaBase(s: AppState, years = true): MediaItem[] {
   });
 }
 
-/** One entry per group key, a medium at most once in each group. */
-function grouped(items: MediaItem[], keys: (i: MediaItem) => string[], make: (key: string) => Omit<MGroup, "items">): MGroup[] {
-  const by = new Map<string, MGroup>();
-  for (const i of items)
-    for (const k of new Set(keys(i))) {
-      if (!by.has(k)) by.set(k, { ...make(k), items: [] });
-      by.get(k)!.items.push(i);
-    }
-  return [...by.values()];
-}
+/** The order the tab shows, as chosen in the contents bar, else its default. */
+export const sortOf = (s: AppState): MediaSort => {
+  const v = s.mediaSort[s.mediaTab];
+  return v && SORTS[s.mediaTab].includes(v) ? v : SORTS[s.mediaTab][0];
+};
 
-const byLabel = (a: MGroup, b: MGroup) => a.label.localeCompare(b.label);
-const bySize = (a: MGroup, b: MGroup) => b.items.length - a.items.length || byLabel(a, b);
+/** People by GEDCOM number, for names, life dates and the person behind a group. */
+function people(): Map<string, Who & { id: string }> {
+  const out = new Map<string, Who & { id: string }>();
+  if (!get().people) return out;
+  for (const p of data().P) if (p.xref) out.set(p.xref, { id: p.id, given: p.given, sur: p.sur, by: p.by, dy: p.dy ?? null });
+  return out;
+}
 
 /** The groups of the current tab; `years` false: before the year bar chooses (what it counts). */
 export function mediaGroups(s: AppState, years = true): MGroup[] {
   if (!s.media) return [];
-  const names = s.media.names;
-  const base = mediaBase(s, years);
-  const files = base.filter((i) => hasFile(i) && ofKind(i, s.mediaKind));
-  const without = base.filter((i) => !hasFile(i));
-  const reasons = () =>
-    grouped(without, (i) => [i.status], (k) => ({ key: `s:${k}`, label: t(STATUS_LABEL[k as MediaStatus]), list: true })).sort(bySize);
-  switch (s.mediaTab) {
-    case "people":
-      return grouped(
-        files,
-        (i) => i.anchors.filter((a) => a.record && !a.event && !a.citation).map((a) => a.record!),
-        (k) => ({ key: `r:${k}`, label: names[k] ?? k, from: t("hangs at the person or family itself") }),
-      ).sort(byLabel);
-    case "events":
-      return grouped(
-        files,
-        (i) => i.anchors.filter((a) => a.event).map((a) => a.event!),
-        (k) => ({ key: `e:${k}`, label: evName({ t: TYPE[k] ?? k }), from: t("hangs at the event or at a citation of it") }),
-      ).sort(bySize);
-    case "sources":
-      return grouped(
-        files,
-        (i) => i.anchors.filter((a) => a.source).map((a) => a.source!),
-        (k) => ({ key: `q:${k}`, label: names[k] ?? k, from: t("hangs at a citation of the source or at the source") }),
-      ).sort(byLabel);
-    case "nofile":
-      return reasons();
-    default:
-      return [{ key: "all", label: "", items: files }, ...(s.mediaKind === "all" ? reasons() : [])];
-  }
+  const who = people();
+  return groupMedia({
+    items: mediaBase(s, years),
+    tab: s.mediaTab,
+    kind: s.mediaKind,
+    sort: sortOf(s),
+    names: s.media.names,
+    who: (x) => who.get(x),
+    eventName: (k) => evName({ t: TYPE[k] ?? k }),
+  });
 }
 
 /** The media the viewer can step through, in the order of the view. */
@@ -254,6 +216,8 @@ const MIN = 150;
 const CAPTION = 48;
 const HEAD = 44;
 const LINE = 34;
+/** Below this width the contents bar gives way to the floating mark. */
+const NARROW = 760;
 
 /** The width of an element, followed as it changes. */
 function useWidth(ref: React.RefObject<HTMLElement | null>): number {
@@ -268,16 +232,13 @@ function useWidth(ref: React.RefObject<HTMLElement | null>): number {
   return w;
 }
 
-/** Which part of the element is in sight of the scrolling `main`, with a margin above and below. */
-function useSight(ref: React.RefObject<HTMLElement | null>): [number, number] {
-  const [sight, setSight] = useState<[number, number]>([0, 1200]);
+/** Where the element stands in the scrolling `main`: how far it is scrolled past, and how high `main` is. */
+function useView(ref: React.RefObject<HTMLElement | null>): { top: number; height: number } {
+  const [v, setV] = useState({ top: 0, height: 800 });
   useEffect(() => {
     const el = ref.current!;
     const box = el.closest("main") ?? document.documentElement;
-    const on = () => {
-      const top = box.getBoundingClientRect().top - el.getBoundingClientRect().top;
-      setSight([top - 600, top + box.clientHeight + 600]);
-    };
+    const on = () => setV({ top: box.getBoundingClientRect().top - el.getBoundingClientRect().top, height: box.clientHeight });
     on();
     box.addEventListener("scroll", on, { passive: true });
     const ro = new ResizeObserver(on);
@@ -287,12 +248,12 @@ function useSight(ref: React.RefObject<HTMLElement | null>): [number, number] {
       ro.disconnect();
     };
   }, [ref]);
-  return sight;
+  return v;
 }
 
-function Rows({ rows }: { rows: Row[] }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [a, b] = useSight(ref);
+function Rows({ rows, top, height }: { rows: Row[]; top: number; height: number }) {
+  // Drawn with a margin above and below, so a quick scroll does not show empty space
+  const [a, b] = [top - 600, top + height + 600];
   let y = 0;
   const shown: ReactNode[] = [];
   for (const r of rows) {
@@ -305,24 +266,229 @@ function Rows({ rows }: { rows: Row[] }) {
     y += r.h;
   }
   return (
-    <div ref={ref} className="vrows" style={{ height: y }}>
+    <div className="vrows" style={{ height: y }}>
       {shown}
     </div>
   );
 }
 
+// ---- Contents bar ----
+
+/** As wide as its longest entry needs, within limits: a few decades need little room, long source
+ *  titles get more, but never so much that the media lose theirs. */
+let ruler: CanvasRenderingContext2D | null = null;
+function tocWidth(groups: MGroup[]): number {
+  ruler ??= document.createElement("canvas").getContext("2d");
+  if (!ruler) return 220;
+  ruler.font = `12.5px ${getComputedStyle(document.body).fontFamily}`;
+  const text = Math.max(0, ...groups.map((g) => ruler!.measureText(`${g.short ?? g.label}${g.born != null ? `  ${g.born}` : ""}`).width));
+  // Room beside the text: padding, the count, a bar for decades, the scroll bar
+  const beside = 16 + 34 + (groups.some((g) => g.years) ? 80 : 0) + 18;
+  return Math.round(Math.min(340, Math.max(170, text + beside)));
+}
+
+/** Shows or hides the contents bar; a setting of the app, kept across projects. */
+function setToc(on: boolean) {
+  update({ mediaToc: on });
+  void setSetting("mediaToc", on);
+}
+
+type Entry = { sec: string } | { g: MGroup; i: number };
+const ENTRY = 26;
+const SEC = 28;
+
+/**
+ * All groups of the tab under their headings, the current one marked. It scrolls by itself, keeps the
+ * current entry in sight and draws only the entries in sight when there are many (a large tree has
+ * hundreds of people with media).
+ */
+function Toc({ groups, cur, seen, jump, height, onPicked, dock }: { groups: MGroup[]; cur: number; seen: Set<number>; jump: (i: number) => void; height: number; onPicked?: () => void; dock?: "hide" | "show" }) {
+  const s = useApp();
+  const [q, setQ] = useState("");
+  const list = useRef<HTMLDivElement>(null);
+  const [scroll, setScroll] = useState(0);
+  const sort = sortOf(s);
+  const query = q.trim().toLocaleLowerCase();
+  const entries: Entry[] = [];
+  let last: string | undefined;
+  groups.forEach((g, i) => {
+    if (query && !g.label.toLocaleLowerCase().includes(query)) return;
+    if (g.sec && g.sec !== last) entries.push({ sec: g.sec });
+    last = g.sec;
+    entries.push({ g, i });
+  });
+  const tops: number[] = [];
+  let total = 0;
+  for (const e of entries) {
+    tops.push(total);
+    total += "sec" in e ? SEC : ENTRY;
+  }
+  // The bars measure the decades against the fullest decade, not against "without a year" or the lists
+  const max = Math.max(1, ...groups.filter((g) => g.years).map((g) => g.items.length));
+  // Keep the current entry in sight while the content scrolls
+  useEffect(() => {
+    const el = list.current;
+    const at = entries.findIndex((e) => "g" in e && e.i === cur);
+    if (!el || at < 0) return;
+    const y = tops[at];
+    if (y < el.scrollTop + SEC || y > el.scrollTop + el.clientHeight - ENTRY * 2) el.scrollTop = Math.max(0, y - el.clientHeight / 3);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cur]);
+  const pick = (i: number) => {
+    jump(i);
+    onPicked?.();
+  };
+  const first = entries.find((e): e is { g: MGroup; i: number } => "g" in e);
+  const many = entries.length > 300;
+  const viewH = list.current?.clientHeight ?? height;
+  return (
+    <nav className="mtoc" style={{ height, width: tocWidth(groups) }}>
+      <div className="mtoc-head">
+        <div className="row">
+          <b>{plural(groups.length, "group")}</b>
+          {SORTS[s.mediaTab].length > 1 && (
+            <select className="field" value={sort} title={t("Order")} onChange={(e) => update((st) => ({ mediaSort: { ...st.mediaSort, [st.mediaTab]: e.target.value as MediaSort } }))}>
+              {SORTS[s.mediaTab].map((k) => (
+                <option key={k} value={k}>
+                  {t(SORT_LABEL[k])}
+                </option>
+              ))}
+            </select>
+          )}
+          {dock && (
+            <button className="ib" onClick={() => setToc(dock === "show")} title={dock === "show" ? t("Show the contents") : t("Hide the contents")}>
+              {dock === "show" ? <PanelRightOpen size={15} /> : <PanelRightClose size={15} />}
+            </button>
+          )}
+        </div>
+        {groups.length >= 12 && (
+          <label className="mtoc-q">
+            <Search size={14} />
+            <input
+              type="search"
+              value={q}
+              placeholder={t("Find a group …")}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && first) pick(first.i);
+              }}
+            />
+          </label>
+        )}
+      </div>
+      <div className="mtoc-list" ref={list} onScroll={(e) => setScroll(e.currentTarget.scrollTop)}>
+        <div style={{ height: total, position: "relative" }}>
+          {entries.map((e, k) => {
+            if (many && (tops[k] + 40 < scroll || tops[k] > scroll + viewH + 40)) return null;
+            const style = { top: tops[k] };
+            if ("sec" in e)
+              return (
+                <div key={`s:${e.sec}:${k}`} className="mtoc-sec" style={style}>
+                  {e.sec}
+                </div>
+              );
+            const { g, i } = e;
+            return (
+              <button
+                key={g.key}
+                className={`mtoc-e ${i === cur ? "cur" : ""} ${seen.has(i) ? "seen" : ""} ${g.years ? "dec" : ""}`}
+                style={style}
+                title={g.label}
+                onClick={() => pick(i)}
+                onMouseEnter={g.years ? () => update({ mediaHover: g.years! }) : undefined}
+                onMouseLeave={g.years ? () => update({ mediaHover: null }) : undefined}
+              >
+                <span className="l">
+                  {g.short ?? g.label}
+                  {g.born != null && <small>{g.born}</small>}
+                </span>
+                {g.years && (
+                  <span className="bar">
+                    <i style={{ width: `${(g.items.length / max) * 100}%` }} />
+                  </span>
+                )}
+                <span className="n">{g.items.length}</span>
+              </button>
+            );
+          })}
+        </div>
+        {!entries.length && <div className="mtoc-none">{t("Nothing found.")}</div>}
+      </div>
+    </nav>
+  );
+}
+
+// ---- The view ----
+
 export function Media() {
   const s = useApp();
+  if (!s.media) return <p className="mute">{t("Reading …")}</p>;
+  if (!s.media.items.length) return <div className="empty">{t("This file names no media.")}</div>;
+  return <MediaBody />;
+}
+
+/** The view once the media are there: its hooks need the elements they measure. */
+function MediaBody() {
+  const s = useApp();
   const box = useRef<HTMLDivElement>(null);
-  const width = useWidth(box);
-  // Another tab, kind or span of years is another list: start it at the top
+  const cont = useRef<HTMLDivElement>(null);
+  const rowsRef = useRef<HTMLDivElement>(null);
+  const [pop, setPop] = useState(false);
+  const outer = useWidth(box);
+  const narrow = outer > 0 && outer < NARROW;
+  const showToc = s.mediaToc && !narrow;
+  const width = useWidth(cont);
+  const { top, height } = useView(rowsRef);
+  // Another tab, kind, order or span of years is another list: start it at the top
   useEffect(() => {
     const main = box.current?.closest("main");
     if (main) main.scrollTop = 0;
-  }, [s.mediaTab, s.mediaKind, s.mediaYears]);
-  if (!s.media) return <p className="mute">{t("Reading …")}</p>;
-  const { items, names } = s.media;
-  const cur = s.inspect?.type === "media" ? s.inspect.id : null;
+  }, [s.mediaTab, s.mediaKind, s.mediaYears, s.mediaSort]);
+
+  const groups = mediaGroups(s);
+  const cols = Math.max(1, Math.floor((width + GAP) / (MIN + GAP)));
+  const tileH = Math.round(((width - GAP * (cols - 1)) / cols) * 0.75) + CAPTION;
+
+  // Where each group starts among the rows: the contents bar jumps there and follows from there
+  const starts: number[] = [];
+  const ends: number[] = [];
+  const rows: Row[] = [];
+  let y = 0;
+  const push = (r: Row) => {
+    rows.push(r);
+    y += r.h;
+  };
+
+  const jump = (i: number) => {
+    const main = box.current?.closest("main");
+    const el = rowsRef.current;
+    if (!main || !el || starts[i] == null) return;
+    const to = main.scrollTop + (el.getBoundingClientRect().top - main.getBoundingClientRect().top) + starts[i];
+    // Smooth only nearby: a long smooth scroll through hundreds of rows only costs time
+    main.scrollTo({ top: to, behavior: Math.abs(to - main.scrollTop) < main.clientHeight * 3 ? "smooth" : "auto" });
+  };
+
+  // The group whose heading has scrolled past the top is the current one
+  let cur = 0;
+  const seen = new Set<number>();
+  // Alt+↑ and Alt+↓ go to the group before or after
+  const curRef = useRef(0);
+  const jumpRef = useRef(jump);
+  jumpRef.current = jump;
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+      if (/INPUT|TEXTAREA|SELECT/.test((document.activeElement as HTMLElement | null)?.tagName ?? "")) return;
+      e.preventDefault();
+      jumpRef.current(Math.max(0, curRef.current + (e.key === "ArrowDown" ? 1 : -1)));
+    };
+    document.addEventListener("keydown", on);
+    return () => document.removeEventListener("keydown", on);
+  }, []);
+
+  const { names } = s.media!;
+  const who = people();
+  const curItem = s.inspect?.type === "media" ? s.inspect.id : null;
   const select = (id: number) => update({ inspect: { type: "media", id }, inspOpen: true });
   // The right button on a medium (T8): the same actions as in the side bar, where the pointer is
   const menu = (i: MediaItem) => (e: React.MouseEvent) => {
@@ -338,14 +504,13 @@ export function Media() {
     ]);
   };
 
-  const cols = Math.max(1, Math.floor((width + GAP) / (MIN + GAP)));
-  const tileH = Math.round(((width - GAP * (cols - 1)) / cols) * 0.75) + CAPTION;
-  const tile = (i: MediaItem) => (
-    <button key={i.id} className={`mt ${cur === i.id ? "cur" : ""}`} onClick={() => select(i.id)} onDoubleClick={() => update({ viewer: i.id })} onContextMenu={menu(i)} title={i.originals[0]}>
+  const tile = (i: MediaItem, mark: boolean) => (
+    <button key={i.id} className={`mt ${curItem === i.id ? "cur" : ""}`} onClick={() => select(i.id)} onDoubleClick={() => update({ viewer: i.id })} onContextMenu={menu(i)} title={i.originals[0]}>
       <span className="pic">
         <Thumb item={i} />
         {i.kind !== "image" && <span className="badge">{i.name.split(".").pop()?.toUpperCase()}</span>}
         {i.primary && <Star size={14} className="star" fill="currentColor" />}
+        {mark && <span className="ymark">{i.year}</span>}
       </span>
       <span className="cap2">
         <div className="nm">{i.title || i.name}</div>
@@ -360,7 +525,7 @@ export function Media() {
   const line = (i: MediaItem) => {
     const Icon = i.status === "online" ? Globe : FileQuestion;
     return (
-      <div className={`mrow ${cur === i.id ? "cur" : ""}`} onClick={() => select(i.id)} onContextMenu={menu(i)}>
+      <div className={`mrow ${curItem === i.id ? "cur" : ""}`} onClick={() => select(i.id)} onContextMenu={menu(i)}>
         <Icon size={16} className={`st-${i.status}`} />
         <span>{i.title || i.name || t("(no title)")}</span>
         <span className="mono mute">{i.originals[0] || "—"}</span>
@@ -370,61 +535,81 @@ export function Media() {
       </div>
     );
   };
-
-  const groups = mediaGroups(s);
-  // One group: open. Several: closed with their first row, until opened
-  const single = groups.filter((g) => !g.list).length <= 1;
-  const rows: Row[] = [];
-  for (const g of groups) {
-    const open = single || g.list || s.mediaOpen.includes(g.key);
-    const toggle = () => update((st) => ({ mediaOpen: st.mediaOpen.includes(g.key) ? st.mediaOpen.filter((k) => k !== g.key) : [...st.mediaOpen, g.key] }));
-    if (g.label)
-      rows.push({
-        h: HEAD,
-        key: `h:${g.key}`,
-        draw: () => (
-          <h2 className={`cap mhead ${g.list || single ? "" : "click"}`} onClick={g.list || single ? undefined : toggle} title={g.from}>
-            {!g.list && !single && (open ? <ChevronDown size={14} /> : <ChevronRight size={14} />)}
-            <span className="lbl">{g.list && s.mediaTab === "all" ? `${t("Without a file to show")} · ${g.label}` : g.label}</span>
-            <span className="n">{g.items.length}</span>
-            {g.from && <span className="from">{g.from}</span>}
-          </h2>
-        ),
-      });
-    if (g.list) {
-      g.items.forEach((i) => rows.push({ h: LINE, key: `l:${g.key}:${i.id}`, draw: () => line(i) }));
-      continue;
-    }
-    const shown = open ? g.items : g.items.slice(0, cols);
-    for (let r = 0; r < shown.length; r += cols) {
-      const part = shown.slice(r, r + cols);
-      rows.push({
-        h: tileH + GAP,
-        key: `t:${g.key}:${r}`,
-        draw: () => (
-          <div className="mgrid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, height: tileH }}>
-            {part.map(tile)}
-          </div>
-        ),
-      });
-    }
-    if (!open && g.items.length > cols)
-      rows.push({
-        h: 30,
-        key: `m:${g.key}`,
-        draw: () => (
-          <button className="lnk mmore" onClick={toggle}>
-            {t("Show all {n}", { n: g.items.length })}
+  const showPerson = (g: MGroup) => {
+    const p = g.record ? who.get(g.record) : undefined;
+    return p ? () => update({ inspect: { type: "person", id: p.id }, inspOpen: true }) : undefined;
+  };
+  const head = (g: MGroup) => {
+    const person = showPerson(g);
+    return (
+      <h2 className="cap mhead" title={g.from}>
+        <span className="lbl">{g.list && s.mediaTab === "all" ? `${t("Without a file to show")} · ${g.label}` : g.label}</span>
+        {g.life && <span className="life">{g.life}</span>}
+        <span className="n">{g.items.length}</span>
+        {person && (
+          <button className="lnk" onClick={person}>
+            {t("Show the person")}
           </button>
-        ),
-      });
-  }
+        )}
+        {g.from && <span className="from">{g.from}</span>}
+      </h2>
+    );
+  };
 
-  if (!items.length) return <div className="empty">{t("This file names no media.")}</div>;
+  const dated = s.mediaTab === "all" && sortOf(s) === "date";
+  groups.forEach((g, gi) => {
+    starts.push(y);
+    push({ h: HEAD, key: `h:${g.key}`, draw: () => head(g) });
+    if (g.list) g.items.forEach((i) => push({ h: LINE, key: `l:${g.key}:${i.id}`, draw: () => line(i) }));
+    else {
+      const marks = dated ? yearStarts(g) : null;
+      for (let r = 0; r < g.items.length; r += cols) {
+        const part = g.items.slice(r, r + cols);
+        push({
+          h: tileH + GAP,
+          key: `t:${g.key}:${r}`,
+          draw: () => (
+            <div className="mgrid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, height: tileH }}>
+              {part.map((i) => tile(i, !!marks?.has(i.id)))}
+            </div>
+          ),
+        });
+      }
+    }
+    ends.push(y);
+    if (starts[gi] <= top + 1) cur = gi;
+    if (starts[gi] < top + height && y > top) seen.add(gi);
+  });
+  curRef.current = cur;
+
+  const current = groups[cur];
+  // The heading of the current group stays at the top once its own heading has scrolled away
+  const stuck = current && top > starts[cur] + 2 ? current : null;
   return (
-    <div ref={box}>
-      {width > 0 && <Rows rows={rows} />}
-      {!rows.length && <div className="empty">{s.mediaYears != null ? t("No media in the chosen years.") : t("Nothing here.")}</div>}
+    <div ref={box} className={`mlay ${showToc ? "" : "notoc"}`}>
+      <div ref={cont} className="mcont">
+        <div className="mstick">
+          {stuck && <div className="mstuck">{head(stuck)}</div>}
+          {!showToc && groups.length > 1 && (
+            <div className="mchip-wrap">
+              <button className="mchip" onClick={() => setPop(!pop)} title={t("Contents")}>
+                <ListTree size={14} />
+                <b>{current?.label}</b>
+                <span>{t("{i} of {n}", { i: cur + 1, n: groups.length })}</span>
+              </button>
+              {pop && (
+                <div className="mpop">
+                  <Toc groups={groups} cur={cur} seen={seen} jump={jump} height={Math.min(480, height - 60)} onPicked={() => setPop(false)} dock={narrow ? undefined : "show"} />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        <div ref={rowsRef}>{width > 0 && <Rows rows={rows} top={top} height={height} />}</div>
+        {!rows.length && <div className="empty">{s.mediaYears != null ? t("No media in the chosen years.") : t("Nothing here.")}</div>}
+      </div>
+      {/* On the right, where the floating mark opens it in a narrow window: the contents stay in one place */}
+      {showToc && groups.length > 0 && <Toc groups={groups} cur={cur} seen={seen} jump={jump} height={height} dock="hide" />}
     </div>
   );
 }

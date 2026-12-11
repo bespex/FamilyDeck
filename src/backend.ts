@@ -194,6 +194,7 @@ export interface Settings {
   projectsRoot?: string;
   showPlanned?: boolean;
   showHints?: boolean;
+  mediaToc?: boolean;
 }
 
 // ---- Settings ----
@@ -313,7 +314,34 @@ export async function mediaList(): Promise<MediaList> {
   const { data } = await import("./data");
   const names: Record<string, string> = { ...mock.names };
   data().P.slice(0, 6).forEach((p) => (names[p.xref] = `${p.given} ${p.sur}`));
-  return { items: mock.items, names };
+  // Enough invented media across the family that the contents bar of the media view has something to
+  // list: pictures and scans at people, their events and a dozen sources, over three centuries
+  const kin = data().P.filter((p) => p.xref && p.by != null).slice(0, 80);
+  const sources = ["Kirchenbuch Beispielstadt", "Adressbuch 1900", "Standesamt Musterhausen", "Volkszählung 1900", "Passagierliste Bremen", "Familienbuch", "Grabsteine Friedhof Beispielstadt", "Militärstammrolle", "Zeitungsanzeigen", "Briefe der Familie", "Kirchenbuch Nachbarort", "Einwohnermeldekartei"];
+  sources.forEach((title, i) => (names[`@S${10 + i}@`] = title));
+  const kinds = ["birth", "baptism", "marriage", "residence", "death", "burial"] as const;
+  const extra: MediaItem[] = [];
+  kin.forEach((p, n) => {
+    names[p.xref!] = `${p.given} ${p.sur}`;
+    for (let k = 0; k < 1 + (n % 4); k++) {
+      const id = 1000 + extra.length;
+      const ev = kinds[(n + k) % kinds.length];
+      const year = ev === "death" || ev === "burial" ? (p.dy ?? null) : ev === "marriage" || ev === "residence" ? p.by! + 25 : p.by!;
+      const doc = (n + k) % 3 === 0;
+      const name = `${doc ? "Scan" : "Foto"} ${p.given} ${p.sur} ${k + 1}.${doc ? "pdf" : "jpg"}`;
+      const src = doc ? `@S${10 + ((n + k) % sources.length)}@` : null;
+      extra.push({
+        id, originals: [`Medien\\${name}`], status: "inside", found: "as-written", refKind: "relative", path: `/home/beispiel/Ahnen/Familie Beispiel/Medien/${name}`,
+        rel: `Medien/${name}`, name, kind: doc ? "pdf" : "image", size: 200_000, title: name.replace(/\.[a-z]+$/, ""), owners: [p.xref!], primary: k === 0, refs: 1, candidates: [],
+        anchors: [
+          ...(k % 2 === 0 ? [{ record: p.xref!, people: [p.xref!], event: null, source: null, citation: false, year: null }] : []),
+          { record: p.xref!, people: [p.xref!], event: ev, source: src, citation: !!src, year },
+        ],
+        year: (n + k) % 9 === 0 ? null : year, ownYear: false,
+      });
+    }
+  });
+  return { items: [...mock.items, ...extra], names };
 }
 
 export function mediaRoots(): Promise<MediaRoot[]> {

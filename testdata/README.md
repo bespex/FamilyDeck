@@ -22,3 +22,12 @@ Je Hersteller eine erfundene Datei mit allen Eigenheiten, die `docs/gedcom.md` f
 |---|---|
 | `ancestry.ged` | Ancestry-Export: eigene Ereignisse (`_EMPLOY`, `_DCAUSE`, `_MILT`, `_FUN`), `EVEN` mit `TYPE`, beide Formen von `_APID`, Tags (`_MTTAG`, `_MTCAT`), Weblink (`_WLNK`), Medium ohne Datei mit `_PRIM` und `_CROP`, `_FREL`/`_MREL`/`_SREL`, ein unbekanntes Tag |
 | `rootsmagic.ged` | RootsMagic-Export (BOM, CRLF): `_UID`, `_AMTID`, Ereignis mit `_PRIM`, `_PROOF`, `_SDATE` und Ortsdetail (`ADDR`), `EVEN` mit `TYPE`, `_DNA`, zwei Adressen, `_WEBTAG` an Person und Beleg, eingebettete Medien mit `_TYPE`, `_DATE`, `_SCBK` (ein Wine-Pfad `Z:\…`, ein relativer), Quelle mit `_SUBQ`, `_BIBL`, `_TMPLT`, Datensätze `_EVDEF` und `_STMPLT`, ein unbekanntes Tag |
+
+## `orte/`
+
+`orte.ged`: invented people whose place texts mix levels the way real exports do (docs/orte.md section 1):
+the same invented place in several spellings, a landscape where another text has the land, a historical
+state beside a country of today, empty parts, only a landscape, only a country, marker words ("Kreis",
+"Kirchspiel", "Hof") and a part the directory does not know. The places are invented; countries, lands
+and landscapes are real, since they are what the directory has to recognise. Checked by
+`crates/kindeck-core/tests/places.rs`.

@@ -83,7 +83,7 @@ crates/kindeck-core/   gedcom/ (Zeichen mit ANSEL, Zeilen, Datensätze mit Beric
                        model.rs (Personen, Familien, Ereignisse, Belege, Medien: herstellerneutral, D13)
                        db.rs (project.db: Schema)  import.rs (erster Import)  media.rs  project.rs
                        query.rs (Datensatz für die Ansichten, gespeicherte Gruppen)
-                       geplant: gedcom/place  matching/  geo/
+                       places.rs (Ebenen, T37)  geplant: matching/  geo/
 src-tauri/             Befehle zwischen Kern und Oberfläche, Einstellungen (~/.config/kindeck/config.toml)
 src/                   App.tsx, store.ts, actions.ts, backend.ts (mit Attrappen für die Vorschau im Browser),
                        components/ (Rahmen, Details, Betrachter, Dialoge, Diagramme), views/, i18n.ts + i18n.de.ts

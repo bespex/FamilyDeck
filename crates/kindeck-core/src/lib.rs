@@ -7,6 +7,7 @@ pub mod gedcom;
 pub mod import;
 pub mod media;
 pub mod model;
+pub mod places;
 pub mod project;
 pub mod query;
 pub mod thumbs;

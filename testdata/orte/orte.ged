@@ -1,0 +1,52 @@
+0 HEAD
+1 SOUR KinDeck-Test
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Hinrich /Beispiel/
+1 SEX M
+1 BIRT
+2 DATE 1801
+2 PLAC Musterfehn, Ostfriesland, Hannover, Deutschland
+1 MARR
+2 DATE 1825
+2 PLAC Musterfehn, Kreis Leer, Hannover, Preußen
+1 DEAT
+2 DATE 1870
+2 PLAC Musterfehn, Niedersachsen, Deutschland
+0 @I2@ INDI
+1 NAME Trientje /Muster/
+1 SEX F
+1 BIRT
+2 DATE 1803
+2 PLAC Musterfehn, , , Deutschland
+1 RESI
+2 DATE 1840
+2 PLAC Ostfriesland, Deutschland
+1 DEAT
+2 DATE 1879
+2 PLAC Deutschland
+0 @I3@ INDI
+1 NAME Jan /Beispiel/
+1 SEX M
+1 BIRT
+2 DATE 1830
+2 PLAC Neudorf, Westfalen, Preussen
+1 EMIG
+2 DATE 1854
+2 PLAC Neudorf, Westfalen, Deutschland
+1 DEAT
+2 DATE 1901
+2 PLAC Neudorf, Mähren, Österreich
+0 @I4@ INDI
+1 NAME Marta /Probe/
+1 SEX F
+1 BIRT
+2 DATE 1860
+2 PLAC Kirchspiel Beispielholm, Schleswig-Holstein, Deutschland
+1 DEAT
+2 DATE 1930
+2 PLAC Hof Ahlerding, Musterfehn, Unbekanntland, Deutschland
+0 TRLR

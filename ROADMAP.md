@@ -33,7 +33,7 @@ Voraussetzung: E1
 - [x] T22 Dateien über ein eigenes Protokoll ausliefern statt über die Asset-Freigabe
 - [x] T19 Medienansicht schnell machen
 - [x] T20 Medien in Reitern und Gruppen, mit Jahresleiste
-- [ ] T35 Medien: Inhaltsleiste, offene Gruppen und Sortierung nach Datum
+- [x] T35 Medien: Inhaltsleiste, offene Gruppen und Sortierung nach Datum
 - [ ] T31 Medienansicht: Alben und Tabelle
 
 Prüfung: Beide Beispieldateien sind als Projekte importiert, der Bericht nennt jede Abweichung, die Personenliste stimmt mit Ancestry überein.
@@ -63,18 +63,21 @@ Voraussetzung: E2
 - [x] T27 Module `life`, `cmp` und `check`
 - [x] T28 Module `kin`, `where` und `media`
 - [~] T29 Steckbrief vervollständigen, alte Übersicht entfernen, Abnahme
+- [ ] T42 Statistik: Mindestzahlen, Fälle je Balken und Hinweis bei zu wenigen Fällen
+- [ ] T43 Statistik: Karten auf ehrliche Aussagen umstellen
+- [ ] T44 Statistik: Karte Vollständigkeit der Erfassung
 
 Prüfung: Jede Zahl führt per Klick zu den Personen dahinter; Unsicheres ist ausgewiesen; die Übersicht erfüllt `docs/uebersicht.md` Abschnitt 7.
 
 ## E5: Karte und Orte
 
-Status: offen
+Status: in Arbeit
 
 Ziel: Orte werden aufgelöst und korrigiert, die Karte zeigt Stationen und Wanderungen über die Zeit.
 
 Voraussetzung: E2; T2 erst für T41 (Ortsnamen ins Netz)
 
-- [ ] T37 Ortsverzeichnis und Ebenen je Ortsteil
+- [x] T37 Ortsverzeichnis und Ebenen je Ortsteil
 - [ ] T38 Kuratierte Orte: Schreibweisen desselben Ortes zusammenführen
 - [ ] T39 Region je Ebene und Wanderungen zwischen kuratierten Orten
 - [ ] T40 Orte: Kuratiert und Original umschalten

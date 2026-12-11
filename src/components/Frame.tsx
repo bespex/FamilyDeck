@@ -464,6 +464,10 @@ function MediaTimeChart() {
             <rect x={x(range[0])} y={0.5} width={Math.max(0, x(range[1] + 1) - x(range[0]))} height={H - 15} fill="none" stroke="var(--sx-accent)" strokeWidth={1.5} rx={3} />
           </>
         )}
+        {/* The decade the pointer is on in the contents bar: shown, not chosen */}
+        {s.mediaHover && (
+          <rect x={x(s.mediaHover[0])} y={0.5} width={Math.max(0, x(s.mediaHover[1] + 1) - x(s.mediaHover[0]))} height={H - 15} fill="var(--sx-accent)" opacity={0.15} stroke="var(--sx-accent)" strokeDasharray="3 2" rx={3} />
+        )}
       </svg>
     </>
   );

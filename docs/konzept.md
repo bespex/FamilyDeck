@@ -172,11 +172,45 @@ nichts hängt (ein Medien-Datensatz, auf den niemand verweist), stehen nur dort.
   ziehen wählt einen Zeitraum. Das Jahr eines Mediums ist sein eigenes Datum (falls der Dialekt eines
   hat), sonst das Datum des Ereignisses, an dem es hängt. Alle übrigen stehen ehrlich als „ohne Jahr“
   neben der Leiste, anklickbar; aus Lebensdaten wird kein Jahr geschätzt.
-- Gruppen sind eingeklappt mit Zähler und der ersten Reihe Vorschauen; ein Klick öffnet sie. Geplant
-  (T31): die Liste auf Wunsch als Tabelle, und der Reiter Alben.
+- Gruppen sind immer offen; durch sie führt die **Inhaltsleiste** (unten). Geplant (T31): die Liste auf
+  Wunsch als Tabelle, und der Reiter Alben.
 - Die Medien folgen der gemeinsamen Auswahl: Ist sie eingegrenzt, zeigt die Ansicht nur Medien, die an
   einer gewählten Person hängen (an ihr, ihrer Familie, ihrem Ereignis oder Beleg).
 - Jede Gruppe sagt, woher sie kommt („hängt an der Taufe“), wie überall in KinDeck (P7).
+
+#### Inhaltsleiste und Sortierung nach Datum
+
+Gruppen sind zahlreich (je Person, je Quelle) und im Strom der Kacheln schwer zu erkennen. Eine
+**Inhaltsleiste** links im Deck zeigt alle Gruppen des Reiters und springt zu ihnen; der Inhalt bleibt
+eine durchgehende Fläche. Entwurf mit erfundenen Daten: `.scratch/medien-gliederung/index.html` (nicht
+im Repo).
+
+| Reiter | Einträge der Leiste | Abschnitte der Leiste | Sortierung (Auswahl oben in der Leiste) | Innerhalb der Gruppe |
+|---|---|---|---|---|
+| Alle | Jahrzehnte mit Balken und Anzahl, zuletzt „ohne Jahr“ | Jahrhundert | **Datum** (Vorgabe), Titel (Abschnitte nach Anfangsbuchstabe) | nach Jahr; die erste Kachel eines Jahres trägt das Jahr als Marke |
+| Personen | Vorname Nachname, Geburtsjahr, Anzahl | Nachname | Name (Vorgabe), Geburt (Abschnitte je 50 Jahre), Anzahl | nach Jahr |
+| Ereignisse | Ereignisart, Anzahl | keine | Anzahl | nach Jahr |
+| Quellen, Alben | Titel, Anzahl | Anfangsbuchstabe | Titel (Vorgabe), Anzahl | nach Jahr |
+| Ohne Datei | Grund, Anzahl | keine | Anzahl | wie heute (Liste) |
+
+- **Kopf jeder Gruppe** im Inhalt: Name, bei Personen Lebensdaten, Anzahl, Herkunft (P7) und ein
+  Verweis „Person zeigen“ bzw. „Quelle zeigen“ (Seitenleiste). Der Kopf der Gruppe, in der man gerade
+  ist, bleibt oben stehen, solange sie im Blick ist.
+- **Mitlaufen:** Die Leiste markiert die aktuelle Gruppe (Akzentstrich) und hebt die übrigen sichtbaren
+  hervor; sie scrollt selbst so, dass der aktuelle Eintrag sichtbar bleibt.
+- **Springen:** Klick auf einen Eintrag scrollt die Gruppe an den Anfang. Alt+↑/↓ springt zur vorigen
+  oder nächsten Gruppe.
+- **Suchen:** ab 12 Gruppen ein Suchfeld in der Leiste; es filtert nur die Einträge der Leiste, nicht
+  den Inhalt; Enter springt zum ersten Treffer.
+- **Folgt den Filtern:** Auswahl, Art und Jahresleiste wirken auf Leiste und Inhalt gleich; Gruppen ohne
+  Medien verschwinden, die Zahlen stimmen immer mit dem Inhalt überein.
+- **Springen und Filtern sind getrennt:** Die Jahresleiste unten grenzt ein (ziehen), die Inhaltsleiste
+  springt nur. Fährt man über ein Jahrzehnt der Inhaltsleiste, zeigt die Jahresleiste seinen Zeitraum an.
+- **Platz:** Die Leiste ist 220 px breit und lässt sich im Kopf der Ansicht ein- und ausblenden
+  (Einstellung der App). Ist das Deck schmaler als 760 px oder die Leiste ausgeblendet, tritt an ihre
+  Stelle eine **schwebende Marke** oben rechts im Inhalt („☰ Schulte, Anna · 12 von 140“); ein Klick
+  öffnet dieselbe Leiste als Aufklappliste.
+- Die Sortierung gilt je Reiter und bleibt für die Sitzung; die Vorgabe ist die in der Tabelle.
 
 ## 5. Anmerkungen
 
@@ -202,8 +236,11 @@ Ein Projekt ist ein Forschungsstand mit einer GEDCOM-Quelle, zum Beispiel eine F
 Projekte liegen nebeneinander; das letzte öffnet beim Start.
 
 Jedes Projekt hat eine **Ausgangsperson**: der Nutzer benennt sie (Seitenleiste „Als Ausgangspunkt“,
-Rechtsklick auf eine Person), sonst gilt die jüngste Person mit mindestens einem bekannten Elternteil.
-Von ihr gehen der Ahnenfächer der Übersicht und der Graph aus, solange keine andere Person gewählt ist.
+Rechtsklick auf eine Person, „Andere Person …“ unter dem Ahnenfächer), sonst gilt die jüngste Person mit
+mindestens einem bekannten Elternteil. Von ihr gehen der Ahnenfächer der Übersicht und der Graph aus,
+solange keine andere Person gewählt ist. „Andere Person …“ öffnet eine eigene Personensuche, nicht die
+allgemeine Suche: Sie listet nur Personen (die Jüngsten zuerst, Name und Jahr eingebbar), und die Wahl
+setzt unter dem Fächer die Ausgangsperson, im Graph die gezeigte Person.
 Sie gehört zu den eigenen Daten und übersteht den Re-Import (`docs/uebersicht.md` Abschnitt 3). Aufbau auf der Platte und Weitergabe:
 `docs/architektur.md`.
 

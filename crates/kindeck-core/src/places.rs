@@ -1,0 +1,401 @@
+//! Places as places, not as their text (docs/orte.md). This part splits a place text and gives each
+//! part the level it stands for, by its name and not by its position: files mix levels, so the second
+//! part from the right is a land in one text and a landscape in the next, and reading it by position
+//! turns one family into migrants between "Niedersachsen" and "Ostfriesland".
+//!
+//! The names come from a directory shipped with KinDeck (`data/place-levels.tsv`, made from Wikidata by
+//! `tools/place-levels.mjs`): countries, lands and provinces of today and of history, districts and
+//! landscapes. Places themselves are not in it; the first part of a text is the place.
+
+use std::collections::HashMap;
+use std::sync::OnceLock;
+use unicode_normalization::UnicodeNormalization;
+
+/// The level a part of a place text stands for, from the widest down (docs/orte.md section 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Level {
+    /// Ortsteil: a part of a place, a farm, a street.
+    Part,
+    /// Ort: town, village, parish.
+    Place,
+    /// Gegend: district, county, landscape.
+    Region,
+    /// Land: state of a federation, province, a historical state inside a country.
+    Land,
+    /// Staat: a country of today or of history.
+    State,
+}
+
+/// An entry of the directory: one Wikidata item.
+#[derive(Debug, Clone)]
+pub struct Entry {
+    /// The Wikidata item, e.g. "Q183".
+    pub item: String,
+    /// The levels it can stand for; a historical state is a state alone and a land beside a country.
+    pub levels: Vec<Level>,
+    /// Its first name, for showing.
+    pub name: String,
+    /// The countries it lies in (Wikidata items).
+    pub countries: Vec<String>,
+    /// What it lay in, with the years where they are known.
+    pub within: Vec<Within>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Within {
+    pub item: String,
+    pub from: Option<i32>,
+    pub to: Option<i32>,
+}
+
+pub struct Directory {
+    pub entries: Vec<Entry>,
+    by_name: HashMap<String, Vec<usize>>,
+    /// Abbreviations ("USA", "DDR", "IA"): only the right end of a text is read as one, elsewhere two
+    /// capitals are as likely a district's or a parish's mark.
+    by_abbr: HashMap<String, Vec<usize>>,
+    /// Names of states and lands, for the near matches of section 3 (typing errors, additions).
+    wide: Vec<(String, usize)>,
+}
+
+/// What a part of a text was found as in the directory.
+struct Found {
+    entries: Vec<usize>,
+    /// Not the name as written but a near one: a typing error, or the first word of a longer part.
+    approx: bool,
+}
+
+fn is_abbr(name: &str) -> bool {
+    let letters = name.chars().filter(|c| *c != '.').count();
+    (2..=5).contains(&letters) && name.chars().all(|c| c.is_uppercase() || c == '.')
+}
+
+/// The edit distance of two short strings, two swapped letters counting as one error ("Germnay");
+/// `None` once it exceeds `max`.
+fn distance(a: &str, b: &str, max: usize) -> Option<usize> {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    if a.len().abs_diff(b.len()) > max {
+        return None;
+    }
+    let mut older: Vec<usize> = vec![0; b.len() + 1];
+    let mut prev: Vec<usize> = (0..=b.len()).collect();
+    for i in 1..=a.len() {
+        let mut row = vec![i; b.len() + 1];
+        for j in 1..=b.len() {
+            let cost = usize::from(a[i - 1] != b[j - 1]);
+            row[j] = (prev[j] + 1).min(row[j - 1] + 1).min(prev[j - 1] + cost);
+            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+                row[j] = row[j].min(older[j - 2] + 1);
+            }
+        }
+        if row.iter().min().copied().unwrap_or(0) > max {
+            return None;
+        }
+        older = std::mem::replace(&mut prev, row);
+    }
+    Some(prev[b.len()]).filter(|d| *d <= max)
+}
+
+const SHIPPED: &str = include_str!("../data/place-levels.tsv");
+
+impl Directory {
+    /// The directory KinDeck ships, read once.
+    pub fn shipped() -> &'static Directory {
+        static DIR: OnceLock<Directory> = OnceLock::new();
+        DIR.get_or_init(|| Directory::parse(SHIPPED))
+    }
+
+    pub fn parse(text: &str) -> Directory {
+        let mut entries = Vec::new();
+        let mut by_name: HashMap<String, Vec<usize>> = HashMap::new();
+        let mut by_abbr: HashMap<String, Vec<usize>> = HashMap::new();
+        let mut wide = Vec::new();
+        for line in text.lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()) {
+            let col: Vec<&str> = line.split('\t').collect();
+            if col.len() < 5 {
+                continue;
+            }
+            let levels: Vec<Level> = col[1]
+                .chars()
+                .filter_map(|c| match c {
+                    'S' => Some(Level::State),
+                    'L' => Some(Level::Land),
+                    'G' => Some(Level::Region),
+                    _ => None,
+                })
+                .collect();
+            let within = col[3]
+                .split(',')
+                .filter(|s| !s.is_empty())
+                .map(|s| {
+                    let (item, years) = s.split_once(':').unwrap_or((s, ""));
+                    let (from, to) = years.split_once('-').unwrap_or(("", ""));
+                    Within { item: item.into(), from: from.parse().ok(), to: to.parse().ok() }
+                })
+                .collect();
+            let names: Vec<&str> = col[4].split('|').collect();
+            let i = entries.len();
+            for n in &names {
+                let k = key(n);
+                let map = if is_abbr(n) { &mut by_abbr } else { &mut by_name };
+                let list = map.entry(k.clone()).or_default();
+                if !list.contains(&i) {
+                    list.push(i);
+                }
+                if !is_abbr(n) && levels.iter().any(|l| *l >= Level::Land) && k.chars().count() >= 5 {
+                    wide.push((k, i));
+                }
+            }
+            entries.push(Entry {
+                item: col[0].into(),
+                name: names.iter().find(|n| !is_abbr(n)).unwrap_or(&names[0]).to_string(),
+                levels,
+                countries: col[2].split(',').filter(|s| !s.is_empty()).map(String::from).collect(),
+                within,
+            });
+        }
+        Directory { entries, by_name, by_abbr, wide }
+    }
+
+    /// The entries a name may mean, as written (abbreviations aside).
+    pub fn lookup(&self, name: &str) -> &[usize] {
+        self.by_name.get(&key(name)).map(Vec::as_slice).unwrap_or(&[])
+    }
+
+    /// Finds a part: as written, without what stands in brackets, as an abbreviation at the right end;
+    /// then, for states and lands only, near: the first word of a longer part ("Deutschland BRD",
+    /// "Germany or Prussia") or a name with one or two typing errors. A near match is marked.
+    fn find(&self, part: &str, rightmost: bool) -> Found {
+        let bare: String = {
+            let mut depth = 0;
+            part.chars()
+                .filter(|c| {
+                    match c {
+                        '(' | '[' => depth += 1,
+                        ')' | ']' => {
+                            depth -= 1;
+                            return false;
+                        }
+                        _ => {}
+                    }
+                    depth == 0 && *c != '(' && *c != '['
+                })
+                .collect()
+        };
+        let bare = bare.trim();
+        for t in [part.trim(), bare] {
+            let exact = self.lookup(t);
+            if !exact.is_empty() {
+                return Found { entries: exact.to_vec(), approx: false };
+            }
+            if rightmost
+                && is_abbr(t)
+                && let Some(e) = self.by_abbr.get(&key(t))
+            {
+                return Found { entries: e.clone(), approx: false };
+            }
+        }
+        let k = key(bare);
+        let widest =
+            |list: &[usize]| list.iter().copied().filter(|&i| self.entries[i].levels.iter().any(|l| *l >= Level::Land)).collect::<Vec<_>>();
+        if let Some(first) = k.split(' ').next().filter(|_| k.contains(' ')) {
+            let e = widest(self.by_name.get(first).map(Vec::as_slice).unwrap_or(&[]));
+            if !e.is_empty() {
+                return Found { entries: e, approx: true };
+            }
+        }
+        let n = k.chars().count();
+        if n >= 5 {
+            let max = if n >= 8 { 2 } else { 1 };
+            let mut best: Option<(usize, Vec<usize>)> = None;
+            for (name, i) in &self.wide {
+                if let Some(d) = distance(&k, name, max) {
+                    match &mut best {
+                        Some((bd, list)) if d == *bd => {
+                            if !list.contains(i) {
+                                list.push(*i)
+                            }
+                        }
+                        Some((bd, _)) if d > *bd => {}
+                        _ => best = Some((d, vec![*i])),
+                    }
+                }
+            }
+            if let Some((_, e)) = best {
+                return Found { entries: e, approx: true };
+            }
+        }
+        Found { entries: vec![], approx: false }
+    }
+
+    /// The levels some entries can stand for, widest first.
+    fn levels_of(&self, entries: &[usize]) -> Vec<Level> {
+        let mut out: Vec<Level> = entries.iter().flat_map(|&i| self.entries[i].levels.iter().copied()).collect();
+        out.sort_by(|a, b| b.cmp(a));
+        out.dedup();
+        out
+    }
+
+    #[cfg(test)]
+    fn levels(&self, name: &str) -> Vec<Level> {
+        self.levels_of(self.lookup(name))
+    }
+}
+
+/// How names are compared: case, umlauts written out, accents and spacing do not count, so "Preussen"
+/// finds "Preußen" and "Boehmen" finds "Böhmen".
+pub fn key(name: &str) -> String {
+    let lower = name.trim().to_lowercase();
+    let written: String = lower.chars().fold(String::new(), |mut s, c| {
+        match c {
+            'ä' => s.push_str("ae"),
+            'ö' => s.push_str("oe"),
+            'ü' => s.push_str("ue"),
+            'ß' => s.push_str("ss"),
+            _ => s.push(c),
+        }
+        s
+    });
+    let plain: String = written.nfd().filter(|c| !unicode_normalization::char::is_combining_mark(*c)).collect();
+    // Letters of an abbreviation belong together whether written "U. S. A.", "U.S.A." or "USA"
+    let words: Vec<&str> = plain.split(|c: char| c.is_whitespace() || c == '.').filter(|w| !w.is_empty()).collect();
+    let mut out = String::new();
+    for (i, w) in words.iter().enumerate() {
+        let joined = i > 0 && w.chars().count() == 1 && words[i - 1].chars().count() == 1;
+        if i > 0 && !joined {
+            out.push(' ');
+        }
+        out.push_str(w);
+    }
+    out
+}
+
+/// One part of a place text with the level found for it.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Part {
+    pub text: String,
+    /// `None`: unknown; it is not guessed (P6).
+    pub level: Option<Level>,
+    /// Entries of the directory the part means at that level; more than one when a name is ambiguous.
+    #[serde(skip)]
+    pub entries: Vec<usize>,
+    /// The first part is the place; when the directory knows its name as a region or land, the text may
+    /// name no place at all ("Ostfriesland, Deutschland"). Which one it is, merging decides (T38).
+    pub could_be: Option<Level>,
+    /// Found by a near name, not as written: "Prüfen" shows it.
+    pub approx: bool,
+}
+
+/// Words that make a part a region or a place even when its name is unknown (docs/orte.md section 3).
+const REGION_WORDS: &[&str] =
+    &["kreis", "landkreis", "amt", "bezirk", "regierungsbezirk", "oberamt", "landdrostei", "county", "district", "powiat", "okres"];
+const PLACE_WORDS: &[&str] = &["kirchspiel", "gemeinde", "parish", "pfarrei", "parafia", "farnost"];
+const PART_WORDS: &[&str] = &["ortsteil", "ot", "hof", "gut"];
+
+fn marked(part: &str) -> Option<Level> {
+    let k = key(part);
+    let words: Vec<&str> = k.split(' ').collect();
+    let has = |list: &[&str]| words.iter().any(|w| list.contains(w)) || list.iter().any(|m| k.starts_with(&format!("{m}-")));
+    if has(PART_WORDS) && words.len() > 1 {
+        Some(Level::Part)
+    } else if has(PLACE_WORDS) {
+        Some(Level::Place)
+    } else if has(REGION_WORDS) {
+        Some(Level::Region)
+    } else {
+        None
+    }
+}
+
+/// Splits a place text and finds the level of each part, from the right: every part lies inside the
+/// one to its right, so a name the directory knows at several levels takes the widest one below its
+/// right neighbour. Empty parts ("Ort, , Land") are left out.
+pub fn split(text: &str, dir: &Directory) -> Vec<Part> {
+    let texts: Vec<&str> = text.split(',').map(str::trim).filter(|s| !s.is_empty()).collect();
+    let n = texts.len();
+    let mut out: Vec<Part> = Vec::with_capacity(n);
+    // The widest level still free for the next part to the left
+    let mut ceiling: Option<Level> = None;
+    let below = |l: Level, c: Option<Level>| c.is_none_or(|c| l < c);
+    for (i, t) in texts.iter().enumerate().rev() {
+        let found = dir.find(t, i == n - 1);
+        let known = dir.levels_of(&found.entries);
+        let fitting = known.iter().copied().find(|&l| below(l, ceiling));
+        let entries = |l: Level| found.entries.iter().copied().filter(|&e| dir.entries[e].levels.contains(&l)).collect::<Vec<_>>();
+        let mut part = Part { text: (*t).into(), level: None, entries: vec![], could_be: None, approx: false };
+        if i == 0 && n > 1 {
+            // The first part is the place, unless a word says it is a part of one
+            part.level = Some(if marked(t) == Some(Level::Part) { Level::Part } else { Level::Place });
+            if let Some(l) = fitting {
+                part.could_be = Some(l);
+                part.entries = entries(l);
+            }
+        } else if let Some(l) = fitting {
+            part.level = Some(l);
+            part.entries = entries(l);
+            part.approx = found.approx;
+        } else if let Some(l) = marked(t).filter(|&l| below(l, ceiling)) {
+            part.level = Some(l);
+        } else if i == 0 {
+            // A single part the directory does not know: a place
+            part.level = Some(Level::Place);
+        }
+        if let Some(l) = part.level {
+            ceiling = Some(l);
+        }
+        out.push(part);
+    }
+    out.reverse();
+    // A farm or a street first: the next part is its place, whether the directory knows it or not
+    if out.len() > 1 && out[0].level == Some(Level::Part) && out[1].level.is_none() {
+        out[1].level = Some(Level::Place);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keys_ignore_case_umlauts_and_accents() {
+        assert_eq!(key(" Preußen "), key("PREUSSEN"));
+        assert_eq!(key("Böhmen"), key("Boehmen"));
+        assert_eq!(key("Kraków"), key("krakow"));
+        assert_eq!(key("St.  Johann"), "st johann");
+        assert_eq!(key("U. S. A."), key("USA"));
+    }
+
+    #[test]
+    fn distance_counts_swaps_as_one() {
+        assert_eq!(distance("germnay", "germany", 2), Some(1));
+        assert_eq!(distance("gemany", "germany", 2), Some(1));
+        assert_eq!(distance("abc", "xyz", 2), None);
+    }
+
+    #[test]
+    fn near_names_of_states_are_found_and_marked() {
+        let d = Directory::shipped();
+        let germany = d.lookup("Deutschland")[0];
+        for typo in ["Deutchland", "Germnay", "Deutschland BRD", "Deutschland (heute)", "Allemagne"] {
+            let p = &split(&format!("Musterfehn, {typo}"), d)[1];
+            assert_eq!(p.level, Some(Level::State), "{typo}");
+            assert!(p.entries.contains(&germany), "{typo}");
+        }
+        assert!(split("Musterfehn, Deutchland", d)[1].approx);
+        assert!(!split("Musterfehn, Deutschland (heute)", d)[1].approx);
+        // An abbreviation counts at the right end only
+        assert_eq!(split("Musterfehn, IA", d)[1].level, Some(Level::Land));
+        assert_eq!(split("Musterfehn, IA, Deutschland", d)[1].level, None);
+    }
+
+    #[test]
+    fn the_shipped_directory_reads() {
+        let d = Directory::shipped();
+        assert!(d.entries.len() > 2000, "{}", d.entries.len());
+        assert!(d.levels("Deutschland").contains(&Level::State));
+        assert!(d.levels("Westfalen").contains(&Level::Land));
+        assert!(d.levels("Westfalen").contains(&Level::Region));
+    }
+}

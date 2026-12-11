@@ -87,7 +87,7 @@ export function Graph() {
         {t("Ancestors of {name}", { name: nm(root) })}
         {fromStart && ` · ${start!.chosen ? t("start of the project") : t("start of the project: the youngest person, not chosen")}`}
         {" · "}
-        <span className="lnk" onClick={() => update({ dialog: "palette" })}>
+        <span className="lnk" onClick={() => update({ dialog: "pick-graph" })}>
           {t("Another person …")}
         </span>
       </div>

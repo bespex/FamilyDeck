@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+// Builds the directory of place levels KinDeck ships (docs/orte.md, sections 3 and 9): countries, states
+// and provinces of today and of history, districts and landscapes, each with the levels it can stand
+// for, its names and what it lay in. Source: Wikidata, CC0. Run by a developer, not by KinDeck: the app
+// reads the result offline, so no place of a user ever goes out.
+//
+//   node tools/place-levels.mjs > crates/kindeck-core/data/place-levels.tsv
+//
+// Sends only these fixed queries to query.wikidata.org.
+
+const ENDPOINT = "https://query.wikidata.org/sparql";
+const AGENT = "KinDeck-tools/0.1 (place directory build)";
+const LANGS = ["de", "en", "pl", "cs"];
+// Countries also in the languages emigrants and clerks wrote them in ("Allemagne", "Pays-Bas", "Borussia")
+const STATE_LANGS = ["fr", "nl", "it", "es", "la", "da", "sv"];
+
+// Countries whose regions and districts KinDeck knows: Germany, Poland, Czechia first (docs/orte.md
+// section 9), their neighbours that appear in the same records, the US for emigrants
+const NEAR = ["Q183", "Q36", "Q213", "Q40", "Q39", "Q55", "Q31", "Q35", "Q142", "Q32", "Q28", "Q214", "Q211", "Q37", "Q159", "Q212", "Q184"];
+
+/** Which classes stand for which level. S state, L land (state of a federation, province), G region. */
+const GROUPS = [
+  { levels: "S", note: "countries of today", where: "{ ?i wdt:P31 wd:Q6256 } UNION { ?i wdt:P31 wd:Q3624078 }" },
+  // A historical state of Europe since 1600 may stand as a state or, beside a country of today, as a land
+  // ("Hannover, Deutschland"); which one is decided by its place in the text
+  { levels: "SL", note: "historical states of Europe", where: "?i wdt:P31/wdt:P279* wd:Q3024240; wdt:P30 wd:Q46. OPTIONAL { ?i wdt:P576 ?end } FILTER(!BOUND(?end) || YEAR(?end) >= 1600)" },
+  { levels: "L", note: "states and provinces", where: "VALUES ?k { wd:Q1221156 wd:Q574299 wd:Q150093 wd:Q38911 wd:Q681026 wd:Q35657 wd:Q261543 wd:Q23058 wd:Q134390 } ?i wdt:P31 ?k." },
+  { levels: "G", note: "districts", where: "{ ?i wdt:P31/wdt:P279* wd:Q106658 } UNION { VALUES ?k { wd:Q22721 wd:Q5283531 wd:Q247073 wd:Q548611 wd:Q95675149 } ?i wdt:P31 ?k. }" },
+  // Landscapes: only those known in several languages, so that a mountain path called "Region" stays out
+  { levels: "G", note: "landscapes and regions", where: `VALUES ?k { wd:Q82794 wd:Q1620908 } VALUES ?c { ${NEAR.map((c) => `wd:${c}`).join(" ")} } ?i wdt:P31 ?k; wdt:P17 ?c; wikibase:sitelinks ?sl. FILTER(?sl >= 4)` },
+];
+
+async function sparql(query) {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "User-Agent": AGENT, Accept: "application/sparql-results+json", "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ query }),
+    });
+    if (res.ok) return (await res.json()).results.bindings;
+    if (attempt >= 4) throw new Error(`${res.status} ${await res.text()}`);
+    await new Promise((r) => setTimeout(r, 5000 * attempt));
+  }
+}
+
+const id = (v) => v.value.replace("http://www.wikidata.org/entity/", "");
+const langs = LANGS.map((l) => `"${l}"`).join(",");
+
+const rows = new Map();
+for (const g of GROUPS) {
+  const items = (await sparql(`SELECT DISTINCT ?i WHERE { ${g.where} }`)).map((b) => id(b.i));
+  console.error(`${g.note}: ${items.length}`);
+  for (const q of items) {
+    const r = rows.get(q) ?? { levels: new Set(), names: new Set(), country: new Set(), parents: new Set() };
+    for (const l of g.levels) r.levels.add(l);
+    rows.set(q, r);
+  }
+}
+
+// Names and what an entry lay in, in batches small enough for the service
+const all = [...rows.keys()];
+for (let i = 0; i < all.length; i += 300) {
+  const values = all.slice(i, i + 300).map((q) => `wd:${q}`).join(" ");
+  const names = await sparql(`SELECT ?i ?n WHERE { VALUES ?i { ${values} } { ?i rdfs:label ?n } UNION { ?i skos:altLabel ?n } FILTER(LANG(?n) IN (${langs})) }`);
+  for (const b of names) rows.get(id(b.i)).names.add(b.n.value.trim());
+  const states = all.slice(i, i + 300).filter((q) => rows.get(q).levels.has("S")).map((q) => `wd:${q}`).join(" ");
+  if (states) {
+    const more = await sparql(`SELECT ?i ?n WHERE { VALUES ?i { ${states} } ?i rdfs:label ?n. FILTER(LANG(?n) IN (${STATE_LANGS.map((l) => `"${l}"`).join(",")})) }`);
+    for (const b of more) rows.get(id(b.i)).names.add(b.n.value.trim());
+  }
+  // US states by their postal code (P5086), as emigrants' records end: "…, IA"
+  const codes = await sparql(`SELECT ?i ?c WHERE { VALUES ?i { ${values} } ?i wdt:P5086 ?c }`);
+  for (const b of codes) rows.get(id(b.i)).abbr = b.c.value.trim();
+  const links = await sparql(`SELECT ?i ?c ?p ?from ?to WHERE { VALUES ?i { ${values} }
+    { ?i wdt:P17 ?c } UNION { ?i p:P131 ?st. ?st ps:P131 ?p. OPTIONAL { ?st pq:P580 ?from } OPTIONAL { ?st pq:P582 ?to } } }`);
+  for (const b of links) {
+    const r = rows.get(id(b.i));
+    if (b.c) r.country.add(id(b.c));
+    if (b.p) r.parents.add(`${id(b.p)}${b.from || b.to ? `:${b.from ? b.from.value.slice(0, 4) : ""}-${b.to ? b.to.value.slice(0, 4) : ""}` : ""}`);
+  }
+  console.error(`names and links: ${Math.min(i + 300, all.length)} / ${all.length}`);
+}
+
+// Records name a province or a historical state mostly without its title ("Westfalen", not "Provinz
+// Westfalen"); a district with "Kreis" for "Landkreis". The bare name of a district is left out: it is
+// nearly always the name of its town as well
+const TITLES = /^(Provinz|Province of|Königreich|Kingdom of|Herzogtum|Duchy of|Großherzogtum|Grand Duchy of|Fürstentum|Principality of|Kurfürstentum|Electorate of|Markgrafschaft|Margraviate of|Landgrafschaft|Landgraviate of|Freistaat|Free State of|Volksstaat|Kronland|Markgrafschaft|Grafschaft|County of|Erzherzogtum|Archduchy of) /;
+for (const r of rows.values()) {
+  for (const n of [...r.names]) {
+    if ((r.levels.has("S") || r.levels.has("L")) && TITLES.test(n)) r.names.add(n.replace(TITLES, "").replace(/^(der|des|the) /, ""));
+    if (r.levels.has("G") && /^Landkreis /.test(n)) r.names.add(n.replace(/^Landkreis /, "Kreis "));
+    // Polish voivodeships go by their adjective alone ("pomorskie"), in German and English by the region
+    if (/^(województwo|Woiwodschaft) /i.test(n)) r.names.add(n.replace(/^(województwo|Woiwodschaft) /i, ""));
+    if (/ Voivodeship$/.test(n)) r.names.add(n.replace(/ Voivodeship$/, ""));
+  }
+}
+
+const clean = (s) => s.replace(/[\t\n|]/g, " ");
+// Abbreviations ("NI", "BY") would match parts that mean something else; only countries keep theirs
+// ("USA", "DDR"), and KinDeck takes those only at the right end of a text
+const usable = (n, r) => (n.length >= 3 || r.levels.has("S") || n === r.abbr) && (!/^[A-Z.]{2,5}$/.test(n) || r.levels.has("S") || n === r.abbr);
+const out = [
+  "# Place levels for KinDeck, generated by tools/place-levels.mjs from Wikidata (CC0).",
+  `# Generated ${new Date().toISOString().slice(0, 10)}. Columns: Wikidata item, levels (S state, L land, G region),`,
+  "# countries (P17), what it lay in (P131, with years where known), names (de, en, pl, cs; labels and aliases;",
+  "# countries also fr, nl, it, es, la, da, sv). Names in capitals of up to five letters are abbreviations.",
+];
+for (const [q, r] of [...rows].sort((a, b) => Number(a[0].slice(1)) - Number(b[0].slice(1)))) {
+  if (r.abbr) r.names.add(r.abbr);
+  const names = [...r.names].filter((n) => usable(n, r)).map(clean);
+  if (!names.length) continue;
+  const levels = ["S", "L", "G"].filter((l) => r.levels.has(l)).join("");
+  out.push([q, levels, [...r.country].join(","), [...r.parents].join(","), names.join("|")].join("\t"));
+}
+console.log(out.join("\n"));
+console.error(`entries: ${out.length - 3}`);

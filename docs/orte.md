@@ -1,0 +1,208 @@
+# Orte, Regionen und Wanderungen
+
+Stand 2026-12-11. Konzept vom Nutzer freigegeben (D19). Gilt vor
+der Ortsauflösung mit Diensten (E5, `docs/online-dienste.md`) und bereitet sie vor. Quellen der
+Verzeichnisse: Abschnitt 9; Original und kuratiert: Abschnitt 10.
+
+## 1. Befund
+
+Heute leitet `src/data.ts` die Region aus der **Stelle** im Ortstext ab (vorletzter Teil, bei zwei
+Teilen der zweite) und zählt eine Wanderung, sobald zwei aufeinanderfolgende Ereignisse einer Person
+verschiedene **Ortstexte** haben. Beides geht davon aus, dass ein Ort immer gleich und immer mit
+denselben Ebenen geschrieben ist. Die Beispieldateien zeigen anderes (nur Struktur, gezählt am
+2026-12-11):
+
+| Befund | Ancestry-Exporte | RootsMagic-Export |
+|---|---|---|
+| verschiedene Ortstexte | rund 580 | 350 |
+| Teile je Ortstext | 1 bis 7, am häufigsten 4, ein Drittel hat 1 bis 3 | 1 bis 7, am häufigsten 4, fast die Hälfte hat 1 bis 3 |
+| Ortsnamen (erster Teil) in mehr als einer Schreibweise | rund 1 von 4 | rund 1 von 4 |
+| Ortsnamen, die nach heutiger Regel mehr als eine Region bekommen | rund 1 von 5 | rund 1 von 5 |
+| zweiteilige Ortstexte, deren „Region“ der Staat ist | 2 von 3 | 4 von 10 |
+| Regionsnamen, die anderswo eine Ebene tiefer stehen | 1 von 4 | 1 von 5 |
+| Ortstexte mit leeren Teilen | 10 | 3 |
+| Ebenen im Kopf erklärt (`PLAC`/`FORM`) | nein | nein |
+
+Folgen:
+
+- **Ebenen vermischt:** „Ort, Landkreis, Land, Staat“ liefert das Bundesland, „Ort, Landschaft, Staat“
+  die Landschaft, „Ort, Staat“ den Staat. Dieselbe Familie erscheint so nacheinander in einem Land und
+  in einer Landschaft darin, und die Statistik meldet eine Wanderung vom Land in die Landschaft.
+- **Falsche Wanderungen zwischen Schreibweisen:** Derselbe Ort einmal mit, einmal ohne Landkreis sind
+  zwei Ortstexte und damit eine Station mehr.
+- **Regionenliste ohne Ordnung:** Staaten, Länder, historische Staaten und Landschaften stehen
+  nebeneinander und zählen gegeneinander.
+
+Die Dateien erklären ihre Ebenen nicht. Wer die Ebene eines Teils kennen will, muss den Namen kennen;
+die Stelle allein reicht nicht.
+
+## 2. Grundsatz
+
+**Ein Ort ist ein Ort, nicht sein Text.** KinDeck macht in drei Schritten aus Ortstexten Orte:
+
+1. **Zerlegen:** jeden Teil einer Ebene zuordnen, nach dem Namen, nicht nach der Stelle.
+2. **Zusammenführen:** Schreibweisen desselben Ortes zu einer Ortsidentität verbinden.
+3. **Region zuweisen:** je Ortsidentität eine Region auf einer festen Ebene, aus der vollständigsten
+   Schreibweise.
+
+Wanderungen und Regionen rechnen danach nur noch mit Ortsidentitäten. Die Ortstexte bleiben unverändert
+im Import (`imp_place`, D2) und sind in den Details sichtbar (P7).
+
+## 3. Zerlegen: Ebenen erkennen
+
+| Ebene | Beispiele (allgemein, nicht aus den Beispieldateien) |
+|---|---|
+| Staat | Deutschland, Germany, Niederlande, USA |
+| Land | heutige Länder und Provinzen; historische Staaten und Provinzen (Preußen, Hannover, Westfalen, Schlesien) |
+| Gegend | Landkreis, Kreis, Amt, Landschaft (Ostfriesland, Münsterland, Emsland) |
+| Ort | Stadt, Gemeinde, Dorf, Kirchspiel |
+| Ortsteil | Ortsteil, Hof, Straße |
+
+- Grundlage ist ein **mitgeliefertes Verzeichnis** (Datei im Kern, ohne Netz): Staaten mit deutschen und
+  englischen Namen, deutsche Länder heute, historische Staaten und Provinzen ab 1800, verbreitete
+  Landschaften, jeweils mit Ebene und dem Land, in dem sie liegen. Mit E5 kommen GeoNames und GOV dazu.
+- Erkannt wird von rechts: Steht ein bekannter Staat am Ende, ist der Teil davor ein Land, wenn das
+  Verzeichnis ihn als Land kennt, sonst eine Gegend, wenn es ihn als Gegend kennt. Der erste Teil ist der
+  Ort. Was dazwischen unbekannt bleibt, behält die Ebene „unbekannt“ und wird nicht geraten (P6).
+- Leere Teile (`Ort, , Land, Staat`) zählen nicht als Ebene.
+- Zusätze wie „Kreis“, „Landkreis“, „Amt“, „Kirchspiel“ im Teil machen ihn zur Gegend bzw. zum Ort, auch
+  wenn der Name unbekannt ist; „Hof“, „Ortsteil“, „OT“ machen ihn zum Ortsteil, der Teil rechts davon ist
+  dann der Ort.
+
+**Umgesetzt (T37)** in `crates/kindeck-core/src/places.rs`, Verzeichnis `crates/kindeck-core/data/place-levels.tsv`
+(rund 3 400 Einträge, erzeugt von `tools/place-levels.mjs`):
+
+- Ein Name kann mehrere Ebenen haben („Westfalen“: Landschaft und, als Kurzname der Provinz, Land;
+  historische Staaten: Staat oder, neben einem heutigen Staat, Land). Von rechts nimmt jeder Teil die
+  höchste seiner Ebenen, die unter der seines rechten Nachbarn liegt.
+- Verglichen wird ohne Groß- und Kleinschreibung, mit ausgeschriebenen Umlauten und ohne Akzente
+  („Preussen“ = „Preußen“); was in Klammern steht, zählt nicht.
+- Kürzel („USA“, „DDR“, US-Staaten als „IA“) gelten nur ganz rechts.
+- Staaten und Länder werden auch **ungefähr** gefunden: mit ein bis zwei Tippfehlern oder als erstes
+  Wort eines längeren Teils („Deutschland BRD“). Solche Teile sind markiert (`approx`), damit Prüfen sie
+  zeigt. Staatsnamen stehen zusätzlich auf Französisch, Niederländisch, Italienisch, Spanisch, Latein,
+  Dänisch und Schwedisch im Verzeichnis.
+- Der erste Teil ist der Ort. Kennt das Verzeichnis seinen Namen als Gegend oder Land, steht das als
+  `could_be` daneben („Ostfriesland, Deutschland“); ob der Text überhaupt einen Ort nennt, entscheidet das
+  Zusammenführen (T38).
+- Auf den Beispieldateien bleiben 8 bis 13 % der Teile unbekannt, fast alle zwischen Ort und Gegend
+  (Gemeinden, Kirchspiele). Die ordnet erst GeoNames ein (T41); bis dahin wird nichts geraten.
+
+## 4. Zusammenführen: eine Identität je Ort
+
+- Zwei Ortstexte sind **derselbe Ort**, wenn ihr Ort-Teil gleich ist (Groß- und Kleinschreibung,
+  Leerzeichen, „St.“/„Sankt“ angeglichen) und sich ihre erkannten Ebenen nicht widersprechen: Eine
+  Schreibweise darf Ebenen weglassen, aber keine andere nennen. „Ort, Staat“ und „Ort, Kreis, Land,
+  Staat“ werden eins; „Ort, Land A, Staat“ und „Ort, Land B, Staat“ bleiben zwei Orte.
+- Passt eine kurze Schreibweise zu **mehreren** vollständigen (gleicher Ortsname in zwei Ländern), wird
+  nicht zusammengeführt; der Fall steht in „Prüfen“ mit den Kandidaten, vorgeschlagen nach den übrigen
+  Orten derselben Person.
+- Jeder Ortstext behält seine eigene Identität (Original). Die Zusammenführung ist eine eigene,
+  jederzeit neu berechenbare Zuordnung „Ortstext → kuratierter Ort“ (Abschnitt 10), keine Verschmelzung
+  von Identitäten. Der Nutzer kann sie in „Prüfen“ trennen oder selbst Orte zusammenlegen
+  (`usr_place`, bleibt beim Re-Import und bei jeder Neuberechnung).
+- Ortstexte, die **nur eine Region** nennen („Landschaft, Staat“), sind keine Orte, sondern unscharfe
+  Angaben: Sie bekommen eine Region, aber keinen Kreis auf der Karte und keine eigene Station.
+
+## 5. Region und Wanderungen
+
+**Region** ist je Ortsidentität eine feste Ebene, genommen aus der vollständigsten Schreibweise (die
+mit den meisten erkannten Ebenen). Die Ansichten fragen nach der Region **auf einer Ebene**:
+
+- **Land** und **Gegend** sind wählbar, in der Statistik, im Vergleich, in der Auswahl (Chip „Region“
+  mit Ebene) und auf der Karte. Vorgabe: Gegend (Abschnitt 7).
+- Ein Ort ohne Angabe auf der gewählten Ebene zählt als „ohne {Ebene}“, sichtbar und anklickbar, nie
+  als die nächsthöhere Ebene.
+
+**Wanderung** heißt weiter „belegte Stationen“ (P6) und wird so gezählt:
+
+1. Stationen sind die datierten Ereignisse einer Person mit Ortsidentität, in der Reihenfolge des Lebens.
+2. Eine neue Station entsteht nur, wenn die **Ortsidentität** wechselt. Eine andere Schreibweise
+   desselben Ortes ist keine Bewegung.
+3. Unscharfe Angaben (nur Region) beenden oder beginnen keine Wanderung, wenn sie den Ort davor oder
+   danach **enthalten**; sie zählen nur, wenn sie ihm widersprechen.
+4. Wanderungen **zwischen Regionen** zählen nur, wenn beide Regionen auf der gewählten Ebene bekannt und
+   verschieden sind. „Land → Gegend in diesem Land“ kann so nicht mehr entstehen.
+5. Mit Koordinaten (E5) kommt ein Abstand dazu: Wechsel unter etwa 10 km heißen „Umzug in der Nähe“ und
+   lassen sich ausblenden.
+
+## 6. Prüfen und Sichtbarkeit
+
+- „Prüfen“ bekommt einen Abschnitt **Orte**: unsichere Zusammenführungen mit Kandidaten, Ortsnamen mit
+  mehreren Bedeutungen, Teile mit unbekannter Ebene (häufigste zuerst, mit Anzahl der Ereignisse).
+- Die Details eines Ortes zeigen alle Schreibweisen mit Anzahl, die erkannte Ebene je Teil und woher
+  sie kommt („Verzeichnis“, „Zusatz ‚Kreis‘“, „vom Nutzer“).
+- Der Bericht des Imports nennt, wie viele Ortstexte zu wie vielen Orten zusammengeführt wurden.
+
+## 7. Festlegungen
+
+- **Vorgabe der Regionsebene: Gegend**, weil Familienforschung in Landschaften und Kreisen denkt und
+  Länder für norddeutsche Linien kaum unterscheiden; Land ist umschaltbar.
+- **Heirat als Station:** Der Heiratsort ist oft der Ort der Braut. Er zählt als Station, ist aber in
+  der Statistik der Wanderungen abwählbar (Filter nach Ereignisart, wie auf der Karte geplant).
+
+## 8. Umsetzung
+
+| Schritt | Inhalt | Wo |
+|---|---|---|
+| Verzeichnis | Staaten, Länder (heute und historisch), Landschaften mit Ebene und Zugehörigkeit, deutsch und englisch; erzeugt aus Wikidata (Abschnitt 9) | Skript in `tools/`, Datei im Kern, Test |
+| Zerlegen | Ebene je Teil nach Abschnitt 3, in der kuratierten Schicht, nicht im Import | `gedcom/place` (geplant in `docs/architektur.md`), `geo_*` |
+| Zusammenführen | Zuordnung Ortstext → kuratierter Ort, unsichere Fälle für „Prüfen“ | Kern, `geo_*` |
+| Datensatz | Orte im Original und kuratiert (Ebenen, Region je Ebene, Koordinaten, Stufe); `region()` in `src/data.ts` entfällt | `query::dataset`, `src/data.ts` |
+| Wanderungen | Regeln aus Abschnitt 5, für Demo und echtes Projekt | `src/data.ts`, `Stats.tsx`, `regionPath` |
+| Prüfen | Abschnitt Orte | Prüfen, Seitenleiste |
+
+Tests mit einer erfundenen Datei `testdata/orte/` (D7): derselbe Ort in drei Schreibweisen, ein
+Ortsname in zwei Ländern, nur Landschaft, nur Staat, leere Teile, historischer Staat; erwartet werden
+Zahl der Ortsidentitäten, Region je Ebene und Zahl der Wanderungen.
+
+## 9. Quellen der Verzeichnisse
+
+Für Deutschland, Polen und Tschechien zuerst, aber nicht darauf beschränkt. KinDeck muss nicht alle Orte
+der Welt kennen, nur die der Datei; die Verzeichnisse erlauben, sie ohne Netz zuzuordnen.
+
+| Verzeichnis | Quelle | Lizenz | Wie es zu KinDeck kommt | Wofür |
+|---|---|---|---|---|
+| **Ebenen** (einige tausend Einträge): Staaten, Länder heute und historisch ab etwa 1800 (Provinzen, Regierungsbezirke), polnische Woiwodschaften und tschechische Kraje heute und historisch (Böhmen, Mähren, Österreichisch-Schlesien), Landkreise, Landschaften; Namen deutsch, englisch und in Landessprache; Zugehörigkeit mit Zeitraum | Wikidata (Abfrage über „liegt in der Verwaltungseinheit“ mit Anfangs- und Endzeit) | CC0 | einmal beim Entwickeln von einem Skript erzeugt, als Tabelle im Repository, mit jeder Fassung mitgeliefert | Abschnitt 3: Ebene je Teil |
+| **Orte mit Koordinaten**: alle Orte eines Landes mit Verwaltungsebenen und alternativen Namen, historische Namen markiert (deutsche Namen polnischer und tschechischer Orte) | GeoNames, Datei je Land | CC BY 4.0, Namensnennung | auf Wunsch je Land heruntergeladen (ganze Länderdatei, verrät also keine Orte des Nutzers), im Cache des Rechners, danach ohne Netz | Abschnitt 4 und Karte (E5) |
+| **Historische Zugehörigkeit**: Kirchspiele, alte Kreise, Zugehörigkeit über die Zeit | GOV (Verein für Computergenealogie), Mini-GOV-Export und Webservice | Mini-GOV: CC BY-ND 4.0 (Namensnennung, keine Bearbeitung) | Mini-GOV auf Wunsch unverändert geladen und nur gelesen; KinDeck verbreitet keinen veränderten Auszug. Einzelabfragen am Webservice nur bei eingeschaltetem Dienst (es gehen Ortsnamen hinaus) | Zugehörigkeit zur Zeit des Ereignisses, Prüfen |
+
+- Namensnennungen stehen in „Über KinDeck“ und im Projektarchiv, wenn es Daten dieser Quellen enthält.
+- Meyers Gazetteer ist für die Forschung wertvoll, hat aber weder Lizenz noch Gesamt-Download; KinDeck
+  verweist höchstens per Link darauf.
+- Was die Spalten des Mini-GOV genau enthalten (Zugehörigkeiten, Zeiträume, Koordinaten), ist vor der
+  Umsetzung zu prüfen (T41).
+
+## 10. Original und kuratiert
+
+Die Kuratierung ist eine **eigene Schicht über den Importdaten**, nicht Teil des Imports. Sie lässt sich
+jederzeit neu berechnen, wenn ein Verzeichnis dazukommt oder sich ändert, und sie kann fehlen.
+
+**Stufen**, je Ort sichtbar, das Projekt nennt den Stand („Orte: kuratiert mit Verzeichnis, 212 von 350
+mit Koordinaten“):
+
+| Stufe | braucht | liefert |
+|---|---|---|
+| 0 Original | nichts | Ortstexte wie geschrieben, jeder Text ein Ort, keine Regionen |
+| 1 Text | nichts | Schreibweisen zusammengeführt, wo eine die andere enthält („Ort, Staat“ in „Ort, Kreis, Land, Staat“); Ebenen nur über Zusätze wie „Kreis“ |
+| 2 Verzeichnis | Ebenen-Verzeichnis (mitgeliefert) | Ebene je Teil, Region je Ebene, Zusammenführen nach Abschnitt 4 |
+| 3 Koordinaten | GeoNames des Landes | Koordinaten, Karte, Abstand bei Wanderungen |
+| 4 Geprüft | GOV, Nutzer | historische Zugehörigkeit, bestätigte und korrigierte Orte (`usr_place`) |
+
+Ohne Netz und ohne Downloads arbeitet KinDeck also immer mindestens auf Stufe 2.
+
+**Umschalten:** Ein Schalter **Orte: Kuratiert | Original** gilt für alle Ansichten zugleich und steht
+dort, wo Orte zählen: Kopf von Karte & Zeit und der Statistik der Wanderungen, Details eines Ortes,
+„Prüfen › Orte“. Vorgabe ist Kuratiert; die Wahl gilt für die Sitzung.
+
+- **Original** zeigt die Ortstexte, wie sie in der Datei stehen: jeder Text ein Ort, Wanderungen zwischen
+  Texten, keine Regionen (Chips mit Region sind dann ausgegraut und sagen warum), auf der Karte nur
+  Orte mit Koordinaten aus der Datei. So sieht man, was die Datei wirklich sagt.
+- **Kuratiert** zeigt Orte, Regionen und Wanderungen nach den Abschnitten 3 bis 5.
+- „Prüfen › Orte“ zeigt beide nebeneinander: Ortstext → kuratierter Ort, Stufe, Quelle der Zuordnung;
+  dort trennt oder bestätigt der Nutzer.
+
+**Speicher:** `geo_*`-Tabellen in `project.db` (kuratierter Ort, Zuordnung Ortstext → Ort, Ebenen,
+Koordinaten, Stufe, Fassung der Verzeichnisse). Sie werden neu berechnet, wenn sich Importdaten,
+Verzeichnisse oder `usr_place` ändern; verloren geht dabei nichts, weil Eigenes nur in `usr_place`
+steht (D2).

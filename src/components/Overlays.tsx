@@ -8,7 +8,7 @@ import type { Appearance } from "@bespex/themes";
 import { addMediaRoot, defaultProjectsRoot, deleteMediaRoot, mediaRoots, pickFolder, setSetting, type MediaItem, type MediaRoot } from "../backend";
 import { closeProject, go, importFile, openDemo, openFolder, rootsChanged, takeIn } from "../actions";
 import { data } from "../data";
-import { addFilter, life, nm, openPerson, openPlace, setSel as setSelection } from "../demo/select";
+import { addFilter, life, nm, openPerson, openPlace, setSel as setSelection, setStart, startPerson } from "../demo/select";
 import { exportText } from "../views/demo/Notes";
 import { choice, keyLabel, lang, plural, setLang, t, tError, type LangChoice } from "../i18n";
 import { AXES_USED, setAppearance, useAppearance } from "../theme";
@@ -501,6 +501,85 @@ function Palette() {
   );
 }
 
+/**
+ * Chooses a person, and only a person, for one purpose: the start of the project (ancestor fan) or the
+ * person the graph is drawn for. The general search (Ctrl+K) lists places, views and commands too and
+ * only opens the details, so it cannot serve here.
+ */
+function PersonPicker({ purpose }: { purpose: "start" | "graph" }) {
+  const s = useApp();
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState(0);
+  const start = startPerson();
+  const items = useMemo(() => {
+    const { P } = data();
+    // Every word must be found in the name or the years: "anna 1871" finds the right Anna
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const hay = (p: (typeof P)[number]) => `${nm(p)} ${p.by ?? ""} ${p.dy ?? ""}`.toLowerCase();
+    const found = words.length ? P.filter((p) => words.every((w) => hay(p).includes(w))) : [...P].sort((a, b) => (b.by ?? -Infinity) - (a.by ?? -Infinity));
+    return found.slice(0, 40);
+  }, [q]);
+  const cur = Math.min(sel, Math.max(0, items.length - 1));
+  const choose = (id: string) => {
+    update({ dialog: null });
+    if (purpose === "start") setStart(id);
+    else update({ focus: id });
+  };
+  const youngest = purpose === "start" && start?.chosen;
+  return (
+    <div className="veil" onClick={() => update({ dialog: null })}>
+      <section className="dlg pal" onClick={(e) => e.stopPropagation()}>
+        <input
+          autoFocus
+          placeholder={purpose === "start" ? t("Start the project from …") : t("Draw the graph for …")}
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setSel(0);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") setSel(Math.min(cur + 1, items.length - 1));
+            else if (e.key === "ArrowUp") setSel(Math.max(cur - 1, 0));
+            else if (e.key === "Enter" && items[cur]) choose(items[cur].id);
+            else return;
+            e.preventDefault();
+          }}
+        />
+        <div style={{ padding: "5px 0", maxHeight: "50vh", overflow: "auto" }}>
+          {items.map((p, i) => {
+            const now = purpose === "start" ? start?.id === p.id : s.focus === p.id;
+            return (
+              <div key={p.id} className={`it ${i === cur ? "on" : ""}`} onClick={() => choose(p.id)} onMouseEnter={() => setSel(i)}>
+                {nm(p)}
+                <span className="s">
+                  {life(p)}
+                  {now ? ` · ${t("shown now")}` : ""}
+                </span>
+              </div>
+            );
+          })}
+          {!items.length && <div className="it unc">{t("Nothing found")}</div>}
+        </div>
+        <div className="foot" style={{ padding: "6px 18px 10px", margin: 0, borderTop: "1px solid var(--sx-overlay-line)", display: "flex", gap: 12 }}>
+          <span>{q ? t("↑↓ choose · Enter take") : t("The youngest first; type a name or a year")}</span>
+          {youngest && (
+            <span
+              className="lnk"
+              style={{ marginLeft: "auto" }}
+              onClick={() => {
+                update({ dialog: null });
+                setStart(null);
+              }}
+            >
+              {t("Back to the youngest person")}
+            </span>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
 function Menus() {
   const s = useApp();
   const ref = useRef<HTMLDivElement>(null);
@@ -646,6 +725,8 @@ export function Overlays() {
       {s.dialog === "keys" && <KeysDlg />}
       {s.dialog === "about" && <AboutDlg />}
       {s.dialog === "palette" && <Palette />}
+      {s.dialog === "pick-start" && <PersonPicker purpose="start" />}
+      {s.dialog === "pick-graph" && <PersonPicker purpose="graph" />}
       {(s.dialog === "export-md" || s.dialog === "export-ai") && <ExportDlg forAi={s.dialog === "export-ai"} />}
       {s.ask && <AskDlg />}
       <Menus />
