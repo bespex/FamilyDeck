@@ -146,6 +146,20 @@ mit den meisten erkannten Ebenen). Die Ansichten fragen nach der Region **auf ei
 5. Mit Koordinaten (E5) kommt ein Abstand dazu: Wechsel unter etwa 10 km heißen „Umzug in der Nähe“ und
    lassen sich ausblenden.
 
+**Umgesetzt (T39)** in `src/data.ts` (`regionAt`, `stations`) und `src/demo/select.ts` (`regionPath`):
+
+- Ein Schalter **Gegend | Land** gilt für alle Ansichten zugleich (Kopf von Statistik und Vergleich; die
+  Karte bekommt ihn mit den Koordinaten, T41), für die Sitzung, Vorgabe Gegend.
+- Eine Regions-Bedingung in der Auswahl behält ihre Ebene („Gegend: Ostfriesland“), auch wenn die
+  Ansichten umschalten; gespeicherte Gruppen bedeuten später dasselbe.
+- „ohne Gegend“ bzw. „ohne Land“ ist ein eigener Wert in der Auswahl; Wanderungen und das Band der
+  Regionen lassen ihn aus.
+- In „Prüfen › Orte prüfen“ wählt man für eine mehrdeutige Ortsangabe den Ort (vorgeschlagen ist der,
+  in dessen Gegend oder Land die übrigen Orte derselben Personen liegen) oder lässt sie eigen; in den
+  Details eines Ortes legt „Zusammenlegen …“ zwei Orte zusammen. Beides steht in `usr_place.same_as`.
+- Auf den Beispieldateien nennen 61 % bzw. 58 % der Orte keine Gegend und 30 % bzw. 13 % kein Land: Viele
+  Ortsangaben lassen den Kreis aus. Die Gegend ergänzt erst GeoNames (T41).
+
 ## 6. Prüfen und Sichtbarkeit
 
 - „Prüfen“ bekommt einen Abschnitt **Orte**: unsichere Zusammenführungen mit Kandidaten, Ortsnamen mit

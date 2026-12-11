@@ -24,16 +24,30 @@ async function loadPeople(): Promise<Partial<AppState>> {
   try {
     const raw = await be.dataset();
     if (!raw) return {};
-    const d = fromCore(raw);
+    const d = fromCore(raw, get().regionLevel);
     setData(d);
     const groups = (await be.groups()).filter((g) => g.sel && typeof g.sel === "object").map((g) => ({ id: g.id, name: g.name, sel: g.sel as Sel }));
     const values = await be.projectValues();
     // The comparison starts against the region most people lived in
-    return { people: true, groups, start: values.start ?? null, overviewLayout: values.overviewLayout === "profile" ? "profile" : "compact", cmpB: d.regions[0] ? { region: d.regions[0] } : {} };
+    return { people: true, groups, start: values.start ?? null, overviewLayout: values.overviewLayout === "profile" ? "profile" : "compact", cmpB: d.regions[0] ? { region: ["region", d.regions[0]] } : {} };
   } catch (e) {
     setData(null);
     toast(tError(String(e)));
     return {};
+  }
+}
+
+/** The user's word on a place text (`usr_place.same_as`); the curated places are computed again and
+ *  the views read them anew. `sameAs` is another place, the text's own place to keep it apart, or
+ *  `null` to let KinDeck decide again. */
+export async function decidePlace(text: string, sameAs: string | null, merge = false) {
+  try {
+    await (merge && sameAs ? be.mergePlaces(text, sameAs) : be.setPlaceSameAs(text, sameAs));
+    const raw = await be.dataset();
+    if (raw) setData(fromCore(raw, get().regionLevel));
+    update({});
+  } catch (e) {
+    toast(tError(String(e)));
   }
 }
 
@@ -191,7 +205,7 @@ export async function openDemo() {
     ...FRESH,
     demo: true,
     people: true,
-    cmpB: { region: "Ostpreußen" },
+    cmpB: { region: ["region", "Ostpreußen"] },
     project: { ...info, name: "Familie Schulte", gedcom: "Familie_Schulte_2026-12-01.ged", people: P.length, families: F.length, header: { ...info.header, source: "Ancestry.com Family Trees", sourceName: "Ancestry", sourceVersion: null }, dialect: "ancestry" },
     busy: false,
     error: null,
@@ -199,8 +213,8 @@ export async function openDemo() {
     view: "dash",
     groups: [
       { name: "Auswanderer nach Amerika", sel: { tag: "Auswanderer" } },
-      { name: "Ostpreußische Linie", sel: { region: "Ostpreußen" } },
-      { name: "Ruhrgebiet 1870–1930", sel: { region: "Rheinland", range: [1870, 1930] } },
+      { name: "Ostpreußische Linie", sel: { region: ["region", "Ostpreußen"] } },
+      { name: "Ruhrgebiet 1870–1930", sel: { region: ["region", "Rheinland"], range: [1870, 1930] } },
     ],
     notes: [
       { id: 1, kind: "Figure", label: "Kindersterblichkeit (unter 5 J.)", value: "31 %", ctx: "Region Ostpreußen · lebte 1800–1849", text: "Auffällig hoch gegenüber Westfalen (19 %). Cholera 1831? Kirchenbücher Insterburg prüfen.", date: "2026-12-02" },

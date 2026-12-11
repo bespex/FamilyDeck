@@ -3,14 +3,16 @@
 
 import { Bookmark, Plus } from "lucide-react";
 import { NoteButton } from "../../components/Charts";
+import { LevelSwitch } from "../../components/Selection";
 import { data } from "../../data";
-import { fmtN, match, metrics, one, pct, sameSel, selected, selText, type Metrics } from "../../demo/select";
+import { atLevel, fmtN, match, metrics, one, pct, sameSel, selected, selText, type Metrics } from "../../demo/select";
 import { t } from "../../i18n";
 import { update, useApp } from "../../store";
 
 export function CompareTools() {
   return (
     <>
+      <LevelSwitch />
       <button className="act" data-plan={t("Add a third group (E4)")}>
         <Plus size={16} />
         {t("Group")}
@@ -49,7 +51,7 @@ export function Compare() {
         <div className="line">
           {/* The regions most people lived in; a real file names dozens, in several spellings */}
           {regions.slice(0, 12).map((r) => (
-            <button key={r} className={`btn ${sameSel(s.cmpB, { region: r }) ? "on" : ""}`} onClick={() => update({ cmpB: { region: r } })}>
+            <button key={r} className={`btn ${sameSel(s.cmpB, { region: atLevel(r) }) ? "on" : ""}`} onClick={() => update({ cmpB: { region: atLevel(r) } })}>
               {r}
             </button>
           ))}

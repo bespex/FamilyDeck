@@ -6,7 +6,7 @@ import type { MouseEvent } from "react";
 import { fmt, LOCALE, t, tError } from "../i18n";
 import { get, toast, update, type CtxItem, type NoteDraft, type Sel, type SelKey, type View } from "../store";
 import * as be from "../backend";
-import { data, dataRev, defaultStart, THIS_YEAR, type Data, type Ev, type Family, type Person, type Quality } from "../data";
+import { data, dataRev, defaultStart, NO_REGION, regionAt, stations, THIS_YEAR, type Data, type Ev, type Family, type Person, type Quality, type RegionLevel } from "../data";
 
 // ---- Matching ----
 
@@ -41,16 +41,28 @@ export function years(p: Person): [number, number] | null {
   return [from, p.dy ?? (p.living ? THIS_YEAR : from + 60)];
 }
 
-/** The regions of a life in the order of its dated events; a region counts once while the person stays. */
+/** The regions of a life in the order of its stations, on the level the views ask; a region counts
+ *  once while the person stays, and a station without a region on that level is left out: a move
+ *  between regions needs both to be known (docs/orte.md section 5). */
 export function regionPath(p: Person): string[] {
   const { PLACES } = data();
   const path: string[] = [];
-  p.ev.forEach((e) => {
-    const r = e.pl && e.y != null ? PLACES[e.pl]?.region : undefined;
-    if (r && path[path.length - 1] !== r) path.push(r);
+  stations(p, PLACES).forEach((e) => {
+    const r = PLACES[e.pl!]?.region;
+    if (r && r !== NO_REGION && path[path.length - 1] !== r) path.push(r);
   });
   return path;
 }
+
+/** A region as the views name it: "without Gegend" for places that name none on that level. */
+export function regionName(r: string, level: RegionLevel = get().regionLevel): string {
+  return r === NO_REGION ? t("without {level}", { level: t(LEVEL_NAME[level]) }) : r;
+}
+export const LEVEL_NAME: Record<RegionLevel, string> = { region: "District", land: "Land" };
+/** A region on the level the views ask now, as a condition keeps it. */
+export const atLevel = (r: string): [RegionLevel, string] => [get().regionLevel, r];
+/** A region condition as stored; groups saved before T39 hold the name alone, read on the land. */
+export const regionCond = (v: Sel["region"] | string): [RegionLevel, string] => (typeof v === "string" ? ["land", v] : v!);
 
 const has = (ids: Set<string>, id: string | null) => id != null && ids.has(id);
 
@@ -61,7 +73,11 @@ const TESTS: { [K in SelKey]-?: (p: Person, v: NonNullable<Sel[K]>) => boolean }
     return !!lived && lived[0] <= b && lived[1] >= a;
   },
   surname: (p, v) => p.sur === v,
-  region: (p, v) => p.regions.has(v),
+  region: (p, v) => {
+    const [level, name] = regionCond(v);
+    const { PLACES } = data();
+    return [...p.places].some((id) => regionAt(PLACES[id], level) === name);
+  },
   place: (p, v) => p.places.has(v),
   sex: (p, v) => p.sex === v,
   tag: (p, v) => p.tags.includes(v),
@@ -170,8 +186,10 @@ export function chip<K extends SelKey>(k: K, v: NonNullable<Sel[K]>): [string, s
       return [t("Status"), t(STATUS[v as string])];
     case "surname":
       return [t("Name"), v as string];
-    case "region":
-      return [t("Region"), v as string];
+    case "region": {
+      const [level, name] = regionCond(v as Sel["region"]);
+      return [t(LEVEL_NAME[level]), regionName(name, level)];
+    }
     case "tag":
       return [t("Tag"), v as string];
     default:

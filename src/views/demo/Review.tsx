@@ -8,6 +8,7 @@ import { data } from "../../data";
 import { life, nm, person, REVIEW_KINDS, reviewItems } from "../../demo/select";
 import { t } from "../../i18n";
 import { update, useApp } from "../../store";
+import { decidePlace } from "../../actions";
 
 export function ReviewTools() {
   return (
@@ -18,16 +19,26 @@ export function ReviewTools() {
 }
 
 /** Place texts KinDeck did not merge on its own (docs/orte.md section 4): those that fit several
- *  places, and those found by a near name. Deciding comes with T39; until then the list says what waits. */
+ *  places, with the one the other places of their people point to first, and those found by a near
+ *  name. The user's word is kept in `usr_place` and survives every import. */
 function PlacesToCheck() {
-  const { PLACES, placeDoubts = [], places } = data();
+  const { PLACES, placeDoubts = [], places, P } = data();
   const near = places.filter((p) => p.approx);
   const vague = places.filter((p) => p.vague).length;
   const where = (id: string) => {
     const p = PLACES[id];
-    return p ? [p.name, p.region].filter(Boolean).join(", ") : "?";
+    return p ? [p.name, p.levels?.region, p.levels?.land].filter(Boolean).join(", ") : "?";
   };
-  const place = (id: string) => ({ className: "lnk", onClick: () => update({ inspect: { type: "place", id } }) });
+  const place = (id: string) => ({ className: "lnk", onClick: () => update({ inspect: { type: "place", id }, inspOpen: true }) });
+  // The candidate whose district or land the other places of the same people name most often
+  const ranked = (d: { place: string; candidates: string[] }) => {
+    const levels = P.filter((p) => p.places.has(d.place)).flatMap((p) => [...p.places].filter((x) => x !== d.place).map((x) => PLACES[x]?.levels ?? {}));
+    const score = (c: string) => {
+      const lv = PLACES[c]?.levels ?? {};
+      return levels.filter((o) => (lv.region && o.region === lv.region) || (lv.land && o.land === lv.land)).length;
+    };
+    return d.candidates.map((c) => ({ c, n: score(c) })).sort((a, b) => b.n - a.n);
+  };
   return (
     <Card
       title={t("Places to check")}
@@ -35,32 +46,34 @@ function PlacesToCheck() {
       foot={vague ? t("{n} place texts name only a region; they count for the region, not as a place.", { n: vague }) : undefined}
     >
       {placeDoubts.length + near.length === 0 && <div className="unc">{t("nothing found")}</div>}
-      {placeDoubts.slice(0, 40).map((d) => (
-        <div className="rrow" key={d.place}>
-          <span className="grow">
-            <span {...place(d.place)}>{PLACES[d.place]?.full ?? PLACES[d.place]?.name}</span>
-            <br />
-            <span className="unc">
-              {t("could be")}{" "}
-              {d.candidates.map((c, i) => (
-                <span key={c}>
-                  {i > 0 && " · "}
-                  <span {...place(c)}>{where(c)}</span>
-                </span>
-              ))}
+      {placeDoubts.slice(0, 40).map((d) => {
+        const cs = ranked(d);
+        return (
+          <div className="rrow" key={d.place}>
+            <span className="grow">
+              <span {...place(d.place)}>{PLACES[d.place]?.full ?? PLACES[d.place]?.name}</span>
+              <br />
+              <span className="unc">{t("is the same place as")}</span>
+              <span className="line" style={{ flexWrap: "wrap", marginTop: 3 }}>
+                {cs.map(({ c, n }, i) => (
+                  <button key={c} className={`btn ${i === 0 && n > 0 ? "on" : ""}`} onClick={() => void decidePlace(d.place, c)} title={i === 0 && n > 0 ? t("Proposal: the other places of these people lie there") : undefined}>
+                    {where(c)}
+                  </button>
+                ))}
+                <button className="btn" onClick={() => void decidePlace(d.place, d.place)}>
+                  {t("a place of its own")}
+                </button>
+              </span>
             </span>
-          </span>
-          <button className="btn" data-plan={t("Choose the place or keep it apart (T39)")}>
-            {t("decide …")}
-          </button>
-        </div>
-      ))}
+          </div>
+        );
+      })}
       {near.slice(0, 20).map((p) => (
         <div className="rrow" key={p.id}>
           <span className="grow">
             <span {...place(p.id)}>{p.full ?? p.name}</span>
             <br />
-            <span className="unc">{t("read with a near name: {r}", { r: p.region || "?" })}</span>
+            <span className="unc">{t("read with a near name: {r}", { r: [p.levels?.region, p.levels?.land].filter(Boolean).join(", ") || "?" })}</span>
           </span>
         </div>
       ))}

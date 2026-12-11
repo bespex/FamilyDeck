@@ -30,8 +30,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { data } from "../data";
-import { addFilter, chips, keys, life, nm, removeFilter, saveGroup, selected, setSel, STATUS, toggleNot, undo } from "../demo/select";
+import { data, setRegionLevel, type RegionLevel } from "../data";
+import { addFilter, atLevel, chips, keys, LEVEL_NAME, life, nm, regionName, removeFilter, saveGroup, selected, setSel, STATUS, toggleNot, undo } from "../demo/select";
 import { fmt, keyLabel, t } from "../i18n";
 import { update, useApp, type Sel, type SelKey } from "../store";
 
@@ -64,6 +64,24 @@ const KIND_NAME: Record<SelKey, string> = {
   tag: "Tag",
   occ: "Occupation",
 };
+
+/** Gegend or Land, for every view at once: the views always count the same regions. */
+export function LevelSwitch() {
+  const { regionLevel, demo } = useApp();
+  const set = (level: RegionLevel) => {
+    setRegionLevel(level);
+    update({ regionLevel: level });
+  };
+  return (
+    <span className="seg" title={demo ? t("The demo's invented places know one region only") : t("Regions on this level, in every view")}>
+      {(["region", "land"] as const).map((l) => (
+        <button key={l} className={regionLevel === l ? "on" : ""} onClick={() => set(l)}>
+          {t(LEVEL_NAME[l])}
+        </button>
+      ))}
+    </span>
+  );
+}
 
 export function Mark({ k, not, small }: { k: SelKey; not?: boolean; small?: boolean }) {
   const Icon = SEL_ICON[k];
@@ -188,6 +206,7 @@ function AddCondition({ sel, done }: { sel: Sel; done: () => void }) {
       </div>
     );
   if (kind === "born" || kind === "range") return <Years kind={kind} add={(v) => add(kind, v)} back={() => setKind(null)} />;
+  if (kind === "region") return <Values kind={kind} add={(v) => add("region", atLevel(v))} back={() => setKind(null)} />;
   return <Values kind={kind} add={(v) => add(kind, v as never)} back={() => setKind(null)} />;
 }
 
@@ -238,7 +257,9 @@ function valuesOf(kind: SelKey): [string, string, number][] {
     }
   }
   const label = (v: string) =>
-    kind === "place"
+    kind === "region"
+      ? regionName(v)
+      : kind === "place"
       ? (PLACES[v]?.name ?? "?")
       : kind === "status"
         ? t(STATUS[v] ?? v)

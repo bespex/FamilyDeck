@@ -18,7 +18,8 @@ class Builder {
   places: Dataset["places"] = [];
 
   place(id: string, name: string, region: string) {
-    this.places.push({ id, name: `${name}, ${region}, Land`, parts: [name, region, "Land"] });
+    // As the core curates it: the region a district, the land one above
+    this.places.push({ id, name: `${name}, ${region}, Musterland`, parts: [name, region, "Musterland"], kind: "place", levels: { region, land: "Musterland" }, texts: [`${name}, ${region}, Musterland`] });
     return id;
   }
   person(sex: "M" | "F" | "U", given: string, surname: string, events: DatasetEvent[]): RawPerson {

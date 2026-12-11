@@ -77,6 +77,28 @@ pub fn refresh(conn: &Connection) -> Result<bool> {
     Ok(true)
 }
 
+/// The user's word on a place text (`usr_place.same_as`): another spelling of the place `same_as`,
+/// kept apart when that is its own place, or back to what KinDeck finds with `None`. The places are
+/// computed again on the next read; the word survives every import, as it hangs on identities (D2).
+pub fn set_same_as(conn: &Connection, text: &str, same_as: Option<&str>) -> Result<()> {
+    conn.execute(
+        "INSERT INTO usr_place (entity, same_as) VALUES (?1, ?2) ON CONFLICT(entity) DO UPDATE SET same_as = excluded.same_as",
+        params![text, same_as],
+    )?;
+    Ok(())
+}
+
+/// Merges two places: every text of the place `place` becomes another spelling of `into`.
+pub fn merge(conn: &Connection, place: &str, into: &str) -> Result<()> {
+    refresh(conn)?;
+    let texts: Vec<String> =
+        conn.prepare("SELECT text FROM geo_text WHERE place = ?1")?.query_map([place], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+    for t in texts {
+        set_same_as(conn, &t, Some(into))?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -96,5 +118,34 @@ mod tests {
         assert!(places < texts, "{places} of {texts}");
         let musterfehn: i64 = c.query_row("SELECT count(*) FROM geo_place WHERE name = 'Musterfehn'", [], |r| r.get(0)).unwrap();
         assert_eq!(musterfehn, 1);
+    }
+
+    #[test]
+    fn the_users_word_settles_a_doubt() {
+        let ged = "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 BIRT\n2 PLAC Neudorf, Westfalen, Preußen\n1 DEAT\n2 PLAC Neudorf, Mähren, Österreich\n0 @I2@ INDI\n1 BIRT\n2 PLAC Neudorf\n0 TRLR\n";
+        let mut c = db::memory().unwrap();
+        import::first(&mut c, ged.as_bytes(), "x.ged", None).unwrap();
+        refresh(&c).unwrap();
+        let doubts = || c.query_row("SELECT count(*) FROM geo_doubt", [], |r| r.get::<_, i64>(0)).unwrap();
+        assert_eq!(doubts(), 1);
+        let (short, target): (String, String) =
+            c.query_row("SELECT d.text, json_extract(d.candidates, '$[0]') FROM geo_doubt d", [], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+        set_same_as(&c, &short, Some(&target)).unwrap();
+        assert!(refresh(&c).unwrap());
+        assert_eq!(doubts(), 0);
+        let place: String = c.query_row("SELECT place FROM geo_text WHERE text = ?1", [&short], |r| r.get(0)).unwrap();
+        assert_eq!(place, target);
+        // Kept apart: its own place, and no longer a doubt
+        set_same_as(&c, &short, Some(&short)).unwrap();
+        refresh(&c).unwrap();
+        let place: String = c.query_row("SELECT place FROM geo_text WHERE text = ?1", [&short], |r| r.get(0)).unwrap();
+        assert_eq!((place, doubts()), (short.clone(), 0));
+        // Two places made one: every spelling of the first goes to the second
+        let places = |c: &Connection| c.query_row("SELECT count(DISTINCT place) FROM geo_text", [], |r| r.get::<_, i64>(0)).unwrap();
+        let before = places(&c);
+        let (a, b): (String, String) = c.query_row("SELECT min(id), max(id) FROM geo_place", [], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+        merge(&c, &a, &b).unwrap();
+        refresh(&c).unwrap();
+        assert_eq!(places(&c), before - 1);
     }
 }

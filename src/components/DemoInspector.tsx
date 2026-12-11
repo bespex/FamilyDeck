@@ -3,8 +3,8 @@
 // their own coloured block (P7).
 
 import { useEffect, useRef, useState } from "react";
-import { Flag, Map, MapPin, Network, NotebookPen, Plus, Users } from "lucide-react";
-import { go } from "../actions";
+import { Flag, Map, MapPin, Merge, Network, NotebookPen, Plus, Users } from "lucide-react";
+import { decidePlace, go } from "../actions";
 import { data, THIS_YEAR, type Ev, type Person, type Place, type Status } from "../data";
 import { addFilter, annotate, contextMenu, evColor, evDate, evName, filter, later, life, nm, openPlace, person, selected, selText, setSel, setStart, showAncestors, STATUS } from "../demo/select";
 import { plural, t } from "../i18n";
@@ -284,6 +284,55 @@ function PersonMedia({ xref }: { xref: string }) {
   );
 }
 
+/** Two places made one (docs/orte.md section 4): places of the same name first, then any found by
+ *  name; the user's word is kept in `usr_place` and survives every import. */
+function MergePlace({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const { places, PLACES } = data();
+  const me = PLACES[id];
+  if (!open)
+    return (
+      <button className="act" onClick={() => setOpen(true)} title={t("Another spelling of the same place, which KinDeck did not see")}>
+        <Merge size={16} />
+        {t("Merge …")}
+      </button>
+    );
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const same = (p: Place) => p.name.toLowerCase() === me?.name.toLowerCase();
+  const shown = places
+    .filter((p) => p.id !== id && (words.length ? words.every((w) => (p.full ?? p.name).toLowerCase().includes(w)) : same(p)))
+    .slice(0, 30);
+  return (
+    <div className="sec" style={{ width: "100%" }}>
+      <h4 className="cap">{t("Same place as …")}</h4>
+      <input className="field" autoFocus placeholder={t("Find a place …")} value={q} onChange={(e) => setQ(e.target.value)} style={{ width: "100%" }} />
+      {shown.map((p) => (
+        <div key={p.id} className="rrow">
+          <span className="grow">
+            {p.name}
+            <br />
+            <span className="unc">{[p.levels?.region, p.levels?.land].filter(Boolean).join(", ") || p.full}</span>
+          </span>
+          <button
+            className="btn"
+            onClick={() => {
+              setOpen(false);
+              void decidePlace(id, p.id, true).then(() => update({ inspect: { type: "place", id: p.id } }));
+            }}
+          >
+            {t("merge")}
+          </button>
+        </div>
+      ))}
+      {!shown.length && <div className="unc">{words.length ? t("Nothing found.") : t("No other place of this name: search by name.")}</div>}
+      <button className="btn" onClick={() => setOpen(false)}>
+        {t("Cancel")}
+      </button>
+    </div>
+  );
+}
+
 export function PlaceDetails({ id }: { id: string }) {
   const { demo } = useApp();
   const { P, PLACES } = data();
@@ -325,7 +374,8 @@ export function PlaceDetails({ id }: { id: string }) {
           <Map size={16} />
           {t("On the map")}
         </button>
-        <button className="act" data-plan={t("Correct coordinates, merge spellings, historic affiliation from GOV (E5)")}>
+        {!demo && <MergePlace id={id} />}
+        <button className="act" data-plan={t("Correct coordinates, historic affiliation from GOV (E5)")}>
           {t("Correct …")}
         </button>
         <button className="act" data-plan={demo ? undefined : t("Annotations, kept in the project (E3)")} onClick={() => demo && annotate({ kind: "Place", label: pl.name })}>

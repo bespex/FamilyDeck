@@ -1,6 +1,7 @@
 // The window's state in one small store: React components read it with `useApp`, everything else
 // changes it with `update`. Small enough not to need a library.
 
+import type { RegionLevel } from "./data";
 import { useSyncExternalStore } from "react";
 import type { MediaList, ProjectInfo } from "./backend";
 import type { MediaSort } from "./views/mediaGroups";
@@ -30,7 +31,8 @@ export type Inspect = { type: "media"; id: number } | { type: "person"; id: stri
 export interface Sel {
   range?: [number, number];
   surname?: string;
-  region?: string;
+  /** A region on its level: it keeps that level when the views switch to another (docs/orte.md 5). */
+  region?: [RegionLevel, string];
   place?: string;
   sex?: "M" | "F";
   tag?: string;
@@ -41,7 +43,8 @@ export interface Sel {
   quality?: "nobirth" | "noplace";
   /** Born in these years (while `range` asks who lived in them). */
   born?: [number, number];
-  /** Moved from one region to another: stations in the first, then in the second. */
+  /** Moved from one region to another: stations in the first, then in the second (on the level the
+   *  views ask when it is read). */
   move?: [string, string];
   /** Conditions turned round: the people they do not fit. */
   not?: SelKey[];
@@ -109,6 +112,8 @@ export interface AppState {
   mediaHover: [number, number] | null;
   inspect: Inspect;
   inspOpen: boolean;
+  /** The level the views ask regions on, for all of them at once (docs/orte.md section 5). */
+  regionLevel: RegionLevel;
   /** The selection tile folded to its head line (for the session). */
   selFold: boolean;
   /** A medium shown large over the Deck (D10). */
@@ -164,6 +169,7 @@ let state: AppState = {
   mediaHover: null,
   inspect: null,
   inspOpen: true,
+  regionLevel: "region",
   selFold: false,
   viewer: null,
   dialog: null,

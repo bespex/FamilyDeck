@@ -269,6 +269,18 @@ fn delete_group(app: State<'_, App>, id: String) -> Result<(), String> {
     query::delete_group(&database(&app)?, &id).map_err(err)
 }
 
+/// The user's word on a place text: another spelling of `same_as`, kept apart (its own id), or none.
+#[tauri::command]
+fn set_place_same_as(app: State<'_, App>, text: String, same_as: Option<String>) -> Result<(), String> {
+    kindeck_core::places::geo::set_same_as(&database(&app)?, &text, same_as.as_deref()).map_err(err)
+}
+
+/// Two places made one: every spelling of `place` becomes one of `into`.
+#[tauri::command]
+fn merge_places(app: State<'_, App>, place: String, into: String) -> Result<(), String> {
+    kindeck_core::places::geo::merge(&database(&app)?, &place, &into).map_err(err)
+}
+
 #[tauri::command]
 fn project_values(app: State<'_, App>) -> Result<serde_json::Map<String, Value>, String> {
     query::project_values(&database(&app)?).map_err(err)
@@ -474,6 +486,8 @@ pub fn run() {
             delete_group,
             project_values,
             set_project_value,
+            set_place_same_as,
+            merge_places,
             take_in_media,
             open_external,
             reveal,

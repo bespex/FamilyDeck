@@ -306,6 +306,19 @@ export function setProjectValue<K extends keyof ProjectValues>(key: K, value: Pr
   return Promise.resolve();
 }
 
+/** The user's word on a place text: another spelling of `sameAs`, kept apart (its own id), or `null`
+ *  to let KinDeck decide again. */
+export function setPlaceSameAs(text: string, sameAs: string | null): Promise<void> {
+  if (core()) return invoke("set_place_same_as", { text, sameAs });
+  return Promise.resolve();
+}
+
+/** Two places made one: every spelling of `place` becomes one of `into`. */
+export function mergePlaces(place: string, into: string): Promise<void> {
+  if (core()) return invoke("merge_places", { place, into });
+  return Promise.resolve();
+}
+
 export async function mediaList(): Promise<MediaList> {
   if (core()) {
     const list = await invoke<MediaList & { generation: number }>("media_list");

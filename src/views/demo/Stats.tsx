@@ -3,16 +3,20 @@
 
 import { Plus } from "lucide-react";
 import { BarChart, Card, HBars, Legend } from "../../components/Charts";
-import { data } from "../../data";
-import { avg, byBucket, filter, lifeSpan, one, selected } from "../../demo/select";
+import { data, NO_REGION } from "../../data";
+import { LevelSwitch } from "../../components/Selection";
+import { atLevel, avg, byBucket, filter, lifeSpan, one, selected } from "../../demo/select";
 import { t } from "../../i18n";
 
 export function StatsTools() {
   return (
+    <>
+    <LevelSwitch />
     <span className="seg">
       <button className="on">{t("per 50 years")}</button>
       <button data-plan={t("Steps of 25 years or per generation (E4)")}>{t("per generation")}</button>
     </span>
+    </>
   );
 }
 
@@ -51,7 +55,8 @@ export function Stats() {
   MOVES.forEach((m) => {
     if (!ids.has(m.p)) return;
     const [a, b] = [PLACES[m.from]?.region, PLACES[m.to]?.region];
-    if (a && b && a !== b) moves[`${a} → ${b}`] = (moves[`${a} → ${b}`] ?? 0) + 1;
+    // A move between regions needs both to be known on this level (docs/orte.md section 5)
+    if (a && b && a !== NO_REGION && b !== NO_REGION && a !== b) moves[`${a} → ${b}`] = (moves[`${a} → ${b}`] ?? 0) + 1;
   });
 
   // Occupations by the era in which a person was about 25
@@ -89,7 +94,7 @@ export function Stats() {
         <BarChart groups={fk.map((b) => ({ label: String(b), vals: [avg(fam[b].k)], f: range(b), tip: `${span(b)}: ${t("{n} children", { n: one(avg(fam[b].k)) })}` }))} series={[{ color: "var(--marr)" }]} h={130} labelEvery={1} format={(v) => one(v)} />
       </Card>
       <Card title={t("Moves between regions")} span="s6" note={t("Moves between regions")} foot={t("from consecutive places of one person: stations on record, not the route")}>
-        <HBars items={Object.entries(moves).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, n]) => ({ label: k, n, f: ["region", k.split(" → ")[1]], tip: t("Click: the region of arrival as selection") }))} />
+        <HBars items={Object.entries(moves).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, n]) => ({ label: k, n, f: ["region", atLevel(k.split(" → ")[1])], tip: t("Click: the region of arrival as selection") }))} />
       </Card>
       <Card title={t("Occupations by era")} span="s6" note={t("Occupations by era")}>
         <table>

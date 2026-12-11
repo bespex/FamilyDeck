@@ -1,7 +1,7 @@
 // Where the people lived one after the other: the most frequent region of each generation, the same
 // region in a row taken together. The band of the module "where" and the head of the profile read it.
 
-import type { Data, Person } from "../data";
+import { NO_REGION, type Data, type Person } from "../data";
 import { bornIn, MIN_GROUP } from "./model";
 
 /** A generation in years, where the file numbers none. */
@@ -19,7 +19,9 @@ export function regionSequence(people: Person[], d: Data): Epoch[] {
   people.forEach((p) => {
     const y = bornIn(p);
     // Where a person was born says most about where the family was; else where they lived
-    const region = (p.bp && d.PLACES[p.bp]?.region) || [...p.regions][0];
+    // Places without a region on the level asked stand for none: the band shows named regions only
+    const named = (r?: string) => (r && r !== NO_REGION ? r : undefined);
+    const region = named(p.bp ? d.PLACES[p.bp]?.region : undefined) ?? [...p.regions].find((r) => named(r));
     if (y == null || !region) return;
     const g = (by[Math.floor(y / GENERATION) * GENERATION] ??= {});
     g[region] = (g[region] ?? 0) + 1;

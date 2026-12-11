@@ -26,6 +26,8 @@ export interface Place {
   vague?: boolean;
   /** A part was found by a near name only: a typing error, shown in "Prüfen". */
   approx?: boolean;
+  /** What it lies in, by level (docs/orte.md section 5); the demo's places have `region` only. */
+  levels?: Partial<Record<RegionLevel | "state", string>>;
   region: string;
   /** Coordinates come with the place service (E5); the demo has them. */
   lat: number | null;
@@ -156,12 +158,45 @@ export const TYPE: Record<string, string> = { birth: "BIRT", death: "DEAT", marr
 const DEATH = new Set(["DEAT", "burial", "cremation", "funeral", "cause-of-death", "probate"]);
 const MOVE = new Set(["emigration", "immigration", "arrival", "departure"]);
 
-/** The part of a place that groups it: the land or province the directory found, else the part that
- *  stands before the country. */
-function region(parts: string[], levels?: Partial<Record<string, string>>): string {
-  if (levels?.land || levels?.region) return (levels.land ?? levels.region)!;
-  const n = parts.length;
-  return (n >= 3 ? parts[n - 2] : n === 2 ? parts[1] : "") ?? "";
+// ---- Regions (docs/orte.md section 5) ----
+
+/** The level the views ask regions on: the district or landscape (Gegend), or the land. */
+export type RegionLevel = "region" | "land";
+/** The region of a place that names nothing on the level asked: "without {level}", visible and
+ *  clickable, never the next level up. */
+export const NO_REGION = "∅";
+
+/** The region of a place on a level. The demo's invented places know one region on every level. */
+export function regionAt(pl: Place | undefined, level: RegionLevel): string {
+  if (!pl) return NO_REGION;
+  if (!pl.levels) return pl.region || NO_REGION;
+  return pl.levels[level] ?? NO_REGION;
+}
+
+/** Whether a place that names only a region (`vague`) says the same as a place beside it: it
+ *  contradicts it only where both name a level and name it differently. */
+function contains(vague: Place, pl: Place): boolean {
+  const lv = vague.levels ?? {};
+  return (Object.keys(lv) as (keyof typeof lv)[]).every((k) => !pl.levels?.[k] || pl.levels[k]!.toLowerCase() === lv[k]!.toLowerCase());
+}
+
+/** The stations of a life: dated events with a place, in the order of the life (docs/orte.md
+ *  section 5). Another spelling of the same place is the same place already (T38); a place that
+ *  names only a region is no station where it agrees with the station before or after it. */
+export function stations(p: Person, PLACES: Record<string, Place>): Ev[] {
+  const dated = p.ev.filter((e) => e.pl && e.y != null);
+  return dated.filter((e, i) => {
+    const pl = PLACES[e.pl!];
+    if (!pl?.vague) return true;
+    const near = [dated[i - 1], dated[i + 1]].map((x) => x && PLACES[x.pl!]).filter((x): x is Place => !!x && !x.vague);
+    return !near.some((n) => contains(pl, n));
+  });
+}
+
+/** Rebuilds the open project's data for another region level; the demo keeps its own. */
+let rawData: Dataset | null = null;
+export function setRegionLevel(level: RegionLevel) {
+  if (rawData) setData(fromCore(rawData, level));
 }
 
 function event(e: DatasetEvent): Ev {
@@ -188,7 +223,8 @@ function inOrder(ev: Ev[]): Ev[] {
   return keyed.sort((a, b) => a.key - b.key || a.i - b.i).map((k) => k.e);
 }
 
-export function fromCore(raw: Dataset): Data {
+export function fromCore(raw: Dataset, level: RegionLevel = "region"): Data {
+  rawData = raw;
   const PLACES: Record<string, Place> = {};
   raw.places.forEach((p) => {
     const name = p.parts.find((x) => x) ?? p.name;
@@ -199,7 +235,8 @@ export function fromCore(raw: Dataset): Data {
       texts: p.texts && p.texts.length > 1 ? p.texts : undefined,
       vague: p.kind === "region" || undefined,
       approx: p.approx || undefined,
-      region: region(p.parts, p.levels),
+      levels: p.levels ?? {},
+      region: (level === "land" ? p.levels?.land : p.levels?.region) ?? NO_REGION,
       lat: null,
       lon: null,
     };
@@ -261,20 +298,20 @@ export function fromCore(raw: Dataset): Data {
     });
     p.occ = Object.entries(jobs).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
     p.places = new Set(p.ev.filter((e) => e.pl).map((e) => e.pl!));
-    p.regions = new Set([...p.places].map((id) => PLACES[id]?.region).filter(Boolean));
+    p.regions = new Set([...p.places].map((id) => regionAt(PLACES[id], level)));
     p.emig = p.ev.some((e) => MOVE.has(e.t));
     if (p.by != null && p.dy != null && p.dy < p.by) anomalies.push({ p: p.id, died: p.dy, born: p.by });
 
     let prev: Ev | null = null;
-    p.ev.forEach((e) => {
-      if (!e.pl || e.y == null) return;
-      if (prev && prev.pl !== e.pl) MOVES.push({ p: p.id, from: prev.pl!, to: e.pl, y: e.y });
+    stations(p, PLACES).forEach((e) => {
+      if (prev && prev.pl !== e.pl) MOVES.push({ p: p.id, from: prev.pl!, to: e.pl!, y: e.y! });
       prev = e;
     });
   });
 
   const count: Record<string, number> = {};
-  P.forEach((p) => p.regions.forEach((r) => (count[r] = (count[r] ?? 0) + 1)));
+  // The named regions; places without one on this level count as "without", but are no region
+  P.forEach((p) => p.regions.forEach((r) => r !== NO_REGION && (count[r] = (count[r] ?? 0) + 1)));
   const regions = Object.keys(count).sort((a, b) => count[b] - count[a]);
   return { P, F, PI, FI, PLACES, places: Object.values(PLACES), regions, MOVES, anomalies, placeDoubts: raw.placeDoubts ?? [] };
 }

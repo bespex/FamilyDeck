@@ -4,6 +4,7 @@
 
 import { HBars, useSize } from "../../components/Charts";
 import { data, type Place } from "../../data";
+import { atLevel } from "../../demo/select";
 import { t } from "../../i18n";
 import { useApp } from "../../store";
 import type { WherePic } from "../modules/where";
@@ -99,7 +100,7 @@ export function WhereFigure({ pic, large }: { pic: WherePic; large: boolean }) {
       {pic.epochs.length > 0 && (
         <div className="band" title={t("The most frequent region of each generation")}>
           {pic.epochs.map((e, i) => {
-            const { title, ...on } = leap({ view, sel: { region: e.region, range: [e.from, e.to] } });
+            const { title, ...on } = leap({ view, sel: { region: atLevel(e.region), range: [e.from, e.to] } });
             return (
               <span key={e.from} style={{ flexGrow: e.to - e.from + 1, background: `var(--sx-series-${(i % 6) + 1})` }} title={`${e.region} · ${e.from === first ? "" : `${e.from}–`}${e.to} · ${title}`} {...on}>
                 {e.region}

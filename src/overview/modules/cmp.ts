@@ -1,7 +1,8 @@
 // Comparison: two groups side by side. With a narrowed selection it is the comparison the user
 // set up (the selection against group B); otherwise the two regions most people lived in.
 
-import { match, metrics, sameSel, type Metrics } from "../../demo/select";
+import { atLevel, match, metrics, sameSel, type Metrics } from "../../demo/select";
+import { NO_REGION } from "../../data";
 import type { Sel } from "../../store";
 import type { Build, Part, Sentence } from "../model";
 import { bornIn, MIN_GROUP, year } from "../model";
@@ -31,10 +32,10 @@ export const cmp: Build<CmpPic> = (d, s, c) => {
   else {
     // The two regions most of the selected people lived in
     const count: Record<string, number> = {};
-    s.people.forEach((p) => p.regions.forEach((r) => (count[r] = (count[r] ?? 0) + 1)));
+    s.people.forEach((p) => p.regions.forEach((r) => r !== NO_REGION && (count[r] = (count[r] ?? 0) + 1)));
     const top = Object.keys(count).sort((a, b) => count[b] - count[a]);
     if (top.length < 2) return none;
-    sels = [{ ...c.sel, region: top[0] }, { ...c.sel, region: top[1] }];
+    sels = [{ ...c.sel, region: atLevel(top[0]) }, { ...c.sel, region: atLevel(top[1]) }];
     basis.push({ key: "No comparison chosen: the two regions most people lived in." });
   }
   const groups = sels.map((sel) => d.P.filter((p) => match(p, sel)));

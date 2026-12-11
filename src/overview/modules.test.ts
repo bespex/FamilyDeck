@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import type { MediaItem } from "../backend";
 import { defaultStart, setData, type Data } from "../data";
 import { selected } from "../demo/select";
-import { update } from "../store";
+import { update, type Sel } from "../store";
 import { grown, tiny } from "../testdata/families";
 import type { Context, ModuleId, Part } from "./model";
 import { check } from "./modules/check";
@@ -64,7 +64,7 @@ test("who: the most frequent surname with its share, the occupation only where t
 
 test("who: follows the selection", () => {
   const all = ask(who, large).pic.people;
-  const some = ask(who, large, { region: "Neuland" }).pic.people;
+  const some = ask(who, large, { region: ["region", "Neuland"] }).pic.people;
   expect(some).toBeGreaterThan(0);
   expect(some).toBeLessThan(all);
 });
@@ -129,7 +129,7 @@ test("check: an implausible date is an item, and leads into the review of its ki
 test("cmp: without a comparison of the user, the two regions most people lived in", () => {
   const c = ask(cmp, large);
   expect(c.head.key).toBe("{a}: life span {x} years, {b}: {y} years");
-  const regions = c.pic.sides!.map((s) => s.sel.region).sort();
+  const regions = c.pic.sides!.map((s) => s.sel.region?.[1]).sort();
   expect(regions).toEqual(["Altland", "Neuland"]);
   expect(c.say.map((s) => s.key)).toEqual(["Born {from}–{to}.", "Children per family {k1} against {k2}.", "Age at marriage {h1} against {h2}."]);
   expect(c.basis.map((s) => s.key)).toContain("No comparison chosen: the two regions most people lived in.");
@@ -146,10 +146,10 @@ test("cmp: a narrowed selection against the group the user chose", () => {
 
 test("cmp: a selection compared with itself, or one that is a region already, gives the hint", () => {
   setData(large);
-  const sel = { region: "Altland" };
+  const sel: Sel = { region: ["region", "Altland"] };
   update({ sel });
-  expect(cmp(large, selected(sel), { ...context, sel, cmpB: { region: "Altland" } }).head.key).toBe("Comparison: choose a group");
-  expect(cmp(large, selected(sel), { ...context, sel, cmpB: { region: "Neuland" } }).pic.sides!.map((s) => s.sel.region)).toEqual(["Altland", "Neuland"]);
+  expect(cmp(large, selected(sel), { ...context, sel, cmpB: { region: ["region", "Altland"] } }).head.key).toBe("Comparison: choose a group");
+  expect(cmp(large, selected(sel), { ...context, sel, cmpB: { region: ["region", "Neuland"] } }).pic.sides!.map((s) => s.sel.region?.[1])).toEqual(["Altland", "Neuland"]);
 });
 
 test("regions: one generation elsewhere between two of the same region is no move", () => {

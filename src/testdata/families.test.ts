@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "vitest";
-import { defaultStart, setData } from "../data";
+import { defaultStart, setData, stations, type Person, type Place } from "../data";
 import { chips, match, metrics } from "../demo/select";
 import { grown, tiny } from "./families";
 
@@ -42,10 +42,23 @@ test("the start is the youngest person who has parents", () => {
 test("a condition turned round fits everyone it did not fit", () => {
   const d = grown();
   setData(d);
-  const fits = d.P.filter((p) => match(p, { region: "Neuland" })).length;
-  const not = d.P.filter((p) => match(p, { region: "Neuland", not: ["region"] })).length;
+  const fits = d.P.filter((p) => match(p, { region: ["region", "Neuland"] })).length;
+  const not = d.P.filter((p) => match(p, { region: ["region", "Neuland"], not: ["region"] })).length;
   expect(fits).toBeGreaterThan(0);
   expect(fits + not).toBe(d.P.length);
   // The list of turned-round conditions is no condition of its own
-  expect(chips({ region: "Neuland", not: ["region"] }).map((c) => [c.k, c.not])).toEqual([["region", true]]);
+  expect(chips({ region: ["region", "Neuland"], not: ["region"] }).map((c) => [c.k, c.not])).toEqual([["region", true]]);
+});
+
+test("a text naming only a region is no station where it agrees with the place beside it", () => {
+  const pl = (id: string, levels: Place["levels"], vague?: boolean): Place => ({ id, name: id, region: "", lat: null, lon: null, levels, vague });
+  const PLACES = {
+    dorf: pl("dorf", { region: "Ostfriesland", land: "Niedersachsen" }),
+    gegend: pl("gegend", { region: "Ostfriesland" }, true),
+    anders: pl("anders", { region: "Westfalen" }, true),
+  };
+  const ev = (y: number, place: string) => ({ t: "RESI", y, pl: place });
+  const p = { ev: [ev(1800, "dorf"), ev(1810, "gegend"), ev(1820, "dorf"), ev(1830, "anders")] } as unknown as Person;
+  // The region the village lies in is no move; a region that contradicts it is one
+  expect(stations(p, PLACES).map((e) => e.pl)).toEqual(["dorf", "dorf", "anders"]);
 });
