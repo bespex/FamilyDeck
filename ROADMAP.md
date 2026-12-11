@@ -1,4 +1,4 @@
-# ROADMAP: KinDeck erste Version
+# ROADMAP: FamilyDeck erste Version
 
 <!-- Vom Nutzer freigegeben am 2026-12-11. Status: [ ] offen, [~] in Arbeit, [x] erledigt. -->
 
@@ -97,7 +97,7 @@ Ziel: Vorfahren, Nachkommen und Verwandtschaftspfad auf Anforderung; Projekte un
 
 Voraussetzung: E3
 
-Prüfung: Ein exportiertes `.kindeck`-Archiv öffnet auf einem zweiten Rechner vollständig; der KI-Export trägt den Zusammenhang jeder Anmerkung.
+Prüfung: Ein exportiertes `.familydeck`-Archiv öffnet auf einem zweiten Rechner vollständig; der KI-Export trägt den Zusammenhang jeder Anmerkung.
 
 ## Später
 

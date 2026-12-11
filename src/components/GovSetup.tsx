@@ -1,6 +1,6 @@
 // The Mini-GOV on this computer (docs/orte.md section 9): a short guide to the download, the file
 // chosen once, its state. Shown once at the first start and always in the settings. Its licence lets
-// KinDeck keep the file only as it is, so the user downloads it; KinDeck ships nothing of it.
+// FamilyDeck keep the file only as it is, so the user downloads it; FamilyDeck ships nothing of it.
 
 import { useEffect, useState } from "react";
 import { Check, ExternalLink, FileUp, Landmark, LoaderCircle, Trash2 } from "lucide-react";
@@ -13,7 +13,7 @@ const GOV_PAGE = "http://www.genealogy.net/gov/minigov/";
 /** `onChange` hears whether a Mini-GOV is installed, so a dialog around can say "Done". */
 export function GovSetup({ onChange }: { onChange?: (installed: boolean) => void }) {
   const [info, setInfoState] = useState<GovInfo | null | undefined>(undefined);
-  // What KinDeck is doing: reading the file, then placing the open project's places anew
+  // What FamilyDeck is doing: reading the file, then placing the open project's places anew
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const setInfo = (i: GovInfo | null) => {
@@ -112,7 +112,7 @@ export function GovSetup({ onChange }: { onChange?: (installed: boolean) => void
       )}
       {error && <div className="err">{error}</div>}
       <div className="foot">
-        {t("GOV, CC BY-ND 4.0. KinDeck keeps the file unchanged on this computer and passes nothing on; reading it takes a few seconds, once.")}{" "}
+        {t("GOV, CC BY-ND 4.0. FamilyDeck keeps the file unchanged on this computer and passes nothing on; reading it takes a few seconds, once.")}{" "}
         {info && t("{n} entries in the file.", { n: info.entries.toLocaleString() })}
       </div>
     </div>

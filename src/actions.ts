@@ -39,7 +39,7 @@ async function loadPeople(): Promise<Partial<AppState>> {
 
 /** The user's word on a place text (`usr_place.same_as`); the curated places are computed again and
  *  the views read them anew. `sameAs` is another place, the text's own place to keep it apart, or
- *  `null` to let KinDeck decide again. */
+ *  `null` to let FamilyDeck decide again. */
 export async function decidePlace(text: string, sameAs: string | null, merge = false) {
   try {
     await (merge && sameAs ? be.mergePlaces(text, sameAs) : be.setPlaceSameAs(text, sameAs));
@@ -122,7 +122,7 @@ export async function openFolder(path?: string) {
   update({
     ask: {
       title: t("Use this folder as a project?"),
-      text: t("KinDeck adds only a folder .kindeck with its own files. The GEDCOM file and the media stay as they are."),
+      text: t("FamilyDeck adds only a folder .familydeck with its own files. The GEDCOM file and the media stay as they are."),
       options: what.gedcoms.map((g, i) => ({ label: what.gedcoms.length > 1 ? g : t("Use folder"), hint: what.gedcoms.length > 1 ? undefined : g, primary: i === 0, run: use(g) })),
     },
   });
@@ -138,7 +138,7 @@ export async function importFile(path?: string) {
     return;
   }
   if (what.folderIsProject) return openRecent(what.dir);
-  // The user decides where the project lies and what it is called; KinDeck only proposes (T21, D9)
+  // The user decides where the project lies and what it is called; FamilyDeck only proposes (T21, D9)
   const proposed = await be.suggestProjectDir(file);
   const name = proposed.replace(/^.*[/\\]/, "");
   const create = async (target: string) => {
@@ -154,7 +154,7 @@ export async function importFile(path?: string) {
           busy: false,
           ask: {
             title: t("This folder is a project already"),
-            text: t("KinDeck does not write into an existing project. Open it, or choose another folder."),
+            text: t("FamilyDeck does not write into an existing project. Open it, or choose another folder."),
             options: [
               { label: t("Other folder"), run: () => askFolder(dir) },
               { label: t("Open project"), hint: there.dir, primary: true, run: () => void openRecent(there.dir) },
@@ -174,7 +174,7 @@ export async function importFile(path?: string) {
     update({
       ask: {
         title: t("Create a project folder?"),
-        text: t("KinDeck copies the GEDCOM file into a new folder. Media outside it can be taken in afterwards."),
+        text: t("FamilyDeck copies the GEDCOM file into a new folder. Media outside it can be taken in afterwards."),
         input: {
           label: t("Project folder"),
           value,

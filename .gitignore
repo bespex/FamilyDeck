@@ -6,8 +6,8 @@ src-tauri/gen/
 # Real family data never goes into the repository; invented test files in testdata/ do
 *.ged
 !testdata/**/*.ged
-*.kindeck
+*.familydeck
 
-# KinDeck adds this to a project folder; test data stay clean
-testdata/**/.kindeck/
+# FamilyDeck adds this to a project folder; test data stay clean
+testdata/**/.familydeck/
 testdata/**/media/

@@ -52,7 +52,7 @@ export interface Ev {
   note?: string;
   /** The value: an occupation, a cause of death. */
   v?: string;
-  /** What the file calls an event KinDeck has no kind for. */
+  /** What the file calls an event FamilyDeck has no kind for. */
   label?: string;
   /** The date as written, when it says more than a year can. */
   text?: string;

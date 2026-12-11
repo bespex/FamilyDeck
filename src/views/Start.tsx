@@ -16,21 +16,21 @@ export function Start() {
   return (
     <div className="start">
       <h2>{t("Open a family file")}</h2>
-      <p className="lead">{t("KinDeck reads GEDCOM files and never changes them. A project is a folder: the file, its media and what KinDeck adds.")}</p>
+      <p className="lead">{t("FamilyDeck reads GEDCOM files and never changes them. A project is a folder: the file, its media and what FamilyDeck adds.")}</p>
       <div className="ways">
         <button className="way" onClick={() => void openFolder()} disabled={s.busy}>
           <b>
             <FolderOpen size={18} />
             {t("Open folder")}
           </b>
-          <span>{t("A folder with a GEDCOM file and its pictures, e.g. an export from RootsMagic. The folder becomes the project; KinDeck only adds .kindeck.")}</span>
+          <span>{t("A folder with a GEDCOM file and its pictures, e.g. an export from RootsMagic. The folder becomes the project; FamilyDeck only adds .familydeck.")}</span>
         </button>
         <button className="way" onClick={() => void importFile()} disabled={s.busy}>
           <b>
             <FileInput size={18} />
             {t("Import GEDCOM")}
           </b>
-          <span>{t("A single file, e.g. an export from Ancestry. KinDeck creates a project folder for it.")}</span>
+          <span>{t("A single file, e.g. an export from Ancestry. FamilyDeck creates a project folder for it.")}</span>
         </button>
         <button className="way wide" onClick={() => void openDemo()} disabled={s.busy}>
           <b>

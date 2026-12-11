@@ -1,14 +1,14 @@
 //! How the window gets the files it shows: by the number of a medium in the open project, never by a
-//! path (`kindeck-file://localhost/m/<generation>/<id>/<name>`, its preview under `/t/<generation>/<id>`). Tauri's asset protocol could not
+//! path (`familydeck-file://localhost/m/<generation>/<id>/<name>`, its preview under `/t/<generation>/<id>`). Tauri's asset protocol could not
 //! take back what it had once allowed, so the folders of all projects opened in one session stayed
 //! readable; here the core decides per request, and an address of an earlier project leads nowhere.
 
-use kindeck_core::media::{percent_decode, stays_inside};
+use familydeck_core::media::{percent_decode, stays_inside};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use tauri::http::{Response, StatusCode, header};
 
-pub const SCHEME: &str = "kindeck-file";
+pub const SCHEME: &str = "familydeck-file";
 
 /// More than this is not sent in one answer to a request for a part (sound and video ask in parts).
 const PART: u64 = 4 * 1024 * 1024;

@@ -1015,6 +1015,41 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
 
 [[package]]
+name = "familydeck"
+version = "0.1.0"
+dependencies = [
+ "familydeck-core",
+ "libc",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tempfile",
+ "toml 0.8.23",
+]
+
+[[package]]
+name = "familydeck-core"
+version = "0.1.0"
+dependencies = [
+ "encoding_rs",
+ "flate2",
+ "image",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "unicode-normalization",
+ "uuid",
+ "walkdir",
+ "zip",
+]
+
+[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2081,41 +2116,6 @@ checksum = "0fbe853b403ae61a04233030ae8a79d94975281ed9770a1f9e246732b534b28d"
 dependencies = [
  "bitflags",
  "serde",
-]
-
-[[package]]
-name = "kindeck"
-version = "0.1.0"
-dependencies = [
- "kindeck-core",
- "libc",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
- "tempfile",
- "toml 0.8.23",
-]
-
-[[package]]
-name = "kindeck-core"
-version = "0.1.0"
-dependencies = [
- "encoding_rs",
- "flate2",
- "image",
- "rusqlite",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.21",
- "unicode-normalization",
- "uuid",
- "walkdir",
- "zip",
 ]
 
 [[package]]

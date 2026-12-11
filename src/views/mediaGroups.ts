@@ -31,7 +31,7 @@ export const STATUS_LABEL: Record<MediaStatus, string> = {
 export interface MGroup {
   key: string;
   label: string;
-  /** Where the group comes from, as everywhere in KinDeck (P7): "hangs at the baptism". */
+  /** Where the group comes from, as everywhere in FamilyDeck (P7): "hangs at the baptism". */
   from?: string;
   items: MediaItem[];
   /** Media without a file: a list, not tiles. */
@@ -94,7 +94,7 @@ function grouped(items: MediaItem[], keys: (i: MediaItem) => string[], make: (ke
   return [...by.values()];
 }
 
-/** A title as text: files write markup into titles (Ancestry `<i>…</i>`); KinDeck shows no HTML. */
+/** A title as text: files write markup into titles (Ancestry `<i>…</i>`); FamilyDeck shows no HTML. */
 export function plain(s: string): string {
   const ent: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
   return s

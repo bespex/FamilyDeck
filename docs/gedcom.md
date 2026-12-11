@@ -48,13 +48,13 @@ Der **Bericht** (`Report`) zählt jede Art von Abweichung und nennt die ersten 2
 | Verweis auf einen Datensatz, den es nicht gibt | bleibt stehen, die Bedeutungsschicht entscheidet |
 
 Abgelehnt wird eine Datei nur, wenn sie weder einen Kopf noch einen einzigen Datensatz mit Kennung hat;
-dann legt KinDeck auch kein Projekt dafür an. Die Übersicht zeigt den Bericht im Kapitel „Die Datei“ des Steckbriefs (Karte „Einlesen“).
+dann legt FamilyDeck auch kein Projekt dafür an. Die Übersicht zeigt den Bericht im Kapitel „Die Datei“ des Steckbriefs (Karte „Einlesen“).
 Die erfundenen Problemdateien liegen in `testdata/problemdateien/`. `@@` im Wert (5.5.1) und die
 Unterschiede von GEDCOM 7.0 löst die Bedeutungsschicht noch nicht auf (`TODO.md`).
 
 ### Bedeutung und Dialekt
 
-`meaning::interpret` macht aus dem Baum das **Modell** (`crates/kindeck-core/src/model.rs`, D13): Personen
+`meaning::interpret` macht aus dem Baum das **Modell** (`crates/familydeck-core/src/model.rs`, D13): Personen
 mit Namen, Ereignissen, Belegen, Medien, Notizen, Tags, Weblinks und Schlüsseln fürs Wiedererkennen;
 Familien mit Partnern, Kindern und Ereignissen; Quellen, Archive, Medien. Es kennt weder GEDCOM-Tags noch
 Hersteller und entspricht den geplanten `imp_*`-Tabellen (`docs/architektur.md` Abschnitt 4).
@@ -152,13 +152,13 @@ und nur aufbewahrt (zwölf Tag-Pfade, vor allem Medienverwaltung). Der Dialekt s
 Medien selbst liegen nicht in der Datei, nur ihre Beschreibung. Im Ancestry-Export ist `FILE` leer; ein
 Medium hat nur Titel, Format, Maße und die Ancestry-Kennung `_OID`. Download-Links
 (`mediasvc.ancestry.com`) kommen praktisch nicht vor, ein Abruf bräuchte die nicht öffentliche
-Ancestry-Schnittstelle. KinDeck holt deshalb nichts von Ancestry; es zeigt solche Medien mit Titel als
+Ancestry-Schnittstelle. FamilyDeck holt deshalb nichts von Ancestry; es zeigt solche Medien mit Titel als
 „ohne Datei“ und verknüpft lokale Dateien (Abschnitt 6, D8). Wer Medien aus Ancestry braucht, exportiert
 über ein Programm mit Ancestry-Abgleich (z. B. RootsMagic), das sie mit relativen Pfaden ablegt.
 
 ## 6. Medien und Dateiverweise (D8)
 
-KinDeck zeigt Medien, die als Datei auf dem Rechner liegen. Es liest sie nur und schickt nichts ins Netz;
+FamilyDeck zeigt Medien, die als Datei auf dem Rechner liegen. Es liest sie nur und schickt nichts ins Netz;
 auch gespeicherte HTML-Seiten laden nichts nach. Verschoben oder kopiert wird nur auf Rückfrage in den
 Projektordner (siehe Ablage), gelöscht oder überschrieben nie.
 
@@ -204,7 +204,7 @@ mehreren Verknüpfungen. Medien folgen beim Re-Import ihrem aufgelösten Pfad, V
 
 **Anzeige:** Kacheln und Seitenleiste zeigen verkleinerte Vorschaubilder (längere Seite 400 px, nach
 EXIF gedreht), die der Kern beim ersten Zeigen macht und im Cache des Rechners ablegt
-(`~/.cache/kindeck/<Projekt-ID>/previews/`, nie im Projekt), Schlüssel Pfad, Größe, Änderungszeit. Von PDFs
+(`~/.cache/familydeck/<Projekt-ID>/previews/`, nie im Projekt), Schlüssel Pfad, Größe, Änderungszeit. Von PDFs
 zeichnet pdf.js im Fenster die erste Seite einmal und gibt sie dem Kern zum Ablegen. Die Medienansicht
 zeichnet nur die Zeilen im Blick; Gliederung in Reiter nach Anker und Jahresleiste siehe
 `docs/konzept.md` (Medien gliedern). Die Details einer Person zeigen ihre Medien (das als Hauptbild
@@ -212,8 +212,8 @@ markierte zuerst, höchstens zwölf); ein Klick zeigt das Medium groß. Öffnen 
 gefunden, fehlt und mehrdeutig; Klick zeigt die betroffenen Personen.
 
 **Ablage:** Medien gehören in den Projektordner (D9, `docs/architektur.md` Abschnitt 2). Liegen sie
-außerhalb, verschiebt oder kopiert KinDeck sie auf Rückfrage nach `media/` und merkt sich die Umleitung in
-`.kindeck/media.json`; die GEDCOM-Datei bleibt unverändert.
+außerhalb, verschiebt oder kopiert FamilyDeck sie auf Rückfrage nach `media/` und merkt sich die Umleitung in
+`.familydeck/media.json`; die GEDCOM-Datei bleibt unverändert.
 
 **Befund aus einem RootsMagic-Export des Nutzers** (Struktur): 2 076 Verweise in eingebetteten `OBJE`
 (Stufe 1 bis 3, keine `OBJE`-Datensätze), alle relativ mit Windows-Trennzeichen, alle mit Leerzeichen,

@@ -284,7 +284,7 @@ function PersonMedia({ xref }: { xref: string }) {
   );
 }
 
-/** A text as the file writes it, in the view "Original": the place KinDeck put it in, and the way to
+/** A text as the file writes it, in the view "Original": the place FamilyDeck put it in, and the way to
  *  take it out again (docs/orte.md section 10). */
 function AsWritten({ id }: { id: string }) {
   const { curatedOf = {}, placeTexts = [] } = data();
@@ -316,7 +316,7 @@ function MergePlace({ id }: { id: string }) {
   const me = PLACES[id];
   if (!open)
     return (
-      <button className="act" onClick={() => setOpen(true)} title={t("Another spelling of the same place, which KinDeck did not see")}>
+      <button className="act" onClick={() => setOpen(true)} title={t("Another spelling of the same place, which FamilyDeck did not see")}>
         <Merge size={16} />
         {t("Merge …")}
       </button>
@@ -502,7 +502,7 @@ export function NoteEditor({ draft }: { draft: NoteDraft }) {
             {t("Cancel")}
           </button>
         </div>
-        <div className="foot">{t("If a re-import changes the value of a figure, KinDeck shows the old and the new value (E3).")}</div>
+        <div className="foot">{t("If a re-import changes the value of a figure, FamilyDeck shows the old and the new value (E3).")}</div>
       </div>
     </>
   );

@@ -147,7 +147,7 @@ const KIND: Record<string, string> = {
   emigration: "Emigration", immigration: "Immigration", arrival: "Arrival", departure: "Departure", naturalization: "Naturalization", census: "Census",
   probate: "Probate", will: "Will", retirement: "Retirement", religion: "Religion", nationality: "Nationality", title: "Title", ordinance: "Ordinance",
 };
-/** What an event is called; one KinDeck has no kind for keeps the name the file gives it. */
+/** What an event is called; one FamilyDeck has no kind for keeps the name the file gives it. */
 export function evName(e: { t: string; label?: string }): string {
   const known = EVENT[e.t] ?? KIND[e.t];
   return known ? t(known) : (e.label ?? t("Event"));

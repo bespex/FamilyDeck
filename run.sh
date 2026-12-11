@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Start KinDeck as it is in the working tree.
+# Start FamilyDeck as it is in the working tree.
 #
 #   ./run.sh [PATH]           with hot reload: frontend changes appear at once, Rust changes rebuild
 #                             and restart. PATH: a project folder, a folder with a GEDCOM file or a file
 #   ./run.sh --release [PATH] optimized build without packaging, then start it
-#   ./run.sh --link           make this script available everywhere as `kindeck-dev`
+#   ./run.sh --link           make this script available everywhere as `familydeck-dev`
 
 set -euo pipefail
 
@@ -17,8 +17,8 @@ case "${1:-}" in
     ;;
   --link)
     mkdir -p "$HOME/.local/bin"
-    ln -sfn "$repo/run.sh" "$HOME/.local/bin/kindeck-dev"
-    echo "Linked: $HOME/.local/bin/kindeck-dev -> $repo/run.sh"
+    ln -sfn "$repo/run.sh" "$HOME/.local/bin/familydeck-dev"
+    echo "Linked: $HOME/.local/bin/familydeck-dev -> $repo/run.sh"
     case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo "Note: $HOME/.local/bin is not in your PATH." ;; esac
     exit 0
     ;;
@@ -48,8 +48,8 @@ if $release; then
   npm run --silent tauri -- build --no-bundle
   # Where cargo builds to: target/, unless configured otherwise (CARGO_TARGET_DIR, build.target-dir)
   target="$(cargo metadata --format-version 1 --no-deps | sed -n 's/.*"target_directory":"\([^"]*\)".*/\1/p')"
-  echo "KinDeck (release)"
-  exec "${target:-$repo/target}/release/kindeck" "${path[@]}"
+  echo "FamilyDeck (release)"
+  exec "${target:-$repo/target}/release/familydeck" "${path[@]}"
 fi
 
 # The dev server needs its fixed port; a second instance would fail with an unclear error
@@ -58,5 +58,5 @@ if (exec 3<>/dev/tcp/127.0.0.1/1450) 2>/dev/null; then
   exit 1
 fi
 
-echo "KinDeck (dev)"
+echo "FamilyDeck (dev)"
 exec npx tauri dev -- -- "${path[@]}"

@@ -202,7 +202,7 @@ export function FileCards({ below = false }: { below?: boolean }) {
           </div>
           {p.import && (
             <div className="kv" style={{ gridTemplateColumns: "1fr auto", marginTop: 10 }}>
-              <span title={t("Everything the file says is in the project's database, each person with an identity of KinDeck's own.")}>{t("Imported")}</span>
+              <span title={t("Everything the file says is in the project's database, each person with an identity of FamilyDeck's own.")}>{t("Imported")}</span>
               <span className="ok">{new Date(p.import.at * 1000).toLocaleString(LOCALE, { dateStyle: "medium", timeStyle: "short" })}</span>
               <span>{t("People, families, places")}</span>
               <span>
@@ -228,7 +228,7 @@ export function FileCards({ below = false }: { below?: boolean }) {
             <span>{fmt(p.meaning.events)}</span>
             <span>{t("Evidence")}</span>
             <span>{fmt(p.meaning.citations)}</span>
-            <span title={t("Lines with tags KinDeck knows but does not show yet. They stay in the file.")}>{t("known, only kept")}</span>
+            <span title={t("Lines with tags FamilyDeck knows but does not show yet. They stay in the file.")}>{t("known, only kept")}</span>
             <span>{fmt(p.meaning.kept)}</span>
             <span title={p.meaning.unknownLines.length ? t("Lines: {lines}", { lines: p.meaning.unknownLines.slice(0, 12).join(", ") }) : undefined}>{t("unknown tags")}</span>
             <span className={p.meaning.unknown ? "warn" : "ok"}>{fmt(p.meaning.unknown)}</span>

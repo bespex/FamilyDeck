@@ -1,6 +1,6 @@
-//! What KinDeck keeps on disk for the interface (docs/architektur.md, section 2):
-//! settings in ~/.config/kindeck/config.toml (appearance, language), the window's state in
-//! ~/.local/state/kindeck/ui.json (widths, what is folded). Both as plain key → value maps; the
+//! What FamilyDeck keeps on disk for the interface (docs/architektur.md, section 2):
+//! settings in ~/.config/familydeck/config.toml (appearance, language), the window's state in
+//! ~/.local/state/familydeck/ui.json (widths, what is folded). Both as plain key → value maps; the
 //! interface owns the keys.
 
 use serde_json::{Map, Value};
@@ -14,25 +14,42 @@ fn xdg(var: &str, fallback: &str) -> PathBuf {
         .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(fallback))
 }
 
+/// The app was called KinDeck: its folders in the configuration, state, data and cache directories
+/// are taken over once, at start, unless folders of the new name exist.
+pub fn carry_over() {
+    for (var, fallback) in [
+        ("XDG_CONFIG_HOME", ".config"),
+        ("XDG_STATE_HOME", ".local/state"),
+        ("XDG_DATA_HOME", ".local/share"),
+        ("XDG_CACHE_HOME", ".cache"),
+    ] {
+        let base = xdg(var, fallback);
+        let (old, new) = (base.join("kindeck"), base.join("familydeck"));
+        if old.is_dir() && !new.exists() {
+            let _ = std::fs::rename(old, new);
+        }
+    }
+}
+
 pub fn config_file() -> PathBuf {
-    xdg("XDG_CONFIG_HOME", ".config").join("kindeck/config.toml")
+    xdg("XDG_CONFIG_HOME", ".config").join("familydeck/config.toml")
 }
 
 /// Previews of a project's pictures (`thumbs.rs`): on this computer only, one folder per project id.
 pub fn preview_dir(project: &str) -> PathBuf {
     // The id is a UUID; anything else must not lead out of the cache
     let safe: String = project.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
-    xdg("XDG_CACHE_HOME", ".cache").join("kindeck").join(safe).join("previews")
+    xdg("XDG_CACHE_HOME", ".cache").join("familydeck").join(safe).join("previews")
 }
 
-/// The Mini-GOV the user chose, kept unchanged, and KinDeck's index of it (`places::gov`): for every
+/// The Mini-GOV the user chose, kept unchanged, and FamilyDeck's index of it (`places::gov`): for every
 /// project on this computer.
 pub fn gov_dir() -> PathBuf {
-    xdg("XDG_DATA_HOME", ".local/share").join("kindeck/gov")
+    xdg("XDG_DATA_HOME", ".local/share").join("familydeck/gov")
 }
 
 pub fn state_file() -> PathBuf {
-    xdg("XDG_STATE_HOME", ".local/state").join("kindeck/ui.json")
+    xdg("XDG_STATE_HOME", ".local/state").join("familydeck/ui.json")
 }
 
 /// A key → value file, read once and written on every change (the file is small).

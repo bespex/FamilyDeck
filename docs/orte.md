@@ -38,7 +38,7 @@ die Stelle allein reicht nicht.
 
 ## 2. Grundsatz
 
-**Ein Ort ist ein Ort, nicht sein Text.** KinDeck macht in drei Schritten aus Ortstexten Orte:
+**Ein Ort ist ein Ort, nicht sein Text.** FamilyDeck macht in drei Schritten aus Ortstexten Orte:
 
 1. **Zerlegen:** jeden Teil einer Ebene zuordnen, nach dem Namen, nicht nach der Stelle.
 2. **Zusammenführen:** Schreibweisen desselben Ortes zu einer Ortsidentität verbinden.
@@ -69,7 +69,7 @@ im Import (`imp_place`, D2) und sind in den Details sichtbar (P7).
   wenn der Name unbekannt ist; „Hof“, „Ortsteil“, „OT“ machen ihn zum Ortsteil, der Teil rechts davon ist
   dann der Ort.
 
-**Umgesetzt (T37)** in `crates/kindeck-core/src/places/mod.rs`, Verzeichnis `crates/kindeck-core/data/place-levels.tsv`
+**Umgesetzt (T37)** in `crates/familydeck-core/src/places/mod.rs`, Verzeichnis `crates/familydeck-core/data/place-levels.tsv`
 (rund 3 500 Einträge mit Ebene, Lebensdauer und Zugehörigkeit, erzeugt von `tools/place-levels.mjs`):
 
 - Ein Name kann mehrere Ebenen haben („Westfalen“: Landschaft und, als Kurzname der Provinz, Land;
@@ -100,7 +100,7 @@ im Import (`imp_place`, D2) und sind in den Details sichtbar (P7).
   nicht zusammengeführt; der Fall steht in „Prüfen“ mit den Kandidaten, vorgeschlagen nach den übrigen
   Orten derselben Person.
 
-**Umgesetzt (T38)** in `crates/kindeck-core/src/places/curate.rs` (Regeln) und `geo.rs` (Tabellen):
+**Umgesetzt (T38)** in `crates/familydeck-core/src/places/curate.rs` (Regeln) und `geo.rs` (Tabellen):
 
 - **Widerspruch** heißt: zwei verschiedene Einträge des Verzeichnisses auf derselben Ebene, die nicht
   beide stimmen können. Kein Widerspruch sind ein Eintrag im anderen, eine Landschaft neben einem Kreis
@@ -193,25 +193,25 @@ Zahl der Ortsidentitäten, Region je Ebene und Zahl der Wanderungen.
 
 ## 9. Quellen der Verzeichnisse
 
-Für Deutschland, Polen und Tschechien zuerst, aber nicht darauf beschränkt. KinDeck muss nicht alle Orte
+Für Deutschland, Polen und Tschechien zuerst, aber nicht darauf beschränkt. FamilyDeck muss nicht alle Orte
 der Welt kennen, nur die der Datei; die Verzeichnisse erlauben, sie ohne Netz zuzuordnen.
 
-| Verzeichnis | Quelle | Lizenz | Wie es zu KinDeck kommt | Wofür |
+| Verzeichnis | Quelle | Lizenz | Wie es zu FamilyDeck kommt | Wofür |
 |---|---|---|---|---|
 | **Ebenen** (einige tausend Einträge): Staaten, Länder heute und historisch ab etwa 1800 (Provinzen, Regierungsbezirke), polnische Woiwodschaften und tschechische Kraje heute und historisch (Böhmen, Mähren, Österreichisch-Schlesien), Landkreise, Landschaften; Namen deutsch, englisch und in Landessprache; Zugehörigkeit mit Zeitraum | Wikidata (Abfrage über „liegt in der Verwaltungseinheit“ mit Anfangs- und Endzeit) | CC0 | einmal beim Entwickeln von einem Skript erzeugt, als Tabelle im Repository, mit jeder Fassung mitgeliefert | Abschnitt 3: Ebene je Teil |
 | **Orte mit Koordinaten**: alle Orte und Gemeinden der Länder Deutschland, Polen, Tschechien, Österreich, Niederlande, Dänemark mit Verwaltungseinheiten und alternativen Namen, historische Namen eingeschlossen (deutsche Namen polnischer und tschechischer Orte), rund 194.000 Orte, 3,9 MB gepackt | GeoNames, Länderdateien | CC BY 4.0, Namensnennung | einmal beim Entwickeln von `tools/geonames.mjs` erzeugt (`data/geonames.tsv.gz`), mit jeder Fassung mitgeliefert (Nutzer, statt Laden je Land); weitere Länder lassen sich dem Skript hinzufügen | Abschnitt 4, Stufe 3 und Karte (T46) |
-| **Historische Zugehörigkeit**: Kirchspiele, alte Kreise, Zugehörigkeit über die Zeit | GOV (Verein für Computergenealogie), Mini-GOV-Export und Webservice | Mini-GOV: CC BY-ND 4.0 (Namensnennung, keine Bearbeitung) | Mini-GOV auf Wunsch unverändert geladen und nur gelesen; KinDeck verbreitet keinen veränderten Auszug. Einzelabfragen am Webservice nur bei eingeschaltetem Dienst (es gehen Ortsnamen hinaus) | Zugehörigkeit zur Zeit des Ereignisses, Prüfen |
+| **Historische Zugehörigkeit**: Kirchspiele, alte Kreise, Zugehörigkeit über die Zeit | GOV (Verein für Computergenealogie), Mini-GOV-Export und Webservice | Mini-GOV: CC BY-ND 4.0 (Namensnennung, keine Bearbeitung) | Mini-GOV auf Wunsch unverändert geladen und nur gelesen; FamilyDeck verbreitet keinen veränderten Auszug. Einzelabfragen am Webservice nur bei eingeschaltetem Dienst (es gehen Ortsnamen hinaus) | Zugehörigkeit zur Zeit des Ereignisses, Prüfen |
 
-- Namensnennungen stehen in „Über KinDeck“ und im Projektarchiv, wenn es Daten dieser Quellen enthält.
-- Meyers Gazetteer ist für die Forschung wertvoll, hat aber weder Lizenz noch Gesamt-Download; KinDeck
+- Namensnennungen stehen in „Über FamilyDeck“ und im Projektarchiv, wenn es Daten dieser Quellen enthält.
+- Meyers Gazetteer ist für die Forschung wertvoll, hat aber weder Lizenz noch Gesamt-Download; FamilyDeck
   verweist höchstens per Link darauf.
 - **Mini-GOV (T47, umgesetzt):** eine Textdatei `gov-data_<Datum>.txt` (gepackt etwa 25 MB, entpackt
   etwa 110 MB, 1,3 Millionen Einträge) von `http://www.genealogy.net/gov/minigov/`, Spalten: Kennung,
   Typ, Typnummer, Name heute, letzter deutscher Name, Staat (Kfz-Zeichen), Zugehörigkeit 1 bis 4 als
   Kennungen anderer Einträge (in Deutschland Bundesland, Regierungsbezirk, Kreis, Gemeinde),
   Postleitzahl, Breite, Länge. Die Zugehörigkeit ist die heutige, ohne Zeiträume. Der Nutzer lädt die
-  Datei herunter und wählt sie beim ersten Start oder in den Einstellungen; KinDeck bewahrt sie
-  unverändert in `~/.local/share/kindeck/gov/` auf und legt daneben für sich einen Index im Format des
+  Datei herunter und wählt sie beim ersten Start oder in den Einstellungen; FamilyDeck bewahrt sie
+  unverändert in `~/.local/share/familydeck/gov/` auf und legt daneben für sich einen Index im Format des
   GeoNames-Auszugs an (rund 820.000 Orte mit Koordinaten, ohne Friedhöfe, Kirchen, Ämter), einmal etwa
   4 Sekunden. Gefragt wird er nach dem Auszug: erst der Ort selbst in GeoNames, dann im GOV, erst danach
   der Nachbarort. Auf den Beispieldateien liegen damit 98 und 99 % der Ereignisse mit Ort auf der Karte.
@@ -235,7 +235,7 @@ mit Koordinaten“):
 | 3 Koordinaten | GeoNames-Auszug (mitgeliefert) | Koordinaten, Karte, Abstand bei Wanderungen, fehlende Gegend und fehlendes Land |
 | 4 Geprüft | GOV, Nutzer | historische Zugehörigkeit, bestätigte und korrigierte Orte (`usr_place`) |
 
-Ohne Netz und ohne Downloads arbeitet KinDeck also immer mindestens auf Stufe 3 (für die Länder des
+Ohne Netz und ohne Downloads arbeitet FamilyDeck also immer mindestens auf Stufe 3 (für die Länder des
 Auszugs).
 
 **Umgesetzt (T41):** `places/gazetteer.rs` liest den mitgelieferten Auszug, `geo.rs` ordnet jedem
@@ -245,7 +245,7 @@ Kandidaten widerspricht, schließt ihn aus („Deutschland“ gilt dabei auch f�
 Reichs); ein widersprechendes Land oder ein widersprechender Kreis macht ihn nur schwach, weil Kreise oft
 neu geschnitten wurden. Sicher ist ein Ort, wenn die besten Kandidaten auf einen Fleck fallen (unter
 10 km); dann ergänzt er fehlende Gegend, Land und Staat unter dem Namen des Ebenen-Verzeichnisses.
-Sonst nimmt KinDeck vorläufig den Kandidaten, der am nächsten an der Mitte der sicheren Orte liegt, und
+Sonst nimmt FamilyDeck vorläufig den Kandidaten, der am nächsten an der Mitte der sicheren Orte liegt, und
 „Prüfen › Wo liegt der Ort?“ bietet die Kandidaten an (`usr_place.latitude/longitude`). Fehlt ein
 Weiler im Auszug, liegt er beim Ort, den sein Text als nächsten nennt, oder bei der Stadt, nach der ein
 genannter Kreis heißt („bei …“). Auf den Beispieldateien liegen so 91 und 94 % der Ereignisse mit Ort

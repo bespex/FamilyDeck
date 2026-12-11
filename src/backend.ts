@@ -222,7 +222,7 @@ const mockSettings: Record<string, unknown> = {};
 export function settings(): Promise<Settings> {
   if (inTauri) return invoke<Settings>("settings");
   try {
-    Object.assign(mockSettings, JSON.parse(localStorage.getItem("kindeck.mock.settings") ?? "{}"));
+    Object.assign(mockSettings, JSON.parse(localStorage.getItem("familydeck.mock.settings") ?? "{}"));
   } catch {
     // A broken mock store only resets the preview
   }
@@ -234,7 +234,7 @@ export function setSetting(key: string, value: unknown): Promise<void> {
   if (value === null) delete mockSettings[key];
   else mockSettings[key] = value;
   try {
-    localStorage.setItem("kindeck.mock.settings", JSON.stringify(mockSettings));
+    localStorage.setItem("familydeck.mock.settings", JSON.stringify(mockSettings));
   } catch {
     // Only the preview forgets it
   }
@@ -245,12 +245,12 @@ export function setSetting(key: string, value: unknown): Promise<void> {
 
 export function recentProjects(): Promise<Recent[]> {
   if (inTauri) return invoke("recent_projects");
-  return Promise.resolve([{ dir: "/home/beispiel/KinDeck/Familie Beispiel", name: "Familie Beispiel", exists: true }]);
+  return Promise.resolve([{ dir: "/home/beispiel/FamilyDeck/Familie Beispiel", name: "Familie Beispiel", exists: true }]);
 }
 
 export function defaultProjectsRoot(): Promise<string> {
   if (inTauri) return invoke("default_projects_root");
-  return Promise.resolve("/home/beispiel/KinDeck");
+  return Promise.resolve("/home/beispiel/FamilyDeck");
 }
 
 export function inspectPath(path: string): Promise<Inspection> {
@@ -264,10 +264,10 @@ export function openProject(dir: string, gedcom?: string): Promise<ProjectInfo> 
   return Promise.resolve(mock.info);
 }
 
-/** The folder KinDeck proposes for a file that is brought in: projects root + file name. */
+/** The folder FamilyDeck proposes for a file that is brought in: projects root + file name. */
 export function suggestProjectDir(file: string): Promise<string> {
   if (inTauri) return invoke("suggest_project_dir", { file });
-  return Promise.resolve(`/home/beispiel/KinDeck/${file.replace(/^.*\//, "").replace(/\.ged$/i, "")}`);
+  return Promise.resolve(`/home/beispiel/FamilyDeck/${file.replace(/^.*\//, "").replace(/\.ged$/i, "")}`);
 }
 
 export function createProject(file: string, dir: string): Promise<ProjectInfo> {
@@ -323,7 +323,7 @@ export function setProjectValue<K extends keyof ProjectValues>(key: K, value: Pr
 }
 
 /** The user's word on a place text: another spelling of `sameAs`, kept apart (its own id), or `null`
- *  to let KinDeck decide again. */
+ *  to let FamilyDeck decide again. */
 export function setPlaceSameAs(text: string, sameAs: string | null): Promise<void> {
   if (core()) return invoke("set_place_same_as", { text, sameAs });
   return Promise.resolve();
@@ -464,8 +464,8 @@ export function reveal(path: string): Promise<void> {
  *  earlier project (or before media were taken in) is refused instead of showing another file. */
 let generation = 0;
 /** Where the core serves files: a scheme of its own, which Windows writes as a host. */
-const FILES = /Windows/.test(navigator.userAgent) ? "http://kindeck-file.localhost" : "kindeck-file://localhost";
-export const FILES_SOURCE = "kindeck-file: http://kindeck-file.localhost";
+const FILES = /Windows/.test(navigator.userAgent) ? "http://familydeck-file.localhost" : "familydeck-file://localhost";
+export const FILES_SOURCE = "familydeck-file: http://familydeck-file.localhost";
 
 /** A medium of the open project as an address the page may load. The page names the medium by its
  *  number, never by a path; the name at the end only lets relative addresses of a saved HTML page
@@ -488,7 +488,7 @@ export async function storePreview(id: number, png: Uint8Array): Promise<void> {
   if (!core()) return;
   // Raw bytes, not JSON: a page of a PDF as a list of numbers would be ten times as large
   const { invoke: raw } = await import("@tauri-apps/api/core");
-  await raw("store_preview", png, { headers: { "kindeck-id": String(id), "kindeck-generation": String(generation) } });
+  await raw("store_preview", png, { headers: { "familydeck-id": String(id), "familydeck-generation": String(generation) } });
 }
 
 /** File pickers of the system; in the preview a fixed invented path. */

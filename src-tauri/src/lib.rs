@@ -1,14 +1,14 @@
-//! The Tauri side of KinDeck: thin, it only translates between the window and `kindeck-core`
+//! The Tauri side of FamilyDeck: thin, it only translates between the window and `familydeck-core`
 //! (docs/architektur.md). The open project lives here; every command works on it.
 
 mod files;
 mod settings;
 
-use kindeck_core::gedcom::Scan;
-use kindeck_core::import;
-use kindeck_core::media::{self, MediaItem, Summary};
-use kindeck_core::project::{self, Inspection, Project};
-use kindeck_core::{db, query};
+use familydeck_core::gedcom::Scan;
+use familydeck_core::import;
+use familydeck_core::media::{self, MediaItem, Summary};
+use familydeck_core::project::{self, Inspection, Project};
+use familydeck_core::{db, query};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use settings::Store;
@@ -51,8 +51,8 @@ struct ProjectInfo {
     import_dir: Option<PathBuf>,
     /// The GEDCOM file differs from the last import.
     changed: bool,
-    header: kindeck_core::gedcom::Header,
-    dialect: kindeck_core::gedcom::Dialect,
+    header: familydeck_core::gedcom::Header,
+    dialect: familydeck_core::gedcom::Dialect,
     lines: usize,
     people: usize,
     families: usize,
@@ -62,12 +62,12 @@ struct ProjectInfo {
     media_records: usize,
     media: Summary,
     custom_tags: Vec<(String, usize)>,
-    dates: kindeck_core::gedcom::Dates,
-    meaning: kindeck_core::gedcom::Meaning,
+    dates: familydeck_core::gedcom::Dates,
+    meaning: familydeck_core::gedcom::Meaning,
     /// What is in the project's database, and since when.
     import: Option<import::Info>,
     import_error: Option<String>,
-    problems: Vec<kindeck_core::gedcom::Problem>,
+    problems: Vec<familydeck_core::gedcom::Problem>,
     problem_count: usize,
     problem_kinds: Vec<(&'static str, usize)>,
     long_lines: usize,
@@ -116,14 +116,14 @@ fn set_ui_state(app: State<'_, App>, key: String, value: Value) -> Result<(), St
     app.state.set(&key, value)
 }
 
-/// Where new projects go unless the user chose otherwise: ~/KinDeck.
+/// Where new projects go unless the user chose otherwise: ~/FamilyDeck.
 fn projects_root(app: &App) -> PathBuf {
     app.config
         .all()
         .get("projectsRoot")
         .and_then(Value::as_str)
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("KinDeck"))
+        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("FamilyDeck"))
 }
 
 #[tauri::command]
@@ -131,7 +131,7 @@ fn default_projects_root(app: State<'_, App>) -> PathBuf {
     projects_root(&app)
 }
 
-/// The folder KinDeck proposes for a GEDCOM file that is brought in; the user may change it.
+/// The folder FamilyDeck proposes for a GEDCOM file that is brought in; the user may change it.
 #[tauri::command]
 fn suggest_project_dir(app: State<'_, App>, file: PathBuf) -> PathBuf {
     project::suggest_dir(&file, &projects_root(&app))
@@ -272,25 +272,25 @@ fn delete_group(app: State<'_, App>, id: String) -> Result<(), String> {
 /// The user's word on a place text: another spelling of `same_as`, kept apart (its own id), or none.
 #[tauri::command]
 fn set_place_same_as(app: State<'_, App>, text: String, same_as: Option<String>) -> Result<(), String> {
-    kindeck_core::places::geo::set_same_as(&database(&app)?, &text, same_as.as_deref()).map_err(err)
+    familydeck_core::places::geo::set_same_as(&database(&app)?, &text, same_as.as_deref()).map_err(err)
 }
 
-/// Where a place lies, chosen by the user among the gazetteer's options; `None` leaves it to KinDeck.
+/// Where a place lies, chosen by the user among the gazetteer's options; `None` leaves it to FamilyDeck.
 #[tauri::command]
 fn set_place_location(app: State<'_, App>, place: String, at: Option<(f64, f64)>) -> Result<(), String> {
-    kindeck_core::places::geo::set_location(&database(&app)?, &place, at).map_err(err)
+    familydeck_core::places::geo::set_location(&database(&app)?, &place, at).map_err(err)
 }
 
 /// The Mini-GOV installed on this computer, if any.
 #[tauri::command]
-fn gov_info() -> Option<kindeck_core::places::gov::Info> {
-    kindeck_core::places::gov::info(&settings::gov_dir())
+fn gov_info() -> Option<familydeck_core::places::gov::Info> {
+    familydeck_core::places::gov::info(&settings::gov_dir())
 }
 
 /// Reads the Mini-GOV the user chose (seconds: 100 MB of text), off the main thread.
 #[tauri::command]
-async fn gov_install(path: PathBuf) -> Result<kindeck_core::places::gov::Info, String> {
-    tauri::async_runtime::spawn_blocking(move || kindeck_core::places::gov::install(&path, &settings::gov_dir()))
+async fn gov_install(path: PathBuf) -> Result<familydeck_core::places::gov::Info, String> {
+    tauri::async_runtime::spawn_blocking(move || familydeck_core::places::gov::install(&path, &settings::gov_dir()))
         .await
         .map_err(err)?
         .map_err(err)
@@ -298,7 +298,7 @@ async fn gov_install(path: PathBuf) -> Result<kindeck_core::places::gov::Info, S
 
 #[tauri::command]
 fn gov_remove() -> Result<(), String> {
-    kindeck_core::places::gov::remove(&settings::gov_dir()).map_err(err)
+    familydeck_core::places::gov::remove(&settings::gov_dir()).map_err(err)
 }
 
 /// The download page of the Mini-GOV, in the browser: a fixed address, nothing of the user goes along.
@@ -312,7 +312,7 @@ const GOV_PAGE: &str = "http://www.genealogy.net/gov/minigov/";
 /// Two places made one: every spelling of `place` becomes one of `into`.
 #[tauri::command]
 fn merge_places(app: State<'_, App>, place: String, into: String) -> Result<(), String> {
-    kindeck_core::places::geo::merge(&database(&app)?, &place, &into).map_err(err)
+    familydeck_core::places::geo::merge(&database(&app)?, &place, &into).map_err(err)
 }
 
 #[tauri::command]
@@ -396,14 +396,14 @@ fn take_in_media(app: State<'_, App>, ids: Vec<usize>, mode: media::Mode) -> Res
 fn store_preview(app: State<'_, App>, request: tauri::ipc::Request<'_>) -> Result<(), String> {
     let tauri::ipc::InvokeBody::Raw(png) = request.body() else { return Err("Expected a picture".into()) };
     let number = |name: &str| request.headers().get(name).and_then(|v| v.to_str().ok()?.parse::<u64>().ok());
-    let (id, generation) = (number("kindeck-id").ok_or("No medium")?, number("kindeck-generation").ok_or("No reading")?);
+    let (id, generation) = (number("familydeck-id").ok_or("No medium")?, number("familydeck-generation").ok_or("No reading")?);
     let (file, previews) = {
         let open = app.open.lock().unwrap_or_else(|e| e.into_inner());
         let l = open.as_ref().filter(|l| l.generation == generation).ok_or("Another project is open")?;
         let item = l.items.get(id as usize).filter(|i| i.kind == media::FileKind::Pdf).ok_or("Not a PDF of this project")?;
         (PathBuf::from(item.path.as_deref().ok_or("No file")?), settings::preview_dir(&l.project.meta.id))
     };
-    kindeck_core::thumbs::store(&previews, &file, png).map(|_| ()).map_err(|e| e.to_string())
+    familydeck_core::thumbs::store(&previews, &file, png).map(|_| ()).map_err(|e| e.to_string())
 }
 
 /// Answers the window's request for a file: only media of the project that is open now.
@@ -425,9 +425,9 @@ fn file(app: &App, request: &tauri::http::Request<Vec<u8>>) -> tauri::http::Resp
         let small = match kind {
             // Drawn as it is; a vector has nothing to make smaller
             FileKind::Image if files::mime(&file) == "image/svg+xml" => Some(file),
-            FileKind::Image => kindeck_core::thumbs::picture(&previews, &file).ok(),
+            FileKind::Image => familydeck_core::thumbs::picture(&previews, &file).ok(),
             // Only the window reads PDF (pdf.js): it draws the first page once and hands it in
-            _ => kindeck_core::thumbs::cached(&previews, &file),
+            _ => familydeck_core::thumbs::cached(&previews, &file),
         };
         return small.map_or_else(|| files::status(StatusCode::NOT_FOUND), |f| files::serve(&f, None));
     }
@@ -436,7 +436,7 @@ fn file(app: &App, request: &tauri::http::Request<Vec<u8>>) -> tauri::http::Resp
     found.map_or_else(|| files::status(StatusCode::NOT_FOUND), |f| files::serve(&f, range))
 }
 
-/// A folder or GEDCOM file given on the command line (`kindeck <path>`), made absolute.
+/// A folder or GEDCOM file given on the command line (`familydeck <path>`), made absolute.
 #[tauri::command]
 fn launch_path() -> Option<PathBuf> {
     let arg = std::env::args_os().nth(1)?;
@@ -482,7 +482,8 @@ pub fn run() {
     unsafe {
         libc::mallopt(libc::M_MMAP_THRESHOLD, 4 * 1024 * 1024);
     }
-    kindeck_core::places::gov::use_dir(settings::gov_dir());
+    settings::carry_over();
+    familydeck_core::places::gov::use_dir(settings::gov_dir());
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -534,5 +535,5 @@ pub fn run() {
             launch_path,
         ])
         .run(tauri::generate_context!())
-        .expect("KinDeck could not start");
+        .expect("FamilyDeck could not start");
 }

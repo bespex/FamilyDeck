@@ -3,11 +3,11 @@
 Stand 2026-12-11. Der Clickdummy (`.scratch/clickdummy/index.html`) zeigt alles hier Beschriebene mit
 erfundenen Daten.
 
-## 1. Wofür KinDeck da ist
+## 1. Wofür FamilyDeck da ist
 
 Wer seine Familie erforscht, hat nach Jahren in Ancestry oder MyHeritage Tausende Personen, aber wenig
 Überblick. Stammbaum-Programme zeigen Linien; sie beantworten keine Fragen über viele Menschen zugleich.
-KinDeck beantwortet solche Fragen:
+FamilyDeck beantwortet solche Fragen:
 
 - Wer lebte wann und wo? Wohin sind Zweige gezogen, und wann?
 - Wie haben sich Lebensdauer, Kindersterblichkeit, Heiratsalter, Familiengröße, Berufe, Vornamen verändert?
@@ -15,7 +15,7 @@ KinDeck beantwortet solche Fragen:
 - Wo sind Lücken, Widersprüche, unbelegte Angaben? Was ist als Nächstes zu tun?
 - Wie sind zwei bestimmte Menschen verwandt?
 
-KinDeck ist kein Editor. Die GEDCOM-Datei bleibt die Quelle, gepflegt im Programm des Nutzers. KinDeck
+FamilyDeck ist kein Editor. Die GEDCOM-Datei bleibt die Quelle, gepflegt im Programm des Nutzers. FamilyDeck
 liest sie, wertet sie aus und legt eigene Beobachtungen daneben.
 
 ## 2. Bedienphilosophie
@@ -80,7 +80,7 @@ weiter: Vorfahren, Nachkommen als Auswahl, Lebensweg auf der Karte, Pfad zu …,
 
 ### P6 Ehrlich mit Unsicherheit
 
-Genealogische Daten sind lückenhaft. KinDeck zeigt das, statt es zu glätten:
+Genealogische Daten sind lückenhaft. FamilyDeck zeigt das, statt es zu glätten:
 
 - ungefähre Daten („um 1850“, „vor 1790“) grau; Statistiken rechnen mit dem Zeitraum, den das Datum
   meint, und nennen unter jedem Diagramm, wie viele Personen ohne Angabe nicht mitgezählt sind;
@@ -119,7 +119,7 @@ Der Rahmen folgt CodeDeck und FileDeck: Seitenleisten mit 44 px hohem Kopf, Übe
 mit Zähler, das Deck als ruhige, abgesetzte Bühne, Farbthemen und Stile aus dem be spex kit.
 
 ```
-┌ KinDeck  ⚟ ⚙ ─────────┬ ▣ Übersicht  Werkzeuge           Was steckt in diesen Daten? ┬ DETAILS      ◧ ┐
+┌ FamilyDeck  ⚟ ⚙ ─────────┬ ▣ Übersicht  Werkzeuge           Was steckt in diesen Daten? ┬ DETAILS      ◧ ┐
 │ [Suchen …    Strg K]  ├ ⏷ AUSWAHL [Chip ×][Chip ×]                  594 von 1 925 ↶ ★ ┤                │
 │ PROJEKT               │                                                              │ Person · Ort · │
 │  FS Familie Schulte   │   Inhalt der Ansicht                                         │ Medium         │
@@ -133,7 +133,7 @@ mit Zähler, das Deck als ruhige, abgesetzte Bühne, Farbthemen und Stile aus de
 └───────────────────────┴──────────────────────────────────────────────────────────────┴────────────────┘
 ```
 
-- **Kopf links:** Logo mit App-Menü (Über KinDeck, Tastenkürzel, Ordner öffnen, Projekt schließen),
+- **Kopf links:** Logo mit App-Menü (Über FamilyDeck, Tastenkürzel, Ordner öffnen, Projekt schließen),
   Schnelleinstellungen (Sprache, Geplantes zeigen, Bedienhinweise), Zahnrad für alle Einstellungen.
 - **Deck-Kopf:** Ansicht mit Symbol, ihre Werkzeuge, rechts kursiv die Frage, die sie beantwortet.
 - Die Leiste links trägt Zähler: Personen, Medien (Warnfarbe bei Problemen), offene Prüfpunkte.
@@ -187,7 +187,7 @@ nichts hängt (ein Medien-Datensatz, auf den niemand verweist), stehen nur dort.
   Wunsch als Tabelle, und der Reiter Alben.
 - Die Medien folgen der gemeinsamen Auswahl: Ist sie eingegrenzt, zeigt die Ansicht nur Medien, die an
   einer gewählten Person hängen (an ihr, ihrer Familie, ihrem Ereignis oder Beleg).
-- Jede Gruppe sagt, woher sie kommt („hängt an der Taufe“), wie überall in KinDeck (P7).
+- Jede Gruppe sagt, woher sie kommt („hängt an der Taufe“), wie überall in FamilyDeck (P7).
 
 #### Inhaltsleiste und Sortierung nach Datum
 
@@ -236,7 +236,7 @@ Anmerkungen sind die eigene Stimme des Forschers neben den importierten Daten. S
 | Beziehung | beide Personen und die Art (Vater, Mutter, Partner) |
 | Ort | die Identität des Ortes |
 
-- Ändert ein Re-Import den Wert einer angemerkten Kennzahl, zeigt KinDeck alt und neu.
+- Ändert ein Re-Import den Wert einer angemerkten Kennzahl, zeigt FamilyDeck alt und neu.
 - Verliert eine Anmerkung ihren Anker (Person fehlt in der neuen Datei), landet sie in „Prüfen“.
 - **Export für eine KI:** jede Anmerkung mit ihrem Zusammenhang (Lebensdaten der Person, Ereignisse,
   Eltern, Auswahl und Wert der Kennzahl), dazu ein Auftrag („Prüfe die Beobachtungen, schlage Quellen und

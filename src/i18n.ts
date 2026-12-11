@@ -14,7 +14,7 @@ export type Lang = "en" | "de";
 /** What the user chose: a language, or whatever the system speaks. */
 export type LangChoice = Lang | "system";
 
-const KEY = "kindeck.lang";
+const KEY = "familydeck.lang";
 
 const systemLang = (): Lang =>
   typeof navigator !== "undefined" && navigator.language.toLowerCase().startsWith("de") ? "de" : "en";

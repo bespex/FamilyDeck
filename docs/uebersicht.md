@@ -7,7 +7,7 @@ Varianten in `index.html` daneben).
 
 ## 1. Grundsatz
 
-Die Übersicht ist das Inhaltsverzeichnis von KinDeck mit Daten: **jede Ansicht ist mit genau einem Modul
+Die Übersicht ist das Inhaltsverzeichnis von FamilyDeck mit Daten: **jede Ansicht ist mit genau einem Modul
 vertreten**, das ihre wichtigste Aussage in Worten und einem eigenen Bild zeigt und in die Ansicht
 hineinführt. Sie ist **fest gestaltet**: keine Kacheln zum Anordnen, Ein- oder Ausblenden, kein
 „+ Karte“. Was wichtig ist, entscheidet der Entwurf, nicht der Nutzer.

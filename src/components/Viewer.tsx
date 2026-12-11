@@ -158,7 +158,7 @@ function Body({ item }: { item: MediaItem }) {
       return (
         <div className="vbody">
           <div className="empty">
-            <p>{t("KinDeck cannot show this kind of file itself.")}</p>
+            <p>{t("FamilyDeck cannot show this kind of file itself.")}</p>
             <button className="btn pri" onClick={() => item.path && void openExternal(item.path)}>
               <ExternalLink size={14} />
               {t("Open with the system")}

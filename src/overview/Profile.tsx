@@ -157,7 +157,7 @@ export function Profile({ contents, hero }: { contents: Partial<Record<ModuleId,
             {t("The file")} · {t("What was read, and how?")}
           </div>
           <h2>{p.problemCount ? <T text="Read to the end, with {problems}" problems={<b>{plural(p.problemCount, "problem")}</b>} /> : t("Read without problems")}</h2>
-          <p className="say">{t("The file is only read, never changed. What KinDeck did not understand is kept and named here.")}</p>
+          <p className="say">{t("The file is only read, never changed. What FamilyDeck did not understand is kept and named here.")}</p>
         </div>
         <FileCards below />
       </section>

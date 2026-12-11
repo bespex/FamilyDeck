@@ -1,5 +1,5 @@
 // Colour theme and style from the be spex kit: the same choice as in every be spex
-// app, kept by KinDeck in its settings. localStorage holds what was last put on the page, so that the
+// app, kept by FamilyDeck in its settings. localStorage holds what was last put on the page, so that the
 // next start is right from the first picture (public/theme-early.js).
 
 import { useEffect, useState } from "react";
@@ -10,10 +10,10 @@ import { setSetting, settings } from "./backend";
  *  light system. public/theme-early.js repeats this for the very first start, before anything is stored. */
 export const DEFAULT_APPEARANCE: Appearance = normalize({ theme: "graphite", style: { ...resolveStyle("calm"), effects: "rich" } });
 
-/** The style axes that change something in KinDeck; the picker offers only these. */
+/** The style axes that change something in FamilyDeck; the picker offers only these. */
 export const AXES_USED: Axis[] = ["shape", "structure", "chrome", "density", "color", "effects"];
 
-const CACHE = "kindeck.theme";
+const CACHE = "familydeck.theme";
 
 let appearance = DEFAULT_APPEARANCE;
 const listeners = new Set<() => void>();

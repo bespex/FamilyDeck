@@ -2,17 +2,17 @@
 
 Only invented files. Real family data never go into the repository (AGENTS.md).
 
-- `medien-beispiel/`: a RootsMagic-like export with media beside it. `FILE` in every form KinDeck has to
+- `medien-beispiel/`: a RootsMagic-like export with media beside it. `FILE` in every form FamilyDeck has to
   understand: relative with `\` and `/`, another case than on disk, a Windows path to a file that lies in
   the folder, an empty `FILE` (as Ancestry writes it), a web address and a missing file. Open it with
-  `./run.sh testdata/medien-beispiel`; KinDeck adds `.kindeck/` there (ignored by Git).
-- `problemdateien/`: what a strict reader refuses and KinDeck reads anyway (D6), checked by
-  `crates/kindeck-core/tests/problem_files.rs`. `struktur.ged` has every deviation of the structure in
+  `./run.sh testdata/medien-beispiel`; FamilyDeck adds `.familydeck/` there (ignored by Git).
+- `problemdateien/`: what a strict reader refuses and FamilyDeck reads anyway (D6), checked by
+  `crates/familydeck-core/tests/problem_files.rs`. `struktur.ged` has every deviation of the structure in
   one file (level jumps, a line without level, lower-case tag, tabs, a misplaced `CONC`, a doubled id, a
   pointer into nothing, records after `TRLR`). The others carry the same two people in ANSEL, in UTF-8
   that claims to be ANSEL, in Windows-1252, in UTF-16 with and without mark, with old Mac line ends,
   without header and end mark, and with a broken byte. `kein-gedcom.ged` and `leer.ged` are the only
-  ones KinDeck turns away. The files are bytes, not text: do not let an editor or Git convert them.
+  ones FamilyDeck turns away. The files are bytes, not text: do not let an editor or Git convert them.
 
 ## `dialekte/`
 
@@ -30,4 +30,4 @@ the same invented place in several spellings, a landscape where another text has
 state beside a country of today, empty parts, only a landscape, only a country, marker words ("Kreis",
 "Kirchspiel", "Hof") and a part the directory does not know. The places are invented; countries, lands
 and landscapes are real, since they are what the directory has to recognise. Checked by
-`crates/kindeck-core/tests/places.rs`.
+`crates/familydeck-core/tests/places.rs`.

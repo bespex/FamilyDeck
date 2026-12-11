@@ -1,4 +1,4 @@
-// The overview: KinDeck's table of contents with data. One module per view, fixed in design, in two
+// The overview: FamilyDeck's table of contents with data. One module per view, fixed in design, in two
 // layouts of the same content: compact (one screen) and profile (a report to read). Which one a
 // project shows is kept with the project (D16, D17; docs/uebersicht.md).
 

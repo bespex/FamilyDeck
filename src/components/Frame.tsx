@@ -57,9 +57,9 @@ export const VIEW_QUESTION: Record<View, string> = {
 // Lives beside the locale; re-exported because the views take it from here
 export { fmt };
 
-/** The KinDeck mark: a sprout with four leaves. */
+/** The FamilyDeck mark: a sprout with four leaves. */
 export function Mark({ size = 14 }: { size?: number }) {
-  // The sprout of the app icon (public/kindeck.svg), without its tile: brand colours, not theme roles
+  // The sprout of the app icon (public/familydeck.svg), without its tile: brand colours, not theme roles
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden>
       <path d="M7.62 14.22C7.62 12.05 8.30 10.03 8.00 7.03" fill="none" stroke="#d9b97f" strokeWidth="1.1" strokeLinecap="round" />
@@ -107,11 +107,11 @@ export function Side() {
   return (
     <aside id="side" className="sx-chrome">
       <div className="shead">
-        <button className="logo" onClick={openMenu("app")} aria-expanded={s.menu?.kind === "app"} title={t("KinDeck menu")}>
+        <button className="logo" onClick={openMenu("app")} aria-expanded={s.menu?.kind === "app"} title={t("FamilyDeck menu")}>
           <span className="tile">
             <Mark />
           </span>
-          KinDeck
+          FamilyDeck
         </button>
         <span className="sp" />
         <button className="ib" onClick={openMenu("quick")} aria-expanded={s.menu?.kind === "quick"} title={t("Quick settings")}>
@@ -223,7 +223,7 @@ export function DeckHead({ tools }: { tools?: ReactNode }) {
           <span className="tile" style={{ width: 20, height: 20 }}>
             <Mark size={12} />
           </span>
-          KinDeck
+          FamilyDeck
         </h1>
         <span className="sp" />
         <span className="q">{t("Dashboard, statistics, map and time instead of a family tree")}</span>

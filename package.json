@@ -1,8 +1,8 @@
 {
-  "name": "kindeck",
+  "name": "familydeck",
   "private": true,
   "version": "0.1.0",
-  "description": "KinDeck: an analytical viewer for genealogy data from GEDCOM files",
+  "description": "FamilyDeck: an analytical viewer for genealogy data from GEDCOM files",
   "type": "module",
   "scripts": {
     "dev": "vite",

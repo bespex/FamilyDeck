@@ -49,16 +49,16 @@
 - I9 Kreis von 1900 als Regionsebene
   - GOV bietet Gemeinden und Wohnplätze mit Zugehörigkeit von 1900 (Kreis, Regierungsbezirk, Provinz); daraus eine dritte Ebene „Kreis 1900“ neben Gegend und Land. Auf den Beispieldateien träfen die Dateien nur ein Viertel der Orte, deshalb zurückgestellt (`docs/orte.md` Abschnitt 9).
 - I1 MCP-Server
-  - KinDeck stellt Projekt, Auswahl und Anmerkungen einer KI über MCP bereit, damit sie Fragen direkt
+  - FamilyDeck stellt Projekt, Auswahl und Anmerkungen einer KI über MCP bereit, damit sie Fragen direkt
     beantwortet und Rechercheschritte vorschlägt (Konvention: kit `docs/mcp.md`).
-  - Weg 1 zu KI in KinDeck; Weg 2 ist I7.
-- I7 KI-Analysen direkt in KinDeck
+  - Weg 1 zu KI in FamilyDeck; Weg 2 ist I7.
+- I7 KI-Analysen direkt in FamilyDeck
   - Fertige und eigene Prompts für Stammbäume, an eine lokale KI oder einen Dienst (Claude, Gemini,
     Codex); Ergebnis als Bericht oder kleine Fundstücke im Dashboard. Daten nur mit Zustimmung, sparsam
     oder anonymisiert über Kennungen. Ergänzt I1.
   - Siehe: docs/ki-entwurf.md
 - I2 Web-Betrachter für exportierte Projekte
-  - Dieselbe Oberfläche im Browser, liest ein `.kindeck`-Archiv nur lesend; liefe auch auf dem iPad.
+  - Dieselbe Oberfläche im Browser, liest ein `.familydeck`-Archiv nur lesend; liefe auch auf dem iPad.
 - I3 Historische Grenzen und Karten
   - Zuschaltbare Ebene mit Grenzen von 1815, 1871, 1914, 1937; Quelle offen.
 - I4 Forschungsaufträge aus Lücken

@@ -1,10 +1,10 @@
-# KI in KinDeck (Entwurf, Idee I7)
+# KI in FamilyDeck (Entwurf, Idee I7)
 
-Stand: Idee, nicht freigegeben. Ergänzt I1 (MCP-Server, eine KI außerhalb fragt KinDeck).
+Stand: Idee, nicht freigegeben. Ergänzt I1 (MCP-Server, eine KI außerhalb fragt FamilyDeck).
 
 ## Was die KI liefert
 
-- **Fertige Analysen:** KinDeck hält erprobte Prompts für Stammbäume bereit (Widersprüche, Lücken mit
+- **Fertige Analysen:** FamilyDeck hält erprobte Prompts für Stammbäume bereit (Widersprüche, Lücken mit
   Vorschlag der Quelle, Muster in Wanderung und Berufen, Hypothesen zu unbekannten Eltern), jeweils mit
   Begründung und Beleg.
 - **Eigene Prompts:** auf Basis der fertigen, als Vorlage abgewandelt und im Projekt gespeichert.
@@ -23,4 +23,4 @@ Widerspricht heute der Regel „Personendaten verlassen den Rechner nie“; vor 
 - **Zustimmung:** ausdrücklich je Dienst, mit Vorschau, was gesendet wird. Ein lokales Modell braucht keine.
 - **Sparsam:** nur der Ausschnitt, den die Analyse braucht (Auswahl, nötige Felder), lebende Personen nie.
 - **Anonymisiert:** Namen und Orte, wo nicht nötig, durch Platzhalter ersetzt; die KI sieht nur
-  Kennungen, KinDeck ordnet die Befunde danach wieder den Personen zu.
+  Kennungen, FamilyDeck ordnet die Befunde danach wieder den Personen zu.

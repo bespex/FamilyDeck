@@ -88,7 +88,7 @@ export function LevelSwitch() {
   );
 }
 
-/** Places as KinDeck curates them, or the texts as the file writes them: for every view at once
+/** Places as FamilyDeck curates them, or the texts as the file writes them: for every view at once
  *  (docs/orte.md section 10). */
 export function PlaceModeSwitch() {
   const { placeMode, demo } = useApp();
@@ -98,7 +98,7 @@ export function PlaceModeSwitch() {
     update({});
   };
   return (
-    <span className="seg" title={demo ? t("The demo's places are invented: there is no file to show") : t("Places: as KinDeck merged them, or as the file writes them")}>
+    <span className="seg" title={demo ? t("The demo's places are invented: there is no file to show") : t("Places: as FamilyDeck merged them, or as the file writes them")}>
       {(["curated", "original"] as const).map((m) => (
         <button key={m} className={placeMode === m ? "on" : ""} disabled={demo} onClick={() => set(m)}>
           {t(m === "curated" ? "Curated" : "Original")}

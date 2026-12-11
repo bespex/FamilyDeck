@@ -23,7 +23,7 @@ export function ReviewTools() {
   );
 }
 
-/** Place texts KinDeck did not merge on its own (docs/orte.md section 4): those that fit several
+/** Place texts FamilyDeck did not merge on its own (docs/orte.md section 4): those that fit several
  *  places, with the one the other places of their people point to first, and those found by a near
  *  name. The user's word is kept in `usr_place` and survives every import. */
 function PlacesToCheck() {
@@ -86,7 +86,7 @@ function PlacesToCheck() {
   );
 }
 
-/** Places the gazetteer knows several of (docs/orte.md section 10, stage 3): KinDeck took the one
+/** Places the gazetteer knows several of (docs/orte.md section 10, stage 3): FamilyDeck took the one
  *  nearest to the family's other places; the user confirms it or picks another. Places it does not
  *  know at all are counted: they stay off the map. */
 function WhereItLies() {
@@ -140,7 +140,7 @@ function WhereItLies() {
   );
 }
 
-/** Every place text beside the place KinDeck put it in (docs/orte.md section 10): the merged ones
+/** Every place text beside the place FamilyDeck put it in (docs/orte.md section 10): the merged ones
  *  first, so what was decided can be checked; a click opens the place, where it can be kept apart. */
 function TextsAndPlaces() {
   const { placeTexts = [] } = data();

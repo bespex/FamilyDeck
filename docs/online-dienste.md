@@ -21,12 +21,12 @@ für immer:
 2. **GeoNames, als Auszug mitgeliefert, ohne Netz** (CC BY 4.0): Orte und Gemeinden von Deutschland,
    Polen, Tschechien, Österreich, den Niederlanden und Dänemark mit Koordinaten, Verwaltungseinheiten
    und alternativen Namen, darunter viele deutsche Exonyme (Liegnitz → Legnica). Erzeugt beim Entwickeln
-   von `tools/geonames.mjs`; KinDeck selbst lädt nichts. Weitere Länder (USA, Litauen, Russland) später
-   höchstens auf Wunsch, mit ganzer Länderdatei. Namensnennung in „Über KinDeck“.
+   von `tools/geonames.mjs`; FamilyDeck selbst lädt nichts. Weitere Länder (USA, Litauen, Russland) später
+   höchstens auf Wunsch, mit ganzer Länderdatei. Namensnennung in „Über FamilyDeck“.
 3. **GOV, Geschichtliches Ortsverzeichnis** (genealogy.net): historische Orte, Kirchspiele, alte Kreise
    und Zugehörigkeiten über die Zeit; für deutsche Familienforschung der wertvollste Dienst. Der
    Mini-GOV-Export (CC BY-ND 4.0) lädt der Nutzer selbst herunter (Link und Anleitung beim ersten Start
-   und in den Einstellungen); KinDeck bewahrt ihn unverändert auf und liest ihn ohne Netz. Einzelabfragen
+   und in den Einstellungen); FamilyDeck bewahrt ihn unverändert auf und liest ihn ohne Netz. Einzelabfragen
    am Webservice gehen nur bei eingeschaltetem Dienst hinaus.
 4. **Nominatim** (OpenStreetMap), nur auf Knopfdruck: höchstens eine Anfrage je Sekunde, eigener
    Programmname, Ergebnisse dauerhaft im Projekt (Nutzungsregeln von Nominatim).

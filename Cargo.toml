@@ -1,16 +1,16 @@
 [workspace]
 resolver = "3"
-members = ["crates/kindeck-core", "src-tauri"]
+members = ["crates/familydeck-core", "src-tauri"]
 
 [workspace.package]
 version = "0.1.0"
 authors = ["Skrrytch <skrrytch@speckels.net>"]
 edition = "2024"
 license = "MIT"
-repository = "https://github.com/bespex/KinDeck"
+repository = "https://github.com/bespex/FamilyDeck"
 
 [workspace.dependencies]
-kindeck-core = { path = "crates/kindeck-core" }
+familydeck-core = { path = "crates/familydeck-core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"

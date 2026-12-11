@@ -51,7 +51,7 @@ function AppearancePicker() {
   return createElement("sx-appearance", { ref, lang, axes: AXES_USED.join(" ") });
 }
 
-/** The settings, in sections: what the window does, how it looks, where projects go, the data KinDeck
+/** The settings, in sections: what the window does, how it looks, where projects go, the data FamilyDeck
  *  adds to a file, and the online services (planned). */
 const SECTIONS = [
   ["interface", "Interface", Monitor],
@@ -129,7 +129,7 @@ function SettingsDlg() {
           )}
           {at === "data" && (
             <>
-              <p className="unc" style={{ marginTop: 0 }}>{t("Directories KinDeck reads beside your file, without network: they place, name and order the places.")}</p>
+              <p className="unc" style={{ marginTop: 0 }}>{t("Directories FamilyDeck reads beside your file, without network: they place, name and order the places.")}</p>
               {(
                 [
                   [MapPin, "GeoNames", "geonames.org · CC BY 4.0", "Towns, villages and municipalities of Germany, Poland, Czechia, Austria, the Netherlands and Denmark, with coordinates, the districts they lie in and their former names. It puts the places on the map and adds the district or land a place text leaves out."],
@@ -272,7 +272,7 @@ function MediaRootsDlg() {
       }
     >
       <p style={{ marginTop: 0 }}>
-        {t("KinDeck looks for media in the project folder and in the folder the GEDCOM file came from: as written, without regard to case, by the end of the path, by name. Name further places here. Nothing is moved or copied.")}
+        {t("FamilyDeck looks for media in the project folder and in the folder the GEDCOM file came from: as written, without regard to case, by the end of the path, by name. Name further places here. Nothing is moved or copied.")}
       </p>
       <p className={open ? "warn" : "mute"}>{open ? t("Not found at the moment: {n}", { n: plural(open, "medium", "media") }) : t("All media that name a file are found.")}</p>
       <div className="card" style={{ padding: "4px 10px", maxHeight: "30vh", overflow: "auto" }}>
@@ -350,7 +350,7 @@ function TakeInDlg() {
       }
     >
       <p style={{ marginTop: 0 }}>
-        {t("These files lie outside the project folder. KinDeck moves them to media/ in the project. The GEDCOM file stays unchanged; KinDeck remembers where each reference leads now.")}
+        {t("These files lie outside the project folder. FamilyDeck moves them to media/ in the project. The GEDCOM file stays unchanged; FamilyDeck remembers where each reference leads now.")}
       </p>
       <p className="mute">
         {t("Another program that points to the old place will not find them after a move. Copy keeps the originals.")}
@@ -480,13 +480,13 @@ function KeysDlg() {
 function AboutDlg() {
   const p = useApp().project;
   return (
-    <Dlg title={p ? p.name : t("About KinDeck")} foot={p && <button className="btn" onClick={() => { update({ dialog: null }); void closeProject(); }}>{t("Close project")}</button>}>
+    <Dlg title={p ? p.name : t("About FamilyDeck")} foot={p && <button className="btn" onClick={() => { update({ dialog: null }); void closeProject(); }}>{t("Close project")}</button>}>
       <div className="line" style={{ gap: 12 }}>
         <span className="tile" style={{ width: 40, height: 40, borderRadius: 9 }}>
           <Mark size={24} />
         </span>
         <div>
-          <b style={{ fontSize: 16 }}>KinDeck</b>
+          <b style={{ fontSize: 16 }}>FamilyDeck</b>
           <div className="unc">{t("Version {v} · part of be spex", { v: "0.1.0" })}</div>
         </div>
       </div>
@@ -714,7 +714,7 @@ function Menus() {
         </>
       ) : (
         <>
-          <button onClick={close(() => update({ dialog: "about" }))}>{t("About KinDeck")}</button>
+          <button onClick={close(() => update({ dialog: "about" }))}>{t("About FamilyDeck")}</button>
           <button onClick={close(() => update({ dialog: "keys" }))}>
             {t("Keyboard shortcuts")}
             <span className="s">F1</span>

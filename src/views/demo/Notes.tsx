@@ -19,7 +19,7 @@ export function NotesTools() {
       <button className="act" onClick={() => update({ dialog: "export-ai" })}>
         {t("For an AI")}
       </button>
-      <button className="act" data-plan={t("KinDeck as an MCP server: an AI reads project and annotations directly (idea)")}>
+      <button className="act" data-plan={t("FamilyDeck as an MCP server: an AI reads project and annotations directly (idea)")}>
         MCP <span className="pb">{t("idea")}</span>
       </button>
     </>
@@ -33,7 +33,7 @@ export function exportText(forAi: boolean): string {
   const { notes, project } = get();
   const name = project?.name ?? "";
   const lines: string[] = forAi
-    ? [`# ${t("KinDeck: annotations with context")}`, "", `${t("Project")}: ${name} · ${t("{n} people", { n: P.length })}`, t("Task: check the observations, propose sources and next steps of research."), ""]
+    ? [`# ${t("FamilyDeck: annotations with context")}`, "", `${t("Project")}: ${name} · ${t("{n} people", { n: P.length })}`, t("Task: check the observations, propose sources and next steps of research."), ""]
     : [`# ${t("Annotations")} · ${name}`, ""];
   notes.forEach((n) => {
     lines.push(`## ${t(NOTE_KIND[n.kind])}: ${n.label}`);

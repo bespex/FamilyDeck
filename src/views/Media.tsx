@@ -25,7 +25,7 @@ export const FOUND_LABEL: Record<string, string> = {
   replaced: "through a path replacement",
   "by-partial-path": "by the end of its path",
   "by-name": "by its name",
-  redirected: "taken into the project by KinDeck",
+  redirected: "taken into the project by FamilyDeck",
 };
 
 export function owners(item: MediaItem, names: Record<string, string>): string {

@@ -35,7 +35,7 @@ void settings().then(async (s) => {
   if (inTauri && !s.govAsked && !(await govInfo())) update({ dialog: "gov" });
 });
 
-// The right mouse button belongs to KinDeck (context menus come with E1), not to the web view's menu
+// The right mouse button belongs to FamilyDeck (context menus come with E1), not to the web view's menu
 // with Reload and Inspect. Text fields keep theirs; Shift + right click still opens it for developers.
 document.addEventListener("contextmenu", (e) => {
   const editable = (e.target as HTMLElement).closest("input, textarea, [contenteditable=true]");

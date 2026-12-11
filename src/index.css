@@ -1,6 +1,6 @@
 @import "@bespex/themes/sx.css";
 
-/* KinDeck. Only roles of the be spex kit (var(--sx-…)); KinDeck's own steps are --kd-*. The frame follows
+/* FamilyDeck. Only roles of the be spex kit (var(--sx-…)); FamilyDeck's own steps are --kd-*. The frame follows
    CodeDeck and FileDeck: side bars with a 44 px head, small caps, the Deck as a calm stage. */
 :root {
   --kd-line: var(--sx-divider, var(--sx-line));
