@@ -56,10 +56,10 @@ export function KinFigure({ pic, large }: { pic: KinPic; large: boolean }) {
         </circle>
       </svg>
       <div className="small from">
-        <span className="lnk" {...leap({ person: root.id })} title={pic.chosen ? t("start of the project") : t("start of the project: the youngest person, not chosen")}>
+        <span className="lnk" {...leap({ person: root.id })} title={pic.chosen ? t("start of the project") : t("start of the project: the centre of the tree, not chosen")}>
           {nm(root)}
         </span>
-        {!pic.chosen && large && ` · ${t("the youngest person, not chosen")}`}
+        {!pic.chosen && large && ` · ${t("the centre of the tree, not chosen")}`}
         {" · "}
         <span className="lnk" onClick={() => update({ dialog: "pick-start" })} title={t("Start the project from another person: ancestor fan and graph")}>
           {t("Another person …")}

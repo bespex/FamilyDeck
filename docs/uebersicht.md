@@ -73,9 +73,13 @@ Festlegungen zu einzelnen Modulen:
 - **`kin` Ausgangsperson:** Der Nutzer benennt eine Person als Ausgangspunkt des Projekts, in der
   Seitenleiste („Als Ausgangspunkt“), im Rechtsklick-Menü einer Person und im Fächer selbst („Andere
   Person …“ öffnet die Suche). Die Wahl gehört zu den eigenen Daten des Projekts, an der Identität gespeichert, und
-  übersteht den Re-Import. Vorgabe, solange keine benannt ist: die **jüngste Person** (spätestes
-  Geburtsdatum); hat sie keine bekannten Eltern, die jüngste mit mindestens einem Elternteil. Der Fächer
-  nennt immer, von wem er ausgeht, und kennzeichnet die Vorgabe („jüngste Person, nicht gewählt“).
+  übersteht den Re-Import. Vorgabe, solange keine benannt ist: der **Mittelpunkt des Stammbaums**.
+  Wer von sich aus forscht, erfasst die Ahnen beider Eltern breit; Kinder und Enkel haben auf der Seite
+  des eingeheirateten Partners kaum Ahnen, die Eltern auf jeder Seite nur etwa halb so viele. Gemessen
+  wird daher die kleinere der beiden Seiten (Ahnen über den Vater, Ahnen über die Mutter), bei Gleichstand
+  unter Geschwistern zählen die erfassten Nachkommen. Hat keine Person auf beiden Seiten mindestens drei
+  Ahnen, gilt die jüngste Person mit mindestens einem Elternteil. Der Fächer nennt immer, von wem er
+  ausgeht, und kennzeichnet die Vorgabe („Mittelpunkt des Stammbaums, nicht gewählt“).
   Dieselbe Ausgangsperson ist die Vorgabe des Graphen: Er öffnet mit ihren Vorfahren, solange keine
   andere Person gewählt ist (`docs/konzept.md` Abschnitt 6).
 - **`cmp`:** Ist die Auswahl eingegrenzt und im Vergleich eine andere Gruppe B gewählt, zeigt das Modul
@@ -134,7 +138,7 @@ eine englische Fassung (D4).
 | `life` | head | Lebensspanne stieg von {a} auf {b} Jahre | „stieg“, „fiel“ oder „blieb gleich: {a} Jahre“ (Schwelle 5 %): erster gegen letzten 50-Jahres-Abschnitt mit mindestens 20 Personen; Abschnitte, deren Menschen noch leben können (jünger als 100 Jahre), zählen nicht. Sonst „Lebensspanne Ø {v} Jahre“ ab 20 Personen insgesamt, sonst „Zu wenige Daten für eine Lebensspanne“ |
 | `life` | say | Kindersterblichkeit: {c0} % vor {year}, {c1} % danach. | Jahr = größter Sprung zwischen zwei Abschnitten mit je mindestens 20 Kindern; nur bei mindestens 5 Punkten Unterschied |
 | `kin` | head | {p} % der {g}. Generation bekannt | tiefste Generation mit mindestens 50 %; ohne Vorfahren: „Keine Vorfahren bekannt: {person}“ |
-| `kin` | say | Ausgang: {person}. Die Lücken liegen auf der Seite des Vaters. | ohne benannte Ausgangsperson „Ausgang: {person}, die jüngste Person; gewählt ist keine.“ Seite (des Vaters, der Mutter) nur bei mindestens drei Lücken, von denen zwei Drittel auf einer Seite liegen; Lücke = unbekannter Elternteil einer bekannten Person |
+| `kin` | say | Ausgang: {person}. Die Lücken liegen auf der Seite des Vaters. | ohne benannte Ausgangsperson „Ausgang: {person}, Mittelpunkt des Stammbaums; gewählt ist keine.“ Seite (des Vaters, der Mutter) nur bei mindestens drei Lücken, von denen zwei Drittel auf einer Seite liegen; Lücke = unbekannter Elternteil einer bekannten Person |
 | `check` | head | {n} Punkte zu prüfen | bei 0: „Nichts offen“ |
 | `check` | say | {q} % der Personen haben Datum und Ort der Geburt. Beim Einlesen: {n} Probleme. | zweiter Satz nur, wenn der Einlesebericht Probleme nennt; „{k} davon kamen mit dem letzten Import“ folgt mit E3 |
 | `cmp` | head | {a}: Lebensspanne {x} Jahre, {b}: {y} Jahre | beide Gruppen mit mindestens 20 Personen und bekannter Lebensspanne; sonst „Vergleich: Gruppe wählen“ |

@@ -139,7 +139,7 @@ export interface AppState {
   notes: Note[];
   /** The person the graph is drawn for; without one it starts from the project's start person. */
   focus: string | null;
-  /** The person the user named as the start of the project; `null`: the youngest (`startPerson`). */
+  /** The person the user named as the start of the project; `null`: the centre of the tree (`startPerson`). */
   start: string | null;
   /** The chapter the profile is to show next ("read on", the import report); it clears it once shown. */
   overviewAnchor: string | null;

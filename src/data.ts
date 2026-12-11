@@ -154,14 +154,46 @@ export function timeSpan(): [number, number] {
   return out;
 }
 
-/** Where a project starts while the user has named nobody: the youngest person, and if the file names
- *  no parents for them, the youngest who has some: from there the ancestors can be shown at all. */
+/** Where a project starts while the user has named nobody: the centre of the tree. Whoever researches
+ *  from themselves records both their father's and their mother's ancestors widely; their children and
+ *  grandchildren have more ancestors in all, but on the side of the partner who married in hardly any,
+ *  their parents only half as many on each side. So the measure is the smaller of the two sides; among
+ *  siblings, who has more descendants recorded. A file with hardly any ancestors on both sides falls
+ *  back to the youngest person with parents: from there the ancestors can be shown at all. */
 export function defaultStart(d: Data): string | null {
-  const dated = d.P.filter((p) => p.by != null && p.bq !== "none");
+  const { P, PI, FI } = d;
+  const parentsOf = (p: Person) => (p.famc && FI[p.famc] ? [FI[p.famc].h, FI[p.famc].w] : [null, null]);
+  const anc = new Map<string, Set<string>>();
+  const ancestors = (id: string): Set<string> => {
+    const known = anc.get(id);
+    if (known) return known;
+    const out = new Set<string>();
+    anc.set(id, out); // a loop in a broken file ends here
+    for (const q of parentsOf(PI[id])) if (q && PI[q]) [q, ...ancestors(q)].forEach((x) => out.add(x));
+    return out;
+  };
+  const side = (id: string | null) => (id && PI[id] ? 1 + ancestors(id).size : 0);
+  const descendants = (p: Person) => {
+    const seen = new Set<string>();
+    const walk = (q: Person) => q.fams.forEach((f) => FI[f]?.ch.forEach((c) => !seen.has(c) && PI[c] && (seen.add(c), walk(PI[c]))));
+    walk(p);
+    return seen.size;
+  };
+  let best: { p: Person; min: number; sum: number; desc: number } | null = null;
+  for (const p of P) {
+    const [a, b] = parentsOf(p).map(side);
+    const min = Math.min(a, b);
+    if (min < 3 || (best && min < best.min)) continue;
+    const cand = { p, min, sum: a + b, desc: descendants(p) };
+    const better = !best || min > best.min || cand.desc > best.desc || (cand.desc === best.desc && (cand.sum > best.sum || (cand.sum === best.sum && (p.by ?? 0) > (best.p.by ?? 0))));
+    if (better) best = cand;
+  }
+  if (best) return best.p.id;
+  const dated = P.filter((p) => p.by != null && p.bq !== "none");
   const youngest = (ps: Person[]) => ps.reduce<Person | null>((a, p) => (!a || p.by! > a.by! ? p : a), null);
   const first = youngest(dated);
   if (first?.famc) return first.id;
-  return (youngest(dated.filter((p) => p.famc)) ?? first ?? d.P.find((p) => p.famc) ?? d.P[0])?.id ?? null;
+  return (youngest(dated.filter((p) => p.famc)) ?? first ?? P.find((p) => p.famc) ?? P[0])?.id ?? null;
 }
 
 // ---- From the core ----

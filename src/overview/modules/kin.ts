@@ -7,7 +7,7 @@ export const FAN_GENERATIONS = 7;
 
 export interface KinPic {
   root: string | null;
-  /** The user named the start person; else it is the youngest. */
+  /** The user named the start person; else it is the centre of the tree. */
   chosen: boolean;
   /** Generation 1 (parents) to 7: the ancestor of each field, father's side first, or `null`. */
   gens: (string | null)[][];
@@ -38,7 +38,7 @@ export const kin: Build<KinPic> = (d, _s, c) => {
   }
   const known = gens.map((g) => g.filter(Boolean).length / g.length);
   const person: Part = { v: "", person: root.id, to: { person: root.id } };
-  const say: Sentence[] = [{ key: c.start!.chosen ? "Start: {person}." : "Start: {person}, the youngest person; none is chosen.", values: { person } }];
+  const say: Sentence[] = [{ key: c.start!.chosen ? "Start: {person}." : "Start: {person}, the centre of the tree; none is chosen.", values: { person } }];
 
   // The side the gaps lie on: fields in the father's half against the mother's
   const gaps = Object.keys(gapOf).map((k) => k.split(":").map(Number)).filter(([g]) => g > 1);

@@ -211,7 +211,7 @@ test("kin: the deepest generation of which half is known, from the start person"
   expect([c.head.values!.p, c.head.values!.g]).toEqual([50, 2]);
   expect(c.pic.gens.map((g) => g.length)).toEqual([2, 4, 8, 16, 32, 64, 128]);
   expect(c.pic.gens[1].filter(Boolean).length).toBe(2);
-  expect(c.say[0].key).toBe("Start: {person}, the youngest person; none is chosen.");
+  expect(c.say[0].key).toBe("Start: {person}, the centre of the tree; none is chosen.");
   // A gap is an unknown parent of a known person, and names that person
   const [g, i] = Object.keys(c.pic.gapOf)[0].split(":").map(Number);
   expect(c.pic.gens[g - 1][i]).toBeNull();
@@ -285,7 +285,7 @@ test("a file with few people gives no sentence that needs a minimum", () => {
     "Most frequent name: {name}",
     "Most frequent place: {place}",
     "Nothing open",
-    "Start: {person}, the youngest person; none is chosen.",
+    "Start: {person}, the centre of the tree; none is chosen.",
     "The file names no media",
     "The gaps lie on the father's side.",
     "Too few dates for a life span",

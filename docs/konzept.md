@@ -250,8 +250,8 @@ Ein Projekt ist ein Forschungsstand mit einer GEDCOM-Quelle, zum Beispiel eine F
 Projekte liegen nebeneinander; das letzte öffnet beim Start.
 
 Jedes Projekt hat eine **Ausgangsperson**: der Nutzer benennt sie (Seitenleiste „Als Ausgangspunkt“,
-Rechtsklick auf eine Person, „Andere Person …“ unter dem Ahnenfächer), sonst gilt die jüngste Person mit
-mindestens einem bekannten Elternteil. Von ihr gehen der Ahnenfächer der Übersicht und der Graph aus,
+Rechtsklick auf eine Person, „Andere Person …“ unter dem Ahnenfächer), sonst gilt der Mittelpunkt des
+Stammbaums: die Person, deren Ahnen auf beiden Seiten am breitesten erfasst sind (`docs/uebersicht.md`). Von ihr gehen der Ahnenfächer der Übersicht und der Graph aus,
 solange keine andere Person gewählt ist. „Andere Person …“ öffnet eine eigene Personensuche, nicht die
 allgemeine Suche: Sie listet nur Personen (die Jüngsten zuerst, Name und Jahr eingebbar), und die Wahl
 setzt unter dem Fächer die Ausgangsperson, im Graph die gezeigte Person.

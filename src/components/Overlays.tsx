@@ -663,7 +663,7 @@ function PersonPicker({ purpose }: { purpose: "start" | "graph" | "branch" }) {
                 setStart(null);
               }}
             >
-              {t("Back to the youngest person")}
+              {t("Back to the centre of the tree")}
             </span>
           )}
         </div>

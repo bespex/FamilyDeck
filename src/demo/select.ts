@@ -306,7 +306,7 @@ export function showAncestors(id: string) {
 // ---- The start person ----
 
 let fallback: { rev: number; id: string | null } | null = null;
-/** The person the project starts from: the one the user named, else the youngest (`chosen` says which).
+/** The person the project starts from: the one the user named, else the centre of the tree (`chosen` says which).
  *  A named person a later import no longer has counts as not named. */
 export function startPerson(): { id: string; chosen: boolean } | null {
   const { start } = get();
@@ -315,7 +315,7 @@ export function startPerson(): { id: string; chosen: boolean } | null {
   return fallback.id ? { id: fallback.id, chosen: false } : null;
 }
 
-/** Names the start person and keeps it with the project; `null` goes back to the youngest. */
+/** Names the start person and keeps it with the project; `null` goes back to the centre of the tree. */
 export function setStart(id: string | null) {
   const before = get().start;
   update({ start: id });

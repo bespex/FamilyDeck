@@ -85,7 +85,7 @@ export function Graph() {
     <>
       <div className="foot" style={{ marginTop: 0, marginBottom: 8 }}>
         {t("Ancestors of {name}", { name: nm(root) })}
-        {fromStart && ` · ${start!.chosen ? t("start of the project") : t("start of the project: the youngest person, not chosen")}`}
+        {fromStart && ` · ${start!.chosen ? t("start of the project") : t("start of the project: the centre of the tree, not chosen")}`}
         {" · "}
         <span className="lnk" onClick={() => update({ dialog: "pick-graph" })}>
           {t("Another person …")}

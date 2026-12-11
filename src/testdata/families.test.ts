@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import { defaultStart, fromCore, setData, stations, type Person, type Place } from "../data";
 import type { Dataset } from "../backend";
 import { chips, match, metrics } from "../demo/select";
-import { grown, tiny } from "./families";
+import { grown, researched, tiny } from "./families";
 import { update } from "../store";
 // The test families name their districts: ask regions there
 update({ regionLevel: "region" });
@@ -33,7 +33,13 @@ test("figures of a group: life span without those who died as children", () => {
   expect(m.infant).toBeCloseTo(1 / 10);
 });
 
-test("the start is the youngest person who has parents", () => {
+test("the start is the centre of the tree: both sides of ancestors wide, descendants recorded", () => {
+  const d = researched();
+  // Not the granddaughter, who has the most ancestors, nor the brother without children
+  expect(d.PI[defaultStart(d)!].given).toBe("Lena");
+});
+
+test("with hardly any ancestors the start is the youngest person who has parents", () => {
   const d = tiny();
   // Jakob is the last born; the person without any date never is the start
   expect(d.PI[defaultStart(d)!].given).toBe("Jakob");

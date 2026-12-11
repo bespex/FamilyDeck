@@ -65,6 +65,32 @@ export function tiny(): Data {
   return b.data();
 }
 
+/** As one researches from oneself: four generations of ancestors on both sides of Lena (1975), a
+ *  brother without children, her husband who married in without ancestors, a son and a granddaughter. */
+export function researched(): Data {
+  const b = new Builder();
+  const dorf = b.place("pl1", "Musterfehn", "Altland");
+  const born = (y: number) => [ev("birth", y, dorf)];
+  let n = 0;
+  // A person with three generations above, all born a generation apart
+  const line = (sex: "M" | "F", year: number, depth: number): RawPerson => {
+    const p = b.person(sex, `Ahn${++n}`, "Muster", born(year));
+    if (depth > 0) b.child(b.family(line("M", year - 30, depth - 1), line("F", year - 28, depth - 1), year - 2, dorf), p);
+    return p;
+  };
+  const home = b.family(line("M", 1945, 3), line("F", 1948, 3), 1972, dorf);
+  const lena = b.person("F", "Lena", "Muster", born(1975));
+  const brother = b.person("M", "Paul", "Muster", born(1978));
+  b.child(home, lena);
+  b.child(home, brother);
+  const f = b.family(b.person("M", "Max", "Fremd", born(1973)), lena, 1999, dorf);
+  const son = b.person("M", "Tom", "Fremd", born(2001));
+  b.child(f, son);
+  const f2 = b.family(son, b.person("F", "Mia", "Anders", born(2002)), 2022, dorf);
+  b.child(f2, b.person("F", "Ella", "Fremd", born(2024)));
+  return b.data();
+}
+
 /** Six generations from two couples, about 630 people: born in Altland until 1790, then the
  *  families move to Neuland; early generations die younger and lose one child in four. */
 export function grown(): Data {
