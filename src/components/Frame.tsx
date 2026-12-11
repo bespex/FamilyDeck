@@ -14,13 +14,13 @@ import {
   NotebookPen,
   Plus,
   Search,
-  Settings,
   SlidersHorizontal,
+  Menu as MenuIcon,
   TriangleAlert,
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { go, importFile, openFolder } from "../actions";
+import { go, openFolder } from "../actions";
 import { fmt, keyLabel, plural, t } from "../i18n";
 import { data, timeSpan } from "../data";
 import { addFilter, contextMenu, count as countOf, deleteGroup, removeFilter, reviewItems, sameSel, saveGroup, selected, setSel, VIEW_NAME } from "../demo/select";
@@ -85,7 +85,7 @@ export function Side() {
   const p = s.project;
   const openMenu = (kind: "quick" | "app") => (e: React.MouseEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    update((st) => ({ menu: st.menu?.kind === kind ? null : { kind, x: kind === "app" ? r.left : r.left - 10, y: r.bottom + 6 } }));
+    update((st) => ({ menu: st.menu?.kind === kind ? null : { kind, x: r.left - 10, y: r.bottom + 6 } }));
   };
   const media = p?.media;
   const mediaProblems = media ? media.outside + media.missing + media.ambiguous : 0;
@@ -107,10 +107,8 @@ export function Side() {
   return (
     <aside id="side" className="sx-chrome">
       <div className="shead">
-        <button className="logo" onClick={openMenu("app")} aria-expanded={s.menu?.kind === "app"} title={t("FamilyDeck menu")}>
-          <span className="tile">
-            <Mark />
-          </span>
+        <button className="logo" onClick={() => go("dash")} title={t(VIEW_NAME.dash)}>
+          <Mark size={22} />
           <span className="wordmark">
             <span className="fam">Family</span>
             <span className="deck">Deck</span>
@@ -120,8 +118,8 @@ export function Side() {
         <button className="ib" onClick={openMenu("quick")} aria-expanded={s.menu?.kind === "quick"} title={t("Quick settings")}>
           <SlidersHorizontal size={16} />
         </button>
-        <button className="ib" onClick={() => update({ dialog: "settings", menu: null })} title={`${t("Settings")} (${keyLabel("Ctrl+,")})`}>
-          <Settings size={16} />
+        <button className="ib" onClick={openMenu("app")} aria-expanded={s.menu?.kind === "app"} title={t("FamilyDeck menu")}>
+          <MenuIcon size={17} />
         </button>
       </div>
       <div className="sbody">
@@ -201,16 +199,6 @@ export function Side() {
             </button>
           </>
         )}
-      </div>
-      <div className="sfoot">
-        <button className="act" onClick={() => void importFile()}>
-          <Plus size={16} />
-          {t("Import GEDCOM")}
-        </button>
-        <button className="act" onClick={() => void openFolder()}>
-          <FolderOpen size={16} />
-          {t("Open folder")}
-        </button>
       </div>
     </aside>
   );

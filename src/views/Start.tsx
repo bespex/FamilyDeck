@@ -5,7 +5,42 @@ import { FileInput, FlaskConical, FolderOpen } from "lucide-react";
 import * as be from "../backend";
 import { importFile, openDemo, openFolder, openRecent } from "../actions";
 import { t, tError } from "../i18n";
-import { useApp } from "../store";
+import { update, useApp } from "../store";
+
+/** The ways to a project (D9): on the start page and in the dialog "New project" of the menu. */
+export function Ways({ inDialog }: { inDialog?: boolean }) {
+  const s = useApp();
+  // From the dialog, it closes first: what follows (a picker, a question) stands on its own
+  const run = (f: () => unknown) => () => {
+    if (inDialog) update({ dialog: null });
+    void f();
+  };
+  return (
+    <div className="ways">
+      <button className="way" onClick={run(() => openFolder())} disabled={s.busy}>
+        <b>
+          <FolderOpen size={18} />
+          {t("Open folder")}
+        </b>
+        <span>{t("A folder with a GEDCOM file and its pictures, e.g. an export from RootsMagic. The folder becomes the project; FamilyDeck only adds .familydeck.")}</span>
+      </button>
+      <button className="way" onClick={run(() => importFile())} disabled={s.busy}>
+        <b>
+          <FileInput size={18} />
+          {t("Import GEDCOM")}
+        </b>
+        <span>{t("A single file, e.g. an export from Ancestry. FamilyDeck creates a project folder for it.")}</span>
+      </button>
+      <button className="way wide" onClick={run(() => openDemo())} disabled={s.busy}>
+        <b>
+          <FlaskConical size={18} />
+          {t("Demo project")}
+        </b>
+        <span>{t("An invented family over ten generations. Every view works here, also those your own files still wait for: map and annotations.")}</span>
+      </button>
+    </div>
+  );
+}
 
 export function Start() {
   const s = useApp();
@@ -17,29 +52,7 @@ export function Start() {
     <div className="start">
       <h2>{t("Open a family file")}</h2>
       <p className="lead">{t("FamilyDeck reads GEDCOM files and never changes them. A project is a folder: the file, its media and what FamilyDeck adds.")}</p>
-      <div className="ways">
-        <button className="way" onClick={() => void openFolder()} disabled={s.busy}>
-          <b>
-            <FolderOpen size={18} />
-            {t("Open folder")}
-          </b>
-          <span>{t("A folder with a GEDCOM file and its pictures, e.g. an export from RootsMagic. The folder becomes the project; FamilyDeck only adds .familydeck.")}</span>
-        </button>
-        <button className="way" onClick={() => void importFile()} disabled={s.busy}>
-          <b>
-            <FileInput size={18} />
-            {t("Import GEDCOM")}
-          </b>
-          <span>{t("A single file, e.g. an export from Ancestry. FamilyDeck creates a project folder for it.")}</span>
-        </button>
-        <button className="way wide" onClick={() => void openDemo()} disabled={s.busy}>
-          <b>
-            <FlaskConical size={18} />
-            {t("Demo project")}
-          </b>
-          <span>{t("An invented family over ten generations. Every view works here, also those your own files still wait for: map and annotations.")}</span>
-        </button>
-      </div>
+      <Ways />
       {s.busy && <p className="mute">{t("Reading …")}</p>}
       {s.error && <p className="err">{tError(s.error)}</p>}
       {recent.length > 0 && (

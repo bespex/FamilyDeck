@@ -2,11 +2,12 @@
 // palette and the toast. Floating panels use the kit's overlay roles (`--sx-overlay`).
 
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, Database, FolderInput, Layers, MapPin, FolderOpen, FolderPlus, Globe, Monitor, Palette as Swatch, Settings as Gear, Trash2, X } from "lucide-react";
+import { Check, ChevronRight, Database, FolderInput, History, Info, Keyboard, Layers, MapPin, FolderOpen, FolderPlus, Globe, Monitor, Palette as Swatch, Settings as Gear, Trash2, X } from "lucide-react";
+import { Ways } from "../views/Start";
 import "@bespex/themes/appearance";
 import type { Appearance } from "@bespex/themes";
-import { addMediaRoot, defaultProjectsRoot, deleteMediaRoot, mediaRoots, pickFolder, setSetting, type MediaItem, type MediaRoot } from "../backend";
-import { closeProject, go, importFile, openDemo, openFolder, rootsChanged, takeIn } from "../actions";
+import { addMediaRoot, defaultProjectsRoot, deleteMediaRoot, mediaRoots, pickFolder, recentProjects, setSetting, type MediaItem, type MediaRoot, type Recent } from "../backend";
+import { closeProject, go, importFile, openDemo, openFolder, openRecent, rootsChanged, takeIn } from "../actions";
 import { data } from "../data";
 import { addFilter, life, nm, openPerson, openPlace, setSel as setSelection, setStart, startPerson } from "../demo/select";
 import { exportText } from "../views/demo/Notes";
@@ -714,18 +715,86 @@ function Menus() {
         </>
       ) : (
         <>
-          <button onClick={close(() => update({ dialog: "about" }))}>{t("About FamilyDeck")}</button>
+          <button onClick={close(() => update({ dialog: "new" }))}>
+            <FolderPlus size={15} />
+            {t("New project …")}
+          </button>
+          <hr />
+          <button onClick={close(() => void openFolder())}>
+            <FolderOpen size={15} />
+            {t("Open project folder …")}
+          </button>
+          <RecentMenu close={() => update({ menu: null })} />
+          <hr />
+          <button disabled={!s.project} onClick={close(() => void closeProject())}>
+            <X size={15} />
+            {t("Close project")}
+          </button>
+          <hr />
           <button onClick={close(() => update({ dialog: "keys" }))}>
+            <Keyboard size={15} />
             {t("Keyboard shortcuts")}
             <span className="s">F1</span>
           </button>
-          <hr />
-          <button onClick={close(() => void openFolder())}>{t("Open folder …")}</button>
-          <button onClick={close(() => void importFile())}>{t("Import GEDCOM …")}</button>
-          {s.project && <button onClick={close(() => void closeProject())}>{t("Close project")}</button>}
+          <button onClick={close(() => update({ dialog: "about" }))}>
+            <Info size={15} />
+            {t("About FamilyDeck")}
+          </button>
         </>
       )}
     </div>
+  );
+}
+
+/** "Recent projects" with its list beside it, opened by pointing at it or by a click. */
+function RecentMenu({ close }: { close: () => void }) {
+  const [recent, setRecent] = useState<Recent[] | null>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    void recentProjects().then(setRecent);
+  }, []);
+  const dir = useApp().project?.dir;
+  const list = (recent ?? []).filter((r) => r.dir !== dir);
+  return (
+    <div className="sub" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button className={open ? "on" : ""} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <History size={15} />
+        {t("Recent projects")}
+        <ChevronRight size={14} className="s" />
+      </button>
+      {open && (
+        <div className="menu submenu">
+          {recent && !list.length && <div className="mi mute">{t("None yet")}</div>}
+          {list.map((r) => (
+            <button
+              key={r.dir}
+              disabled={!r.exists}
+              title={r.dir}
+              onClick={() => {
+                close();
+                void openRecent(r.dir);
+              }}
+            >
+              <span className="l">
+                {r.name}
+                <span className="s">{r.exists ? r.dir : `${r.dir} · ${t("not found")}`}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NewDlg() {
+  return (
+    <Dlg title={t("New project")} wide>
+      <p className="unc" style={{ marginTop: 0 }}>
+        {t("FamilyDeck reads GEDCOM files and never changes them. A project is a folder: the file, its media and what FamilyDeck adds.")}
+      </p>
+      <Ways inDialog />
+    </Dlg>
   );
 }
 
@@ -811,6 +880,7 @@ export function Overlays() {
   return (
     <>
       {s.dialog === "settings" && <SettingsDlg />}
+      {s.dialog === "new" && <NewDlg />}
       {s.dialog === "gov" && <GovDlg />}
       {s.dialog === "takein" && <TakeInDlg />}
       {s.dialog === "mediaroots" && <MediaRootsDlg />}

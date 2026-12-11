@@ -283,6 +283,11 @@ export const de: Record<string, string> = {
   "Start the project from another person: ancestor fan and graph": "Das Projekt von einer anderen Person ausgehen lassen: Ahnenfächer und Graph",
   // Frame
   "FamilyDeck menu": "FamilyDeck-Menü",
+  "New project …": "Neues Projekt …",
+  "New project": "Neues Projekt",
+  "Open project folder …": "Projektordner öffnen …",
+  "Recent projects": "Letzte Projekte",
+  "None yet": "Noch keine",
   "Quick settings": "Schnelleinstellungen",
   Settings: "Einstellungen",
   "Search …": "Suchen …",

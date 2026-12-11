@@ -72,7 +72,7 @@ kbd { font: 10.5px ui-monospace, monospace; border: 1px solid var(--kd-line); bo
 #side { display: flex; flex-direction: column; min-height: 0; background: var(--sx-panel); border-right: 1px solid var(--kd-line) }
 .shead { height: var(--kd-head); flex: none; display: flex; align-items: center; gap: 2px; padding: 0 8px 0 10px; border-bottom: 1px solid var(--kd-line) }
 .logo { display: flex; align-items: center; gap: 9px; border: 0; background: transparent; padding: 4px 6px; margin-left: -4px; border-radius: var(--sx-radius-m, 6px); font-weight: 650; font-size: 14px }
-.logo:hover { background: var(--sx-hover) }
+.logo:hover .fam { color: #ff7a1a }
 /* The name: "Family" in the be spex orange of the mark, "Deck" in the text colour. A fine contour in
    the theme's ink, drawn behind the orange letters, sets them off on every ground, light or dark. */
 .wordmark { letter-spacing: .01em }
@@ -626,3 +626,12 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .setc > .chk { display: flex; align-items: center; gap: 8px; padding: 2px 0 }
 .setc > .line { gap: 10px; align-self: stretch }
 .setc > .dcard, .setc > section { align-self: stretch; margin: 0 0 2px }
+/* The FamilyDeck menu: "Recent projects" opens its list beside it */
+.menu > button:disabled { opacity: .45; cursor: default; background: none }
+.menu .sub { position: relative }
+.menu .sub > button { display: flex; width: 100%; border: 0; background: transparent; text-align: left; padding: 6px 10px; border-radius: var(--sx-radius-m, 6px); gap: 9px; align-items: center }
+.menu .sub > button:hover, .menu .sub > button.on { background: var(--sx-overlay-hover, var(--sx-hover)) }
+.menu .sub > button .s { margin-left: auto; color: var(--sx-ink-3) }
+.menu.submenu { position: absolute; left: calc(100% + 4px); top: -6px; min-width: 260px; max-width: 420px }
+.menu.submenu .l { display: flex; flex-direction: column; min-width: 0 }
+.menu.submenu .l .s { margin: 0; font-size: 11.5px; color: var(--sx-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }

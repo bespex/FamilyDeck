@@ -119,7 +119,7 @@ Der Rahmen folgt CodeDeck und FileDeck: Seitenleisten mit 44 px hohem Kopf, Übe
 mit Zähler, das Deck als ruhige, abgesetzte Bühne, Farbthemen und Stile aus dem be spex kit.
 
 ```
-┌ FamilyDeck  ⚟ ⚙ ─────────┬ ▣ Übersicht  Werkzeuge           Was steckt in diesen Daten? ┬ DETAILS      ◧ ┐
+┌ ❦ FamilyDeck   ⚟ ☰ ──────┬ ▣ Übersicht  Werkzeuge           Was steckt in diesen Daten? ┬ DETAILS      ◧ ┐
 │ [Suchen …    Strg K]  ├ ⏷ AUSWAHL [Chip ×][Chip ×]                  594 von 1 925 ↶ ★ ┤                │
 │ PROJEKT               │                                                              │ Person · Ort · │
 │  FS Familie Schulte   │   Inhalt der Ansicht                                         │ Medium         │
@@ -129,12 +129,14 @@ mit Zähler, das Deck als ruhige, abgesetzte Bühne, Farbthemen und Stile aus de
 │  Medien          639  │                                                              │                │
 │  …                    │                                                              │                │
 │ GRUPPEN  3            ├──────────────────────────────────────────────────────────────┤                │
-│ + GEDCOM einspielen   │ Lebenszeit im Zeitraum │ ▁▂▃▅▆█▇▅▃▂ ziehen zum Wählen        │                │
+│  + Auswahl speichern  │ Lebenszeit im Zeitraum │ ▁▂▃▅▆█▇▅▃▂ ziehen zum Wählen        │                │
 └───────────────────────┴──────────────────────────────────────────────────────────────┴────────────────┘
 ```
 
-- **Kopf links:** Logo mit App-Menü (Über FamilyDeck, Tastenkürzel, Ordner öffnen, Projekt schließen),
-  Schnelleinstellungen (Sprache, Geplantes zeigen, Bedienhinweise), Zahnrad für alle Einstellungen.
+- **Kopf links:** Zeichen und Schriftzug („Family“ im Markenorange, „Deck“ in der Textfarbe) führen zur
+  Übersicht. Daneben die Schnelleinstellungen (Sprache, Geplantes zeigen, Bedienhinweise, Weg zu allen
+  Einstellungen, auch `Strg+,`) und das Menü ☰: Neues Projekt (Dialog mit den Wegen zu einem Projekt),
+  Projektordner öffnen, Letzte Projekte (Untermenü), Projekt schließen, Tastenkürzel, Über FamilyDeck.
 - **Deck-Kopf:** Ansicht mit Symbol, ihre Werkzeuge, rechts kursiv die Frage, die sie beantwortet.
 - Die Leiste links trägt Zähler: Personen, Medien (Warnfarbe bei Problemen), offene Prüfpunkte.
 - Der Betrachter für Bilder und Dokumente legt sich über das Deck; Seitenleisten und Zeitleiste bleiben.
