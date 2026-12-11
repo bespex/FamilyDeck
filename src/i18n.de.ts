@@ -829,6 +829,8 @@ export const de: Record<string, string> = {
   "nothing found": "nichts gefunden",
   "Gaps": "Lücken",
   "Click: as selection": "Klick: als Auswahl",
+  "Click: details": "Klick: Details",
+  "Click: ancestors in the graph": "Klick: Vorfahren im Graphen",
   "only an approximate date": "nur ungefähres Datum",
   "Places without coordinates": "Orte ohne Koordinaten",
   "Confirm a place or set it on the map (E5)": "Ort bestätigen oder auf der Karte setzen (E5)",

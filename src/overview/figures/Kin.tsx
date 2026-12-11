@@ -34,19 +34,20 @@ export function KinFigure({ pic, large }: { pic: KinPic; large: boolean }) {
           gen.map((id, i) => {
             const d = field(gi + 1, i);
             if (id) {
-              const { title, ...on } = leap({ person: id });
+              // The tooltip names the person already: the hint only says what a click does
+              const { title: _, ...on } = leap({ person: id });
               return (
                 <path key={`${gi}:${i}`} className={`k ${sex(id)}`} d={d} {...on}>
-                  <title>{`${nm(PI[id])} · ${life(PI[id])} · ${title}`}</title>
+                  <title>{`${nm(PI[id])} · ${life(PI[id])} · ${t("Click: details")}`}</title>
                 </path>
               );
             }
             const child = pic.gapOf[`${gi + 1}:${i}`];
             if (!child) return <path key={`${gi}:${i}`} className="u" d={d} />;
-            const { title, ...on } = leap({ graph: child });
+            const { title: _, ...on } = leap({ graph: child });
             return (
               <path key={`${gi}:${i}`} className="gap" d={d} {...on}>
-                <title>{`${t("Unknown: {parent} of {name}", { parent: i % 2 ? t("mother") : t("father"), name: nm(PI[child]) })} · ${title}`}</title>
+                <title>{`${t("Unknown: {parent} of {name}", { parent: i % 2 ? t("mother") : t("father"), name: nm(PI[child]) })} · ${t("Click: ancestors in the graph")}`}</title>
               </path>
             );
           }),
