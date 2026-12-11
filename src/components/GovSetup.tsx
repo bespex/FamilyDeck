@@ -3,36 +3,55 @@
 // KinDeck keep the file only as it is, so the user downloads it; KinDeck ships nothing of it.
 
 import { useEffect, useState } from "react";
-import { ExternalLink, FileUp, Trash2 } from "lucide-react";
+import { ExternalLink, FileUp, LoaderCircle, Trash2 } from "lucide-react";
 import { govInfo, govInstall, govRemove, openGovPage, pickGov, type GovInfo } from "../backend";
 import { placesChanged } from "../actions";
 import { t, tError } from "../i18n";
 
 const GOV_PAGE = "http://www.genealogy.net/gov/minigov/";
 
-export function GovSetup() {
-  const [info, setInfo] = useState<GovInfo | null | undefined>(undefined);
-  const [busy, setBusy] = useState(false);
+/** `onChange` hears whether a Mini-GOV is installed, so a dialog around can say "Done". */
+export function GovSetup({ onChange }: { onChange?: (installed: boolean) => void }) {
+  const [info, setInfoState] = useState<GovInfo | null | undefined>(undefined);
+  // What KinDeck is doing: reading the file, then placing the open project's places anew
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const setInfo = (i: GovInfo | null) => {
+    setInfoState(i);
+    onChange?.(!!i);
+  };
   useEffect(() => void govInfo().then(setInfo, () => setInfo(null)), []);
   const choose = async () => {
     setError(null);
     try {
       const path = await pickGov(t("Choose the Mini-GOV file"));
       if (!path) return;
-      setBusy(true);
-      setInfo(await govInstall(path));
+      setBusy(t("Reading the Mini-GOV … (a few seconds)"));
+      const i = await govInstall(path);
+      setBusy(t("Placing the places anew …"));
       await placesChanged();
+      setInfo(i);
     } catch (e) {
       setError(tError(String(e)));
     }
-    setBusy(false);
+    setBusy(null);
   };
   const remove = async () => {
+    setBusy(t("Placing the places anew …"));
     await govRemove();
-    setInfo(null);
     await placesChanged();
+    setInfo(null);
+    setBusy(null);
   };
+  if (busy)
+    return (
+      <div className="gov">
+        <div className="govbusy" role="status">
+          <LoaderCircle size={22} className="spin" />
+          <b>{busy}</b>
+        </div>
+      </div>
+    );
   return (
     <div className="gov">
       <p>
@@ -45,10 +64,10 @@ export function GovSetup() {
             <br />
             <span className="unc">{t("{n} places with coordinates", { n: info.places.toLocaleString() })}</span>
           </span>
-          <button className="btn" disabled={busy} onClick={() => void choose()}>
+          <button className="btn" onClick={() => void choose()}>
             <FileUp size={14} /> {t("Replace …")}
           </button>
-          <button className="btn" disabled={busy} title={t("Remove")} onClick={() => void remove()}>
+          <button className="btn" title={t("Remove")} onClick={() => void remove()}>
             <Trash2 size={14} />
           </button>
         </div>
@@ -63,8 +82,8 @@ export function GovSetup() {
           <li>{t("Download the file gov-data_<date>.txt there, the whole of it (about 25 MB as zip). Do not choose an extract by country or kind.")}</li>
           <li>
             {t("Choose it here, zipped or unpacked:")}{" "}
-            <button className="btn" disabled={busy || info === undefined} onClick={() => void choose()}>
-              <FileUp size={14} /> {busy ? t("Reading …") : t("Choose file …")}
+            <button className="btn" disabled={info === undefined} onClick={() => void choose()}>
+              <FileUp size={14} /> {t("Choose file …")}
             </button>
           </li>
         </ol>

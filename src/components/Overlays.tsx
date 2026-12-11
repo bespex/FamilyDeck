@@ -210,13 +210,19 @@ function commonStart(items: MediaItem[]): string {
  *  replacements for paths written on another computer. Kept with the project's own data. */
 /** Once at the first start: the Mini-GOV, before the first project's places are computed. */
 function GovDlg() {
+  const [done, setDone] = useState(false);
   const close = () => {
     void setSetting("govAsked", true);
     update({ dialog: null });
   };
   return (
-    <Dlg title={t("Set up the place directory")} onClose={close} foot={<button className="btn" onClick={close}>{t("Later")}</button>}>
-      <GovSetup />
+    <Dlg title={t("Set up the place directory")} onClose={close} foot={
+        <button className={`btn ${done ? "pri" : ""}`} onClick={close}>
+          {done ? t("Done") : t("Later")}
+        </button>
+      }
+    >
+      <GovSetup onChange={setDone} />
       <div className="foot">{t("You can do this later at any time in the settings.")}</div>
     </Dlg>
   );

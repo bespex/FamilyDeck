@@ -596,3 +596,6 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .setl nav button.on { background: var(--sx-accent-soft); color: var(--sx-ink) }
 .setc > .cap:first-child { margin-top: 0 }
 .setc .kv + .cap { margin-top: 18px }
+.gov .govbusy { display: flex; align-items: center; gap: 12px; padding: 18px 14px; margin: 8px 0; border-radius: 8px; background: var(--sx-accent-soft) }
+.spin { animation: kd-spin 1s linear infinite; color: var(--sx-accent) }
+@keyframes kd-spin { to { transform: rotate(360deg) } }
