@@ -30,7 +30,7 @@
   - Fertig, wenn: Karte & Zeit zeigt Orte und Wanderungen eines echten Projekts auf einer Grundkarte (OpenFreeMap, nach T2), mit Schaltern Kuratiert/Original und Gegend/Land; über 90 % der Ereignisse der Beispieldateien liegen auf der Karte.
 - [ ] T48 Stationen nach Ereignisart wählen
   - Warum: Der Heiratsort ist oft der Ort der Braut und macht aus einer Heirat eine scheinbare Wanderung (D19, `docs/orte.md` Abschnitt 7).
-  - Fertig, wenn: Statistik der Wanderungen und Karte haben einen Filter, welche Ereignisarten als Station zählen (Geburt, Taufe, Wohnort, Heirat, Tod, Beerdigung, Auswanderung, Weitere); Heirat ist abwählbar, Vorgabe alle; die Wahl gilt für beide Ansichten.
+  - Fertig, wenn: jede Ereignisart, die in der Datei vorkommt, ist einzeln an- und abwählbar (Schalter mit Anzahl), auf der Karte direkt neben der Karte, in der Statistik der Wanderungen im Kopf; eine gemeinsame Wahl für beide, Vorgabe alle.
 - [ ] T42 Statistik: Mindestzahlen, Fälle je Balken und Hinweis bei zu wenigen Fällen
   - Warum: Ein Balken aus 4 Personen sieht aus wie einer aus 400 und legt einen Befund nahe, den es nicht gibt.
   - Fertig, wenn: jede Karte zeigt die Fälle, Stufen tragfähig/dünn/zu wenig wie im Konzept; eine Karte ohne tragfähigen Abschnitt zeigt den Satz und die Einzelfälle als Punkte.
