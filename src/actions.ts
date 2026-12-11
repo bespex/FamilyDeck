@@ -8,7 +8,7 @@ import type { Sel } from "./store";
 import { get, toast, update, type AppState, type View } from "./store";
 
 /** What belongs to one project and must not carry over into the next. */
-const FRESH: Partial<AppState> = { demo: false, people: false, cmpB: {}, sel: {}, hist: [], groups: [], notes: [], focus: null, pq: "", inspect: null, viewer: null, ctx: null, media: null };
+const FRESH: Partial<AppState> = { demo: false, people: false, cmpB: {}, sel: {}, hist: [], groups: [], notes: [], focus: null, start: null, overviewLayout: "compact", overviewAnchor: null, pq: "", reviewKind: null, inspect: null, viewer: null, ctx: null, media: null };
 
 /** The start page shows the error in place; with a project open nothing would, so it comes as a toast. */
 function failed(e: unknown) {
@@ -27,8 +27,9 @@ async function loadPeople(): Promise<Partial<AppState>> {
     const d = fromCore(raw);
     setData(d);
     const groups = (await be.groups()).filter((g) => g.sel && typeof g.sel === "object").map((g) => ({ id: g.id, name: g.name, sel: g.sel as Sel }));
+    const values = await be.projectValues();
     // The comparison starts against the region most people lived in
-    return { people: true, groups, cmpB: d.regions[0] ? { region: d.regions[0] } : {} };
+    return { people: true, groups, start: values.start ?? null, overviewLayout: values.overviewLayout === "profile" ? "profile" : "compact", cmpB: d.regions[0] ? { region: d.regions[0] } : {} };
   } catch (e) {
     setData(null);
     toast(tError(String(e)));

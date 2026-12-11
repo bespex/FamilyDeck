@@ -1,9 +1,10 @@
 // A graph only as the answer to one question (P1): the ancestors of one person, to a chosen depth.
-// Parents the file does not name are dashed boxes, not empty space (P6).
+// Parents the file does not name are dashed boxes, not empty space (P6). While nobody is chosen it
+// starts from the project's start person, and says so.
 
 import { Network } from "lucide-react";
 import { data } from "../../data";
-import { life, nm, person, selected, showAncestors } from "../../demo/select";
+import { life, nm, person, selected, showAncestors, startPerson } from "../../demo/select";
 import { t } from "../../i18n";
 import { update, useApp } from "../../store";
 
@@ -46,7 +47,10 @@ interface Node {
 export function Graph() {
   const s = useApp();
   const { PI, FI, PLACES } = data();
-  const root = s.focus ? PI[s.focus] : null;
+  const start = startPerson();
+  // A chosen person a later import no longer has: back to the start
+  const root = (s.focus ? PI[s.focus] : null) ?? (start ? PI[start.id] : null);
+  const fromStart = root != null && root.id === start?.id;
   if (!root) {
     const suggestions = selected().people.filter((x) => x.famc && (x.by ?? 0) > 1900).slice(0, 8);
     return (
@@ -79,6 +83,14 @@ export function Graph() {
   place(root.id, 0, 0);
   return (
     <>
+      <div className="foot" style={{ marginTop: 0, marginBottom: 8 }}>
+        {t("Ancestors of {name}", { name: nm(root) })}
+        {fromStart && ` · ${start!.chosen ? t("start of the project") : t("start of the project: the youngest person, not chosen")}`}
+        {" · "}
+        <span className="lnk" onClick={() => update({ dialog: "palette" })}>
+          {t("Another person …")}
+        </span>
+      </div>
       <div className="card" style={{ overflow: "auto", padding: 14 }}>
         <svg className="ped" width={G * GX} height={H + 10} viewBox={`0 0 ${G * GX} ${H + 10}`}>
           {nodes.filter((n) => n.g > 0).map((n) => {

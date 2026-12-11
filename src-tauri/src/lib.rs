@@ -270,6 +270,16 @@ fn delete_group(app: State<'_, App>, id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn project_values(app: State<'_, App>) -> Result<serde_json::Map<String, Value>, String> {
+    query::project_values(&database(&app)?).map_err(err)
+}
+
+#[tauri::command]
+fn set_project_value(app: State<'_, App>, key: String, value: Value) -> Result<(), String> {
+    query::set_project_value(&database(&app)?, &key, &value).map_err(err)
+}
+
+#[tauri::command]
 fn media_roots(app: State<'_, App>) -> Result<Vec<media::Root>, String> {
     query::media_roots(&database(&app)?).map_err(err)
 }
@@ -462,6 +472,8 @@ pub fn run() {
             groups,
             save_group,
             delete_group,
+            project_values,
+            set_project_value,
             take_in_media,
             open_external,
             reveal,

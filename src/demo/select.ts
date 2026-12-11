@@ -6,7 +6,7 @@ import type { MouseEvent } from "react";
 import { fmt, LOCALE, t, tError } from "../i18n";
 import { get, toast, update, type CtxItem, type NoteDraft, type Sel, type View } from "../store";
 import * as be from "../backend";
-import { data, dataRev, THIS_YEAR, type Ev, type Family, type Person, type Quality } from "../data";
+import { data, dataRev, defaultStart, THIS_YEAR, type Data, type Ev, type Family, type Person, type Quality } from "../data";
 
 // ---- Matching ----
 
@@ -41,6 +41,17 @@ export function years(p: Person): [number, number] | null {
   return [from, p.dy ?? (p.living ? THIS_YEAR : from + 60)];
 }
 
+/** The regions of a life in the order of its dated events; a region counts once while the person stays. */
+export function regionPath(p: Person): string[] {
+  const { PLACES } = data();
+  const path: string[] = [];
+  p.ev.forEach((e) => {
+    const r = e.pl && e.y != null ? PLACES[e.pl]?.region : undefined;
+    if (r && path[path.length - 1] !== r) path.push(r);
+  });
+  return path;
+}
+
 const has = (ids: Set<string>, id: string | null) => id != null && ids.has(id);
 
 export function match(p: Person, sel: Sel): boolean {
@@ -57,6 +68,8 @@ export function match(p: Person, sel: Sel): boolean {
   if (sel.status && p.status !== sel.status) return false;
   if (sel.branch && !desc(sel.branch).has(p.id)) return false;
   if (sel.occ && p.occ !== sel.occ) return false;
+  if (sel.born && (p.by == null || p.bq === "none" || p.by < sel.born[0] || p.by > sel.born[1])) return false;
+  if (sel.move && !regionPath(p).some((r, i, path) => i > 0 && path[i - 1] === sel.move![0] && r === sel.move![1])) return false;
   if (sel.quality === "nobirth" && p.bq !== "none") return false;
   if (sel.quality === "noplace" && p.bp) return false;
   return true;
@@ -130,6 +143,10 @@ export function chip<K extends keyof Sel>(k: K, v: NonNullable<Sel[K]>): [string
   switch (k) {
     case "range":
       return [t("lived"), `${(v as [number, number])[0]}–${(v as [number, number])[1]}`];
+    case "born":
+      return [t("born"), `${(v as [number, number])[0]}–${(v as [number, number])[1]}`];
+    case "move":
+      return [t("Moved"), (v as [string, string]).join(" → ")];
     case "place":
       return [t("Place"), PLACES[v as string]?.name ?? "?"];
     case "sex":
@@ -157,8 +174,13 @@ export const selText = (sel: Sel) => chips(sel).map((c) => c.parts.filter(Boolea
 
 // ---- Changing the selection ----
 
+/** Sets the selection and, with `view`, opens that view. Leaving a view is part of the step: Back
+ *  takes the selection back and returns (docs/uebersicht.md, section 5). */
 export function setSel(next: Sel, view?: View) {
-  update((s) => ({ hist: [...s.hist, s.sel], sel: next, ...(view ? { view, viewer: null } : {}) }));
+  update((s) => {
+    const leaves = view != null && view !== s.view;
+    return { hist: [...s.hist, { sel: s.sel, ...(leaves ? { view: s.view } : {}) }], sel: next, ...(view ? { view, viewer: null } : {}) };
+  });
 }
 export function addFilter<K extends keyof Sel>(k: K, v: Sel[K], view?: View) {
   setSel({ ...get().sel, [k]: v }, view);
@@ -171,7 +193,8 @@ export function removeFilter(k: keyof Sel) {
 export function undo() {
   const { hist } = get();
   if (!hist.length) return toast(t("Nothing to take back"));
-  update({ sel: hist[hist.length - 1], hist: hist.slice(0, -1) });
+  const step = hist[hist.length - 1];
+  update({ sel: step.sel, hist: hist.slice(0, -1), ...(step.view ? { view: step.view, viewer: null } : {}) });
 }
 export const sameSel = (a: Sel, b: Sel) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 
@@ -224,6 +247,30 @@ export function showAncestors(id: string) {
   update({ focus: id, view: "graph", viewer: null, inspect: { type: "person", id }, inspOpen: true });
 }
 
+
+// ---- The start person ----
+
+let fallback: { rev: number; id: string | null } | null = null;
+/** The person the project starts from: the one the user named, else the youngest (`chosen` says which).
+ *  A named person a later import no longer has counts as not named. */
+export function startPerson(): { id: string; chosen: boolean } | null {
+  const { start } = get();
+  if (start && data().PI[start]) return { id: start, chosen: true };
+  if (fallback?.rev !== dataRev()) fallback = { rev: dataRev(), id: defaultStart(data()) };
+  return fallback.id ? { id: fallback.id, chosen: false } : null;
+}
+
+/** Names the start person and keeps it with the project; `null` goes back to the youngest. */
+export function setStart(id: string | null) {
+  const before = get().start;
+  update({ start: id });
+  if (id) toast(t("{name} is the start of the project", { name: nm(data().PI[id]) }));
+  be.setProjectValue("start", id).catch((e) => {
+    update({ start: before });
+    toast(tError(String(e)));
+  });
+}
+
 // ---- Gestures (P3) ----
 
 function menu(e: MouseEvent, items: CtxItem[]) {
@@ -254,6 +301,35 @@ export function filter<K extends keyof Sel>(k: K, v: NonNullable<Sel[K]>) {
   };
 }
 
+/** The names of the views, as the side bar shows them. */
+export const VIEW_NAME: Record<View, string> = { dash: "Overview", people: "People", media: "Media", stats: "Statistics", map: "Map & time", compare: "Compare", graph: "Graph", review: "Review", notes: "Annotations" };
+
+/** What makes an element of the overview a jump: a click narrows the selection and opens the view
+ *  the element belongs to, Back returns in one step. Several conditions narrow together. */
+export function jump(view: View, cond: Sel) {
+  const label = chips(cond).map((c) => c.parts.filter(Boolean).join(" ")).join(" · ");
+  const narrow = (to?: View) => setSel({ ...get().sel, ...cond }, to);
+  return {
+    title: t("opens {view} · {what}", { view: t(VIEW_NAME[view]), what: label }),
+    onClick: (e: MouseEvent) => {
+      e.stopPropagation();
+      narrow(e.shiftKey ? "people" : view);
+    },
+    onContextMenu: (e: MouseEvent) =>
+      menu(e, [
+        { head: label },
+        { label: t("Narrow down and open {view}", { view: t(VIEW_NAME[view]) }), hint: t("Click"), run: () => narrow(view) },
+        { label: t("Narrow down and show the people"), hint: t("Shift+click"), run: () => narrow("people") },
+        { label: t("Only narrow down"), run: () => narrow() },
+        { label: t("Narrow down and show on the map"), plan: later("E5"), run: () => narrow("map") },
+        { label: t("Compare with the selection"), run: () => update({ cmpB: cond, view: "compare" }) },
+        { label: t("Exclude"), plan: "E4" },
+        { hr: true },
+        { label: t("Annotate …"), plan: later("E3"), run: () => annotate({ kind: "Figure", label }) },
+      ]),
+  };
+}
+
 /** A person's name anywhere: click shows the details, the right button offers where to go from here. */
 export function person(id: string) {
   return {
@@ -268,6 +344,7 @@ export function person(id: string) {
         { label: t("Details"), run: () => openPerson(id) },
         { label: t("Ancestors as a graph"), run: () => showAncestors(id) },
         { label: t("Descendants as selection"), run: () => addFilter("branch", id) },
+        get().start === id ? { label: t("No longer the start"), run: () => setStart(null) } : { label: t("As the start"), run: () => setStart(id) },
         { label: t("Path to …"), plan: "E6" },
         { hr: true },
         { label: t("Annotate …"), plan: later("E3"), run: () => annotate({ kind: "Person", label: nm(p), ref: id }) },
@@ -355,11 +432,22 @@ export function byBucket(ps: Person[], step: number, fn: (group: Person[]) => nu
 
 export const lifeSpan = (group: Person[]) => avg(group.map(age).filter(known).filter((a) => a >= 5));
 
-/** What looks wrong in the data (view Review); the first dozen. */
-export function reviewItems(): { p: string; text: string }[] {
-  const { P, F, PI, anomalies } = data();
-  const out: { p: string; text: string }[] = [];
-  anomalies.forEach((a) => out.push({ p: a.p, text: t("Death ({d}) before birth ({b}): digits swapped?", { d: a.died, b: a.born }) }));
+/** Something in the data that looks wrong: whom it concerns, of which kind it is, and the sentence
+ *  that says it (a key for `t()` with its values). */
+export interface ReviewItem {
+  p: string;
+  kind: string;
+  key: string;
+  values: Record<string, number>;
+}
+/** The kinds of review items, in the order the review lists them. */
+export const REVIEW_KINDS = ["Death before birth", "Born before the mother", "Age of the mother at the birth", "Older than 100 years"];
+
+/** Everything in a project's data that looks wrong. */
+export function reviewOf(d: Data): ReviewItem[] {
+  const { P, F, PI, anomalies } = d;
+  const out: ReviewItem[] = [];
+  anomalies.forEach((a) => out.push({ p: a.p, kind: REVIEW_KINDS[0], key: "Death ({d}) before birth ({b}): digits swapped?", values: { d: a.died, b: a.born } }));
   F.forEach((f) => {
     const w = f.w != null ? PI[f.w] : undefined;
     if (!w || w.sex === "M" || w.by == null || w.bq === "none") return;
@@ -367,15 +455,22 @@ export function reviewItems(): { p: string; text: string }[] {
       const child = PI[c];
       if (child?.by == null || child.bq === "none") return;
       const a = child.by - w.by!;
-      if (a < 0) out.push({ p: c, text: t("Born {n} years before the mother", { n: -a }) });
-      else if (a > 46 || a < 15) out.push({ p: c, text: t("Mother {a} years old at the birth", { a }) });
+      if (a < 0) out.push({ p: c, kind: REVIEW_KINDS[1], key: "Born {n} years before the mother", values: { n: -a } });
+      else if (a > 46 || a < 15) out.push({ p: c, kind: REVIEW_KINDS[2], key: "Mother {a} years old at the birth", values: { a } });
     });
   });
   P.forEach((p) => {
     const a = age(p);
-    if (a != null && a > 100) out.push({ p: p.id, text: t("Lived to the age of {a}", { a }) });
+    if (a != null && a > 100) out.push({ p: p.id, kind: REVIEW_KINDS[3], key: "Lived to the age of {a}", values: { a } });
   });
-  return out.slice(0, 12);
+  return out;
+}
+
+let review: { rev: number; out: ReviewItem[] } | null = null;
+/** What looks wrong in the open project (view Review, the count in the side bar). */
+export function reviewItems(): ReviewItem[] {
+  if (review?.rev !== dataRev()) review = { rev: dataRev(), out: reviewOf(data()) };
+  return review.out;
 }
 
 export const fmtN = fmt;

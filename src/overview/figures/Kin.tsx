@@ -1,0 +1,70 @@
+// The ancestor fan: the start person in the middle, a ring for every generation, a field for every
+// ancestor. Filled: the file knows the person. A dashed field is a gap next to a known person, and
+// leads to the graph at that place.
+
+import { data } from "../../data";
+import { life, nm } from "../../demo/select";
+import { t } from "../../i18n";
+import { update } from "../../store";
+import type { KinPic } from "../modules/kin";
+import { leap } from "../Say";
+
+const R0 = 10;
+const RING = 12.8;
+
+function field(g: number, i: number): string {
+  const [r0, r1] = [R0 + (g - 1) * RING, R0 + g * RING];
+  const n = 2 ** g;
+  // The father's side lies left: from the left over the top to the right
+  const [a0, a1] = [Math.PI - (i / n) * Math.PI, Math.PI - ((i + 1) / n) * Math.PI];
+  const at = (r: number, a: number) => `${(r * Math.cos(a)).toFixed(2)} ${(-r * Math.sin(a)).toFixed(2)}`;
+  return `M${at(r1, a0)} A${r1} ${r1} 0 0 1 ${at(r1, a1)} L${at(r0, a1)} A${r0} ${r0} 0 0 0 ${at(r0, a0)} Z`;
+}
+
+export function KinFigure({ pic, large }: { pic: KinPic; large: boolean }) {
+  const { PI } = data();
+  const root = pic.root ? PI[pic.root] : undefined;
+  if (!root) return <div className="unc">{t("No person to start from.")}</div>;
+  const R = R0 + pic.gens.length * RING;
+  const sex = (id: string) => (PI[id].sex === "M" ? "m" : PI[id].sex === "F" ? "f" : "");
+  return (
+    <div className={`fig kin ${large ? "large" : ""}`}>
+      <svg viewBox={`${-R - 1} ${-R - 1} ${2 * R + 2} ${R + 3}`}>
+        {pic.gens.map((gen, gi) =>
+          gen.map((id, i) => {
+            const d = field(gi + 1, i);
+            if (id) {
+              const { title, ...on } = leap({ person: id });
+              return (
+                <path key={`${gi}:${i}`} className={`k ${sex(id)}`} d={d} {...on}>
+                  <title>{`${nm(PI[id])} · ${life(PI[id])} · ${title}`}</title>
+                </path>
+              );
+            }
+            const child = pic.gapOf[`${gi + 1}:${i}`];
+            if (!child) return <path key={`${gi}:${i}`} className="u" d={d} />;
+            const { title, ...on } = leap({ graph: child });
+            return (
+              <path key={`${gi}:${i}`} className="gap" d={d} {...on}>
+                <title>{`${t("Unknown: {parent} of {name}", { parent: i % 2 ? t("mother") : t("father"), name: nm(PI[child]) })} · ${title}`}</title>
+              </path>
+            );
+          }),
+        )}
+        <circle className={`k root ${sex(root.id)}`} r={R0 - 1.5} cx={0} cy={0} {...leap({ person: root.id })}>
+          <title>{`${nm(root)} · ${life(root)}`}</title>
+        </circle>
+      </svg>
+      <div className="small from">
+        <span className="lnk" {...leap({ person: root.id })} title={pic.chosen ? t("start of the project") : t("start of the project: the youngest person, not chosen")}>
+          {nm(root)}
+        </span>
+        {!pic.chosen && large && ` · ${t("the youngest person, not chosen")}`}
+        {" · "}
+        <span className="lnk" onClick={() => update({ dialog: "palette" })} title={t("Search a person; “As the start” in the details makes them the start")}>
+          {t("Another person …")}
+        </span>
+      </div>
+    </div>
+  );
+}

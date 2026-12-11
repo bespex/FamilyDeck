@@ -6,14 +6,27 @@ import "./index.css";
 import "./theme";
 import { inTauri, settings } from "./backend";
 import { step } from "./components/Viewer";
-import { go, openLaunchPath } from "./actions";
+import { go, openDemo, openLaunchPath } from "./actions";
 import { undo } from "./demo/select";
 import { get, toast, update, VIEWS } from "./store";
 import { viewable } from "./views/Media";
 import * as store from "./store";
 
 // The preview only: the state readable from outside, for test scripts
-if (!inTauri) Object.assign(window, { kd: { store } });
+if (!inTauri) {
+  Object.assign(window, { kd: { store } });
+  // `?demo` opens the demo project at once, `&state={…}` sets parts of the state after it: a
+  // screenshot of any view without a click
+  const query = new URLSearchParams(location.search);
+  if (query.has("demo"))
+    void openDemo().then(() => {
+      try {
+        update(JSON.parse(query.get("state") ?? "{}"));
+      } catch {
+        // A state that is not JSON: the demo project as it opens
+      }
+    });
+}
 
 void openLaunchPath();
 void settings().then((s) => update({ showPlanned: s.showPlanned ?? true, showHints: s.showHints ?? true }));

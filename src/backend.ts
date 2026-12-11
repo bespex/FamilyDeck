@@ -285,6 +285,24 @@ export function deleteGroup(id: string): Promise<void> {
   return invoke("delete_group", { id });
 }
 
+/** What the user set for the project as a whole and the project keeps (`usr_view`, kind `project`). */
+export interface ProjectValues {
+  /** The person the project starts from: ancestor fan of the overview, default of the graph. */
+  start?: string;
+  overviewLayout?: "compact" | "profile";
+}
+
+export function projectValues(): Promise<ProjectValues> {
+  if (core()) return invoke("project_values");
+  return Promise.resolve({});
+}
+
+/** Keeps one value; `null` takes it out. The demo project and the preview keep nothing. */
+export function setProjectValue<K extends keyof ProjectValues>(key: K, value: ProjectValues[K] | null): Promise<void> {
+  if (core()) return invoke("set_project_value", { key, value });
+  return Promise.resolve();
+}
+
 export async function mediaList(): Promise<MediaList> {
   if (core()) {
     const list = await invoke<MediaList & { generation: number }>("media_list");

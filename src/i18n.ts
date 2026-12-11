@@ -109,10 +109,10 @@ export function keyLabel(keys: string): string {
 export function plural(n: number, one: string, many = `${one}s`): string {
   if (lang === "de") {
     const forms = nouns[one];
-    if (forms) return `${n} ${n === 1 ? forms[0] : forms[1]}`;
+    if (forms) return `${fmt(n)} ${n === 1 ? forms[0] : forms[1]}`;
     missing.add(`noun: ${one}`);
   }
-  return `${n} ${n === 1 ? one : many}`;
+  return `${fmt(n)} ${n === 1 ? one : many}`;
 }
 
 /** A number in the form of the language (1.234 or 1,234). */

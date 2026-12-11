@@ -275,6 +275,31 @@ pub fn delete_group(conn: &Connection, id: &str) -> Result<()> {
     Ok(())
 }
 
+/// What the user set for the project as a whole (`usr_view`, the one row of kind `project`): the
+/// person it starts from, how the overview is laid out. A JSON object whose keys the interface owns;
+/// a person in it is named by identity, so it holds across imports.
+pub fn project_values(conn: &Connection) -> Result<serde_json::Map<String, serde_json::Value>> {
+    use rusqlite::OptionalExtension;
+    let data: Option<String> = conn.query_row("SELECT data FROM usr_view WHERE kind = 'project'", [], |r| r.get(0)).optional()?;
+    Ok(data.and_then(|d| serde_json::from_str(&d).ok()).unwrap_or_default())
+}
+
+/// Sets one of the project's values; `null` takes it out.
+pub fn set_project_value(conn: &Connection, key: &str, value: &serde_json::Value) -> Result<()> {
+    let mut values = project_values(conn)?;
+    if value.is_null() {
+        values.remove(key);
+    } else {
+        values.insert(key.to_owned(), value.clone());
+    }
+    conn.execute(
+        "INSERT INTO usr_view (id, kind, data, created, changed) VALUES ('project', 'project', ?1, ?2, ?2)
+         ON CONFLICT(id) DO UPDATE SET data = excluded.data, changed = excluded.changed",
+        rusqlite::params![serde_json::Value::Object(values).to_string(), now()],
+    )?;
+    Ok(())
+}
+
 /// Media folders and path replacements of the project (`usr_media_root`).
 pub fn media_roots(conn: &Connection) -> Result<Vec<Root>> {
     let mut stmt =
@@ -376,5 +401,21 @@ mod tests {
         assert_eq!(groups(&c).unwrap().len(), 1);
         // The import never touches them: they are the user's
         assert_eq!(c.query_row("SELECT count(*) FROM usr_view", [], |r| r.get::<_, i64>(0)).unwrap(), 1);
+    }
+
+    #[test]
+    fn project_values_are_kept_beside_the_groups() {
+        let (c, d) = data("ancestry.ged");
+        assert!(project_values(&c).unwrap().is_empty());
+        save_group(&c, "Alle", &serde_json::json!({})).unwrap();
+        set_project_value(&c, "start", &serde_json::json!(d.people[2].id)).unwrap();
+        set_project_value(&c, "overviewLayout", &serde_json::json!("profile")).unwrap();
+        let v = project_values(&c).unwrap();
+        assert_eq!((v["start"].as_str(), v["overviewLayout"].as_str()), (Some(d.people[2].id.as_str()), Some("profile")));
+        // One row for all values, and it is not taken for a group
+        set_project_value(&c, "start", &serde_json::Value::Null).unwrap();
+        assert_eq!(project_values(&c).unwrap().len(), 1);
+        assert_eq!(groups(&c).unwrap().len(), 1);
+        assert_eq!(c.query_row("SELECT count(*) FROM usr_view", [], |r| r.get::<_, i64>(0)).unwrap(), 2);
     }
 }

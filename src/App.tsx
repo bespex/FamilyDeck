@@ -7,11 +7,11 @@ import { Inspector } from "./components/Inspector";
 import { Overlays } from "./components/Overlays";
 import { Viewer } from "./components/Viewer";
 import { Media, MediaTools } from "./views/Media";
-import { Overview } from "./views/Overview";
+import { FileCards } from "./views/FileCards";
+import { Overview, OverviewTools } from "./views/Overview";
 import { Planned } from "./views/Planned";
 import { Start } from "./views/Start";
 import { Compare, CompareTools } from "./views/demo/Compare";
-import { Dash, DashTools } from "./views/demo/Dash";
 import { Graph, GraphTools } from "./views/demo/Graph";
 import { MapView } from "./views/demo/MapView";
 import { Notes, NotesTools } from "./views/demo/Notes";
@@ -30,7 +30,7 @@ export default function App() {
   // E5 and keeps no annotations before E3, so map and annotations stay marked as planned there; and
   // one whose import failed shows what the file says (overview, media)
   const views: Partial<Record<typeof s.view, [ReactNode, ReactNode]>> = {
-    dash: [s.demo ? <Dash /> : <><Dash /><Overview below /></>, <DashTools />],
+    dash: [<Overview />, <OverviewTools />],
     people: [<People />, <PeopleTools />],
     stats: [<Stats />, <StatsTools />],
     compare: [<Compare />, <CompareTools />],
@@ -39,7 +39,7 @@ export default function App() {
     ...(s.demo ? { map: [<MapView />, null], notes: [<Notes />, <NotesTools />] } : {}),
   };
   const computed = s.people ? views[s.view] : undefined;
-  const body = !s.project ? <Start /> : s.view === "media" ? <Media /> : computed ? computed[0] : s.view === "dash" ? <Overview /> : <Planned />;
+  const body = !s.project ? <Start /> : s.view === "media" ? <Media /> : computed ? computed[0] : s.view === "dash" ? <FileCards /> : <Planned />;
   const tools = !s.project ? null : s.view === "media" ? <MediaTools /> : computed ? computed[1] : null;
   return (
     <>

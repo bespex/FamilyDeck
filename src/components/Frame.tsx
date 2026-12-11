@@ -25,7 +25,7 @@ import {
 import { go, importFile, openFolder } from "../actions";
 import { fmt, keyLabel, plural, t } from "../i18n";
 import { data, timeSpan } from "../data";
-import { addFilter, chips, contextMenu, count as countOf, deleteGroup, removeFilter, reviewItems, sameSel, saveGroup, selected, setSel, undo } from "../demo/select";
+import { addFilter, chips, contextMenu, count as countOf, deleteGroup, removeFilter, reviewItems, sameSel, saveGroup, selected, setSel, undo, VIEW_NAME } from "../demo/select";
 import { update, useApp, VIEWS, type View } from "../store";
 import { mediaYearsCount } from "../views/Media";
 
@@ -41,17 +41,7 @@ export const VIEW_ICON: Record<View, LucideIcon> = {
   notes: NotebookPen,
 };
 
-export const VIEW_NAME: Record<View, string> = {
-  dash: "Overview",
-  people: "People",
-  media: "Media",
-  stats: "Statistics",
-  map: "Map & time",
-  compare: "Compare",
-  graph: "Graph",
-  review: "Review",
-  notes: "Annotations",
-};
+export { VIEW_NAME };
 
 /** The question each view answers; it stands in italics at the right of the Deck's head. */
 export const VIEW_QUESTION: Record<View, string> = {

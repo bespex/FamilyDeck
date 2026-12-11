@@ -38,6 +38,16 @@ export interface Sel {
   branch?: string;
   occ?: string;
   quality?: "nobirth" | "noplace";
+  /** Born in these years (while `range` asks who lived in them). */
+  born?: [number, number];
+  /** Moved from one region to another: stations in the first, then in the second. */
+  move?: [string, string];
+}
+/** One step of the selection that Back takes back. `view`: the step also left this view (a jump
+ *  from the overview), so Back returns there. */
+export interface Step {
+  sel: Sel;
+  view?: View;
 }
 export interface Group {
   /** As saved in the project; the demo keeps groups in memory only. */
@@ -104,12 +114,20 @@ export interface AppState {
   people: boolean;
   sel: Sel;
   /** Earlier selections, for Back. */
-  hist: Sel[];
+  hist: Step[];
   groups: Group[];
   notes: Note[];
-  /** The person the graph is drawn for. */
+  /** The person the graph is drawn for; without one it starts from the project's start person. */
   focus: string | null;
+  /** The person the user named as the start of the project; `null`: the youngest (`startPerson`). */
+  start: string | null;
+  /** The chapter the profile is to show next ("read on", the import report); it clears it once shown. */
+  overviewAnchor: string | null;
+  /** How the overview is laid out, kept per project (D17). */
+  overviewLayout: "compact" | "profile";
   depth: number;
+  /** The kind of item the review is narrowed to, or all. */
+  reviewKind: string | null;
   /** Search within the people list. */
   pq: string;
   sort: { k: string; d: 1 | -1 };
@@ -147,7 +165,11 @@ let state: AppState = {
   groups: [],
   notes: [],
   focus: null,
+  start: null,
+  overviewLayout: "compact",
+  overviewAnchor: null,
   depth: 4,
+  reviewKind: null,
   pq: "",
   sort: { k: "by", d: 1 },
   cmpB: {},

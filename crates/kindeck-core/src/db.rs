@@ -299,7 +299,7 @@ CREATE TABLE usr_link (
 );
 CREATE TABLE usr_view (
   id TEXT PRIMARY KEY,
-  kind TEXT NOT NULL,               -- group, dashboard
+  kind TEXT NOT NULL,               -- group, project
   name TEXT, data TEXT NOT NULL,    -- JSON
   created INTEGER NOT NULL, changed INTEGER NOT NULL
 );

@@ -5,9 +5,9 @@
 import { MapPin, TriangleAlert } from "lucide-react";
 import { Card, HBars, NoteButton } from "../../components/Charts";
 import { data } from "../../data";
-import { life, nm, person, reviewItems } from "../../demo/select";
+import { life, nm, person, REVIEW_KINDS, reviewItems } from "../../demo/select";
 import { t } from "../../i18n";
-import { useApp } from "../../store";
+import { update, useApp } from "../../store";
 
 export function ReviewTools() {
   return (
@@ -18,9 +18,12 @@ export function ReviewTools() {
 }
 
 export function Review() {
-  const { demo } = useApp();
+  const { demo, reviewKind } = useApp();
   const { P, PI, PLACES } = data();
-  const items = reviewItems();
+  const all = reviewItems();
+  const items = reviewKind ? all.filter((i) => i.kind === reviewKind) : all;
+  // A long list says no more than its first part; the count stands in the filter above it
+  const SHOWN = 60;
   // The demo shows what a re-import will ask; a real project has had one import only
   const candidates = demo ? [P[120], P[640], P[1210]].filter(Boolean) : [];
   const gone = demo ? P[333] : undefined;
@@ -96,8 +99,20 @@ export function Review() {
         </Card>
       )}
       <Card title={t("Implausible")} span="s6">
+        {all.length > 0 && (
+          <div className="line" style={{ marginBottom: 8 }}>
+            <button className={`btn ${reviewKind ? "" : "on"}`} onClick={() => update({ reviewKind: null })}>
+              {t("All")} {all.length}
+            </button>
+            {REVIEW_KINDS.map((k) => [k, all.filter((i) => i.kind === k).length] as const).filter(([, n]) => n).map(([k, n]) => (
+              <button key={k} className={`btn ${reviewKind === k ? "on" : ""}`} onClick={() => update({ reviewKind: k })}>
+                {t(k)} {n}
+              </button>
+            ))}
+          </div>
+        )}
         {items.length ? (
-          items.map((i, n) => (
+          items.slice(0, SHOWN).map((i, n) => (
             <div className="rrow" key={n}>
               <span className="grow">
                 <span className="lnk" {...person(i.p)}>
@@ -105,14 +120,15 @@ export function Review() {
                 </span>{" "}
                 <span className="unc">{life(PI[i.p])}</span>
                 <br />
-                {i.text}
+                {t(i.key, i.values)}
               </span>
-              <NoteButton kind="Fact" label={`${nm(PI[i.p])}: ${i.text}`} refId={i.p} />
+              <NoteButton kind="Fact" label={`${nm(PI[i.p])}: ${t(i.key, i.values)}`} refId={i.p} />
             </div>
           ))
         ) : (
           <div className="unc">{t("nothing found")}</div>
         )}
+        {items.length > SHOWN && <div className="foot">{t("and {n} more", { n: items.length - SHOWN })}</div>}
       </Card>
       <Card title={t("Gaps")} span="s3" foot={t("Click: as selection")}>
         <HBars

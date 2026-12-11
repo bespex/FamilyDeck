@@ -130,6 +130,16 @@ export function timeSpan(): [number, number] {
   return out;
 }
 
+/** Where a project starts while the user has named nobody: the youngest person, and if the file names
+ *  no parents for them, the youngest who has some: from there the ancestors can be shown at all. */
+export function defaultStart(d: Data): string | null {
+  const dated = d.P.filter((p) => p.by != null && p.bq !== "none");
+  const youngest = (ps: Person[]) => ps.reduce<Person | null>((a, p) => (!a || p.by! > a.by! ? p : a), null);
+  const first = youngest(dated);
+  if (first?.famc) return first.id;
+  return (youngest(dated.filter((p) => p.famc)) ?? first ?? d.P.find((p) => p.famc) ?? d.P[0])?.id ?? null;
+}
+
 // ---- From the core ----
 
 /** The core's word for the five kinds the views know by their GEDCOM tag. */

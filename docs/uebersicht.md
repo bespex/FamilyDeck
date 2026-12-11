@@ -1,6 +1,7 @@
 # Übersicht: Kompakt und Steckbrief
 
-Stand 2026-12-11, vom Nutzer freigegeben (D16). Vorgabe für den Umbau der Übersicht in E4. Entwurf mit
+Stand 2026-12-11, vom Nutzer freigegeben (D16, D17) und in E4 so gebaut; Abweichungen vom ersten Entwurf
+sind eingearbeitet. Entwurf mit
 erfundenen Daten: `.scratch/dashboard-ideen/e-beides.html` (nicht im Repo; Analyse und verworfene
 Varianten in `index.html` daneben).
 
@@ -38,6 +39,10 @@ Ein Modul wird einmal beschrieben und von beiden Darstellungen gezeichnet. Es gi
 | `figures` | anklickbare Elemente des Bildes, jedes mit seiner Eingrenzung (Abschnitt 5) |
 | `basis` | worauf die Aussage beruht und was nicht mitgezählt ist (P6), als Fußzeile im Steckbrief und als Tooltip in Kompakt |
 
+Im Code (`src/overview/model.ts`) trägt ein Modul `head`, `say`, `basis` und `pic` (die Daten seines Bildes);
+`label`, `question` und `view` stehen in der Liste `MODULES`, das kleine und das große Bild zeichnet eine
+Komponente je Modul (`figures/`), und die Elemente tragen ihr Ziel als `Target`.
+
 Die Module rechnen als reine Funktionen auf dem Datensatz der Ansichten (`src/data.ts`, D15). Sie liefern
 Werte, keine fertigen Texte; Texte entstehen erst beim Zeichnen über `t()`.
 
@@ -73,11 +78,20 @@ Festlegungen zu einzelnen Modulen:
   nennt immer, von wem er ausgeht, und kennzeichnet die Vorgabe („jüngste Person, nicht gewählt“).
   Dieselbe Ausgangsperson ist die Vorgabe des Graphen: Er öffnet mit ihren Vorfahren, solange keine
   andere Person gewählt ist (`docs/konzept.md` Abschnitt 6).
-- **`cmp` ohne gespeicherten Vergleich:** die zwei Regionen mit den meisten Personen in der Auswahl.
-  Gibt es nur eine Region, zeigt das Modul den Hinweis „Vergleich: Gruppe wählen“ und führt in den
-  Vergleich.
-- **`where` vor E5:** Kreise und Bögen nur für Orte mit Koordinaten aus der Datei. Ohne Koordinaten
-  stehen die häufigsten Orte als Balken und das Regionenband; die Karte ist als geplant (E5) markiert.
+- **`cmp`:** Ist die Auswahl eingegrenzt und im Vergleich eine andere Gruppe B gewählt, zeigt das Modul
+  diesen Vergleich (Auswahl gegen B). Sonst die zwei Regionen mit den meisten Personen in der Auswahl.
+  Gibt es nur eine Region, oder ist die Auswahl selbst schon eine Region, zeigt es den Hinweis
+  „Vergleich: Gruppe wählen“ und führt in den Vergleich.
+- **`where` vor E5:** Kreise und Bögen nur für Orte mit Koordinaten (heute das Demo-Projekt). Ohne
+  Koordinaten stehen die häufigsten Orte als Balken und das Regionenband; die Karte ist als geplant (E5)
+  markiert, und ein Klick auf Ort, Wanderung oder Band-Abschnitt führt bis dahin zu den Personen. Der
+  Ausschnitt der Zeichnung richtet sich nach den Orten mit den meisten Ereignissen; ein weit entfernter
+  Ort liegt gestrichelt am Rand.
+- **`who` Familien:** Die Zahl der Familien ist kein Einstieg, solange es keine Familienliste gibt.
+- **`kin`:** Der Fächer folgt nicht der Auswahl, er gehört zur Ausgangsperson.
+- **`check`:** Prüfarten sind Tod vor der Geburt, vor der Mutter geboren, Alter der Mutter bei der Geburt
+  (unter 15, über 46) und älter als 100 Jahre; gezählt werden die Punkte der Auswahl. „Prüfen“ lässt sich
+  nach Prüfart filtern.
 - **`media` ohne Medien:** ein flaches Modul „Die Datei nennt keine Medien“, nicht ausgeblendet.
 - **Datei und Einlesebericht** (heute Karten „Die Datei“ und „Einlesen“ in `Overview.tsx`): im Kopf des
   Steckbriefs („eingelesen am …, aus …“, Klick öffnet den Bericht) und als letztes Kapitel „Die Datei“;
@@ -110,23 +124,27 @@ eine englische Fassung (D4).
 
 | Modul | Teil | Vorlage | Bedingung, sonst |
 |---|---|---|---|
-| Kopf | Satz | {n} Menschen in {g} Generationen, {y0} bis {y1}. Wohnorte nacheinander: {path}. | Regionenfolge: häufigste Region je Generation, gleiche nacheinander zusammengefasst; zweiter Satz nur bei mindestens zwei Regionen |
-| `when` | head | Die meisten Geburten in den {decade} | immer |
-| `when` | say | {peak} Geburten auf dem Höhepunkt. Vor {year} kennt die Datei nur {few} Menschen. | zweiter Satz nur, wenn die ersten 10 % der Zeitspanne unter 3 % der Personen haben |
-| `where` | head | Größte Wanderung: {from} → {to} | mindestens 5 Personen mit belegten Stationen in beiden Regionen; sonst „Häufigster Ort: {place}“ |
-| `where` | say | {n} Personen zwischen {a} und {b}. Häufigster Ort: {place} mit {events} Ereignissen. | erster Satz nur mit Wanderung |
-| `who` | head | Häufigster Name: {name} | immer (Nachname bei Geburt) |
+| Kopf | Satz | {n} Personen in {g} Generationen, {y0} bis heute. Wohnorte nacheinander: {path}. | „bis {y1}“, wenn niemand mehr lebt; ohne Geburtsjahr „{n} Personen, keine mit Geburtsjahr.“ Regionenfolge: häufigste Region je Generation (30 Jahre, mindestens 20 Personen), gleiche nacheinander zusammengefasst, eine einzelne Generation zwischen zwei gleichen Regionen zählt nicht; zweiter Satz nur bei mindestens zwei Regionen |
+| `when` | head | Die meisten Geburten in den {decade}ern | sonst „Keine Geburt mit Jahr“ |
+| `when` | say | {peak} Geburten auf dem Höhepunkt. Vor {year} kennt die Datei nur {few} Personen. | zweiter Satz nur, wenn die ersten 10 % der Zeitspanne unter 3 % der Personen haben und die Spanne mindestens 100 Jahre misst |
+| `where` | head | Größte Wanderung: {from} → {to} | mindestens 5 Personen mit belegten Stationen erst in der einen, dann in der anderen Region; sonst „Häufigster Ort: {place}“; ohne Orte „Die Datei nennt keine Orte“ |
+| `where` | say | {n} Personen zwischen {a} und {b}. Häufigster Ort: {place} ({events} Ereignisse). | nur mit Wanderung; sonst „{events} Ereignisse nennen ihn.“ |
+| `who` | head | Häufigster Name: {name} | Nachname bei Geburt; sonst „Die Datei nennt keine Nachnamen“ |
 | `who` | say | {share} % tragen ihn bei Geburt. Häufigster Beruf: {occ} ({n}). | zweiter Satz nur mit Berufsangaben |
-| `life` | head | Lebensspanne {dir} von {a} auf {b} Jahre | erster und letzter 50-Jahres-Abschnitt mit mindestens 20 Personen; sonst „Lebensspanne Ø {v} Jahre“ |
-| `life` | say | Kindersterblichkeit: {c0} % vor {year}, {c1} % danach. | Jahr = größter Sprung zwischen zwei Abschnitten; nur mit mindestens 20 Kindern je Seite |
-| `kin` | head | {p} % der {g}. Generation bekannt | tiefste Generation mit mindestens 50 %; ohne Vorfahren: „Keine Vorfahren von {person} bekannt“ |
-| `kin` | say | Ausgang: {person}. Die Lücken liegen auf der Seite {side}. | Seite (des Vaters, der Mutter) nur, wenn zwei Drittel der Lücken auf einer Seite liegen |
+| `life` | head | Lebensspanne stieg von {a} auf {b} Jahre | „stieg“, „fiel“ oder „blieb gleich: {a} Jahre“ (Schwelle 5 %): erster gegen letzten 50-Jahres-Abschnitt mit mindestens 20 Personen; Abschnitte, deren Menschen noch leben können (jünger als 100 Jahre), zählen nicht. Sonst „Lebensspanne Ø {v} Jahre“ ab 20 Personen insgesamt, sonst „Zu wenige Daten für eine Lebensspanne“ |
+| `life` | say | Kindersterblichkeit: {c0} % vor {year}, {c1} % danach. | Jahr = größter Sprung zwischen zwei Abschnitten mit je mindestens 20 Kindern; nur bei mindestens 5 Punkten Unterschied |
+| `kin` | head | {p} % der {g}. Generation bekannt | tiefste Generation mit mindestens 50 %; ohne Vorfahren: „Keine Vorfahren bekannt: {person}“ |
+| `kin` | say | Ausgang: {person}. Die Lücken liegen auf der Seite des Vaters. | ohne benannte Ausgangsperson „Ausgang: {person}, die jüngste Person; gewählt ist keine.“ Seite (des Vaters, der Mutter) nur bei mindestens drei Lücken, von denen zwei Drittel auf einer Seite liegen; Lücke = unbekannter Elternteil einer bekannten Person |
 | `check` | head | {n} Punkte zu prüfen | bei 0: „Nichts offen“ |
-| `check` | say | {k} davon kamen mit dem letzten Import. {q} % der Personen haben Datum und Ort der Geburt. | erster Satz ab E3, nur wenn {k} > 0 |
-| `cmp` | head | {a}: Lebensspanne {x} Jahre, {b}: {y} Jahre | beide Gruppen mit mindestens 20 Personen; sonst Hinweis „Vergleich: Gruppe wählen“ |
-| `cmp` | say | Zeitraum {from}–{to}. Kinder je Familie {k1} gegen {k2}, Heiratsalter {h1} gegen {h2}. | je Kennzahl nur mit genug Werten |
-| `media` | head | {n} Bilder und Dokumente | ohne Medien: „Die Datei nennt keine Medien“ |
-| `media` | say | {p} hängen an Personen, {e} an Ereignissen. {x} ohne Datei. | dritter Satz nur, wenn Medien ohne Datei |
+| `check` | say | {q} % der Personen haben Datum und Ort der Geburt. Beim Einlesen: {n} Probleme. | zweiter Satz nur, wenn der Einlesebericht Probleme nennt; „{k} davon kamen mit dem letzten Import“ folgt mit E3 |
+| `cmp` | head | {a}: Lebensspanne {x} Jahre, {b}: {y} Jahre | beide Gruppen mit mindestens 20 Personen und bekannter Lebensspanne; sonst „Vergleich: Gruppe wählen“ |
+| `cmp` | say | Geboren {from}–{to}. Kinder je Familie {k1} gegen {k2}. Heiratsalter {h1} gegen {h2}. | Kennzahlen der Familien nur mit mindestens 5 Familien je Gruppe |
+| `media` | head | {n} Bilder und Dokumente | bei einem: „Ein Bild oder Dokument“; ohne Medien: „Die Datei nennt keine Medien“, in einer Auswahl ohne: „Keine Medien in dieser Auswahl“ |
+| `media` | say | An Personen: {p}, an Ereignissen: {e}. Ohne Datei: {x}. | zweiter Satz nur, wenn Medien ohne Datei |
+
+Die Vorlagen stehen als englische Schlüssel in den Modulen (`src/overview/modules/`) und deutsch in
+`src/i18n.de.ts`; die Tabelle zeigt die deutsche Fassung. Zahlen mit Hauptwort („{n} Personen“) setzt
+`plural()` zusammen, damit Einzahl und Mehrzahl stimmen.
 
 Neue Vorlagen kommen nur mit Bedingung, Ersatz und beiden Sprachen dazu. Freie Befunde („38 Personen
 zogen …“ als eigene Liste) sind ausdrücklich nicht Teil der Übersicht; sie wären eine eigene Funktion.
@@ -141,7 +159,7 @@ zogen …“ als eigene Liste) sind ausdrücklich nicht Teil der Übersicht; sie
 | Rechtsklick | Menü wie P3, dazu „Nur eingrenzen“, das auf der Übersicht bleibt |
 | Zurück (Strg+Z, Knopf) | nimmt Absprung und Eingrenzung in einem Schritt zurück und kehrt zur Übersicht zurück |
 | Überfahren | Tooltip nennt Ziel und Eingrenzung („öffnet Statistik · lebte 1850–1859“) |
-| Kompakt: „Im Steckbrief weiterlesen“ | schaltet auf Steckbrief und springt zum Kapitel |
+| Kompakt: „Im Steckbrief weiterlesen“ (Symbol im Kopf des Moduls, beim Überfahren sichtbar) | schaltet auf Steckbrief und springt zum Kapitel |
 | Steckbrief: Inhaltszeile | springt zum Kapitel; „Als Bericht exportieren“ als geplant (E6) |
 
 Ein Klick in den übrigen Ansichten bleibt bei P3 (grenzt ein, die Ansicht bleibt).
@@ -201,7 +219,11 @@ Diagramme es schon gibt (`when`, `who`, dann `life`, `cmp`, `check`), zuletzt di
   mit Chip. Prüfpunkte bekommen eine Art, „Prüfen“ einen Filter danach (für `check`).
 - **Zurück:** Ein Schritt im Verlauf merkt Auswahl und Ansicht. Zurück stellt beides wieder her; ein
   Schritt ohne Ansichtswechsel verhält sich wie heute.
-- **Übergang:** Bis T29 stehen die Karten „Die Datei“ und „Einlesen“ unverändert unter der neuen
-  Übersicht. Ein Projekt, dessen Import keine Personen ergab, zeigt danach nur das Kapitel „Die Datei“.
+- **Die Datei:** Die Karten „Die Datei“, „Medien“ und „Einlesen“ (`src/views/FileCards.tsx`) sind das letzte
+  Kapitel des Steckbriefs. Ein Projekt, dessen Import keine Personen ergab, zeigt nur sie.
+- **Schmale Fenster:** Kompakt ist für die Deck-Breite bei 1280 × 760 gebaut; ist ein Modul schmaler als
+  190 px (Details offen), bleibt im Kopf nur der Pfeil in die Ansicht stehen.
+- **Ansehen ohne App:** `npx vite` und `http://localhost:1450/?demo` öffnen das Demo-Projekt im Browser;
+  `&state={…}` setzt Teile des Zustands (`{"overviewLayout":"profile"}`).
 - **Bilder:** eigene SVG wie bisher (`Charts.tsx`), keine Diagramm-Bibliothek; nur Rollen `var(--sx-…)`.
   Ein Bild bekommt Breite und Höhe vom Layout und zeichnet danach, statt zwei Fassungen zu pflegen.

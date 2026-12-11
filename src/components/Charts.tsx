@@ -1,16 +1,22 @@
 // The building blocks of every figure: bars over time, horizontal bars, cards. Each bar can carry a
 // condition of the selection, so a click narrows and the right button opens the menu (P3).
 
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { GripVertical, Maximize2, NotebookPen } from "lucide-react";
-import { annotate, filter, fmtN } from "../demo/select";
+import { annotate, filter, fmtN, jump } from "../demo/select";
 import { get } from "../store";
 import { t } from "../i18n";
-import type { Sel } from "../store";
+import type { Sel, View } from "../store";
 
 /** One condition, e.g. `["region", "Hessen"]`. */
 export type F = { [K in keyof Sel]-?: [K, NonNullable<Sel[K]>] }[keyof Sel];
-const gestures = (f?: F) => (f ? filter(f[0], f[1] as never) : {});
+/** `to`: the bar belongs to the overview, where a click also opens the view behind it. */
+function gestures(f?: F, to?: View): { onClick?: (e: MouseEvent) => void; onContextMenu?: (e: MouseEvent) => void; tip?: string } {
+  if (!f) return {};
+  if (!to) return filter(f[0], f[1] as never);
+  const { title, ...on } = jump(to, { [f[0]]: f[1] });
+  return { ...on, tip: title };
+}
 
 export interface Series {
   name?: string;
@@ -24,7 +30,7 @@ export interface BarGroup {
 }
 
 /** Vertical bars: stacked, or side by side with `grouped`. */
-export function BarChart({ groups, series, h = 150, grouped = false, format = (v) => fmtN(Math.round(v)), labelEvery = 0 }: { groups: BarGroup[]; series: Series[]; h?: number; grouped?: boolean; format?: (v: number) => string; labelEvery?: number }) {
+export function BarChart({ groups, series, h = 150, grouped = false, format = (v) => fmtN(Math.round(v)), labelEvery = 0, to }: { groups: BarGroup[]; series: Series[]; h?: number; grouped?: boolean; format?: (v: number) => string; labelEvery?: number; to?: View }) {
   const W = 640;
   const L = 34;
   const n = groups.length || 1;
@@ -45,12 +51,13 @@ export function BarChart({ groups, series, h = 150, grouped = false, format = (v
         );
       })}
       {groups.map((g, i) => {
+        const { tip, ...on } = gestures(g.f, to);
         const x = L + i * bw;
         let top = h;
         const sw = (bw - 4) / g.vals.length;
         return (
-          <g key={i} className={g.f ? "g" : undefined} {...gestures(g.f)}>
-            <title>{g.tip ?? g.label}</title>
+          <g key={i} className={g.f ? "g" : undefined} {...on}>
+            <title>{[g.tip ?? g.label, tip].filter(Boolean).join(" · ")}</title>
             <rect className="hit" x={x} y={0} width={bw} height={h} fill="transparent" />
             {g.vals.map((v, j) => {
               if (v == null) return null;
@@ -92,20 +99,109 @@ export interface HBar {
   tip?: string;
 }
 
-export function HBars({ items, max }: { items: HBar[]; max?: number }) {
+export function HBars({ items, max, to }: { items: HBar[]; max?: number; to?: View }) {
   const m = max ?? Math.max(1, ...items.map((i) => i.n));
   return (
     <div className="hb">
-      {items.map((i) => (
-        <div key={i.label} className="hbr" {...gestures(i.f)} title={i.tip ?? (i.f ? t("Click: narrow down · right click: more") : undefined)} style={i.f ? undefined : { cursor: "default" }}>
+      {items.map((i) => {
+        const { tip, ...on } = gestures(i.f, to);
+        return (
+        <div key={i.label} className="hbr" {...on} title={[i.tip, tip].filter(Boolean).join(" · ") || (i.f ? t("Click: narrow down · right click: more") : undefined)} style={i.f ? undefined : { cursor: "default" }}>
           <span className="hbl">{i.label}</span>
           <span className="hbt">
             <span style={{ width: `${Math.min(100, (i.n / m) * 100)}%`, background: i.color }} />
           </span>
           <span className="hbn">{fmtN(i.n)}</span>
         </div>
-      ))}
+        );
+      })}
     </div>
+  );
+}
+
+/** The room the layout gives a picture, in pixels: it draws to that size instead of being scaled,
+ *  so text and points keep theirs. */
+export function useSize<E extends HTMLElement>(): [React.RefObject<E | null>, { w: number; h: number }] {
+  const ref = useRef<E>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setSize((old) => (old.w === el.clientWidth && old.h === el.clientHeight ? old : { w: el.clientWidth, h: el.clientHeight }));
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return [ref, size];
+}
+
+export interface LinePoint {
+  label: string;
+  v: number | null;
+  tip?: string;
+  /** Drawn pale: the value is there but says little yet. */
+  pale?: boolean;
+  on?: { onClick?: (e: MouseEvent) => void; onContextMenu?: (e: MouseEvent) => void };
+}
+
+/** A line over a few steps, each a point that can be an entry. The first and the last value are
+ *  written out; the points between speak through their tooltip. */
+export function LineChart({ points, color = "var(--sx-accent)", unit = "", format = (v) => String(Math.round(v)) }: { points: LinePoint[]; color?: string; unit?: string; format?: (v: number) => string }) {
+  const [ref, { w, h }] = useSize<HTMLDivElement>();
+  return (
+    <div className="linebox" ref={ref}>
+      {w > 0 && h > 0 && <Line points={points} color={color} unit={unit} format={format} w={w} h={h} />}
+    </div>
+  );
+}
+
+function Line({ points, color, unit, w, h, format }: { points: LinePoint[]; color: string; unit: string; w: number; h: number; format: (v: number) => string }) {
+  const known = points.map((p, i) => ({ ...p, i })).filter((p): p is LinePoint & { i: number; v: number } => p.v != null);
+  if (!known.length) return <div className="unc">{t("no values")}</div>;
+  const max = Math.max(...known.map((p) => p.v)) * 1.12 || 1;
+  const [L, R, T, B] = [10, 10, 18, 16];
+  const x = (i: number) => L + (points.length > 1 ? (i / (points.length - 1)) * (w - L - R) : (w - L - R) / 2);
+  const y = (v: number) => h - B - (v / max) * (h - T - B);
+  const ends = new Set([known[0].i, known[known.length - 1].i]);
+  return (
+    <svg className="chart line" width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
+      <line className="ax" x1={L} x2={w - R} y1={h - B} y2={h - B} />
+      <polyline points={known.map((p) => `${x(p.i)},${y(p.v)}`).join(" ")} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
+      {known.map((p) => (
+        <g key={p.i} className={p.on ? "g" : undefined} {...p.on}>
+          <title>{p.tip ?? `${p.label}: ${format(p.v)}${unit}`}</title>
+          <circle cx={x(p.i)} cy={y(p.v)} r={9} fill="transparent" />
+          <circle cx={x(p.i)} cy={y(p.v)} r={3.5} fill={p.pale ? "var(--sx-bg)" : color} stroke={color} strokeWidth={1.5} />
+          {ends.has(p.i) && (
+            <>
+              <text className="v" x={x(p.i)} y={y(p.v) - 7} textAnchor={p.i === 0 ? "start" : p.i === points.length - 1 ? "end" : "middle"} dx={p.i === 0 ? -4 : p.i === points.length - 1 ? 4 : 0}>
+                {format(p.v)}
+                {unit}
+              </text>
+              <text x={x(p.i)} y={h - 3} textAnchor={p.i === 0 ? "start" : p.i === points.length - 1 ? "end" : "middle"} dx={p.i === 0 ? -4 : p.i === points.length - 1 ? 4 : 0}>
+                {p.label}
+              </text>
+            </>
+          )}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** A share as a ring with the percentage in its middle. */
+export function Ring({ share, size = 56, color = "var(--sx-ok)" }: { share: number; size?: number; color?: string }) {
+  const r = 15.9155; // circumference 100: the dash length is the percentage
+  const pct = Math.round(share * 100);
+  return (
+    <svg className="ring" width={size} height={size} viewBox="0 0 40 40">
+      <circle cx={20} cy={20} r={r} fill="none" stroke="var(--sx-field)" strokeWidth={4.5} />
+      <circle cx={20} cy={20} r={r} fill="none" stroke={color} strokeWidth={4.5} strokeDasharray={`${pct} ${100 - pct}`} strokeDashoffset={25} strokeLinecap="butt" />
+      <text x={20} y={24} textAnchor="middle">
+        {pct} %
+      </text>
+    </svg>
   );
 }
 

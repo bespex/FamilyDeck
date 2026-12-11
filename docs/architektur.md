@@ -105,7 +105,8 @@ testdata/              nur erfundene GEDCOM-Dateien und Medien
   (`entity.id`), nie GEDCOM-Nummern. `src/data.ts` bringt ihn in die Form des Demo-Projekts (`fromCore`)
   und leitet ab, was die Datei nicht sagt: Geburts- und Sterbejahr (ersatzweise aus Taufe und
   Bestattung, dann als „um“), lebend (kein Tod belegt und vor weniger als 100 Jahren geboren), Region
-  (vorletzter Teil des Ortsnamens), Wanderungen (aufeinanderfolgende Orte). Auswahl, Zeitleiste, Suche
+  (vorletzter Teil des Ortsnamens), Wanderungen (aufeinanderfolgende Orte); beides wird nach
+  `docs/orte.md` durch Ortsidentitäten mit Ebenen ersetzt. Auswahl, Zeitleiste, Suche
   und Ansichten arbeiten danach für Demo und echtes Projekt mit demselben Code; ein echtes Projekt hat
   Lücken, die die Typen benennen (kein Geburtsjahr, nur ein Elternteil, Geschlecht unbekannt, keine
   Koordinaten). Gespeicherte Gruppen stehen in `usr_view` (Art `group`, die Auswahl als JSON; Befehle
@@ -127,7 +128,11 @@ testdata/              nur erfundene GEDCOM-Dateien und Medien
   und „Im Ordner zeigen“ prüfen dieselbe Grenze. PDF zeigt pdf.js, weil WebKitGTK keinen eigenen
   PDF-Betrachter hat. HTML wird als Text gelesen und in einem `iframe` ohne Skripte gezeigt (`sandbox`,
   `srcdoc`), mit einer eigenen Inhaltsrichtlinie: Bilder und Stile nur aus dem Projekt, nichts aus dem Netz.
-- **Prüfen:** `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `npx tsc --noEmit`.
+- **Prüfen:** `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `npx tsc --noEmit`, `npm test`
+  (Vitest; rechnet auf den erfundenen Familien in `src/testdata/families.ts`: `tiny` unter jeder Mindestzahl
+  der Übersicht, `grown` darüber). `cargo run -p kindeck-core --example dataset -- <datei.ged> <aus.json>`
+  schreibt den Datensatz der Ansichten in eine Datei (für echte Dateien nach `.scratch/`, nie ins Terminal).
+  Die Oberfläche ohne App: `npx vite`, dann `http://localhost:1450/?demo` (Demo-Projekt).
   `cargo run -p kindeck-core --example survey -- <datei.ged>` gibt für echte Dateien nur Zahlen und Tags
   aus: Kodierung, Arten von Datensätzen, Abweichungen je Art, Datumsformen (Ziffern und Wörter
   maskiert), Medien. `--example datewords` zeigt für nicht gelesene Daten den Tag-Pfad und nur Wörter
@@ -139,7 +144,7 @@ testdata/              nur erfundene GEDCOM-Dateien und Medien
 
 ## 4. Datenmodell
 
-Drei Gruppen von Tabellen in einer Datenbank, damit ein Re-Import ganz oder gar nicht passiert. Das
+Vier Gruppen von Tabellen in einer Datenbank, damit ein Re-Import ganz oder gar nicht passiert. Das
 Schema steht in `crates/kindeck-core/src/db.rs` (Version in `PRAGMA user_version`; eine Datenbank aus
 einer neueren Fassung wird nicht geöffnet). Die Datenbank nutzt das Rollback-Journal, nicht WAL: Ein
 Projektordner wird kopiert und synchronisiert, und eine Datenbank aus drei Dateien übersteht das nicht.
@@ -151,6 +156,11 @@ Projektordner wird kopiert und synchronisiert, und eine Datenbank aus drei Datei
 | `entity` | eigene UUID, Art (Person, Familie, Ort, Quelle), Zustand `aktiv` · `fehlt` · `zusammengeführt` |
 | `entity_key` | woran sie wiedererkannt wird: Ancestry-ID, `_UID`, XREF, Fingerabdruck, manuelle Zuordnung; je Import |
 | `import_run` | Zeitpunkt, Datei, Ordner der Datei beim Einspielen (Basis für relative Medienpfade), Prüfsumme, Quellprogramm, Dialekt, Zählwerte, Bericht, Änderungsprotokoll |
+
+### Kuratierte Orte `geo_*` (jederzeit neu berechenbar)
+
+Kuratierte Orte, Zuordnung Ortstext → Ort, Ebenen, Koordinaten, Stufe und Fassung der Verzeichnisse;
+berechnet aus `imp_place`, den Verzeichnissen und `usr_place` (`docs/orte.md` Abschnitt 10).
 
 ### Importdaten `imp_*` (jederzeit aus der Datei neu aufbaubar)
 

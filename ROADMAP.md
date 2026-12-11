@@ -33,6 +33,8 @@ Voraussetzung: E1
 - [x] T22 Dateien über ein eigenes Protokoll ausliefern statt über die Asset-Freigabe
 - [x] T19 Medienansicht schnell machen
 - [x] T20 Medien in Reitern und Gruppen, mit Jahresleiste
+- [ ] T35 Medien: Inhaltsleiste, offene Gruppen und Sortierung nach Datum
+- [ ] T31 Medienansicht: Alben und Tabelle
 
 Prüfung: Beide Beispieldateien sind als Projekte importiert, der Bericht nennt jede Abweichung, die Personenliste stimmt mit Ancestry überein.
 
@@ -48,19 +50,19 @@ Prüfung: Re-Import einer geänderten Fassung zeigt die Vorschau richtig, unsich
 
 ## E4: Dashboard, Statistik und Vergleich
 
-Status: offen
+Status: in Arbeit
 
 Ziel: Die Übersicht ist fest gestaltet (Kompakt und Steckbrief, D16); Statistik und Vergleich rechnen mit echten Daten, Drill-Down überall.
 
 Voraussetzung: E2
 
-- [ ] T32 Testlauf für TypeScript mit erfundenem Kleindatensatz
-- [ ] T33 Ausgangsperson und Projektwerte im Projekt speichern
-- [ ] T30 Absprung aus der Übersicht und Zurück in einem Schritt
-- [ ] T26 Gerüst der Übersicht: Kompakt und Steckbrief mit den Modulen `when` und `who`
-- [ ] T27 Module `life`, `cmp` und `check`
-- [ ] T28 Module `kin`, `where` und `media`
-- [ ] T29 Steckbrief vervollständigen, alte Übersicht entfernen, Abnahme
+- [x] T32 Testlauf für TypeScript mit erfundenem Kleindatensatz
+- [x] T33 Ausgangsperson und Projektwerte im Projekt speichern
+- [x] T30 Absprung aus der Übersicht und Zurück in einem Schritt
+- [x] T26 Gerüst der Übersicht: Kompakt und Steckbrief mit den Modulen `when` und `who`
+- [x] T27 Module `life`, `cmp` und `check`
+- [x] T28 Module `kin`, `where` und `media`
+- [~] T29 Steckbrief vervollständigen, alte Übersicht entfernen, Abnahme
 
 Prüfung: Jede Zahl führt per Klick zu den Personen dahinter; Unsicheres ist ausgewiesen; die Übersicht erfüllt `docs/uebersicht.md` Abschnitt 7.
 
@@ -70,9 +72,15 @@ Status: offen
 
 Ziel: Orte werden aufgelöst und korrigiert, die Karte zeigt Stationen und Wanderungen über die Zeit.
 
-Voraussetzung: E2, T2
+Voraussetzung: E2; T2 erst für T41 (Ortsnamen ins Netz)
 
-Prüfung: Über 90 % der Ereignisse der Beispieldateien liegen auf der Karte, Mehrdeutiges ist in „Prüfen“ lösbar.
+- [ ] T37 Ortsverzeichnis und Ebenen je Ortsteil
+- [ ] T38 Kuratierte Orte: Schreibweisen desselben Ortes zusammenführen
+- [ ] T39 Region je Ebene und Wanderungen zwischen kuratierten Orten
+- [ ] T40 Orte: Kuratiert und Original umschalten
+- [ ] T41 Ortsverzeichnisse laden: GeoNames je Land und Mini-GOV
+
+Prüfung: Keine Wanderung zwischen Schreibweisen desselben Ortes; über 90 % der Ereignisse der Beispieldateien liegen auf der Karte, Mehrdeutiges ist in „Prüfen“ lösbar.
 
 ## E6: Graph und Weitergabe
 

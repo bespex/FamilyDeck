@@ -48,7 +48,7 @@ Der **Bericht** (`Report`) zählt jede Art von Abweichung und nennt die ersten 2
 | Verweis auf einen Datensatz, den es nicht gibt | bleibt stehen, die Bedeutungsschicht entscheidet |
 
 Abgelehnt wird eine Datei nur, wenn sie weder einen Kopf noch einen einzigen Datensatz mit Kennung hat;
-dann legt KinDeck auch kein Projekt dafür an. Die Übersicht zeigt den Bericht in der Kachel „Einlesen“.
+dann legt KinDeck auch kein Projekt dafür an. Die Übersicht zeigt den Bericht im Kapitel „Die Datei“ des Steckbriefs (Karte „Einlesen“).
 Die erfundenen Problemdateien liegen in `testdata/problemdateien/`. `@@` im Wert (5.5.1) und die
 Unterschiede von GEDCOM 7.0 löst die Bedeutungsschicht noch nicht auf (`TODO.md`).
 
@@ -68,7 +68,7 @@ Hersteller und entspricht den geplanten `imp_*`-Tabellen (`docs/architektur.md` 
 - **Jede Zeile hat einen von drei Ausgängen:** verstanden (im Modell), bekannt und nur aufbewahrt
   (gezählt je Tag-Pfad, z. B. `OBJE._META`), oder unbekannt (gezählt je Tag-Pfad, erste 100 Zeilen
   genannt). Verloren geht nichts: Der Baum behält jede Zeile, der Import legt sie ab (`imp_raw`). Die
-  Übersicht zeigt die Zahlen in der Kachel „Einlesen“.
+  Übersicht zeigt die Zahlen im Kapitel „Die Datei“ des Steckbriefs (Karte „Einlesen“).
 - **Dialekt:** Trifft die Schicht auf ein Tag, das der Standard nicht kennt, fragt sie erst die
   gemeinsamen Erweiterungen (`dialect/common.rs`: `_PRIM` am Medium, `_UID`, `_FREL`, `_MREL`), dann den Dialekt
   der Datei (`Dialect`-Trait in `dialect/mod.rs`). Der Dialekt übersetzt nur ins Modell; eine Datei

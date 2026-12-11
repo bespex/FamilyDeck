@@ -3,10 +3,10 @@
 // their own coloured block (P7).
 
 import { useEffect, useRef, useState } from "react";
-import { Map, MapPin, Network, NotebookPen, Plus, Users } from "lucide-react";
+import { Flag, Map, MapPin, Network, NotebookPen, Plus, Users } from "lucide-react";
 import { go } from "../actions";
 import { data, THIS_YEAR, type Ev, type Person, type Place, type Status } from "../data";
-import { addFilter, annotate, contextMenu, evColor, evDate, evName, filter, later, life, nm, openPlace, person, selected, selText, setSel, showAncestors, STATUS } from "../demo/select";
+import { addFilter, annotate, contextMenu, evColor, evDate, evName, filter, later, life, nm, openPlace, person, selected, selText, setSel, setStart, showAncestors, STATUS } from "../demo/select";
 import { plural, t } from "../i18n";
 import { get, toast, update, useApp, type NoteDraft } from "../store";
 import { Thumb } from "../views/Media";
@@ -67,6 +67,14 @@ export function PersonDetails({ id }: { id: string }) {
         <button className="act" onClick={() => addFilter("branch", p.id)}>
           <Users size={16} />
           {t("Descendants as selection")}
+        </button>
+        <button
+          className={`act ${s.start === p.id ? "on" : ""}`}
+          title={s.start === p.id ? t("The project starts from this person: ancestor fan and graph. Click: no longer") : t("Start the project from this person: ancestor fan and graph")}
+          onClick={() => setStart(s.start === p.id ? null : p.id)}
+        >
+          <Flag size={16} />
+          {s.start === p.id ? t("Start") : t("As the start")}
         </button>
         <button
           className="act"
