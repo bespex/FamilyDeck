@@ -53,7 +53,6 @@ export function Start() {
       <h2>{t("Open a family file")}</h2>
       <p className="lead">{t("FamilyDeck reads GEDCOM files and never changes them. A project is a folder: the file, its media and what FamilyDeck adds.")}</p>
       <Ways />
-      {s.busy && <p className="mute">{t("Reading …")}</p>}
       {s.error && <p className="err">{tError(s.error)}</p>}
       {recent.length > 0 && (
         <div className="recent">

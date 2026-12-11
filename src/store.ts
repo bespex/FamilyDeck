@@ -97,6 +97,8 @@ export interface AppState {
   project: ProjectInfo | null;
   /** Opening or creating a project is under way. */
   busy: boolean;
+  /** While busy: which project and the step under way, shown over the window. */
+  loading: { name: string; step: string } | null;
   error: string | null;
   view: View;
   media: MediaList | null;
@@ -160,6 +162,7 @@ export interface AppState {
 let state: AppState = {
   project: null,
   busy: false,
+  loading: null,
   error: null,
   view: "dash",
   media: null,

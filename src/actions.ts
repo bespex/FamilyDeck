@@ -13,7 +13,7 @@ const FRESH: Partial<AppState> = { demo: false, people: false, cmpB: {}, sel: {}
 /** The start page shows the error in place; with a project open nothing would, so it comes as a toast. */
 function failed(e: unknown) {
   const error = String(e);
-  update({ busy: false, error });
+  update({ busy: false, loading: null, error });
   if (get().project) toast(tError(error));
 }
 
@@ -75,9 +75,15 @@ export async function locatePlace(place: string, at: [number, number] | null) {
   }
 }
 
+/** The step shown while a project loads; the name is the folder's, the first thing known of it. */
+function loading(dir: string, step: string) {
+  update({ busy: true, error: null, ask: null, loading: { name: dir.replace(/[/\\]+$/, "").replace(/^.*[/\\]/, ""), step } });
+}
+
 async function loaded(info: be.ProjectInfo) {
+  if (info.import) loading(info.dir, t("Reading people and places …"));
   const people = info.import ? await loadPeople() : (setData(null), {});
-  update({ ...FRESH, ...people, project: info, busy: false, error: null, view: "dash", ask: null });
+  update({ ...FRESH, ...people, project: info, busy: false, loading: null, error: null, view: "dash", ask: null });
   await loadMedia();
   if (info.changed) toast(t("The GEDCOM file has changed since the last import."));
 }
@@ -92,7 +98,7 @@ export async function loadMedia() {
 
 export async function openRecent(dir: string) {
   be.setDemo(false);
-  update({ busy: true, error: null });
+  loading(dir, t("Opening the project …"));
   try {
     await loaded(await be.openProject(dir));
   } catch (e) {
@@ -112,7 +118,7 @@ export async function openFolder(path?: string) {
   }
   const use = (g: string) => async () => {
     be.setDemo(false);
-    update({ busy: true, ask: null, error: null });
+    loading(what.dir, t("Reading the GEDCOM file …"));
     try {
       await loaded(await be.openProject(what.dir, g));
     } catch (e) {
@@ -145,13 +151,14 @@ export async function importFile(path?: string) {
     const dir = target.trim();
     if (!dir) return;
     be.setDemo(false);
-    update({ busy: true, ask: null, error: null });
+    loading(dir, t("Reading the GEDCOM file …"));
     try {
       const there = await be.inspectPath(dir);
       if (there.type === "project") {
         // Never written over: the folder is offered as what it is
         update({
           busy: false,
+          loading: null,
           ask: {
             title: t("This folder is a project already"),
             text: t("FamilyDeck does not write into an existing project. Open it, or choose another folder."),

@@ -635,3 +635,11 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .menu.submenu { position: absolute; left: calc(100% + 4px); top: -6px; min-width: 260px; max-width: 420px }
 .menu.submenu .l { display: flex; flex-direction: column; min-width: 0 }
 .menu.submenu .l .s { margin: 0; font-size: 11.5px; color: var(--sx-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+/* While a project loads: the window stays visible, dimmed, with what is under way */
+.veil.loading { cursor: progress; align-items: center; padding-top: 0; animation: kd-fade .25s ease-out }
+.ldbox { display: flex; align-items: center; gap: 14px; background: var(--sx-overlay, var(--sx-raised)); border: 1px solid var(--sx-overlay-line, var(--kd-line)); border-radius: var(--sx-radius-l, 10px); box-shadow: var(--kd-shadow); padding: 18px 22px; min-width: 300px }
+.ldbox .spin { color: var(--sx-accent-ink); flex: none }
+.ldbox div { display: flex; flex-direction: column; gap: 3px }
+.ldbox b { font-size: 14.5px }
+.ldbox span { color: var(--sx-ink-3); font-size: 12.5px }
+@keyframes kd-fade { from { opacity: 0 } }

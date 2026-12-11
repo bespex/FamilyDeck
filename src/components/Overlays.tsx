@@ -2,7 +2,7 @@
 // palette and the toast. Floating panels use the kit's overlay roles (`--sx-overlay`).
 
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronRight, Database, FolderInput, History, Info, Keyboard, Layers, MapPin, FolderOpen, FolderPlus, Globe, Monitor, Palette as Swatch, Settings as Gear, Trash2, X } from "lucide-react";
+import { Check, ChevronRight, LoaderCircle, Database, FolderInput, History, Info, Keyboard, Layers, MapPin, FolderOpen, FolderPlus, Globe, Monitor, Palette as Swatch, Settings as Gear, Trash2, X } from "lucide-react";
 import { Ways } from "../views/Start";
 import "@bespex/themes/appearance";
 import type { Appearance } from "@bespex/themes";
@@ -787,6 +787,21 @@ function RecentMenu({ close }: { close: () => void }) {
   );
 }
 
+/** Over the whole window while a project loads: a large file takes some seconds. */
+function LoadingVeil({ name, step }: { name: string; step: string }) {
+  return (
+    <div className="veil loading" role="status" aria-live="polite">
+      <div className="ldbox">
+        <LoaderCircle size={26} className="spin" />
+        <div>
+          <b>{t("Opening {name}", { name })}</b>
+          <span>{step}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function NewDlg() {
   return (
     <Dlg title={t("New project")} wide>
@@ -892,6 +907,7 @@ export function Overlays() {
       {s.dialog === "pick-branch" && <PersonPicker purpose="branch" />}
       {(s.dialog === "export-md" || s.dialog === "export-ai") && <ExportDlg forAi={s.dialog === "export-ai"} />}
       {s.ask && <AskDlg />}
+      {s.loading && <LoadingVeil name={s.loading.name} step={s.loading.step} />}
       <Menus />
       <ContextMenu />
       <div id="toast" className={s.toast ? "show" : ""}>
