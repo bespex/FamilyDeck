@@ -1,9 +1,9 @@
 // The overview of a project: what the file is, how much is in it, how its media stand. Numbers that
 // need the full import (dates, places) are shown as planned cards, not left out (AGENTS.md).
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { ChartColumn, FileText, Images, Info, Map, Plus, X } from "lucide-react";
-import { T, t } from "../i18n";
+import { LOCALE, T, t, tError } from "../i18n";
 import { update, useApp, type MediaFilter } from "../store";
 import { go } from "../actions";
 import { fmt } from "../components/Frame";
@@ -51,12 +51,13 @@ export function Bars({ items }: { items: { label: string; n: number; color?: str
   );
 }
 
-const ENCODING: Record<string, string> = { utf8: "read as UTF-8", "utf8-bom": "read as UTF-8 with BOM", utf16: "read as UTF-16", windows1252: "read as Windows-1252" };
-const ENDS: Record<string, string> = { crlf: "Windows line ends", lf: "Unix line ends", mixed: "mixed line ends", none: "one line" };
+const ENCODING: Record<string, string> = { utf8: "read as UTF-8", "utf8-bom": "read as UTF-8 with BOM", utf16: "read as UTF-16", ansel: "read as ANSEL", windows1252: "read as Windows-1252" };
+const ENDS: Record<string, string> = { crlf: "Windows line ends", lf: "Unix line ends", mixed: "mixed line ends", cr: "old Mac line ends", none: "one line" };
 
 const DIALECT: Record<string, string> = { ancestry: "Ancestry", "roots-magic": "RootsMagic", standard: "Standard" };
 
-export function Overview() {
+/** `below`: under the dashboard of a project whose people are read; the figures above say the rest. */
+export function Overview({ below = false }: { below?: boolean }) {
   const s = useApp();
   const p = s.project!;
   const m = p.media;
@@ -66,7 +67,7 @@ export function Overview() {
   };
   return (
     <>
-      {s.showHints && (
+      {s.showHints && !below && (
         <div className="hint">
           <Info size={16} />
           <span>
@@ -92,12 +93,24 @@ export function Overview() {
         </div>
       )}
       <div className="grid">
+        {!below && (
+          <>
         <Kpi label={t("People")} value={fmt(p.people)} sub={t("in the file")} onClick={() => go("people")} />
         <Kpi label={t("Families")} value={fmt(p.families)} sub={t("in the file")} />
         <Kpi label={t("Sources")} value={fmt(p.sources)} sub={`${fmt(p.repositories)} ${t("archives")}`} />
         <Kpi label={t("Media")} value={fmt(m.files)} sub={`${fmt(m.refs)} ${t("references")}`} onClick={media("all")} />
-        <Kpi label={t("Time span")} value="–" sub={t("from the dates (E2)")} plan={t("Time span from the dates of birth and death (E2)")} />
-        <Kpi label={t("Places")} value="–" sub={t("from the places (E2)")} plan={t("Places and regions from the place names (E2)")} />
+        {p.dates.years ? (
+          <Kpi label={t("Time span")} value={`${p.dates.years[0]}–${p.dates.years[1]}`} sub={t("years the events name")} />
+        ) : (
+          <Kpi label={t("Time span")} value="–" sub={t("no dated event")} />
+        )}
+        {p.import ? (
+          <Kpi label={t("Places")} value={fmt(p.import.counts.places)} sub={t("different place names")} />
+        ) : (
+          <Kpi label={t("Places")} value="–" sub={t("from the places (E2)")} plan={t("Places and regions from the place names (E2)")} />
+        )}
+          </>
+        )}
 
         <Card title={t("The file")} icon={<FileText size={16} />} span="s5" foot={p.changed ? <span className="warn">{t("The file has changed since the last import. Re-import follows in E3.")}</span> : t("Only read, never changed.")}>
           <div className="kv">
@@ -117,7 +130,7 @@ export function Overview() {
             <span>{fmt(p.lines)}</span>
             <span>{t("Project folder")}</span>
             <span className="mono">{p.dir}</span>
-            {p.importDir && p.importDir !== p.dir && (
+            {p.importDir && (
               <>
                 <span>{t("Came from")}</span>
                 <span className="mono">{p.importDir}</span>
@@ -138,7 +151,7 @@ export function Overview() {
           />
         </Card>
 
-        <Card title={t("Reading")} span="s3" foot={p.problemCount ? t("Nothing was dropped; the import report (E2) lists every line.") : t("Read without problems.")}>
+        <Card title={t("Reading")} span="s3" foot={p.problemCount ? t("Read to the end all the same. The first lines: {lines}", { lines: p.problems.slice(0, 6).map((x) => x.line).join(", ") }) : t("Read without problems.")}>
           <div className="kv" style={{ gridTemplateColumns: "1fr auto" }}>
             <span>{t("Problems")}</span>
             <span className={p.problemCount ? "warn" : "ok"}>{fmt(p.problemCount)}</span>
@@ -146,7 +159,79 @@ export function Overview() {
             <span>{fmt(p.notes)}</span>
             <span>{t("Program tags")}</span>
             <span>{fmt(p.customTags.length)}</span>
+            {p.longLines > 0 && (
+              <>
+                <span>{t("Lines over 255 characters")}</span>
+                <span>{fmt(p.longLines)}</span>
+              </>
+            )}
+            {p.undecodable > 0 && (
+              <>
+                <span>{t("Unreadable characters")}</span>
+                <span className="warn">{fmt(p.undecodable)}</span>
+              </>
+            )}
           </div>
+          {p.import && (
+            <div className="kv" style={{ gridTemplateColumns: "1fr auto", marginTop: 10 }}>
+              <span title={t("Everything the file says is in the project's database, each person with an identity of KinDeck's own.")}>{t("Imported")}</span>
+              <span className="ok">{new Date(p.import.at * 1000).toLocaleString(LOCALE, { dateStyle: "medium", timeStyle: "short" })}</span>
+              <span>{t("People, families, places")}</span>
+              <span>
+                {fmt(p.import.counts.people)} · {fmt(p.import.counts.families)} · {fmt(p.import.counts.places)}
+              </span>
+              <span>{t("Records kept as written")}</span>
+              <span>{fmt(p.import.counts.records)}</span>
+              {p.import.counts.dangling > 0 && (
+                <>
+                  <span title={t("The file points to records it does not contain. The pointers are kept.")}>{t("Pointers into nothing")}</span>
+                  <span className="warn">{fmt(p.import.counts.dangling)}</span>
+                </>
+              )}
+            </div>
+          )}
+          {p.importError && (
+            <div className="foot warn" style={{ marginTop: 10 }}>
+              {t("Not imported into the database: {reason}", { reason: tError(p.importError) })}
+            </div>
+          )}
+          <div className="kv" style={{ gridTemplateColumns: "1fr auto", marginTop: 10 }}>
+            <span>{t("Events and facts")}</span>
+            <span>{fmt(p.meaning.events)}</span>
+            <span>{t("Evidence")}</span>
+            <span>{fmt(p.meaning.citations)}</span>
+            <span title={t("Lines with tags KinDeck knows but does not show yet. They stay in the file.")}>{t("known, only kept")}</span>
+            <span>{fmt(p.meaning.kept)}</span>
+            <span title={p.meaning.unknownLines.length ? t("Lines: {lines}", { lines: p.meaning.unknownLines.slice(0, 12).join(", ") }) : undefined}>{t("unknown tags")}</span>
+            <span className={p.meaning.unknown ? "warn" : "ok"}>{fmt(p.meaning.unknown)}</span>
+            <span>{t("Dates")}</span>
+            <span>{fmt(p.dates.total)}</span>
+            <span>{t("written freely, understood")}</span>
+            <span>{fmt(p.dates.tolerant)}</span>
+            <span>{t("only text, with a year")}</span>
+            <span className={p.dates.textWithYear ? "warn" : undefined}>{fmt(p.dates.textWithYear)}</span>
+            <span title={p.dates.textLines.length ? t("Lines: {lines}", { lines: p.dates.textLines.slice(0, 12).join(", ") }) : undefined}>{t("only text, undated")}</span>
+            <span className={p.dates.text ? "warn" : undefined}>{fmt(p.dates.text)}</span>
+          </div>
+          {p.meaning.unknownTags.length > 0 && (
+            <div className="foot" style={{ marginTop: 10 }}>
+              {t("Unknown")}:{" "}
+              {p.meaning.unknownTags
+                .slice(0, 10)
+                .map(([tag, n]) => `${tag} ${fmt(n)}`)
+                .join(" · ")}
+            </div>
+          )}
+          {p.problemKinds.length > 0 && (
+            <div className="kv" style={{ gridTemplateColumns: "1fr auto", marginTop: 10 }}>
+              {p.problemKinds.map(([kind, n]) => (
+                <Fragment key={kind}>
+                  <span className="warn">{t(kind)}</span>
+                  <span>{fmt(n)}</span>
+                </Fragment>
+              ))}
+            </div>
+          )}
           {p.customTags.length > 0 && (
             <div className="foot" style={{ marginTop: 10 }}>
               {p.customTags

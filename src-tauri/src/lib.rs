@@ -4,8 +4,10 @@
 mod settings;
 
 use kindeck_core::gedcom::Scan;
+use kindeck_core::import;
 use kindeck_core::media::{self, MediaItem, Summary};
 use kindeck_core::project::{self, Inspection, Project};
+use kindeck_core::{db, query};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use settings::Store;
@@ -20,6 +22,10 @@ struct Loaded {
     scan: Scan,
     items: Vec<MediaItem>,
     summary: Summary,
+    /// The import into the project's database: the last run, or why there is none.
+    import: Result<import::Info, String>,
+    /// The GEDCOM file differed from the last import when the project was read (hashing it is not free).
+    changed: bool,
 }
 
 struct App {
@@ -36,7 +42,8 @@ struct ProjectInfo {
     name: String,
     id: String,
     gedcom: String,
-    import_dir: PathBuf,
+    /// Only if the GEDCOM file was copied in from another folder.
+    import_dir: Option<PathBuf>,
     /// The GEDCOM file differs from the last import.
     changed: bool,
     header: kindeck_core::gedcom::Header,
@@ -50,8 +57,16 @@ struct ProjectInfo {
     media_records: usize,
     media: Summary,
     custom_tags: Vec<(String, usize)>,
+    dates: kindeck_core::gedcom::Dates,
+    meaning: kindeck_core::gedcom::Meaning,
+    /// What is in the project's database, and since when.
+    import: Option<import::Info>,
+    import_error: Option<String>,
     problems: Vec<kindeck_core::gedcom::Problem>,
     problem_count: usize,
+    problem_kinds: Vec<(&'static str, usize)>,
+    long_lines: usize,
+    undecodable: usize,
 }
 
 #[derive(Serialize)]
@@ -109,6 +124,12 @@ fn default_projects_root(app: State<'_, App>) -> PathBuf {
     projects_root(&app)
 }
 
+/// The folder KinDeck proposes for a GEDCOM file that is brought in; the user may change it.
+#[tauri::command]
+fn suggest_project_dir(app: State<'_, App>, file: PathBuf) -> PathBuf {
+    project::suggest_dir(&file, &projects_root(&app))
+}
+
 #[tauri::command]
 fn recent_projects(app: State<'_, App>) -> Vec<Recent> {
     let list = app.config.all().get("recent").and_then(Value::as_array).cloned().unwrap_or_default();
@@ -138,17 +159,21 @@ fn open_project(handle: tauri::AppHandle, app: State<'_, App>, dir: PathBuf, ged
 
 /// Copies a single GEDCOM file into a new project folder (D9, way 2).
 #[tauri::command]
-fn create_project(handle: tauri::AppHandle, app: State<'_, App>, file: PathBuf) -> Result<ProjectInfo, String> {
-    let p = Project::create_from_file(&file, &projects_root(&app)).map_err(err)?;
+fn create_project(handle: tauri::AppHandle, app: State<'_, App>, file: PathBuf, dir: PathBuf) -> Result<ProjectInfo, String> {
+    let p = Project::create_from_file(&file, &dir).map_err(err)?;
     load(&handle, &app, p)
 }
 
-fn load(handle: &tauri::AppHandle, app: &App, p: Project) -> Result<ProjectInfo, String> {
+fn load(handle: &tauri::AppHandle, app: &App, mut p: Project) -> Result<ProjectInfo, String> {
     let scan = p.scan().map_err(err)?;
+    // A project without an import gets its first one now. If the database cannot be written, the
+    // project still opens with what the file says, and the overview names the reason
+    let import = import::ensure(&mut p).map_err(err);
     let (items, summary) = media::collect(&scan, &p.resolver());
     allow(handle, &p.dir, &items);
     remember(app, &p);
-    let loaded = Loaded { project: p, scan, items, summary };
+    let changed = p.changed();
+    let loaded = Loaded { project: p, scan, items, summary, import, changed };
     let info = info(&loaded);
     *app.open.lock().unwrap_or_else(|e| e.into_inner()) = Some(loaded);
     Ok(info)
@@ -183,7 +208,7 @@ fn info(l: &Loaded) -> ProjectInfo {
         id: p.meta.id.clone(),
         gedcom: p.meta.gedcom.clone(),
         import_dir: p.meta.import_dir.clone(),
-        changed: p.changed(),
+        changed: l.changed,
         header: s.header.clone(),
         dialect: s.dialect,
         lines: s.lines,
@@ -195,8 +220,15 @@ fn info(l: &Loaded) -> ProjectInfo {
         media_records: s.media_records,
         media: l.summary.clone(),
         custom_tags: s.custom_tags.clone(),
+        dates: s.dates.clone(),
+        meaning: s.meaning.clone(),
+        import: l.import.clone().ok(),
+        import_error: l.import.clone().err(),
         problems: s.problems.clone(),
         problem_count: s.problem_count,
+        problem_kinds: s.problem_kinds.clone(),
+        long_lines: s.long_lines,
+        undecodable: s.undecodable,
     }
 }
 
@@ -208,6 +240,35 @@ fn project_info(app: State<'_, App>) -> Option<ProjectInfo> {
 #[tauri::command]
 fn close_project(app: State<'_, App>) {
     *app.open.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+/// The database of the open project. Opened per call: these are rare (once per project, once per
+/// saved group), and no handle is held while the folder may be copied or synced.
+fn database(app: &State<'_, App>) -> Result<db::Connection, String> {
+    let open = app.open.lock().unwrap_or_else(|e| e.into_inner());
+    let l = open.as_ref().ok_or("No project open")?;
+    db::open(&l.project.dir).map_err(err)
+}
+
+/// The people, families and places the views work on (D15).
+#[tauri::command]
+fn dataset(app: State<'_, App>) -> Result<query::Dataset, String> {
+    query::dataset(&database(&app)?).map_err(err)
+}
+
+#[tauri::command]
+fn groups(app: State<'_, App>) -> Result<Vec<query::Group>, String> {
+    query::groups(&database(&app)?).map_err(err)
+}
+
+#[tauri::command]
+fn save_group(app: State<'_, App>, name: String, sel: Value) -> Result<query::Group, String> {
+    query::save_group(&database(&app)?, &name, &sel).map_err(err)
+}
+
+#[tauri::command]
+fn delete_group(app: State<'_, App>, id: String) -> Result<(), String> {
+    query::delete_group(&database(&app)?, &id).map_err(err)
 }
 
 #[tauri::command]
@@ -248,14 +309,30 @@ fn launch_path() -> Option<PathBuf> {
     p.exists().then_some(p)
 }
 
+/// The window may hand only files of the open project to the system: what lies in its folder and the
+/// outside media its GEDCOM file names. The same border as for showing files (`allow`).
+fn of_project(app: &App, path: &Path) -> Result<(), String> {
+    let open = app.open.lock().unwrap_or_else(|e| e.into_inner());
+    let l = open.as_ref().ok_or("No project open")?;
+    let real = path.canonicalize().map_err(err)?;
+    let inside = l.project.dir.canonicalize().is_ok_and(|d| real.starts_with(d));
+    if inside || l.items.iter().any(|i| i.path.as_deref().is_some_and(|p| Path::new(p) == real)) {
+        Ok(())
+    } else {
+        Err("Not a file of this project".into())
+    }
+}
+
 /// Opens a file in the program the system has for it.
 #[tauri::command]
-fn open_external(path: PathBuf) -> Result<(), String> {
+fn open_external(app: State<'_, App>, path: PathBuf) -> Result<(), String> {
+    of_project(&app, &path)?;
     tauri_plugin_opener::open_path(path, None::<&str>).map_err(err)
 }
 
 #[tauri::command]
-fn reveal(path: PathBuf) -> Result<(), String> {
+fn reveal(app: State<'_, App>, path: PathBuf) -> Result<(), String> {
+    of_project(&app, &path)?;
     tauri_plugin_opener::reveal_item_in_dir(path).map_err(err)
 }
 
@@ -270,6 +347,7 @@ pub fn run() {
             ui_state,
             set_ui_state,
             default_projects_root,
+            suggest_project_dir,
             recent_projects,
             inspect_path,
             open_project,
@@ -277,6 +355,10 @@ pub fn run() {
             project_info,
             close_project,
             media_list,
+            dataset,
+            groups,
+            save_group,
+            delete_group,
             take_in_media,
             open_external,
             reveal,

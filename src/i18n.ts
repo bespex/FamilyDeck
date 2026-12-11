@@ -82,6 +82,14 @@ export function t(text: string, values?: Record<string, string | number>): strin
   return values ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m)) : s;
 }
 
+/** A message from the core: an English key, sometimes with a value after a colon ("…: media/a.jpg"),
+ *  which the dictionary holds as "…: {0}". Texts of the system (file errors) stay as they come. */
+export function tError(message: string): string {
+  const cut = message.indexOf(": ");
+  const key = cut < 0 ? "" : `${message.slice(0, cut)}: {0}`;
+  return lang !== "en" && key in de ? t(key, { 0: message.slice(cut + 2) }) : t(message);
+}
+
 /** A translated sentence with elements in it: every `{name}` is replaced by the prop of that name. */
 export function T({ text, ...parts }: { text: string } & Record<string, ReactNode>): ReactNode {
   const pieces = lookup(text).split(/\{(\w+)\}/);
@@ -106,3 +114,6 @@ export function plural(n: number, one: string, many = `${one}s`): string {
   }
   return `${n} ${n === 1 ? one : many}`;
 }
+
+/** A number in the form of the language (1.234 or 1,234). */
+export const fmt = (n: number) => n.toLocaleString(LOCALE);

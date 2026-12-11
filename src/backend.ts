@@ -6,6 +6,15 @@ import type { Appearance } from "@bespex/themes";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
+/** The demo project is open: everything about the project comes from the invented one below, also
+ *  inside the app. Settings stay real. */
+let demoMode = false;
+export function setDemo(on: boolean) {
+  demoMode = on;
+}
+/** Ask the core? Not in the browser preview and not for the demo project. */
+const core = () => inTauri && !demoMode;
+
 async function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   const { invoke } = await import("@tauri-apps/api/core");
   return invoke<T>(command, args);
@@ -40,12 +49,47 @@ export interface MediaSummary {
   noFile: number;
 }
 
+/** A project's people as the core reads them from its database (`query::Dataset`). */
+export interface DatasetEvent {
+  kind: string;
+  label: string | null;
+  year: number | null;
+  quality: "exact" | "abt" | "bef" | "aft" | "none";
+  day: [number, number] | null;
+  text: string | null;
+  place: string | null;
+  value: string | null;
+  citations: number;
+}
+export interface Dataset {
+  people: { id: string; xref: string; sex: "M" | "F" | "U"; given: string; surname: string; childOf: string[]; partnerIn: string[]; tags: string[]; events: DatasetEvent[]; media: number; citations: number }[];
+  families: { id: string; xref: string; partners: [string, string][]; children: string[]; events: DatasetEvent[] }[];
+  places: { id: string; name: string; parts: string[] }[];
+}
+/** A saved selection of a real project. */
+export interface StoredGroup {
+  id: string;
+  name: string;
+  sel: unknown;
+}
+
+export interface ImportInfo {
+  run: number;
+  /** Seconds since 1970. */
+  at: number;
+  millis: number;
+  /** Imported just now, when the project was opened. */
+  fresh: boolean;
+  counts: { people: number; names: number; families: number; events: number; places: number; sources: number; citations: number; media: number; notes: number; links: number; tags: number; records: number; dangling: number };
+}
+
 export interface ProjectInfo {
   dir: string;
   name: string;
   id: string;
   gedcom: string;
-  importDir: string;
+  /** Only if the GEDCOM file was copied in from another folder. */
+  importDir: string | null;
   changed: boolean;
   header: Header;
   dialect: Dialect;
@@ -58,8 +102,21 @@ export interface ProjectInfo {
   mediaRecords: number;
   media: MediaSummary;
   customTags: [string, number][];
+  /** How the dates were read: in standard form, in another form, or kept as text. */
+  dates: { total: number; standard: number; tolerant: number; textWithYear: number; text: number; textLines: number[]; years: [number, number] | null };
+  /** What was understood: events, evidence, and the tags that were only kept or are unknown. */
+  meaning: { events: number; moves: number; citations: number; tags: number; kept: number; unknown: number; unknownTags: [string, number][]; unknownLines: number[] };
+  /** The import into the project's database; null with `importError` if it could not be written. */
+  import: ImportInfo | null;
+  importError: string | null;
   problems: { line: number; message: string }[];
   problemCount: number;
+  /** Each kind of deviation and how often, most frequent first. */
+  problemKinds: [string, number][];
+  /** Lines over 255 characters: read, but worth knowing. */
+  longLines: number;
+  /** Bytes without a meaning in the file's character set. */
+  undecodable: number;
 }
 
 export interface MediaItem {
@@ -101,6 +158,8 @@ export interface Outcome {
   from: string;
   to: string;
   error: string | null;
+  /** Moved into the project, but the original could not be removed. */
+  originalKept: boolean;
 }
 
 export interface Settings {
@@ -156,39 +215,64 @@ export function inspectPath(path: string): Promise<Inspection> {
 }
 
 export function openProject(dir: string, gedcom?: string): Promise<ProjectInfo> {
-  if (inTauri) return invoke("open_project", { dir, gedcom: gedcom ?? null });
+  if (core()) return invoke("open_project", { dir, gedcom: gedcom ?? null });
   return Promise.resolve(mock.info);
 }
 
-export function createProject(file: string): Promise<ProjectInfo> {
-  if (inTauri) return invoke("create_project", { file });
-  return Promise.resolve(mock.info);
+/** The folder KinDeck proposes for a file that is brought in: projects root + file name. */
+export function suggestProjectDir(file: string): Promise<string> {
+  if (inTauri) return invoke("suggest_project_dir", { file });
+  return Promise.resolve(`/home/beispiel/KinDeck/${file.replace(/^.*\//, "").replace(/\.ged$/i, "")}`);
+}
+
+export function createProject(file: string, dir: string): Promise<ProjectInfo> {
+  if (core()) return invoke("create_project", { file, dir });
+  return Promise.resolve({ ...mock.info, dir });
 }
 
 export function projectInfo(): Promise<ProjectInfo | null> {
-  if (inTauri) return invoke("project_info");
+  if (core()) return invoke("project_info");
   return Promise.resolve({ ...mock.info, media: { ...mock.info.media } });
 }
 
 export function closeProject(): Promise<void> {
-  if (inTauri) return invoke("close_project");
+  if (core()) return invoke("close_project");
   return Promise.resolve();
 }
 
+/** The people of the open project; `null` where there is no database (the preview in a browser). */
+export function dataset(): Promise<Dataset | null> {
+  if (core()) return invoke("dataset");
+  return Promise.resolve(null);
+}
+
+export function groups(): Promise<StoredGroup[]> {
+  if (core()) return invoke("groups");
+  return Promise.resolve([]);
+}
+
+export function saveGroup(name: string, sel: unknown): Promise<StoredGroup> {
+  return invoke("save_group", { name, sel });
+}
+
+export function deleteGroup(id: string): Promise<void> {
+  return invoke("delete_group", { id });
+}
+
 export function mediaList(): Promise<MediaList> {
-  if (inTauri) return invoke("media_list");
+  if (core()) return invoke("media_list");
   return Promise.resolve({ items: mock.items, names: mock.names });
 }
 
 export function takeInMedia(ids: number[], mode: "move" | "copy"): Promise<Outcome[]> {
-  if (inTauri) return invoke("take_in_media", { ids, mode });
+  if (core()) return invoke("take_in_media", { ids, mode });
   const out = mock.items
     .filter((i) => ids.includes(i.id) && i.status === "outside")
     .map((i) => {
       i.status = "inside";
       i.found = "redirected";
       i.rel = `media/${i.name}`;
-      return { from: i.path ?? "", to: i.rel, error: null };
+      return { from: i.path ?? "", to: i.rel, error: null, originalKept: false };
     });
   mock.info.media.outside -= out.length;
   mock.info.media.inside += out.length;
@@ -202,19 +286,19 @@ export function launchPath(): Promise<string | null> {
 }
 
 export function openExternal(path: string): Promise<void> {
-  if (inTauri) return invoke("open_external", { path });
+  if (core()) return invoke("open_external", { path });
   return Promise.resolve();
 }
 
 export function reveal(path: string): Promise<void> {
-  if (inTauri) return invoke("reveal", { path });
+  if (core()) return invoke("reveal", { path });
   return Promise.resolve();
 }
 
 /** A file from the project (or allowed outside media) as a URL the page may load. */
 export function fileUrl(item: MediaItem): string | null {
   if (!item.path) return null;
-  if (inTauri) {
+  if (core()) {
     // convertFileSrc is synchronous and small; loaded once at start below
     return convert ? convert(item.path) : null;
   }
@@ -297,7 +381,7 @@ const mock = (() => {
     name: "Familie Beispiel",
     id: "00000000-0000-4000-8000-000000000000",
     gedcom: "Familie Beispiel.ged",
-    importDir: "/home/beispiel/Ahnen/Familie Beispiel",
+    importDir: null,
     changed: false,
     header: { source: "RootsMagic", sourceName: "RootsMagic", sourceVersion: "10.0", gedcomVersion: "5.5.1", charset: "UTF-8", encoding: "utf8-bom", lineEndings: "crlf" },
     dialect: "roots-magic",
@@ -311,7 +395,14 @@ const mock = (() => {
     media: { refs: 31, files: items.length, inside: count("inside"), outside: count("outside"), ambiguous: 0, missing: count("missing"), online: 0, noFile: count("no-file") },
     customTags: [["_UID", 412], ["_AMTID", 412], ["_PRIM", 31], ["_TMPLT", 88]],
     problems: [{ line: 9031, message: "Line without level or tag skipped" }],
+    dates: { total: 4120, standard: 3367, tolerant: 673, textWithYear: 2, text: 78, textLines: [512, 4410], years: [1612, 2024] },
+    meaning: { events: 3408, moves: 2, citations: 3029, tags: 0, kept: 1424, unknown: 212, unknownTags: [["_TMPLT", 120], ["_WEBTAG", 92]], unknownLines: [88, 131] },
+    import: { run: 1, at: 1796983200, millis: 412, fresh: false, counts: { people: 1424, names: 1520, families: 486, events: 3408, places: 612, sources: 92, citations: 3029, media: 2076, notes: 411, links: 1811, tags: 0, records: 4170, dangling: 0 } },
+    importError: null,
     problemCount: 1,
+    problemKinds: [["Line without level or tag skipped", 1]],
+    longLines: 61,
+    undecodable: 0,
   };
   return { items, names: Object.fromEntries(people), info };
 })();

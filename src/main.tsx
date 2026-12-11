@@ -7,6 +7,7 @@ import "./theme";
 import { inTauri, settings } from "./backend";
 import { step } from "./components/Viewer";
 import { go, openLaunchPath } from "./actions";
+import { undo } from "./demo/select";
 import { get, toast, update, VIEWS } from "./store";
 import { viewable } from "./views/Media";
 import * as store from "./store";
@@ -32,6 +33,7 @@ document.addEventListener(
     if (!el) return;
     e.preventDefault();
     e.stopPropagation();
+    update({ ctx: null });
     toast(t("Planned: {what}", { what: el.dataset.plan ?? "" }));
   },
   true,
@@ -50,8 +52,12 @@ document.addEventListener("keydown", (e) => {
   } else if (e.key === "F1") {
     e.preventDefault();
     update({ dialog: "keys" });
+  } else if (ctrl && e.key.toLowerCase() === "z" && !inField && s.people) {
+    e.preventDefault();
+    undo();
   } else if (e.key === "Escape") {
-    if (s.menu) update({ menu: null });
+    if (s.ctx) update({ ctx: null });
+    else if (s.menu) update({ menu: null });
     else if (s.dialog || s.ask) update({ dialog: null, ask: null });
     else if (s.viewer != null) update({ viewer: null });
   } else if (e.altKey && /^[1-9]$/.test(e.key) && s.project) {

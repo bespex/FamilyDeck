@@ -56,7 +56,7 @@ svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-widt
 .act:hover { background: var(--sx-raised); color: var(--sx-ink) }
 .act > svg { color: var(--sx-accent-ink) }
 .seg { display: inline-flex; border: 1px solid var(--kd-line); border-radius: var(--sx-radius-m, 6px); overflow: hidden }
-.seg button { border: 0; border-right: 1px solid var(--kd-line); background: transparent; padding: 4px 12px; font-size: 13px }
+.seg button { white-space: nowrap; border: 0; border-right: 1px solid var(--kd-line); background: transparent; padding: 4px 12px; font-size: 13px }
 .seg button:last-child { border-right: 0 }
 .seg button:hover { background: var(--sx-hover) }
 .seg button.on { background: var(--sx-accent-fill); color: var(--sx-on-accent) }
@@ -184,6 +184,7 @@ svg.chart .ax { stroke: var(--kd-line) }
 .hint { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; padding: 0 2px 14px; font-size: 12.5px; color: var(--sx-ink-2) }
 .hint b { color: var(--sx-ink); font-weight: 600 }
 .hint > svg { color: var(--sx-accent-ink) }
+.hint { gap: 6px 14px } .hint > .ib { margin-left: auto }
 
 /* Tables */
 table { border-collapse: collapse; width: 100% }
@@ -318,3 +319,27 @@ svg.lucide { flex: none }
 .viewer .vfoot { flex: none; padding: 6px 14px; border-top: 1px solid var(--kd-line); font-size: 12px; color: var(--sx-ink-3); display: flex; gap: 14px }
 .ask .opt { display: flex; flex-direction: column; align-items: flex-start; gap: 1px }
 .ask .opt small { font-size: 11px; opacity: .8; font-weight: 400 }
+
+/* A question with a path to change (bringing in a file: where the project folder goes) */
+.askin { display: block; margin-top: 12px }
+.askin .line { flex-wrap: nowrap }
+.askin input { flex: 1; min-width: 0; font-size: 12.5px }
+
+/* Demo project (T7): the third way on the start page spans both columns */
+.way.wide { grid-column: 1 / -1 }
+.st-documented { color: var(--sx-ok) } .st-open { color: var(--sx-ink-3) } .st-unclear { color: var(--sx-warn) }
+.mapov input[type=range] { width: 100% }
+
+/* Graph of ancestors (demo project) */
+svg.ped .box rect { fill: var(--kd-card); stroke: var(--sx-line-strong); rx: 7 }
+svg.ped .box.m rect { stroke: var(--sx-series-1) }
+svg.ped .box.f rect { stroke: var(--sx-series-2) }
+svg.ped .box.root rect { fill: var(--sx-accent-soft); stroke: var(--sx-accent); stroke-width: 2 }
+svg.ped .box { cursor: pointer }
+svg.ped .box:hover rect { fill: var(--sx-hover) }
+svg.ped .box.unk rect { fill: transparent; stroke-dasharray: 4 3; stroke: var(--sx-line-strong) }
+svg.ped text { fill: var(--sx-ink); font-size: 12.5px }
+svg.ped text.d { fill: var(--sx-ink-3); font-size: 11.5px }
+svg.ped path { stroke: var(--sx-line-strong); fill: none }
+.thumbs { display: flex; gap: 6px; flex-wrap: wrap }
+.thumbs .th { width: 54px; height: 54px; border-radius: var(--sx-radius-m, 6px); border: 1px solid var(--sx-line); background: color-mix(in oklab, var(--sx-panel) 50%, var(--sx-bg)); display: grid; place-items: center; font-size: 10px; color: var(--sx-ink-3); letter-spacing: .06em }

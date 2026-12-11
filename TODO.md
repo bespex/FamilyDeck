@@ -1,11 +1,9 @@
 # TODO
 
-<!-- Nächste Kennungen: T22, I7. -->
+<!-- Nächste Kennungen: T26, I7. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
-- [ ] T1 Roadmap E1–E6 freigeben
-  - Siehe: ROADMAP.md
 - [ ] T2 Online-Dienste bestätigen: OpenFreeMap, GeoNames offline, GOV und Nominatim auf Knopfdruck
   - Siehe: docs/online-dienste.md
 - [ ] T3 Bleiben Ancestry-Personen-IDs (XREF) zwischen zwei Exporten desselben Baums gleich?
@@ -14,43 +12,22 @@
   - Teilbefund: RootsMagic übernimmt dieselben IDs als `_AMTID`; das spricht für Stabilität.
 
 ## Aufgaben
-- [ ] T18 Review des Gerüsts
-  - Warum: Bevor E1 weitergeht, Code, Doku und Bedienung des Gerüsts prüfen und Schwächen früh beheben.
-  - Fertig, wenn: Befunde sind behoben oder als Aufgaben eingetragen, der Nutzer hat die Bedienung gesehen.
-  - [ ] Rust-Kern: `gedcom/`, `media.rs`, `project.rs` gegen `docs/gedcom.md` §6 und D9 (Sonderfälle, Fehlerwege)
-  - [ ] Tauri-Befehle und Asset-Freigabe: nur Projektordner und genannte Medien, CSP
-  - [ ] Oberfläche: nur `var(--sx-…)`, alle Texte über `t()` mit Deutsch, Geplantes gekennzeichnet
-  - [ ] Echte App mit der Kopie unter `.scratch/Beispieldaten/rootsmagic-kopie` und mit `testdata/` durchklicken
-  - Siehe: .scratch/prompts/review-geruest.md
-- [ ] T21 Beim Einspielen einer Datei den Projektordner wählen lassen
-  - Warum: Heute legt KinDeck den Ordner fest unter `<Projektordner-Wurzel>/<Dateiname>/` an; der Nutzer soll Ort und Namen bestimmen.
-  - Fertig, wenn: Der Dialog „KinDeck kopiert die GEDCOM-Datei in einen neuen Ordner. Medien außerhalb lassen sich danach übernehmen.“ zeigt den vorgeschlagenen Ordner (Wurzel aus den Einstellungen + Dateiname) und lässt ihn ändern; ein bestehender, nicht leerer Ordner wird nicht überschrieben, sondern abgelehnt oder als Projekt angeboten.
-  - [ ] `Project::create_from_file` und Befehl `create_project` nehmen den Zielordner entgegen
-  - [ ] Dialog in `src/actions.ts` (`importFile`) mit Ordnerwahl, Texte über `t()` mit Deutsch
-  - Siehe: docs/ENTSCHEIDUNGEN.md (D9), docs/architektur.md#2
-- [~] T6 Fensterrahmen: Ansichtsleiste, Auswahlleiste, Seitenleiste, Zeitleiste
-  - Fertig, wenn: Auswahl mit Chips, Zurück und Gruppen wirkt in allen Ansichten.
-  - Stand: Rahmen steht; Auswahl, Zurück, Gruppen und Zeitleiste sind noch Platzhalter.
-  - Siehe: docs/konzept.md#2-bedienphilosophie
-- [~] T7 Alle Ansichten als Gerüst mit erfundenen Demodaten
-  - Warum: Bedienung beurteilen, bevor echte Daten fließen (D5).
-  - Stand: Übersicht und Medien laufen mit echten Daten, die übrigen Ansichten zeigen, was geplant ist.
-  - Siehe: .scratch/clickdummy/index.html (Vorbild), docs/konzept.md#4-ansichten
-- [~] T8 Befehlspalette, Kontextmenü und Tastenkürzel
-  - Stand: Palette (Strg K) und Tastenkürzel laufen; Kontextmenü fehlt.
-- [ ] T10 GEDCOM-Leser: Zeichen, Zeilen, Datensätze, tolerant mit Bericht
-  - Fertig, wenn: beide Beispieldateien und erfundene Problemdateien ohne Abbruch gelesen werden.
+- [ ] T22 Dateien über ein eigenes Protokoll ausliefern statt über die Asset-Freigabe
+  - Warum: Tauri kann eine Freigabe nicht zurücknehmen; nach einem Projektwechsel bleibt der Ordner des vorigen Projekts bis zum Beenden für das Fenster lesbar. T19 braucht ohnehin einen Weg für Vorschaubilder aus dem Cache.
+  - Fertig, wenn: Das Fenster bekommt Medien und Vorschaubilder nur über die Nummer des Mediums im offenen Projekt; `assetProtocol` ist abgeschaltet.
+  - Siehe: docs/architektur.md#3-quellcode (Dateien im Fenster)
+- [ ] T23 Medien mit unpassendem Pfad findig suchen
+  - Warum: Nach Weg 2 (einzelne Datei eingespielt) sucht die Namenssuche nur im Projektordner; Windows-Pfade (`C:\…`), deren Dateien neben der Ursprungsdatei liegen, gelten als „fehlt“.
+  - Wunsch des Nutzers (2026-12-11): KinDeck versucht, Pfade selbst zu finden, statt sie als „fehlt“ zu melden.
+  - Fertig, wenn: Solche Verweise werden im Herkunftsordner gefunden (begrenzte Tiefe, kein Durchsuchen des ganzen Home-Ordners) oder die Pfadersetzung aus T16 deckt den Fall ab.
+  - [ ] Absoluter Pfad, der nicht stimmt: sein Ende als Teilpfad im Ordner der GEDCOM-Datei suchen (längstes passendes Ende zuerst, zuletzt nur der Dateiname)
+  - [ ] Wine-Pfad: `Z:\home\…` als `/home/…` versuchen (RootsMagic unter Wine schreibt so)
+  - [ ] Die Übersicht sagt, auf welchem Weg ein Medium gefunden wurde
+  - Siehe: docs/gedcom.md#6-medien-und-dateiverweise-d8
+- [ ] T24 `@@` im Wert und Unterschiede von GEDCOM 7.0 in der Bedeutungsschicht
+  - Warum: 5.5.1 schreibt ein `@` im Text doppelt, 7.0 benennt Tags um und ändert Strukturen (`NOTE`/`SNOTE`, `EXID`, `PHRASE`); beides liest die Schicht bisher wörtlich.
+  - Fertig, wenn: eine erfundene 7.0-Datei und eine mit `@@` dasselbe Modell ergeben wie ihre 5.5.1-Entsprechung.
   - Siehe: docs/gedcom.md#2-schichten-des-lesers
-- [ ] T11 Datumsleser mit deutschen und englischen Formen
-  - Fertig, wenn: alle Datumsformen der Beispieldateien erkannt oder als Text ausgewiesen sind.
-  - Siehe: docs/gedcom.md#3-datumsleser
-- [ ] T12 Ancestry-Dialekt
-  - Siehe: docs/gedcom.md#5-ancestry-dialekt
-- [~] T13 Projektordner und SQLite-Schema (Identität, `imp_*`, `usr_*`)
-  - Stand: Projektordner nach D9 läuft (`.kindeck/project.json`, `media.json`); SQLite fehlt.
-  - Siehe: docs/architektur.md#4-datenmodell
-- [ ] T14 Erster Import in ein neues Projekt mit Bericht
-- [ ] T15 Echte Daten in Personenliste, Seitenleiste und Übersicht
 - [ ] T19 Medienansicht schnell machen
   - Warum: Die Ansicht lädt jede Vorschau als Original (im Beispiel 639 Dateien, 281 MB) und zeichnet alle Kacheln.
   - Fertig, wenn: 1 000 Medien öffnen in unter einer Sekunde und scrollen flüssig.
@@ -61,7 +38,7 @@
   - Warum: Hunderte Medien als eine Kachelwand sind unübersichtlich; die Einteilung muss sich auf die Datei stützen.
   - Fertig, wenn: Reiter Personen, Ereignisse, Quellen, Ohne Datei mit Gruppen nach Anker; die Zeitleiste zählt Medien je Jahr, „ohne Jahr“ steht daneben; mit beiden Dialekten geprüft.
   - [ ] Scan merkt sich je Verweis den Anker (Person, Familie, Ereignis, Beleg mit Quelle) und das Datum
-  - [ ] Jahr nach T11 (Datumsleser): eigenes Datum, sonst Ereignis; nie geschätzt
+  - [ ] Jahr vom Datumsleser (`gedcom::date`): eigenes Datum, sonst Ereignis; nie geschätzt
   - Siehe: docs/konzept.md (Medien gliedern), docs/gedcom.md (Woran Medien hängen)
 - [~] T16 Medien aus lokalen Dateiverweisen
   - Warum: Bilder und Dokumente zu Personen zeigen, ohne sie von Ancestry zu holen (D8).

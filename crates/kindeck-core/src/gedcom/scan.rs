@@ -1,18 +1,13 @@
-//! A quick pass over a whole file: what the project and the media view need before the full import
-//! (E2) exists. Counts records, reads the header and people's names, and collects every `FILE` inside
-//! an `OBJE`, inline (RootsMagic) or as a record that people point to (Ancestry).
+//! What the project and the media view need from a file before the full import (E2) exists: header,
+//! counts, people's names and every `FILE` inside an `OBJE`, inline (RootsMagic) or as a record that
+//! people point to (Ancestry). Read from the record tree, so it shares the reader's tolerance.
 
-use super::{Encoding, decode, line_endings, parse_line, raw_lines};
+use super::Encoding;
+use super::date::{self, Reading};
+use super::dialect::Id as Dialect;
+use super::records::{Document, Node, Problem, read};
 use serde::Serialize;
 use std::collections::HashMap;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Dialect {
-    Ancestry,
-    RootsMagic,
-    Standard,
-}
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -61,11 +56,97 @@ pub struct MediaRef {
     pub line: usize,
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub struct Problem {
-    pub line: usize,
-    /// An English key for the interface, e.g. "Line without level skipped".
-    pub message: &'static str,
+/// How the dates of a file were read (docs/gedcom.md, section 3).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Dates {
+    pub total: usize,
+    /// In the form of the standard.
+    pub standard: usize,
+    /// Written another way (German months, numbers, "um"), understood all the same.
+    pub tolerant: usize,
+    /// Kept as text; one year could be read out of it.
+    pub text_with_year: usize,
+    /// Kept as text; the event counts as undated.
+    pub text: usize,
+    /// The first lines whose date stayed text.
+    pub text_lines: Vec<usize>,
+    /// The earliest and the latest year an event of a person or family names.
+    pub years: Option<(i32, i32)>,
+}
+
+/// What the meaning layer made of the file (docs/gedcom.md, section 2), in numbers.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Meaning {
+    /// Events and facts of people and families.
+    pub events: usize,
+    /// Of these, how many say that someone moved.
+    pub moves: usize,
+    /// Pieces of evidence at people, names, events and families.
+    pub citations: usize,
+    /// Tags from the source program.
+    pub tags: usize,
+    /// Lines with a tag that is known and only kept.
+    pub kept: usize,
+    /// Lines with a tag nobody knows.
+    pub unknown: usize,
+    /// Unknown tags and how often, most frequent first; wherever in a record they stand.
+    pub unknown_tags: Vec<(String, usize)>,
+    pub unknown_lines: Vec<usize>,
+}
+
+fn meaning(doc: &Document) -> Meaning {
+    let t = super::meaning::interpret(doc);
+    let events = || t.people.iter().flat_map(|p| &p.events).chain(t.families.iter().flat_map(|f| &f.events));
+    let citations = t.people.iter().map(|p| p.citations.len() + p.names.iter().map(|n| n.citations.len()).sum::<usize>()).sum::<usize>()
+        + t.families.iter().map(|f| f.citations.len()).sum::<usize>()
+        + events().map(|e| e.citations.len()).sum::<usize>();
+    let mut by_tag: HashMap<&str, usize> = HashMap::new();
+    for (path, n) in &t.reading.unknown {
+        *by_tag.entry(path.rsplit('.').next().unwrap_or(path)).or_default() += n;
+    }
+    let mut unknown_tags: Vec<_> = by_tag.into_iter().map(|(k, n)| (k.to_owned(), n)).collect();
+    unknown_tags.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    Meaning {
+        events: events().count(),
+        moves: events().filter(|e| e.kind.is_move()).count(),
+        citations,
+        tags: t.tags.len(),
+        kept: t.reading.kept.values().sum(),
+        unknown: t.reading.unknown.values().sum(),
+        unknown_tags,
+        unknown_lines: t.reading.unknown_lines.clone(),
+    }
+}
+
+/// At most this many lines of unread dates are kept.
+const DATE_LINES_KEPT: usize = 50;
+
+/// Collects the dates below `n`. Change stamps (`CHAN`) are dates of the program, not of the family;
+/// `events` is true while the dates belong to the life of a person or family, not to a source or medium.
+fn dates(n: &Node, events: bool, out: &mut Dates) {
+    if n.tag == "DATE" && !n.value.trim().is_empty() {
+        let d = date::parse(&n.value);
+        out.total += 1;
+        match (d.reading, d.first) {
+            (Reading::Standard, _) => out.standard += 1,
+            (Reading::Tolerant, _) => out.tolerant += 1,
+            (Reading::Text, Some(_)) => out.text_with_year += 1,
+            (Reading::Text, None) => out.text += 1,
+        }
+        if d.reading == Reading::Text && out.text_lines.len() < DATE_LINES_KEPT {
+            out.text_lines.push(n.line);
+        }
+        if events && d.reading != Reading::Text {
+            for y in [d.first, d.second].into_iter().flatten().map(|p| p.year) {
+                out.years = Some(out.years.map_or((y, y), |(a, b)| (a.min(y), b.max(y))));
+            }
+        }
+    }
+    for c in n.children.iter().filter(|c| c.tag != "CHAN") {
+        dates(c, events && !matches!(c.tag.as_str(), "SOUR" | "OBJE" | "NOTE"), out);
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -84,39 +165,43 @@ pub struct Scan {
     pub media: Vec<MediaRef>,
     /// Tags starting with `_` and how often they occur; the report lists them (D6).
     pub custom_tags: Vec<(String, usize)>,
+    pub dates: Dates,
+    pub meaning: Meaning,
     pub problems: Vec<Problem>,
     pub problem_count: usize,
-}
-
-/// At most this many problems are kept with their line; the rest are only counted.
-const PROBLEMS_KEPT: usize = 200;
-
-/// An `OBJE` block being read: its files, and what applies to all of them.
-struct Block {
-    level: u8,
-    /// The `@O…@` of an OBJE record; its owners come from pointers.
-    record: Option<String>,
-    owner: Option<String>,
-    files: Vec<MediaRef>,
-    title: Option<String>,
-    primary: bool,
+    /// Each kind of problem and how often, most frequent first.
+    pub problem_kinds: Vec<(&'static str, usize)>,
+    /// Lines over 255 characters and bytes without meaning: noticed, not a problem of the structure.
+    pub long_lines: usize,
+    pub undecodable: usize,
+    /// False if the file has neither a header nor a single record with an id.
+    pub is_gedcom: bool,
 }
 
 pub fn scan(bytes: &[u8]) -> Scan {
-    let (text, encoding) = decode(bytes);
-    let mut header = Header {
-        source: None,
-        source_name: None,
-        source_version: None,
-        gedcom_version: None,
-        charset: None,
-        encoding,
-        line_endings: line_endings(&text),
+    of(&read(bytes))
+}
+
+/// The scan of a file that is already read.
+pub fn of(doc: &Document) -> Scan {
+    let head = doc.head();
+    let at = |path: &[&str]| head.and_then(|h| h.at(path)).map(str::to_owned);
+    let header = Header {
+        source: at(&["SOUR"]),
+        source_name: at(&["SOUR", "NAME"]),
+        source_version: at(&["SOUR", "VERS"]),
+        gedcom_version: at(&["GEDC", "VERS"]),
+        charset: at(&["CHAR"]),
+        encoding: doc.encoding,
+        line_endings: doc.line_endings,
     };
+    let dialect = Dialect::of(header.source.as_deref());
+    let mut problem_kinds: Vec<_> = doc.report.kinds.iter().map(|(k, n)| (*k, *n)).collect();
+    problem_kinds.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
     let mut s = Scan {
-        header: header.clone(),
-        dialect: Dialect::Standard,
-        lines: 0,
+        header,
+        dialect,
+        lines: doc.lines,
         people: Vec::new(),
         families: 0,
         family_partners: Vec::new(),
@@ -126,192 +211,94 @@ pub fn scan(bytes: &[u8]) -> Scan {
         media_records: 0,
         media: Vec::new(),
         custom_tags: Vec::new(),
-        problems: Vec::new(),
-        problem_count: 0,
+        dates: Dates::default(),
+        meaning: meaning(doc),
+        problems: doc.report.problems.clone(),
+        problem_count: doc.report.problem_count,
+        problem_kinds,
+        long_lines: doc.report.long_lines,
+        undecodable: doc.report.undecodable,
+        is_gedcom: doc.is_gedcom(),
     };
-    let mut custom: HashMap<String, usize> = HashMap::new();
-    // Path of tags from level 0 down to the current line
-    let mut path: Vec<String> = Vec::new();
-    let mut record: Option<String> = None;
-    let mut record_tag = String::new();
-    let mut named = false;
-    let mut block: Option<Block> = None;
+    let mut custom: HashMap<&str, usize> = HashMap::new();
     // OBJE record → records that point to it
-    let mut pointers: HashMap<String, Vec<String>> = HashMap::new();
-    let mut from_records: Vec<MediaRef> = Vec::new();
-    let mut record_files: HashMap<usize, String> = HashMap::new();
+    let mut pointers: HashMap<&str, Vec<String>> = HashMap::new();
+    // Files of OBJE records wait for the pointers: their owners
+    let mut from_records: Vec<(&str, MediaRef)> = Vec::new();
 
-    let problem = |s: &mut Scan, line: usize, message: &'static str| {
-        s.problem_count += 1;
-        if s.problems.len() < PROBLEMS_KEPT {
-            s.problems.push(Problem { line, message });
-        }
-    };
-
-    for (no, raw) in raw_lines(&text) {
-        s.lines = no;
-        if raw.trim().is_empty() {
-            continue;
-        }
-        let Some(line) = parse_line(no, raw) else {
-            problem(&mut s, no, "Line without level or tag skipped");
-            continue;
-        };
-        let level = line.level as usize;
-        if level > path.len() {
-            problem(&mut s, no, "Level jumps; line read as one level deeper");
-        }
-        path.truncate(level.min(path.len()));
-        path.push(line.tag.to_owned());
-        if line.tag.starts_with('_') {
-            *custom.entry(line.tag.to_owned()).or_default() += 1;
-        }
-
-        // A finished OBJE block: a line at its level or above
-        if block.as_ref().is_some_and(|b| line.level <= b.level) {
-            flush(block.take(), &mut s.media, &mut from_records, &mut record_files);
-        }
-
-        if line.level == 0 {
-            record = line.xref.map(str::to_owned);
-            record_tag = line.tag.to_owned();
-            named = false;
-            match line.tag {
-                "INDI" => s.people.push(Person { xref: record.clone().unwrap_or_default(), name: String::new() }),
-                "FAM" => {
-                    s.families += 1;
-                    s.family_partners.push(Family { xref: record.clone().unwrap_or_default(), partners: Vec::new() });
-                }
-                "SOUR" => s.sources += 1,
-                "NOTE" => s.notes += 1,
-                "REPO" => s.repositories += 1,
-                "OBJE" => {
-                    s.media_records += 1;
-                    block = Some(Block { level: 0, record: record.clone(), owner: None, files: Vec::new(), title: None, primary: false });
-                }
-                _ => {}
+    for record in &doc.records {
+        let xref = record.xref.clone().unwrap_or_default();
+        match record.tag.as_str() {
+            "HEAD" => continue,
+            "INDI" => {
+                s.people.push(Person { xref: xref.clone(), name: record.child("NAME").map(|n| clean_name(&n.value)).unwrap_or_default() })
             }
-            continue;
-        }
-
-        if record_tag == "HEAD" {
-            match path.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
-                ["HEAD", "SOUR"] => header.source = Some(line.value.trim().to_owned()),
-                ["HEAD", "SOUR", "NAME"] => header.source_name = Some(line.value.trim().to_owned()),
-                ["HEAD", "SOUR", "VERS"] => header.source_version = Some(line.value.trim().to_owned()),
-                ["HEAD", "GEDC", "VERS"] => header.gedcom_version = Some(line.value.trim().to_owned()),
-                ["HEAD", "CHAR"] => header.charset = Some(line.value.trim().to_owned()),
-                _ => {}
+            "FAM" => {
+                s.families += 1;
+                let partners =
+                    record.children.iter().filter(|c| c.tag == "HUSB" || c.tag == "WIFE").map(|c| c.value.trim().to_owned()).collect();
+                s.family_partners.push(Family { xref: xref.clone(), partners });
             }
-            continue;
-        }
-
-        if record_tag == "INDI" && line.level == 1 && line.tag == "NAME" && !named {
-            named = true;
-            if let Some(p) = s.people.last_mut() {
-                p.name = clean_name(line.value);
-            }
-        }
-
-        if record_tag == "FAM"
-            && line.level == 1
-            && (line.tag == "HUSB" || line.tag == "WIFE")
-            && let Some(f) = s.family_partners.last_mut()
-        {
-            f.partners.push(line.value.trim().to_owned());
-        }
-
-        if line.tag == "OBJE" {
-            if line.value.starts_with('@') {
-                // A pointer to an OBJE record
-                if let Some(owner) = &record {
-                    pointers.entry(line.value.trim().to_owned()).or_default().push(owner.clone());
-                }
-            } else {
-                block =
-                    Some(Block { level: line.level, record: None, owner: record.clone(), files: Vec::new(), title: None, primary: false });
-            }
-            continue;
-        }
-
-        let Some(b) = block.as_mut() else { continue };
-        match line.tag {
-            "FILE" => b.files.push(MediaRef {
-                file: line.value.to_owned(),
-                form: None,
-                title: None,
-                owners: b.owner.iter().cloned().collect(),
-                primary: false,
-                line: no,
-            }),
-            "CONC" | "CONT" if path.len() >= 2 && path[path.len() - 2] == "FILE" => {
-                if let Some(f) = b.files.last_mut() {
-                    if line.tag == "CONT" {
-                        f.file.push('\n');
-                    }
-                    f.file.push_str(line.value);
-                }
-            }
-            "FORM" if line.level as usize == b.level as usize + 2 || line.level as usize == b.level as usize + 1 => {
-                if let Some(f) = b.files.last_mut() {
-                    f.form.get_or_insert_with(|| line.value.trim().to_lowercase());
-                }
-            }
-            "TITL" => {
-                let title = line.value.trim().to_owned();
-                match b.files.last_mut() {
-                    // 5.5.1: TITL under FILE belongs to that file
-                    Some(f) if line.level as usize == b.level as usize + 2 => f.title = Some(title),
-                    _ => b.title = Some(title),
-                }
-            }
-            "_PRIM" => b.primary = line.value.trim().eq_ignore_ascii_case("y"),
+            "SOUR" => s.sources += 1,
+            "NOTE" => s.notes += 1,
+            "REPO" => s.repositories += 1,
+            "OBJE" => s.media_records += 1,
             _ => {}
         }
-    }
-    flush(block.take(), &mut s.media, &mut from_records, &mut record_files);
-
-    // Records' media get their owners from the pointers
-    for mut m in from_records {
-        if let Some(rec) = record_files.remove(&m.line) {
-            m.owners = pointers.get(&rec).cloned().unwrap_or_default();
+        // Records of a program's own (`_EVDEF` of RootsMagic) use DATE for other things than dates
+        if !record.tag.starts_with('_') {
+            dates(record, matches!(record.tag.as_str(), "INDI" | "FAM"), &mut s.dates);
         }
+        for n in record.walk() {
+            if n.tag.starts_with('_') {
+                *custom.entry(n.tag.as_str()).or_default() += 1;
+            }
+            if n.tag != "OBJE" {
+                continue;
+            }
+            if let Some(target) = n.pointer() {
+                if n.line != record.line && record.xref.is_some() {
+                    pointers.entry(target).or_default().push(xref.clone());
+                }
+                continue;
+            }
+            let own = n.line == record.line;
+            for file in files(n, if own { None } else { record.xref.as_deref() }) {
+                match (own, record.xref.as_deref()) {
+                    (true, Some(rec)) => from_records.push((rec, file)),
+                    _ => s.media.push(file),
+                }
+            }
+        }
+    }
+    for (rec, mut m) in from_records {
+        m.owners = pointers.get(rec).cloned().unwrap_or_default();
         s.media.push(m);
     }
     s.media.sort_by_key(|m| m.line);
 
-    let source = header.source.as_deref().unwrap_or("").to_lowercase();
-    s.dialect = if source.contains("ancestry") {
-        Dialect::Ancestry
-    } else if source.contains("rootsmagic") {
-        Dialect::RootsMagic
-    } else {
-        Dialect::Standard
-    };
-    s.header = header;
-    let mut custom: Vec<_> = custom.into_iter().collect();
+    let mut custom: Vec<_> = custom.into_iter().map(|(k, n)| (k.to_owned(), n)).collect();
     custom.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
     s.custom_tags = custom;
     s
 }
 
-/// Hands a finished block's files on. Files of an OBJE record wait for the pointers (their owners);
-/// `record_files` remembers their record by line number.
-fn flush(block: Option<Block>, media: &mut Vec<MediaRef>, from_records: &mut Vec<MediaRef>, record_files: &mut HashMap<usize, String>) {
-    let Some(b) = block else { return };
-    for mut f in b.files {
-        if f.title.is_none() {
-            f.title = b.title.clone();
-        }
-        f.primary = b.primary;
-        match &b.record {
-            Some(rec) => {
-                record_files.insert(f.line, rec.clone());
-                from_records.push(f);
-            }
-            None => media.push(f),
-        }
-    }
+/// The files of one `OBJE` block. Title and format stand under the file (5.5.1) or under the block
+/// (5.5, RootsMagic), where they hold for every file that has none of its own.
+fn files(obje: &Node, owner: Option<&str>) -> Vec<MediaRef> {
+    let block_title =
+        obje.walk().skip(1).filter(|n| n.tag == "TITL").find(|t| !obje.all("FILE").any(|f| f.children.iter().any(|c| std::ptr::eq(c, *t))));
+    let primary = obje.walk().any(|n| n.tag == "_PRIM" && n.value.trim().eq_ignore_ascii_case("y"));
+    obje.all("FILE")
+        .map(|f| MediaRef {
+            file: f.value.clone(),
+            form: f.at(&["FORM"]).or(obje.at(&["FORM"])).map(str::to_lowercase),
+            title: f.at(&["TITL"]).or(block_title.map(|t| t.value.trim())).map(str::to_owned),
+            owners: owner.iter().map(|o| (*o).to_owned()).collect(),
+            primary,
+            line: f.line,
+        })
+        .collect()
 }
 
 /// "Anna Maria /Schulte/" → "Anna Maria Schulte"
@@ -362,10 +349,25 @@ mod tests {
     }
 
     #[test]
+    fn dates_are_counted_by_how_they_were_read() {
+        let text = "0 HEAD\n1 DATE 1 JAN 2026\n0 @I1@ INDI\n1 BIRT\n2 DATE 14 MAR 1852\n2 SOUR @S1@\n3 DATA\n4 DATE 1700\n1 DEAT\n2 DATE um 1920\n\
+1 RESI\n2 DATE Ostern 1890\n1 EVEN\n2 DATE unbekannt\n1 BURI\n2 DATE\n1 CHAN\n2 DATE 2 FEB 2025\n0 @F1@ FAM\n1 MARR\n2 DATE BET 1870 AND 1875\n\
+0 @S1@ SOUR\n1 DATA\n2 EVEN BIRT\n3 DATE FROM 1600 TO 1650\n0 @X1@ _EVDEF\n1 DATE Y\n0 TRLR\n";
+        let d = scan(text.as_bytes()).dates;
+        assert_eq!((d.total, d.standard, d.tolerant, d.text_with_year, d.text), (7, 4, 1, 1, 1));
+        assert_eq!(d.text_lines, [12, 14]);
+        // Only what people and families lived through; not the dates of sources, changes or the file
+        assert_eq!(d.years, Some((1852, 1920)));
+    }
+
+    #[test]
     fn broken_lines_are_reported_not_fatal() {
         let s = scan(b"0 HEAD\nkaputt\n0 @I1@ INDI\n1 NAME A /B/\n0 TRLR\n");
         assert_eq!(s.people.len(), 1);
         assert_eq!(s.problem_count, 1);
         assert_eq!(s.problems[0].line, 2);
+        assert_eq!(s.problem_kinds, [("Line without level or tag skipped", 1)]);
+        assert!(s.is_gedcom);
+        assert!(!scan(b"Liebe Tante,\nanbei die Liste.\n").is_gedcom);
     }
 }

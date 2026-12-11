@@ -125,7 +125,8 @@ impl Resolver {
     pub fn resolve(&self, file: &str) -> Resolved {
         let kind = classify(file);
         let done = |status, path: Option<PathBuf>, found| Resolved { status, kind, path, found, candidates: Vec::new() };
-        if let Some(to) = self.redirects.get(file) {
+        // media.json travels with the folder (also from other people): a target outside it is ignored
+        if let Some(to) = self.redirects.get(file).filter(|to| stays_inside(to)) {
             let p = self.project.join(to);
             if p.is_file() {
                 return done(Status::Inside, Some(p), Some(Found::Redirected));
@@ -153,11 +154,12 @@ impl Resolver {
         }
         for t in &tries {
             if t.is_file() {
-                return done(self.status_of(t), Some(clean(t)), Some(Found::AsWritten));
+                let p = real(t);
+                return done(self.status_of(&p), Some(p), Some(Found::AsWritten));
             }
         }
         for t in &tries {
-            if let Some(p) = find_ignoring_case(t) {
+            if let Some(p) = find_ignoring_case(t).map(|p| real(&p)) {
                 return done(self.status_of(&p), Some(p), Some(Found::IgnoringCase));
             }
         }
@@ -171,7 +173,7 @@ impl Resolver {
     }
 
     fn status_of(&self, p: &Path) -> Status {
-        if clean(p).starts_with(&self.project) { Status::Inside } else { Status::Outside }
+        if p.starts_with(&self.project) { Status::Inside } else { Status::Outside }
     }
 
     fn index(&self) -> &HashMap<String, Vec<PathBuf>> {
@@ -210,9 +212,10 @@ fn percent_decode(s: &str) -> String {
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
     while i < b.len() {
+        // On bytes, not on the text: after a `%` anything may follow, also half a character
         if b[i] == b'%'
             && i + 2 < b.len()
-            && let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16)
+            && let Some(v) = std::str::from_utf8(&b[i + 1..i + 3]).ok().and_then(|h| u8::from_str_radix(h, 16).ok())
         {
             out.push(v);
             i += 3;
@@ -222,6 +225,17 @@ fn percent_decode(s: &str) -> String {
         i += 1;
     }
     String::from_utf8_lossy(&out).into_owned()
+}
+
+/// A path from a project's own files (media.json, project.json) that cannot leave the project folder.
+pub fn stays_inside(rel: &str) -> bool {
+    !rel.is_empty() && Path::new(rel).components().all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
+}
+
+/// The file as the disk names it, links followed: only so "inside the project" is true, and one file
+/// reached on two ways stays one medium.
+fn real(p: &Path) -> PathBuf {
+    p.canonicalize().unwrap_or_else(|_| clean(p))
 }
 
 /// Removes `.` and `..` without touching the disk.
@@ -247,6 +261,11 @@ fn find_ignoring_case(p: &Path) -> Option<PathBuf> {
     for c in p.components() {
         match c {
             Component::Normal(name) => {
+                // The name as written wins where two entries differ only in case
+                if cur.join(name).exists() {
+                    cur.push(name);
+                    continue;
+                }
                 let want = name.to_string_lossy().nfc().collect::<String>().to_lowercase();
                 let next = std::fs::read_dir(if cur.as_os_str().is_empty() { Path::new(".") } else { &cur })
                     .ok()?
@@ -416,6 +435,21 @@ pub struct Outcome {
     pub from: String,
     pub to: String,
     pub error: Option<String>,
+    /// A move that put the file into the project but could not remove the original (no right to).
+    pub original_kept: bool,
+}
+
+/// Copies to a path that must not exist yet. `create_new` makes "never overwrite" hold even if another
+/// program writes the same name in that moment; half a copy (disk full) is taken away again.
+fn copy_new(from: &Path, to: &Path) -> std::io::Result<()> {
+    let mut src = std::fs::File::open(from)?;
+    let mut dst = std::fs::OpenOptions::new().write(true).create_new(true).open(to)?;
+    let copied = std::io::copy(&mut src, &mut dst).and_then(|_| dst.sync_all());
+    if copied.is_err() {
+        drop(dst);
+        let _ = std::fs::remove_file(to);
+    }
+    copied
 }
 
 /// Carries out a plan. Never overwrites; a move across file systems copies and then removes.
@@ -423,27 +457,34 @@ pub fn execute(plan: &[Transfer], project: &Path, mode: Mode) -> Vec<Outcome> {
     plan.iter()
         .map(|t| {
             let to = project.join(&t.to);
-            let result = (|| -> Result<()> {
-                if to.exists() {
-                    return Err(Error::Exists(t.to.clone()));
+            let exists =
+                |e: std::io::Error| if e.kind() == std::io::ErrorKind::AlreadyExists { Error::Exists(t.to.clone()) } else { Error::Io(e) };
+            // Ok(true): the file is in the project, the original could not be removed
+            let result = (|| -> Result<bool> {
+                if !stays_inside(&t.to) {
+                    return Err(Error::Damaged("media target"));
                 }
                 if let Some(dir) = to.parent() {
                     std::fs::create_dir_all(dir)?;
                 }
-                match mode {
-                    Mode::Copy => {
-                        std::fs::copy(&t.from, &to)?;
-                    }
-                    Mode::Move => {
-                        if std::fs::rename(&t.from, &to).is_err() {
-                            std::fs::copy(&t.from, &to)?;
-                            std::fs::remove_file(&t.from)?;
-                        }
+                // A hard link instead of `rename`, which would silently replace an existing file
+                if mode == Mode::Move {
+                    match std::fs::hard_link(&t.from, &to) {
+                        Ok(()) => return Ok(std::fs::remove_file(&t.from).is_err()),
+                        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Err(exists(e)),
+                        // Another file system, or one without links: copy below
+                        Err(_) => {}
                     }
                 }
-                Ok(())
+                copy_new(&t.from, &to).map_err(exists)?;
+                Ok(mode == Mode::Move && std::fs::remove_file(&t.from).is_err())
             })();
-            Outcome { from: t.from.to_string_lossy().into_owned(), to: t.to.clone(), error: result.err().map(|e| e.to_string()) }
+            Outcome {
+                from: t.from.to_string_lossy().into_owned(),
+                to: t.to.clone(),
+                original_kept: matches!(result, Ok(true)),
+                error: result.err().map(|e| e.to_string()),
+            }
         })
         .collect()
 }
@@ -462,6 +503,9 @@ mod tests {
         assert_eq!(classify("file:///home/x/a%20b.jpg"), RefKind::FileUri);
         assert_eq!(classify("https://example.org/a.jpg"), RefKind::Url);
         assert_eq!(normalize("file:///home/x/a%20b.jpg", RefKind::FileUri), "/home/x/a b.jpg");
+        // A `%` before half a character must not stop the import (D6)
+        assert_eq!(normalize("file:///x/50%aä.jpg", RefKind::FileUri), "/x/50%aä.jpg");
+        assert_eq!(percent_decode("100%"), "100%");
     }
 
     #[test]
@@ -513,5 +557,26 @@ mod tests {
         let r = Resolver::new(&project, &project, BTreeMap::from([(file.clone(), p[0].to.clone())]));
         let res = r.resolve(&file);
         assert_eq!((res.status, res.found), (Status::Inside, Some(Found::Redirected)));
+
+        // A target that appeared after planning is kept, for move and for copy
+        fs::write(ext.join("Neu.pdf"), b"neu").unwrap();
+        fs::write(project.join("media/Neu.pdf"), b"alt").unwrap();
+        let clash = [Transfer { from: ext.join("Neu.pdf"), to: "media/Neu.pdf".into(), originals: vec![] }];
+        for mode in [Mode::Move, Mode::Copy] {
+            assert!(execute(&clash, &project, mode)[0].error.is_some());
+            assert_eq!(fs::read(project.join("media/Neu.pdf")).unwrap(), b"alt");
+            assert!(ext.join("Neu.pdf").exists());
+        }
+    }
+
+    #[test]
+    fn redirects_cannot_leave_the_project() {
+        let root = tempfile::tempdir().unwrap();
+        let project = root.path().join("P");
+        fs::create_dir_all(&project).unwrap();
+        fs::write(root.path().join("geheim.txt"), b"x").unwrap();
+        let r = Resolver::new(&project, &project, BTreeMap::from([("a.txt".to_owned(), "../geheim.txt".to_owned())]));
+        assert_eq!(r.resolve("a.txt").status, Status::Missing);
+        assert!(stays_inside("media/a b.jpg") && !stays_inside("/etc/passwd") && !stays_inside("media/../../x") && !stays_inside(""));
     }
 }

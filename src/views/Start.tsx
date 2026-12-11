@@ -1,10 +1,10 @@
 // No project open: the two ways to a project (D9) and the projects opened last.
 
 import { useEffect, useState } from "react";
-import { FileInput, FolderOpen } from "lucide-react";
+import { FileInput, FlaskConical, FolderOpen } from "lucide-react";
 import * as be from "../backend";
-import { importFile, openFolder, openRecent } from "../actions";
-import { t } from "../i18n";
+import { importFile, openDemo, openFolder, openRecent } from "../actions";
+import { t, tError } from "../i18n";
 import { useApp } from "../store";
 
 export function Start() {
@@ -32,9 +32,16 @@ export function Start() {
           </b>
           <span>{t("A single file, e.g. an export from Ancestry. KinDeck creates a project folder for it.")}</span>
         </button>
+        <button className="way wide" onClick={() => void openDemo()} disabled={s.busy}>
+          <b>
+            <FlaskConical size={18} />
+            {t("Demo project")}
+          </b>
+          <span>{t("An invented family over ten generations. Every view works here, also those your own files still wait for: map and annotations.")}</span>
+        </button>
       </div>
       {s.busy && <p className="mute">{t("Reading …")}</p>}
-      {s.error && <p className="err">{t(s.error)}</p>}
+      {s.error && <p className="err">{tError(s.error)}</p>}
       {recent.length > 0 && (
         <div className="recent">
           <h2 className="cap" style={{ margin: "0 0 6px" }}>

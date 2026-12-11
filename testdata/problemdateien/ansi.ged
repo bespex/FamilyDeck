@@ -1,0 +1,16 @@
+0 HEAD
+1 SOUR Erfunden
+1 GEDC
+2 VERS 5.5.1
+1 CHAR ANSI
+0 @I1@ INDI
+1 NAME Jörg /Müller/
+1 BIRT
+2 DATE 3 MAR 1871
+2 PLAC Groß Beispiel, Kr. Musterburg
+0 @I2@ INDI
+1 NAME Zoë /Lukasik/
+0 @F1@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+0 TRLR

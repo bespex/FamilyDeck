@@ -6,6 +6,7 @@ import { openExternal, reveal } from "../backend";
 import { t } from "../i18n";
 import { update, useApp } from "../store";
 import { KIND_ICON, STATUS_LABEL, Thumb } from "../views/Media";
+import { NoteEditor, PersonDetails, PlaceDetails } from "./DemoInspector";
 import { size } from "./Viewer";
 
 const FOUND: Record<string, string> = {
@@ -136,7 +137,8 @@ function MediaDetails({ id }: { id: number }) {
 
 export function Inspector() {
   const s = useApp();
-  const title = s.inspect?.type === "media" ? t("Medium") : t("Details");
+  const titles = { media: "Medium", person: "Person", place: "Place", note: "Annotation" };
+  const title = s.inspect ? t(titles[s.inspect.type]) : t("Details");
   return (
     <aside id="iside" className="sx-chrome">
       <div className="ihead">
@@ -149,6 +151,12 @@ export function Inspector() {
       <div id="insp">
         {s.inspect?.type === "media" ? (
           <MediaDetails id={s.inspect.id} />
+        ) : s.inspect?.type === "person" && s.people ? (
+          <PersonDetails id={s.inspect.id} />
+        ) : s.inspect?.type === "place" && s.people ? (
+          <PlaceDetails id={s.inspect.id} />
+        ) : s.inspect?.type === "note" ? (
+          <NoteEditor draft={s.inspect.draft} />
         ) : (
           <div className="empty">
             <PanelRight size={40} strokeWidth={1.2} />

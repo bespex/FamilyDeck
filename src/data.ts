@@ -1,0 +1,249 @@
+// The people every view works on (D15): the invented family of the demo project, or what the core
+// read from the database of a real project. Both have the same shape, so the views do not know which
+// they show. A real file leaves gaps the invented one never has: no year of birth, one parent only,
+// no sex, no coordinates; the types say so.
+
+import type { Dataset, DatasetEvent } from "./backend";
+import { demo, THIS_YEAR, type Status } from "./demo/data";
+
+export { FLIGHT, THIS_YEAR, type Status } from "./demo/data";
+
+export type Sex = "M" | "F" | "U";
+/** How a date reads: on the day or in the year, about then, before, after, or not given. */
+export type Quality = "exact" | "abt" | "bef" | "aft" | "none";
+/** `BIRT`, `MARR`, `RESI`, `DEAT`, `OCCU`, or the core's word for any other kind (`baptism` …). */
+export type EventType = string;
+
+export interface Place {
+  id: string;
+  /** The smallest part: the village or town. */
+  name: string;
+  /** As written in the file, when that is more than the name. */
+  full?: string;
+  region: string;
+  /** Coordinates come with the place service (E5); the demo has them. */
+  lat: number | null;
+  lon: number | null;
+}
+
+export interface Ev {
+  t: EventType;
+  y: number | null;
+  q?: Quality;
+  /** Day and month, where the date is exact. */
+  d?: [number, number];
+  pl?: string | null;
+  /** The family of a marriage. */
+  f?: string;
+  note?: string;
+  /** The value: an occupation, a cause of death. */
+  v?: string;
+  /** What the file calls an event KinDeck has no kind for. */
+  label?: string;
+  /** The date as written, when it says more than a year can. */
+  text?: string;
+}
+
+export interface Person {
+  id: string;
+  xref: string;
+  sex: Sex;
+  sur: string;
+  given: string;
+  famc: string | null;
+  fams: string[];
+  tags: string[];
+  by: number | null;
+  bp: string | null;
+  bq: Quality;
+  bd?: [number, number];
+  dy?: number;
+  dq?: Quality;
+  dd?: [number, number];
+  living?: boolean;
+  occ: string;
+  ev: Ev[];
+  places: Set<string>;
+  regions: Set<string>;
+  emig: boolean;
+  status: Status;
+  /** Media and citations at the person, where the file was read (not in the demo). */
+  media?: number;
+  cites?: number;
+}
+
+export interface Family {
+  id: string;
+  h: string | null;
+  w: string | null;
+  /** Year and place of the marriage. */
+  y: number | null;
+  place: string | null;
+  ch: string[];
+  flight?: string;
+}
+
+export interface Move {
+  p: string;
+  from: string;
+  to: string;
+  y: number;
+}
+
+export interface Data {
+  P: Person[];
+  F: Family[];
+  PI: Record<string, Person>;
+  FI: Record<string, Family>;
+  PLACES: Record<string, Place>;
+  places: Place[];
+  regions: string[];
+  MOVES: Move[];
+  /** Deaths before birth: mistakes real trees have (the demo puts some in on purpose). */
+  anomalies: { p: string; died: number; born: number }[];
+}
+
+let real: Data | null = null;
+let rev = 0;
+
+/** The data of the open project. */
+export function data(): Data {
+  return real ?? demo();
+}
+/** Counts every change of project, so that what was worked out for one is not used for the next. */
+export const dataRev = () => rev;
+/** A real project's data, or `null` for the demo project. */
+export function setData(next: Data | null) {
+  real = next;
+  rev++;
+}
+
+let span: { rev: number; out: [number, number] } | null = null;
+/** The years the time bar shows: from the first births to this decade. */
+export function timeSpan(): [number, number] {
+  if (span?.rev === rev) return span.out;
+  const years = data().P.filter((p) => p.by != null && p.bq !== "none").map((p) => p.by!).sort((a, b) => a - b);
+  // One mistyped year (185 for 1850) must not stretch the bar over a thousand years
+  const first = years[Math.floor(years.length * 0.005)] ?? THIS_YEAR - 200;
+  const out: [number, number] = [Math.floor(first / 10) * 10, Math.ceil((THIS_YEAR + 1) / 10) * 10];
+  span = { rev, out };
+  return out;
+}
+
+// ---- From the core ----
+
+const TYPE: Record<string, string> = { birth: "BIRT", death: "DEAT", marriage: "MARR", residence: "RESI", occupation: "OCCU" };
+/** Kinds that say a person has died, dated or not. */
+const DEATH = new Set(["DEAT", "burial", "cremation", "funeral", "cause-of-death", "probate"]);
+const MOVE = new Set(["emigration", "immigration", "arrival", "departure"]);
+
+/** The part of a place that groups it: the state or province, which stands before the country. */
+function region(parts: string[]): string {
+  const n = parts.length;
+  return (n >= 3 ? parts[n - 2] : n === 2 ? parts[1] : "") ?? "";
+}
+
+function event(e: DatasetEvent): Ev {
+  return {
+    t: TYPE[e.kind] ?? e.kind,
+    y: e.year,
+    q: e.quality,
+    d: e.day ?? undefined,
+    pl: e.place,
+    v: e.value ?? undefined,
+    label: e.label ?? undefined,
+    text: e.text ?? undefined,
+  };
+}
+
+/** Events in the order of a life; those without a year stay where the file put them. */
+function inOrder(ev: Ev[]): Ev[] {
+  let last = -1e8;
+  const keyed = ev.map((e, i) => {
+    const key = e.y ?? (e.t === "BIRT" ? -1e9 : DEATH.has(e.t) ? 1e9 : last);
+    if (e.y != null) last = e.y;
+    return { e, key, i };
+  });
+  return keyed.sort((a, b) => a.key - b.key || a.i - b.i).map((k) => k.e);
+}
+
+export function fromCore(raw: Dataset): Data {
+  const PLACES: Record<string, Place> = {};
+  raw.places.forEach((p) => {
+    const name = p.parts.find((x) => x) ?? p.name;
+    PLACES[p.id] = { id: p.id, name, full: p.name === name ? undefined : p.name, region: region(p.parts), lat: null, lon: null };
+  });
+
+  const PI: Record<string, Person> = {};
+  const P: Person[] = raw.people.map((r) => {
+    const p: Person = {
+      id: r.id, xref: r.xref, sex: r.sex, sur: r.surname, given: r.given, famc: r.childOf[0] ?? null, fams: r.partnerIn, tags: r.tags,
+      by: null, bp: null, bq: "none", occ: "", ev: r.events.map(event), places: new Set(), regions: new Set(), emig: false, status: "open",
+      media: r.media, cites: r.citations + r.events.reduce((n, e) => n + e.citations, 0),
+    };
+    PI[p.id] = p;
+    return p;
+  });
+
+  const FI: Record<string, Family> = {};
+  const F: Family[] = raw.families.map((r) => {
+    // Husband and wife as the file names them; a second partner of the same role takes the free place
+    let h = r.partners.find((x) => x[1] === "husband")?.[0] ?? null;
+    let w = r.partners.find((x) => x[1] === "wife")?.[0] ?? null;
+    r.partners.forEach(([id]) => {
+      if (id === h || id === w) return;
+      if (!h) h = id;
+      else if (!w) w = id;
+    });
+    const ev = r.events.map(event);
+    const marr = ev.find((e) => e.t === "MARR" && e.y != null) ?? ev.find((e) => e.t === "MARR");
+    const f: Family = { id: r.id, h, w, y: marr?.y ?? null, place: marr?.pl ?? null, ch: r.children };
+    FI[f.id] = f;
+    // What happened to the couple happened to each of them
+    [h, w].forEach((id) => id && PI[id]?.ev.push(...ev.map((e) => ({ ...e, f: f.id }))));
+    return f;
+  });
+
+  const MOVES: Move[] = [];
+  const anomalies: Data["anomalies"] = [];
+  P.forEach((p) => {
+    p.ev = inOrder(p.ev);
+    const dated = (types: string[]) => p.ev.find((e) => types.includes(e.t) && e.y != null);
+    const birth = dated(["BIRT"]) ?? p.ev.find((e) => e.t === "BIRT");
+    // Without a birth, a baptism says roughly when
+    const baptism = birth?.y == null ? dated(["baptism"]) : undefined;
+    if (birth?.y != null) Object.assign(p, { by: birth.y, bq: birth.q ?? "exact", bd: birth.d });
+    else if (baptism) Object.assign(p, { by: baptism.y, bq: "abt" });
+    p.bp = birth?.pl ?? baptism?.pl ?? null;
+
+    const death = dated(["DEAT"]);
+    const burial = death ? undefined : dated(["burial", "cremation", "funeral"]);
+    if (death) Object.assign(p, { dy: death.y, dq: death.q ?? "exact", dd: death.d });
+    else if (burial) Object.assign(p, { dy: burial.y, dq: "abt" });
+    const dead = p.ev.some((e) => DEATH.has(e.t));
+    // Nobody says who is alive: no death on record and born within the last hundred years
+    p.living = !dead && p.by != null && p.by > THIS_YEAR - 100;
+
+    const jobs: Record<string, number> = {};
+    p.ev.forEach((e) => {
+      if (e.t === "OCCU" && e.v) jobs[e.v] = (jobs[e.v] ?? 0) + 1;
+    });
+    p.occ = Object.entries(jobs).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+    p.places = new Set(p.ev.filter((e) => e.pl).map((e) => e.pl!));
+    p.regions = new Set([...p.places].map((id) => PLACES[id]?.region).filter(Boolean));
+    p.emig = p.ev.some((e) => MOVE.has(e.t));
+    if (p.by != null && p.dy != null && p.dy < p.by) anomalies.push({ p: p.id, died: p.dy, born: p.by });
+
+    let prev: Ev | null = null;
+    p.ev.forEach((e) => {
+      if (!e.pl || e.y == null) return;
+      if (prev && prev.pl !== e.pl) MOVES.push({ p: p.id, from: prev.pl!, to: e.pl, y: e.y });
+      prev = e;
+    });
+  });
+
+  const count: Record<string, number> = {};
+  P.forEach((p) => p.regions.forEach((r) => (count[r] = (count[r] ?? 0) + 1)));
+  const regions = Object.keys(count).sort((a, b) => count[b] - count[a]);
+  return { P, F, PI, FI, PLACES, places: Object.values(PLACES), regions, MOVES, anomalies };
+}

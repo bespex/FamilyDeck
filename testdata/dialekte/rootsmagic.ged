@@ -1,0 +1,160 @@
+﻿0 HEAD
+1 SOUR RootsMagic
+2 NAME RootsMagic
+2 CORP RootsMagic, Inc.
+1 DEST RootsMagic
+1 DATE 11 DEC 2026
+1 FILE Beispiel.ged
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Dr. Clara Sophie /Beispiel/ geb. Muster
+2 NPFX Dr.
+2 GIVN Clara Sophie
+2 SURN Beispiel
+2 NSFX geb. Muster
+2 NICK Clärchen
+1 SEX F
+1 _UID 0A1B2C3D4E5F60718293A4B5C6D7E8F90000
+1 _AMTID 382000000001:1030:987654321
+1 CHAN
+2 DATE 11 DEC 2026
+1 NOTE Eine kleine Notiz
+1 SOUR @S1@
+2 PAGE 9 December 1990; Clara Beispiel
+2 _TMPLT
+3 FIELD
+4 NAME IssuedDate
+4 VALUE 9 December 1990
+3 FIELD
+4 NAME IssuedTo
+4 VALUE Clara Beispiel
+2 NAME Ausgestellt 9. Dezember 1990
+2 NOTE Anmerkung zum Beleg
+2 DATA
+3 TEXT Notiz aus der Recherche
+1 ADDR Hauptstr. 1
+2 CONT 12345 Musterdorf
+2 _NAME Zuhause
+2 ADR1 Hauptstr. 1
+2 CITY Musterdorf
+2 POST 12345
+1 PHON 01234 56789
+1 EMAIL clara@example.org
+1 WWW https://example.org/clara
+1 ADDR Werkstr. 2
+2 CONT 54321 Beispielstadt
+2 _NAME Arbeit
+2 ADR1 Werkstr. 2
+2 CITY Beispielstadt
+2 POST 54321
+1 PHON 09876 54321
+1 _WEBTAG
+2 NAME Ortsfamilienbuch Musterdorf
+2 URL https://example.org/ofb/clara
+1 BIRT
+2 _PRIM Y
+2 _PROOF disputed
+2 DATE 1 DEC 1901
+2 _SDATE 2 DEC 1901
+2 PLAC Musterdorf, Westfalen, Deutschland
+2 ADDR Hof Beispiel
+2 NOTE Notiz zur Geburt
+2 SOUR @S1@
+3 PAGE Nr. 14
+3 _WEBTAG
+4 NAME Taufbuch Musterdorf 1901
+4 URL https://example.org/taufbuch/14
+3 OBJE
+4 FILE media\Taufbuch 1901.jpg
+4 FORM jpg
+4 TITL Taufeintrag
+4 _TYPE DOCUMENT
+4 _SCBK N
+4 _PRIM N
+1 DEAT
+2 CAUS Altersschwäche
+2 DATE 11 DEC 1980
+2 PLAC Beispielstadt
+1 EVEN Infanterie-Regiment Nr. 13
+2 TYPE Military
+2 DATE FROM 1920 TO 1922
+1 EVEN Näherin
+2 TYPE employment
+2 DATE 1925
+2 PLAC Beispielstadt
+1 EVEN
+2 TYPE Namesake
+1 _DNA
+2 DATE 3 MAR 1979
+1 OBJE
+2 FILE Z:\home\beispiel\Bilder\Clara.jpg
+2 FORM jpg
+2 TITL Clara um 1930
+2 _DATE 7 DEC 1930
+2 REFN F-17
+2 NOTE Atelierfoto, Rückseite beschriftet
+2 _TYPE PHOTO
+2 _SCBK Y
+2 _PRIM Y
+1 _ZUKUNFT etwas, das noch niemand kennt
+1 FAMC @F1@
+0 @I2@ INDI
+1 NAME Wilhelm /Beispiel/
+1 SEX M
+1 _UID 1A1B2C3D4E5F60718293A4B5C6D7E8F90001
+1 FAMS @F1@
+0 @I3@ INDI
+1 NAME Martha /Muster/
+1 SEX F
+1 _UID 2A1B2C3D4E5F60718293A4B5C6D7E8F90002
+1 FAMS @F1@
+0 @F1@ FAM
+1 HUSB @I2@
+1 WIFE @I3@
+1 CHIL @I1@
+2 _FREL adopted
+2 _MREL birth
+1 MARR
+2 DATE 1899
+2 _PROOF proven
+0 @S1@ SOUR
+1 ABBR Standesamt Musterdorf — Geburtsregister
+1 TITL Standesamt Musterdorf, Geburtsregister Nr. 14 (1901), Clara Beispiel.
+1 _SUBQ Standesamt Musterdorf, Geburtsregister Nr. 14 (1901).
+1 _BIBL Standesamt Musterdorf. Geburtsregister Nr. 14 (1901). Clara Beispiel.
+1 TEXT Abschrift des Eintrags
+1 NOTE Anmerkung zur Quelle
+1 _TMPLT
+2 TID 10000
+2 TID2 15
+2 FIELD
+3 NAME Creator
+3 VALUE Standesamt Musterdorf
+0 _EVDEF BIRT
+1 TYPE P
+1 TITL Birth
+1 ABBR Birth
+1 SENT [person] was born< [Date]>< [PlaceDetails]>< [Place]>.
+1 ROLE Witness
+2 SENT [ThisPerson] witnessed the birth of [person]< [Date]>.
+1 PLAC Y
+1 DATE Y
+1 DESC N
+0 _EVDEF Military
+1 TYPE P
+1 TITL Military
+1 ABBR Military
+1 PLAC Y
+1 DATE Y
+1 DESC Y
+0 _STMPLT
+1 TID 10000
+1 TID2 15
+1 NAME Birth or Death Certificate
+1 FIELD
+2 NAME Creator
+2 TYPE NAME
+0 TRLR

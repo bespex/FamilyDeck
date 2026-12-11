@@ -1,0 +1,16 @@
+0 HEAD
+1 SOUR Erfunden
+1 GEDC
+2 VERS 5.5.1
+1 CHAR ANSEL
+0 @I1@ INDI
+1 NAME Jèorg /Mèuller/
+1 BIRT
+2 DATE 3 MAR 1871
+2 PLAC GroÏ Beispiel, Kr. Musterburg
+0 @I2@ INDI
+1 NAME Zoèe /¡ukasik/
+0 @F1@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+0 TRLR

@@ -87,6 +87,14 @@ Geplante Funktionen erscheinen an ihrem späteren Platz, blass und mit Etappe (�
 dort kommen wird. So lässt sich die Bedienung früh beurteilen, und es entsteht keine Überraschung, wo
 etwas später hinkommt.
 
+Ein **Demo-Projekt** mit erfundener Familie zeigt alle Ansichten in Funktion (D11): Auswahl mit Chips und
+Zurück, Gruppen, Zeitleiste, Rechtsklick-Menü, Details und Anmerkungen. Es steht als dritter Weg auf der
+Startseite und in der Befehlspalette, ist in der Ansichtsleiste als Demo bezeichnet und speichert nichts.
+Ein echtes Projekt arbeitet seit dem Import mit denselben Ansichten auf den eigenen Personen (D15):
+Übersicht, Personen, Statistik, Vergleich, Graph, Prüfen, Auswahl, Zeitleiste, Suche und gespeicherte
+Gruppen. Karte (E5) sowie Anmerkungen und Forschungsstand (E3) sind dort noch als geplant markiert und
+verweisen auf das Demo-Projekt.
+
 ### P9 Tastatur und Suche
 
 **Strg+K** öffnet die Befehlspalette: Personen, Orte, Nachnamen (als Auswahl), Ansichten, Befehle.

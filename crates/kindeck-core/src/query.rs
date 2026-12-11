@@ -1,0 +1,337 @@
+//! What the views work on: the people, families and places of a project, read from its database in
+//! one go and kept small. The interface filters and counts on this in memory (D15): a selection
+//! answers at once, and every view sees the same people. Ids are KinDeck's identities, never GEDCOM
+//! numbers, so a saved selection survives a re-import.
+
+use crate::Result;
+use crate::gedcom::date::{self, Kind};
+use rusqlite::Connection;
+use serde::Serialize;
+use std::collections::HashMap;
+
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Dataset {
+    pub people: Vec<Person>,
+    pub families: Vec<Family>,
+    pub places: Vec<Place>,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Person {
+    pub id: String,
+    pub xref: String,
+    /// `M`, `F`, or `U` when the file does not say
+    pub sex: &'static str,
+    pub given: String,
+    pub surname: String,
+    /// Families the person is a child of, and those they are a partner in
+    pub child_of: Vec<String>,
+    pub partner_in: Vec<String>,
+    /// Names of tags from the source program
+    pub tags: Vec<String>,
+    pub events: Vec<Event>,
+    pub media: usize,
+    pub citations: usize,
+}
+
+/// How a date is to be read: on the day or in the year named, about then, before or after it, or
+/// not at all.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Quality {
+    Exact,
+    Abt,
+    Bef,
+    Aft,
+    None,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Event {
+    /// birth, death, marriage … (`model::EventKind`)
+    pub kind: String,
+    pub label: Option<String>,
+    /// The year the date names
+    pub year: Option<i32>,
+    pub quality: Quality,
+    /// Day and month, where the date gives them
+    pub day: Option<(u8, u8)>,
+    /// The date as written, when it is more than a year can say
+    pub text: Option<String>,
+    pub place: Option<String>,
+    pub value: Option<String>,
+    pub citations: usize,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Family {
+    pub id: String,
+    pub xref: String,
+    /// In the order of the file; a role is `husband` or `wife`
+    pub partners: Vec<(String, String)>,
+    pub children: Vec<String>,
+    pub events: Vec<Event>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Place {
+    pub id: String,
+    /// As written
+    pub name: String,
+    /// Smallest part first
+    pub parts: Vec<String>,
+}
+
+/// Year, quality, day and month, and the words where they say more.
+type When = (Option<i32>, Quality, Option<(u8, u8)>, Option<String>);
+
+fn dated(text: Option<String>) -> When {
+    let Some(text) = text else { return (None, Quality::None, None, None) };
+    let d = date::parse(&text);
+    let Some(first) = d.first else {
+        // Not read as a date; a year found in the text still places the event
+        return (d.earliest.map(|e| e.year), if d.earliest.is_some() { Quality::Abt } else { Quality::None }, None, Some(text));
+    };
+    let quality = match d.kind {
+        Kind::Exact => Quality::Exact,
+        Kind::Before | Kind::To => Quality::Bef,
+        Kind::After | Kind::From => Quality::Aft,
+        _ => Quality::Abt,
+    };
+    let day = if quality == Quality::Exact { first.day.zip(first.month) } else { None };
+    // A span, a phrase or another calendar: the words say more than year and quality
+    let plain = matches!(d.kind, Kind::Exact | Kind::About | Kind::Before | Kind::After)
+        && d.phrase.is_none()
+        && d.calendar == date::Calendar::Gregorian;
+    (Some(first.year), quality, day, (!plain).then_some(text))
+}
+
+pub fn dataset(conn: &Connection) -> Result<Dataset> {
+    let mut out = Dataset::default();
+
+    let mut place_ids: HashMap<i64, String> = HashMap::new();
+    let mut stmt = conn.prepare("SELECT id, entity, text, parts FROM imp_place ORDER BY id")?;
+    for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?)))? {
+        let (id, entity, name, parts) = row?;
+        place_ids.insert(id, entity.clone());
+        out.places.push(Place { id: entity, name, parts: serde_json::from_str(&parts).unwrap_or_default() });
+    }
+
+    // imp row → position in `out`
+    let mut person_at: HashMap<i64, usize> = HashMap::new();
+    let mut stmt = conn.prepare(
+        "SELECT p.id, p.entity, p.xref, p.sex, n.given, n.surname, n.full,
+                (SELECT count(*) FROM imp_media_ref r WHERE r.owner_kind = 'person' AND r.owner = p.id),
+                (SELECT count(*) FROM imp_citation c WHERE c.owner_kind = 'person' AND c.owner = p.id)
+         FROM imp_person p LEFT JOIN imp_name n ON n.person = p.id AND n.seq = 0 ORDER BY p.id",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok((
+            r.get::<_, i64>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, String>(2)?,
+            r.get::<_, String>(3)?,
+            r.get::<_, Option<String>>(4)?,
+            r.get::<_, Option<String>>(5)?,
+            r.get::<_, Option<String>>(6)?,
+            r.get::<_, i64>(7)?,
+            r.get::<_, i64>(8)?,
+        ))
+    })?;
+    for row in rows {
+        let (id, entity, xref, sex, given, surname, full, media, citations) = row?;
+        let surname = surname.unwrap_or_default();
+        // Without name parts the whole name stands for the given name
+        let given = given.or(full).unwrap_or_default();
+        person_at.insert(id, out.people.len());
+        out.people.push(Person {
+            id: entity,
+            xref,
+            sex: match sex.as_str() {
+                "male" => "M",
+                "female" => "F",
+                _ => "U",
+            },
+            given,
+            surname,
+            media: media as usize,
+            citations: citations as usize,
+            ..Person::default()
+        });
+    }
+
+    let mut family_at: HashMap<i64, usize> = HashMap::new();
+    let mut stmt = conn.prepare("SELECT id, entity, xref FROM imp_family ORDER BY id")?;
+    for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?)))? {
+        let (id, entity, xref) = row?;
+        family_at.insert(id, out.families.len());
+        out.families.push(Family { id: entity, xref, ..Family::default() });
+    }
+
+    // Pointers to people the file does not have are left out here; the import report counts them
+    let mut stmt = conn.prepare("SELECT family, person, role FROM imp_member WHERE person IS NOT NULL ORDER BY family, seq")?;
+    for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, String>(2)?)))? {
+        let (family, person, role) = row?;
+        let (Some(&f), Some(&p)) = (family_at.get(&family), person_at.get(&person)) else { continue };
+        let (fid, pid) = (out.families[f].id.clone(), out.people[p].id.clone());
+        if role == "child" {
+            out.families[f].children.push(pid);
+            out.people[p].child_of.push(fid);
+        } else {
+            out.families[f].partners.push((pid, role));
+            out.people[p].partner_in.push(fid);
+        }
+    }
+
+    let mut stmt = conn.prepare("SELECT g.person, t.name FROM imp_tagging g JOIN imp_tag t ON t.id = g.tag ORDER BY g.person, t.id")?;
+    for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))? {
+        let (person, name) = row?;
+        if let Some(&p) = person_at.get(&person) {
+            out.people[p].tags.push(name);
+        }
+    }
+
+    let mut stmt = conn.prepare(
+        "SELECT e.person, e.family, e.kind, e.label, e.date_text, e.place, e.value,
+                (SELECT count(*) FROM imp_citation c WHERE c.owner_kind = 'event' AND c.owner = e.id)
+         FROM imp_event e ORDER BY e.person, e.family, e.seq",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok((
+            r.get::<_, Option<i64>>(0)?,
+            r.get::<_, Option<i64>>(1)?,
+            r.get::<_, String>(2)?,
+            r.get::<_, Option<String>>(3)?,
+            r.get::<_, Option<String>>(4)?,
+            r.get::<_, Option<i64>>(5)?,
+            r.get::<_, Option<String>>(6)?,
+            r.get::<_, i64>(7)?,
+        ))
+    })?;
+    for row in rows {
+        let (person, family, kind, label, date_text, place, value, citations) = row?;
+        let (year, quality, day, text) = dated(date_text);
+        let event = Event {
+            kind,
+            label,
+            year,
+            quality,
+            day,
+            text,
+            place: place.and_then(|p| place_ids.get(&p).cloned()),
+            value,
+            citations: citations as usize,
+        };
+        if let Some(&p) = person.and_then(|p| person_at.get(&p)) {
+            out.people[p].events.push(event);
+        } else if let Some(&f) = family.and_then(|f| family_at.get(&f)) {
+            out.families[f].events.push(event);
+        }
+    }
+    Ok(out)
+}
+
+/// A saved selection (`usr_view`, kind `group`). `sel` is the interface's own JSON.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Group {
+    pub id: String,
+    pub name: String,
+    pub sel: serde_json::Value,
+}
+
+fn now() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+}
+
+pub fn groups(conn: &Connection) -> Result<Vec<Group>> {
+    let mut stmt = conn.prepare("SELECT id, name, data FROM usr_view WHERE kind = 'group' ORDER BY created, rowid")?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?, r.get::<_, String>(2)?)))?;
+    let mut out = Vec::new();
+    for row in rows {
+        let (id, name, data) = row?;
+        out.push(Group { id, name: name.unwrap_or_default(), sel: serde_json::from_str(&data).unwrap_or(serde_json::Value::Null) });
+    }
+    Ok(out)
+}
+
+pub fn save_group(conn: &Connection, name: &str, sel: &serde_json::Value) -> Result<Group> {
+    let id = uuid::Uuid::new_v4().to_string();
+    conn.execute(
+        "INSERT INTO usr_view (id, kind, name, data, created, changed) VALUES (?1, 'group', ?2, ?3, ?4, ?4)",
+        rusqlite::params![id, name, sel.to_string(), now()],
+    )?;
+    Ok(Group { id, name: name.to_owned(), sel: sel.clone() })
+}
+
+pub fn delete_group(conn: &Connection, id: &str) -> Result<()> {
+    conn.execute("DELETE FROM usr_view WHERE kind = 'group' AND id = ?1", [id])?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{db, import};
+
+    fn data(name: &str) -> (Connection, Dataset) {
+        let bytes = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/dialekte").join(name)).unwrap();
+        let mut c = db::memory().unwrap();
+        import::first(&mut c, &bytes, name, None).unwrap();
+        let d = dataset(&c).unwrap();
+        (c, d)
+    }
+
+    #[test]
+    fn people_families_and_places_by_identity() {
+        let (_, d) = data("ancestry.ged");
+        assert_eq!((d.people.len(), d.families.len(), d.places.len()), (3, 1, 5));
+        let karl = &d.people[0];
+        assert_eq!(
+            (karl.given.as_str(), karl.surname.as_str(), karl.sex, karl.media, karl.citations),
+            ("Karl August", "Beispiel", "M", 1, 1)
+        );
+        assert_eq!(karl.tags, ["DNA Match", "Auswanderer"]);
+        // Everything points by identity, not by GEDCOM number
+        let fam = &d.families[0];
+        assert_eq!((karl.partner_in.as_slice(), fam.partners[0].clone()), (&[fam.id.clone()][..], (karl.id.clone(), "husband".to_owned())));
+        assert_eq!((fam.children.as_slice(), d.people[2].child_of.as_slice()), (&[d.people[2].id.clone()][..], &[fam.id.clone()][..]));
+        assert!(!karl.id.contains('@') && !fam.id.contains('@'));
+        assert_eq!(fam.events[0].kind, "marriage");
+    }
+
+    #[test]
+    fn dates_as_year_quality_and_day() {
+        let (_, d) = data("ancestry.ged");
+        let ev = |kind: &str| d.people[0].events.iter().find(|e| e.kind == kind).unwrap();
+        // "14 Mär 1852": on the day
+        let birth = ev("birth");
+        assert_eq!((birth.year, birth.quality, birth.day, birth.text.as_deref()), (Some(1852), Quality::Exact, Some((14, 3)), None));
+        assert_eq!(d.places.iter().find(|p| Some(&p.id) == birth.place.as_ref()).unwrap().parts[0], "Musterdorf");
+        // "um 1920": the year named, not the middle of the span it may lie in
+        assert_eq!((ev("death").year, ev("death").quality), (Some(1920), Quality::Abt));
+        // "FROM 1872 TO 1875": the words say more than a year
+        assert_eq!((ev("military").year, ev("military").text.as_deref()), (Some(1872), Some("FROM 1872 TO 1875")));
+        assert_eq!((ev("cause-of-death").year, ev("cause-of-death").quality), (None, Quality::None));
+        assert_eq!(ev("occupation").value.as_deref(), Some("Schmied"));
+    }
+
+    #[test]
+    fn groups_are_saved_listed_and_deleted() {
+        let (c, d) = data("ancestry.ged");
+        let sel = serde_json::json!({ "branch": d.people[0].id, "sex": "F" });
+        let g = save_group(&c, "Töchter", &sel).unwrap();
+        save_group(&c, "Alle", &serde_json::json!({})).unwrap();
+        let list = groups(&c).unwrap();
+        assert_eq!((list.len(), list[0].name.as_str(), &list[0].sel), (2, "Töchter", &sel));
+        delete_group(&c, &g.id).unwrap();
+        assert_eq!(groups(&c).unwrap().len(), 1);
+        // The import never touches them: they are the user's
+        assert_eq!(c.query_row("SELECT count(*) FROM usr_view", [], |r| r.get::<_, i64>(0)).unwrap(), 1);
+    }
+}

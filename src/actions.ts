@@ -2,15 +2,43 @@
 // The rules for project folders are in docs/architektur.md, section 2 (D9).
 
 import * as be from "./backend";
-import { t, plural } from "./i18n";
-import { get, toast, update, type View } from "./store";
+import { t, tError, plural } from "./i18n";
+import { data, fromCore, setData } from "./data";
+import type { Sel } from "./store";
+import { get, toast, update, type AppState, type View } from "./store";
 
+/** What belongs to one project and must not carry over into the next. */
+const FRESH: Partial<AppState> = { demo: false, people: false, cmpB: {}, sel: {}, hist: [], groups: [], notes: [], focus: null, pq: "", inspect: null, viewer: null, ctx: null, media: null };
+
+/** The start page shows the error in place; with a project open nothing would, so it comes as a toast. */
 function failed(e: unknown) {
-  update({ busy: false, error: String(e) });
+  const error = String(e);
+  update({ busy: false, error });
+  if (get().project) toast(tError(error));
+}
+
+/** The people from the project's database, for the views to work on (D15). Without them (the import
+ *  failed) the project still opens with what the file says. */
+async function loadPeople(): Promise<Partial<AppState>> {
+  setData(null);
+  try {
+    const raw = await be.dataset();
+    if (!raw) return {};
+    const d = fromCore(raw);
+    setData(d);
+    const groups = (await be.groups()).filter((g) => g.sel && typeof g.sel === "object").map((g) => ({ id: g.id, name: g.name, sel: g.sel as Sel }));
+    // The comparison starts against the region most people lived in
+    return { people: true, groups, cmpB: d.regions[0] ? { region: d.regions[0] } : {} };
+  } catch (e) {
+    setData(null);
+    toast(tError(String(e)));
+    return {};
+  }
 }
 
 async function loaded(info: be.ProjectInfo) {
-  update({ project: info, busy: false, error: null, view: "dash", inspect: null, viewer: null, ask: null, media: null });
+  const people = info.import ? await loadPeople() : (setData(null), {});
+  update({ ...FRESH, ...people, project: info, busy: false, error: null, view: "dash", ask: null });
   await loadMedia();
   if (info.changed) toast(t("The GEDCOM file has changed since the last import."));
 }
@@ -24,6 +52,7 @@ export async function loadMedia() {
 }
 
 export async function openRecent(dir: string) {
+  be.setDemo(false);
   update({ busy: true, error: null });
   try {
     await loaded(await be.openProject(dir));
@@ -39,10 +68,11 @@ export async function openFolder(path?: string) {
   const what = await be.inspectPath(dir);
   if (what.type === "project") return openRecent(what.dir);
   if (what.type !== "folder") {
-    update({ error: t("This folder holds no GEDCOM file.") });
+    failed(t("This folder holds no GEDCOM file."));
     return;
   }
   const use = (g: string) => async () => {
+    be.setDemo(false);
     update({ busy: true, ask: null, error: null });
     try {
       await loaded(await be.openProject(what.dir, g));
@@ -65,19 +95,61 @@ export async function importFile(path?: string) {
   if (!file) return;
   const what = await be.inspectPath(file);
   if (what.type !== "file") {
-    update({ error: t("Not a GEDCOM file") });
+    failed(t("Not a GEDCOM file"));
     return;
   }
   if (what.folderIsProject) return openRecent(what.dir);
-  const root = await be.defaultProjectsRoot();
-  const create = async () => {
+  // The user decides where the project lies and what it is called; KinDeck only proposes (T21, D9)
+  const proposed = await be.suggestProjectDir(file);
+  const name = proposed.replace(/^.*[/\\]/, "");
+  const create = async (target: string) => {
+    const dir = target.trim();
+    if (!dir) return;
+    be.setDemo(false);
     update({ busy: true, ask: null, error: null });
     try {
-      await loaded(await be.createProject(file));
+      const there = await be.inspectPath(dir);
+      if (there.type === "project") {
+        // Never written over: the folder is offered as what it is
+        update({
+          busy: false,
+          ask: {
+            title: t("This folder is a project already"),
+            text: t("KinDeck does not write into an existing project. Open it, or choose another folder."),
+            options: [
+              { label: t("Other folder"), run: () => askFolder(dir) },
+              { label: t("Open project"), hint: there.dir, primary: true, run: () => void openRecent(there.dir) },
+            ],
+          },
+        });
+        return;
+      }
+      await loaded(await be.createProject(file, dir));
     } catch (e) {
+      // Back to the question with what was typed; the dialog shows why it did not work
       failed(e);
+      askFolder(dir);
     }
   };
+  const askFolder = (value: string) =>
+    update({
+      ask: {
+        title: t("Create a project folder?"),
+        text: t("KinDeck copies the GEDCOM file into a new folder. Media outside it can be taken in afterwards."),
+        input: {
+          label: t("Project folder"),
+          value,
+          browseLabel: t("Choose where …"),
+          // The picker chooses where the folder goes; its name stays as typed
+          browse: async (current) => {
+            const parent = await be.pickFolder(t("Folder in which the project folder is created"));
+            const last = current.trim().replace(/[/\\]+$/, "").replace(/^.*[/\\]/, "") || name;
+            return parent ? `${parent.replace(/[/\\]+$/, "")}/${last}` : null;
+          },
+        },
+        options: [{ label: t("Create"), primary: true, run: (dir) => void create(dir) }],
+      },
+    });
   if (what.media > 0 && what.mediaBeside * 2 >= what.media) {
     update({
       ask: {
@@ -85,24 +157,57 @@ export async function importFile(path?: string) {
         text: t("{n} of {m} media are in the folder of the GEDCOM file. Use that folder as the project, so they stay together?", { n: what.mediaBeside, m: what.media }),
         options: [
           { label: t("Use its folder"), hint: what.dir, primary: true, run: () => void openFolder(what.dir) },
-          { label: t("New project folder"), hint: root, run: () => void create() },
+          { label: t("New project folder …"), run: () => askFolder(proposed) },
         ],
       },
     });
     return;
   }
-  update({
-    ask: {
-      title: t("Create a project folder?"),
-      text: t("KinDeck copies the GEDCOM file into a new folder. Media outside it can be taken in afterwards."),
-      options: [{ label: t("Create"), hint: root, primary: true, run: () => void create() }],
-    },
-  });
+  askFolder(proposed);
 }
 
 export async function closeProject() {
   await be.closeProject();
-  update({ project: null, media: null, inspect: null, viewer: null, view: "dash" });
+  be.setDemo(false);
+  setData(null);
+  update({ ...FRESH, project: null, view: "dash" });
+}
+
+/** The demo project: an invented family in which every view, the selection, groups and annotations
+ *  work (T6, T7). Nothing of it is saved, and nothing of it mixes with a real project. */
+export async function openDemo() {
+  if (get().project && !get().demo) await be.closeProject();
+  be.setDemo(true);
+  setData(null);
+  const { P, F, PI, FI } = data();
+  const info = (await be.projectInfo())!;
+  // Annotations to start with, so the view and the export show what they are for
+  const child = P.filter((p) => p.famc && p.regions.has("Ostpreußen") && (p.by ?? 9999) < 1850)[3] ?? P[40];
+  const emigrant = P.find((p) => p.tags.includes("Auswanderer")) ?? P[60];
+  const father = PI[FI[child.famc!].h!];
+  const name = (p: { given: string; sur: string }) => `${p.given} ${p.sur}`;
+  update({
+    ...FRESH,
+    demo: true,
+    people: true,
+    cmpB: { region: "Ostpreußen" },
+    project: { ...info, name: "Familie Schulte", gedcom: "Familie_Schulte_2026-12-01.ged", people: P.length, families: F.length, header: { ...info.header, source: "Ancestry.com Family Trees", sourceName: "Ancestry", sourceVersion: null }, dialect: "ancestry" },
+    busy: false,
+    error: null,
+    ask: null,
+    view: "dash",
+    groups: [
+      { name: "Auswanderer nach Amerika", sel: { tag: "Auswanderer" } },
+      { name: "Ostpreußische Linie", sel: { region: "Ostpreußen" } },
+      { name: "Ruhrgebiet 1870–1930", sel: { region: "Rheinland", range: [1870, 1930] } },
+    ],
+    notes: [
+      { id: 1, kind: "Figure", label: "Kindersterblichkeit (unter 5 J.)", value: "31 %", ctx: "Region Ostpreußen · lebte 1800–1849", text: "Auffällig hoch gegenüber Westfalen (19 %). Cholera 1831? Kirchenbücher Insterburg prüfen.", date: "2026-12-02" },
+      { id: 2, kind: "Relation", label: `${name(father)} → ${name(child)} (Vater)`, ref: child.id, ctx: "", text: "Vaterschaft unsicher: Taufpate trägt denselben Namen. Der Hinweis stützt sich nur auf einen fremden Stammbaum.", date: "2026-12-05" },
+      { id: 3, kind: "Person", label: name(emigrant), ref: emigrant.id, ctx: "", text: "Passagierliste Bremen → New York suchen (in den Hamburger Passagierlisten nicht gefunden).", date: "2026-12-08" },
+    ],
+  });
+  await loadMedia();
 }
 
 /** Moves or copies media from outside into the project's media/ folder, after the user confirmed. */
@@ -113,8 +218,15 @@ export async function takeIn(ids: number[], mode: "move" | "copy") {
     // The core has read the project anew; its counts changed
     update({ dialog: null, project: (await be.projectInfo()) ?? get().project });
     await loadMedia();
-    toast(bad.length ? t("{n} could not be moved: {e}", { n: bad.length, e: bad[0].error ?? "" }) : plural(out.length - bad.length, "medium", "media") + " · " + t("now in the project"));
+    const kept = out.filter((o) => o.originalKept).length;
+    toast(
+      bad.length
+        ? t("{n} could not be moved: {e}", { n: bad.length, e: tError(bad[0].error ?? "") })
+        : plural(out.length, "medium", "media") + " · " + t("now in the project") + (kept ? " · " + t("{n} originals could not be removed", { n: kept }) : ""),
+    );
   } catch (e) {
+    // The dialog must not stay behind, waiting for an answer that will not come
+    update({ dialog: null });
     failed(e);
   }
 }

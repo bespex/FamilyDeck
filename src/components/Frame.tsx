@@ -1,7 +1,7 @@
 // The frame around the Deck, as in CodeDeck and FileDeck: the side bar on the left (project, views,
 // groups), the Deck's head with the view's question, the selection bar and the time bar below.
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Bookmark,
   ChartColumn,
@@ -23,8 +23,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { go, importFile, openFolder } from "../actions";
-import { keyLabel, plural, t } from "../i18n";
-import { LOCALE } from "../i18n";
+import { fmt, keyLabel, plural, t } from "../i18n";
+import { data, timeSpan } from "../data";
+import { addFilter, chips, contextMenu, count as countOf, deleteGroup, removeFilter, reviewItems, sameSel, saveGroup, selected, setSel, undo } from "../demo/select";
 import { update, useApp, VIEWS, type View } from "../store";
 
 export const VIEW_ICON: Record<View, LucideIcon> = {
@@ -64,16 +65,19 @@ export const VIEW_QUESTION: Record<View, string> = {
   notes: "What have I noted?",
 };
 
-export const fmt = (n: number) => n.toLocaleString(LOCALE);
+// Lives beside the locale; re-exported because the views take it from here
+export { fmt };
 
-/** The KinDeck mark: three people, one generation apart. */
+/** The KinDeck mark: a sprout with four leaves. */
 export function Mark({ size = 14 }: { size?: number }) {
+  // The sprout of the app icon (public/kindeck.svg), without its tile: brand colours, not theme roles
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" strokeLinecap="round" strokeWidth="1.7" aria-hidden>
-      <path d="M8 5.2v3M8 8.2L3.5 10.4M8 8.2l4.5 2.2" stroke="#8b93a0" />
-      <circle cx="8" cy="3.5" r="1.8" fill="#f26500" />
-      <circle cx="3.5" cy="12" r="1.8" fill="#818cf8" />
-      <circle cx="12.5" cy="12" r="1.8" fill="#818cf8" />
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden>
+      <path d="M7.62 14.22C7.62 12.05 8.30 10.03 8.00 7.03" fill="none" stroke="#d9b97f" strokeWidth="1.1" strokeLinecap="round" />
+      <path transform="translate(7.78 11.90) rotate(-66)" d="M0 0C-2.25 -1.44 -2.25 -3.46 0 -4.80C2.25 -3.46 2.25 -1.44 0 0Z" fill="#818cf8" />
+      <path transform="translate(8.04 10.03) rotate(58)" d="M0 0C-2.55 -1.69 -2.55 -4.05 0 -5.62C2.55 -4.05 2.55 -1.69 0 0Z" fill="#ecd29c" />
+      <path transform="translate(8.00 8.22) rotate(-40)" d="M0 0C-2.48 -1.69 -2.48 -4.05 0 -5.62C2.48 -4.05 2.48 -1.69 0 0Z" fill="#f26500" />
+      <path transform="translate(8.04 7.47) rotate(22)" d="M0 0C-2.17 -1.69 -2.17 -4.05 0 -5.62C2.17 -4.05 2.17 -1.69 0 0Z" fill="#ecd29c" />
     </svg>
   );
 }
@@ -98,13 +102,19 @@ export function Side() {
   const mediaProblems = media ? media.outside + media.missing + media.ambiguous : 0;
   const count = (v: View): ReactNode => {
     if (!p) return null;
+    if (s.people) {
+      // What the selection holds
+      if (v === "people") return <span className="k">{fmt(selected().people.length)}</span>;
+      if (v === "review") return reviewItems().length ? <span className="k warn">{reviewItems().length}</span> : null;
+      if (v === "notes" && s.demo) return <span className="k">{s.notes.length}</span>;
+    }
     if (v === "people") return <span className="k">{fmt(p.people)}</span>;
     if (v === "media" && media) return <span className={`k ${mediaProblems ? "warn" : ""}`}>{fmt(media.files)}</span>;
     if (v === "review" && p.problemCount) return <span className="k warn">{fmt(p.problemCount)}</span>;
     return null;
   };
   // Views that show something now; the others are visible but marked as planned (AGENTS.md)
-  const ready: View[] = ["dash", "media"];
+  const ready: View[] = s.demo ? VIEWS : s.people ? VIEWS.filter((v) => v !== "map" && v !== "notes") : ["dash", "media"];
   return (
     <aside id="side" className="sx-chrome">
       <div className="shead">
@@ -135,7 +145,7 @@ export function Side() {
             <span className="l">
               {p.name}
               <span className="s">
-                {p.header.sourceName ?? p.header.source ?? "GEDCOM"} · {plural(p.people, "person", "people")}
+                {s.demo ? t("Demo · invented data") : (p.header.sourceName ?? p.header.source ?? "GEDCOM")} · {plural(p.people, "person", "people")}
               </span>
             </span>
           </button>
@@ -165,13 +175,40 @@ export function Side() {
             </button>
           );
         })}
-        <h2 className="cap">
-          {t("Groups")} <span className="pb">E4</span>
-        </h2>
-        <button className="row muted" data-plan={t("Saved selections as groups (E4)")}>
-          <Plus size={16} />
-          <span className="l">{t("Save selection …")}</span>
-        </button>
+        {s.people ? (
+          <>
+            <h2 className="cap">
+              {t("Groups")} <span className="n">{s.groups.length}</span>
+            </h2>
+            {s.groups.map((g, i) => (
+              <button
+                key={g.id ?? i}
+                className={`row ${sameSel(g.sel, s.sel) ? "on" : ""}`}
+                onClick={() => setSel({ ...g.sel })}
+                onContextMenu={(e) => contextMenu(e, [{ head: g.name }, { label: t("Show"), run: () => setSel({ ...g.sel }) }, { label: t("Compare with the selection"), run: () => update({ cmpB: g.sel, view: "compare" }) }, { hr: true }, { label: t("Delete group"), run: () => deleteGroup(i) }])}
+                title={g.name}
+              >
+                <Bookmark size={16} />
+                <span className="l">{g.name}</span>
+                <span className="k">{fmt(countOf(g.sel))}</span>
+              </button>
+            ))}
+            <button className="row muted" onClick={saveGroup}>
+              <Plus size={16} />
+              <span className="l">{t("Save selection …")}</span>
+            </button>
+          </>
+        ) : (
+          <>
+            <h2 className="cap">
+              {t("Groups")} <span className="pb">E2</span>
+            </h2>
+            <button className="row muted" data-plan={t("Saved selections as groups, once people are read (E2); the demo project shows them")}>
+              <Plus size={16} />
+              <span className="l">{t("Save selection …")}</span>
+            </button>
+          </>
+        )}
       </div>
       <div className="sfoot">
         <button className="act" onClick={() => void importFile()}>
@@ -216,34 +253,145 @@ export function DeckHead({ tools }: { tools?: ReactNode }) {
   );
 }
 
-/** The shared selection (P2 in docs/konzept.md). Until E2 there are no people to select: all of them. */
+/** The shared selection (P2 in docs/konzept.md): its conditions as chips, how many people they leave,
+ *  Back and saving as a group. A real project has no people to select until E2: all of them. */
 export function SelBar() {
-  const p = useApp().project;
+  const s = useApp();
+  const p = s.project;
   if (!p) return null;
+  const list = s.people ? chips(s.sel) : [];
+  const [n, of] = s.people ? [selected().people.length, data().P.length] : [p.people, p.people];
+  const planned = (what: string) => (s.people ? undefined : what);
   return (
     <div className="selbar">
       <Filter size={16} />
       <span className="cap">{t("Selection")}</span>
       <div className="chips">
-        <span className="chip none">{t("All people")}</span>
+        {list.length ? (
+          list.map((c) => (
+            <span className="chip" key={c.k}>
+              <b>{c.parts[0]}</b> {c.parts[1]}
+              <button onClick={() => removeFilter(c.k)} title={t("Remove")}>
+                ×
+              </button>
+            </span>
+          ))
+        ) : (
+          <span className="chip none">{t("All people")}</span>
+        )}
       </div>
       <span className="sp" />
       <span id="count">
-        <b>{fmt(p.people)}</b> {t("of")} {fmt(p.people)}
+        <b>{fmt(n)}</b> {t("of")} {fmt(of)}
       </span>
-      <button className="ib" data-plan={t("Undo the last step of the selection (E1)")} title={`${t("Back")} (${keyLabel("Ctrl+Z")})`}>
+      <button className="ib" onClick={s.people ? undo : undefined} data-plan={planned(t("Undo the last step of the selection, once people are read (E2)"))} title={`${t("Back")} (${keyLabel("Ctrl+Z")})`}>
         <Undo2 size={16} />
       </button>
-      <button className="ib" data-plan={t("Save the selection as a group (E4)")} title={t("Save as group")}>
+      <button className="ib" onClick={s.people ? saveGroup : undefined} data-plan={planned(t("Save the selection as a group, once people are read (E2)"))} title={t("Save as group")}>
         <Bookmark size={16} />
       </button>
     </div>
   );
 }
 
-/** The time bar under the Deck: lifetimes of the selection; needs the dates of E2. */
+
+/** Births per decade: grey for everyone, coloured for the selection (P4). Dragging chooses a span of
+ *  years, a double click lifts it. */
+function TimeChart() {
+  const s = useApp();
+  const svg = useRef<SVGSVGElement>(null);
+  const [width, setWidth] = useState(800);
+  const [drag, setDrag] = useState<{ a: number; b: number } | null>(null);
+  useEffect(() => {
+    const el = svg.current!;
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth || 800));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const H = 54;
+  const [T0, T1] = timeSpan();
+  const n = (T1 - T0) / 10;
+  const bw = width / n;
+  const all = new Array<number>(n).fill(0);
+  const sel = new Array<number>(n).fill(0);
+  const { ids } = selected();
+  data().P.forEach((p) => {
+    if (p.bq === "none" || p.by == null) return;
+    const i = Math.floor((p.by - T0) / 10);
+    if (i < 0 || i >= n) return;
+    all[i]++;
+    if (ids.has(p.id)) sel[i]++;
+  });
+  const max = Math.max(1, ...all);
+  const year = (e: React.PointerEvent) => {
+    const b = svg.current!.getBoundingClientRect();
+    return Math.round(T0 + ((e.clientX - b.left) / b.width) * (T1 - T0));
+  };
+  const range = drag ? [Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)] : s.sel.range;
+  const x = (y: number) => ((y - T0) / (T1 - T0)) * width;
+  return (
+    <>
+      <div className="tbl">
+        <span>{t("Lifetime within span")}</span>
+        <b>{range ? `${range[0]}–${range[1]}` : t("all years")}</b>
+        <span>{t("Drag · double-click: all")}</span>
+      </div>
+      <svg
+        id="tb"
+        ref={svg}
+        viewBox={`0 0 ${width} ${H}`}
+        onPointerDown={(e) => {
+          svg.current!.setPointerCapture(e.pointerId);
+          setDrag({ a: year(e), b: year(e) });
+        }}
+        onPointerMove={(e) => drag && setDrag({ a: drag.a, b: year(e) })}
+        onPointerUp={() => {
+          if (!drag) return;
+          let [a, b] = [Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)];
+          // A click means its decade; a drag snaps to five years
+          if (b - a < 5) [a, b] = [Math.floor(a / 10) * 10, Math.floor(a / 10) * 10 + 9];
+          else [a, b] = [Math.floor(a / 5) * 5, Math.ceil(b / 5) * 5 - 1];
+          setDrag(null);
+          addFilter("range", [a, b]);
+        }}
+        onDoubleClick={() => s.sel.range && removeFilter("range")}
+      >
+        {all.map((v, i) => {
+          const [ha, hs] = [(v / max) * (H - 16), (sel[i] / max) * (H - 16)];
+          const y = T0 + i * 10;
+          return (
+            <g key={i}>
+              <rect x={i * bw + 0.5} y={H - 14 - ha} width={Math.max(0, bw - 1)} height={ha} fill="var(--sx-line-strong)" opacity={0.5} rx={1} />
+              <rect x={i * bw + 0.5} y={H - 14 - hs} width={Math.max(0, bw - 1)} height={hs} fill="var(--sx-accent)" rx={1} />
+              {y % 50 === 0 && (
+                <text x={i * bw} y={H - 2}>
+                  {y}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        {range && (
+          <>
+            <rect x={0} y={0} width={Math.max(0, x(range[0]))} height={H - 14} fill="var(--sx-panel)" opacity={0.65} />
+            <rect x={x(range[1] + 1)} y={0} width={Math.max(0, width - x(range[1] + 1))} height={H - 14} fill="var(--sx-panel)" opacity={0.65} />
+            <rect x={x(range[0])} y={0.5} width={Math.max(0, x(range[1] + 1) - x(range[0]))} height={H - 15} fill="none" stroke="var(--sx-accent)" strokeWidth={1.5} rx={3} />
+          </>
+        )}
+      </svg>
+    </>
+  );
+}
+
+/** The time bar under the Deck. A real project gets it once dates are read (E2). */
 export function TimeBar() {
-  const p = useApp().project;
+  const s = useApp();
+  if (s.people)
+    return (
+      <footer className="tbar">
+        <TimeChart />
+      </footer>
+    );
   return (
     <footer className="tbar planned">
       <div className="tbl">
@@ -252,7 +400,7 @@ export function TimeBar() {
         <span>{t("Drag · double-click: all")}</span>
       </div>
       <div id="tbplan" data-plan={t("Time bar from the dates of birth and death (E2)")}>
-        {p ? t("The time bar appears once dates are read (E2).") : ""}
+        {s.project ? t("The time bar appears once dates are read (E2).") : ""}
       </div>
     </footer>
   );

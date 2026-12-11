@@ -33,9 +33,9 @@ Ahnen-Beispiel/                Projektordner
   Beispiel-Medien/ …           Medien, die schon da lagen; bleiben, wie sie sind
   media/                       nur bei Bedarf: Medien, die nach Rückfrage von außerhalb übernommen wurden
   .kindeck/                    alles von KinDeck
-    project.json               Id, Name, GEDCOM-Datei, Formatversion, Ordner der GEDCOM beim Import
+    project.json               Id, Name, GEDCOM-Datei, Formatversion; bei Weg 2 der Ordner, aus dem die Datei kam
     media.json                 Umleitungen: Originaltext von `FILE` → Pfad im Projekt
-    project.db                 Importdaten und eigene Daten (SQLite, ab E2)
+    project.db                 Identitäten, Importdaten und eigene Daten (SQLite)
     history/                   frühere Fassungen der GEDCOM-Datei, je Re-Import eine
     backups/                   Datenbank vor jedem Import
 ```
@@ -45,8 +45,10 @@ Ahnen-Beispiel/                Projektordner
 1. **Ordner öffnen:** Der Nutzer wählt einen Ordner mit einer GEDCOM-Datei (und ihren Medien). KinDeck
    benutzt genau diesen Ordner und legt nur `.kindeck/` an. Liegen mehrere GEDCOM-Dateien darin, wählt
    der Nutzer eine; ein Ordner ist ein Projekt.
-2. **GEDCOM-Datei einspielen:** KinDeck legt im Projekte-Ordner (Einstellung, Vorgabe `~/KinDeck`) einen
-   neuen Ordner an und kopiert die Datei hinein. Liegen die meisten verwiesenen Medien schon im Ordner der
+2. **GEDCOM-Datei einspielen:** KinDeck schlägt einen neuen Ordner im Projekte-Ordner vor (Einstellung,
+   Vorgabe `~/KinDeck`, dazu der Dateiname); der Nutzer kann Ort und Namen ändern. Der Ordner muss neu oder
+   leer sein: ein nicht leerer wird abgelehnt, ein bestehendes Projekt zum Öffnen angeboten. KinDeck
+   kopiert die Datei hinein. Liegen die meisten verwiesenen Medien schon im Ordner der
    Datei, schlägt KinDeck stattdessen vor, diesen Ordner als Projekt zu benutzen (Weg 1).
 
 **Medien außerhalb des Projektordners** (absoluter Pfad oder relativ zu einem Ordner, aus dem die Datei
@@ -54,6 +56,12 @@ kam) zeigt KinDeck zuerst dort, wo sie liegen. Auf Rückfrage verschiebt es sie 
 kopiert es nur, damit ein anderes Programm, das auf die alten Pfade zeigt, weiterarbeitet. Die GEDCOM-Datei
 ändert sich dabei nicht: `media.json` merkt sich, wohin der Verweis jetzt führt. Vorhandene Dateien werden
 nie überschrieben; bei gleichem Namen kommt der Name des alten Ordners davor.
+
+**Der Ordner ist verschiebbar.** Relative Medienpfade meinen den Projektordner selbst, wo immer er
+liegt; eine Kopie des Ordners ist ein eigenes Projekt mit eigenen Medien. Nur beim Einspielen einer
+einzelnen Datei (Weg 2) merkt sich `project.json` den Ordner, aus dem sie kam. Pfade in `project.json`
+und `media.json` gelten nur innerhalb des Projektordners; ein Projekt aus einer neueren Formatversion
+oder mit beschädigter `media.json` wird nicht geöffnet statt stillschweigend überschrieben.
 
 **Noch nicht aufgelöst:** Windows-Pfade (`C:\…`) auf Linux werden über die Suche nach dem Dateinamen im
 Projektordner gefunden, wenn die Dateien mitkopiert wurden; sonst stehen sie als „fehlt“ im Bericht.
@@ -71,26 +79,62 @@ KinDeck die geänderte Prüfsumme beim Öffnen und bietet den Re-Import an.
 ## 3. Quellcode
 
 ```
-crates/kindeck-core/   gedcom/ (Zeichen, Zeilen, schneller Durchlauf)  media.rs  project.rs
-                       geplant: gedcom/ (records, date, place, dialect/…)  model/  import/  matching/  query/  geo/
+crates/kindeck-core/   gedcom/ (Zeichen mit ANSEL, Zeilen, Datensätze mit Bericht, Datumsleser, Bedeutung, dialect/, schneller Durchlauf)
+                       model.rs (Personen, Familien, Ereignisse, Belege, Medien: herstellerneutral, D13)
+                       db.rs (project.db: Schema)  import.rs (erster Import)  media.rs  project.rs
+                       query.rs (Datensatz für die Ansichten, gespeicherte Gruppen)
+                       geplant: gedcom/place  matching/  geo/
 src-tauri/             Befehle zwischen Kern und Oberfläche, Einstellungen (~/.config/kindeck/config.toml)
 src/                   App.tsx, store.ts, actions.ts, backend.ts (mit Attrappen für die Vorschau im Browser),
-                       components/ (Rahmen, Details, Betrachter, Dialoge), views/, i18n.ts + i18n.de.ts
+                       components/ (Rahmen, Details, Betrachter, Dialoge, Diagramme), views/, i18n.ts + i18n.de.ts
+                       data.ts (Datensatz der Ansichten: Demo oder aus dem Kern), demo/ (erfundene Familie; Auswahl
+                       und Kennzahlen), views/demo/ (Ansichten, für Demo und echtes Projekt)
 testdata/              nur erfundene GEDCOM-Dateien und Medien
 ```
 
 - **Starten:** `./run.sh [Ordner|Datei]` (Entwicklung mit Neuladen), `./run.sh --release`. Ohne Tauri
   läuft die Oberfläche mit erfundenen Daten im Browser: `npx vite`, Port 1450.
+- **Demo-Projekt (D11):** `src/demo/data.ts` erzeugt aus festem Startwert immer dieselbe erfundene Familie
+  (rund 1 900 Personen), `src/demo/select.ts` rechnet darauf Auswahl, Chips, Zurück, Gruppen und
+  Kennzahlen, `src/views/demo/` zeichnet die Ansichten. `backend.ts` beantwortet im Demo-Projekt alle
+  Fragen zum Projekt aus den Attrappen statt aus dem Kern; nichts wird gespeichert. Die Karte ist bis E5
+  eine eigene SVG-Zeichnung ohne Kacheln und ohne Netz (D12).
+- **Echte Projekte rechnen in der Oberfläche (D15):** Beim Öffnen liest der Kern aus `project.db` einmal
+  einen kompakten Datensatz (`query::dataset`, Befehl `dataset`): Personen mit Ereignissen (Jahr, Lesart
+  genau/um/vor/nach, Tag und Monat, Ort), Familien, Orte mit ihren Teilen. Alle Verweise sind Identitäten
+  (`entity.id`), nie GEDCOM-Nummern. `src/data.ts` bringt ihn in die Form des Demo-Projekts (`fromCore`)
+  und leitet ab, was die Datei nicht sagt: Geburts- und Sterbejahr (ersatzweise aus Taufe und
+  Bestattung, dann als „um“), lebend (kein Tod belegt und vor weniger als 100 Jahren geboren), Region
+  (vorletzter Teil des Ortsnamens), Wanderungen (aufeinanderfolgende Orte). Auswahl, Zeitleiste, Suche
+  und Ansichten arbeiten danach für Demo und echtes Projekt mit demselben Code; ein echtes Projekt hat
+  Lücken, die die Typen benennen (kein Geburtsjahr, nur ein Elternteil, Geschlecht unbekannt, keine
+  Koordinaten). Gespeicherte Gruppen stehen in `usr_view` (Art `group`, die Auswahl als JSON; Befehle
+  `groups`, `save_group`, `delete_group`). Karte (E5, Koordinaten fehlen) sowie Anmerkungen und
+  Forschungsstand (E3) bleiben im echten Projekt als geplant markiert. Schlägt der Import fehl, öffnet
+  das Projekt wie zuvor nur mit Übersicht und Medien.
 - **Dateien im Fenster:** Das Fenster lädt Bilder und Dokumente über das Asset-Protokoll von Tauri. Frei
   gegeben werden zur Laufzeit nur der Projektordner und einzelne Medien außerhalb, die die GEDCOM-Datei
-  nennt. PDF zeigt pdf.js, weil WebKitGTK keinen eigenen PDF-Betrachter hat; HTML läuft in einem
-  `iframe` ohne Skripte (`sandbox`).
-- **Prüfen:** `cargo test -p kindeck-core`, `cargo clippy --workspace --all-targets`, `npx tsc --noEmit`.
-  `cargo run --example survey -- <datei.ged>` gibt für echte Dateien nur Zahlen aus.
+  nennt; dieselbe Grenze gilt für „Mit dem System öffnen“ und „Im Ordner zeigen“. Die Freigabe eines
+  Projekts bleibt bis zum Beenden bestehen (Tauri kann sie nicht zurücknehmen; siehe `TODO.md`). PDF zeigt
+  pdf.js, weil WebKitGTK keinen eigenen PDF-Betrachter hat. HTML wird als Text gelesen und in einem
+  `iframe` ohne Skripte gezeigt (`sandbox`, `srcdoc`), mit einer eigenen Inhaltsrichtlinie: Bilder und
+  Stile nur aus dem Projekt, nichts aus dem Netz.
+- **Prüfen:** `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `npx tsc --noEmit`.
+  `cargo run -p kindeck-core --example survey -- <datei.ged>` gibt für echte Dateien nur Zahlen und Tags
+  aus: Kodierung, Arten von Datensätzen, Abweichungen je Art, Datumsformen (Ziffern und Wörter
+  maskiert), Medien. `--example datewords` zeigt für nicht gelesene Daten den Tag-Pfad und nur Wörter
+  aus einer festen Liste. `--example model` zählt, was die Bedeutungsschicht verstanden hat (Ereignisse je
+  Art, Belege, Verweise) und nennt aufbewahrte und unbekannte Tag-Pfade; `--example paths` listet
+  Tag-Pfade mit Anzahl, `--example vocab` Werte einzelner Tags, maskiert bis auf eine feste Wortliste.
+  `--example import` importiert eine Datei in eine Datenbank im Arbeitsspeicher und zählt, was darin
+  steht; auf die Platte schreibt es nichts.
 
 ## 4. Datenmodell
 
-Drei Gruppen von Tabellen in einer Datenbank, damit ein Re-Import ganz oder gar nicht passiert.
+Drei Gruppen von Tabellen in einer Datenbank, damit ein Re-Import ganz oder gar nicht passiert. Das
+Schema steht in `crates/kindeck-core/src/db.rs` (Version in `PRAGMA user_version`; eine Datenbank aus
+einer neueren Fassung wird nicht geöffnet). Die Datenbank nutzt das Rollback-Journal, nicht WAL: Ein
+Projektordner wird kopiert und synchronisiert, und eine Datenbank aus drei Dateien übersteht das nicht.
 
 ### Identität (dauerhaft)
 
@@ -107,11 +151,20 @@ Drei Gruppen von Tabellen in einer Datenbank, damit ein Re-Import ganz oder gar 
 | `imp_person`, `imp_name` | Geschlecht; mehrere Namen (Geburts-, Ehe-, Rufname), Teile `GIVN`, `SURN`, `NSFX` |
 | `imp_family`, `imp_member` | Partner und Kinder, Art der Kindschaft |
 | `imp_event` | Art, Person oder Familie, Datum, Ort, Wert (Beruf, Todesursache), Typ bei `EVEN`/`FACT` |
-| `imp_place` | Originaltext, Teile, normalisierter Schlüssel |
-| `imp_source`, `imp_citation`, `imp_repo`, `imp_note`, `imp_link` | Belege, Notizen, Weblinks |
-| `imp_media`, `imp_media_ref` | Medium: `FILE`-Text, aufgelöster Pfad, Zustand (gefunden, fehlt, mehrdeutig), Art, Titel; Verknüpfung zu Person, Ereignis oder Quelle (`docs/gedcom.md` Abschnitt 6) |
-| `imp_tag` | Tags aus dem Quellprogramm (Ancestry `_MTTAG`), getrennt von eigenen Tags |
+| `imp_place` | Originaltext, Teile, normalisierter Schlüssel (Teile ohne überzählige Leerzeichen, klein geschrieben) |
+| `imp_source`, `imp_citation`, `imp_repo`, `imp_note`, `imp_link` | Belege, Notizen und wörtliche Zitate aus Quellen, Weblinks |
+| `imp_external` | Verweis eines Belegs, einer Quelle oder eines Mediums auf einen Datensatz bei einem Dienst (Ancestry `_APID`, `_OID`) |
+| `imp_media`, `imp_media_file`, `imp_media_ref` | Medium mit Titel, Art, Datum; seine Dateien mit `FILE`-Text, Format, Maßen; Verknüpfung zu Person, Name, Ereignis, Beleg oder Quelle mit Hauptbild und Ausschnitt (`docs/gedcom.md` Abschnitt 6) |
+| `imp_tag`, `imp_tagging` | Tags aus dem Quellprogramm (Ancestry `_MTTAG`) und wer sie trägt, getrennt von eigenen Tags |
 | `imp_raw` | Originalzeilen je Datensatz, damit nichts verloren geht |
+
+Notizen, Weblinks, Belege und Medienverweise nennen ihren Besitzer mit Art und Nummer (`owner_kind`,
+`owner`: person, name, event, family, source, repo, citation, media). Tage stehen als Zahl
+`Jahr × 10 000 + Monat × 100 + Tag`, damit sie sich sortieren und vergleichen lassen. Verweise auf
+Datensätze, die die Datei nicht enthält, bleiben als Text stehen und werden gezählt.
+
+**Ob die Datei eines Mediums gefunden wird, steht nicht in der Datenbank.** Das hängt von der Platte ab,
+nicht vom Import, und wird beim Öffnen des Projekts ermittelt (`media.rs`).
 
 **Datum:** Originaltext, Art (genau, um, vor, nach, zwischen, von–bis, nur Text), Kalender, frühester und
 spätester Tag. Statistiken rechnen mit dem Intervall und weisen Unsicheres aus (`docs/gedcom.md`).
@@ -129,7 +182,17 @@ spätester Tag. Statistiken rechnen mit dem Intervall und weisen Unsicheres aus 
 | `usr_link` | eigene Verknüpfungen (vermutlich identisch, Pate, Hypothese) |
 | `usr_view` | gespeicherte Gruppen (Auswahlen), Dashboard-Anordnung |
 
-## 5. Re-Import
+## 5. Import und Re-Import
+
+**Erster Import** (`import.rs`): Ein Projekt ohne Import wird beim Öffnen importiert. Die Datei wird
+gelesen, zum Modell gemacht und in einer Transaktion geschrieben; jede Person, Familie, Quelle und jeder
+Ort bekommt eine Identität (UUID) mit ihren Schlüsseln: bei Personen die sicheren aus dem Dialekt
+(`ancestry-person`, `uid`) und der XREF, bei Familien und Quellen der XREF, bei Orten der normalisierte
+Text. `import_run` hält Zeitpunkt, Datei, Prüfsumme, Programm, Dialekt, Zählwerte und den Bericht fest
+(Abweichungen, Datumsformen, aufbewahrte und unbekannte Tags, Verweise ins Leere). Scheitert das
+Schreiben, öffnet sich das Projekt trotzdem mit dem, was die Datei sagt, und die Übersicht nennt den
+Grund. Ändert sich die Datei später, importiert KinDeck nicht von selbst neu, sondern meldet die
+Änderung; das Einspielen ist der Re-Import:
 
 1. Datei einlesen in einen Zwischenbereich, Bericht über Abweichungen.
 2. Datensätze den Identitäten zuordnen (unten).

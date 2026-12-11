@@ -1,13 +1,16 @@
 // Everything that floats over the window: dialogs, the two menus of the side bar's head, the command
 // palette and the toast. Floating panels use the kit's overlay roles (`--sx-overlay`).
 
-import { createElement, useEffect, useMemo, useRef, useState } from "react";
+import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FolderInput, Settings as Gear, X } from "lucide-react";
 import "@bespex/themes/appearance";
 import type { Appearance } from "@bespex/themes";
 import { defaultProjectsRoot, pickFolder, setSetting } from "../backend";
-import { closeProject, go, importFile, openFolder, takeIn } from "../actions";
-import { choice, keyLabel, lang, setLang, t, type LangChoice } from "../i18n";
+import { closeProject, go, importFile, openDemo, openFolder, takeIn } from "../actions";
+import { data } from "../data";
+import { addFilter, life, nm, openPerson, openPlace, setSel as setSelection } from "../demo/select";
+import { exportText } from "../views/demo/Notes";
+import { choice, keyLabel, lang, setLang, t, tError, type LangChoice } from "../i18n";
 import { AXES_USED, setAppearance, useAppearance } from "../theme";
 import { update, useApp, VIEWS } from "../store";
 import { Mark, VIEW_NAME } from "./Frame";
@@ -202,7 +205,12 @@ function TakeInDlg() {
 }
 
 function AskDlg() {
-  const a = useApp().ask!;
+  const s = useApp();
+  const a = s.ask!;
+  const [input, setInput] = useState(a.input?.value ?? "");
+  // A following question (e.g. "other folder") brings its own value
+  useEffect(() => setInput(a.input?.value ?? ""), [a]);
+  const primary = a.options.find((o) => o.primary);
   return (
     <Dlg title={a.title} onClose={() => update({ ask: null })} foot={
       <>
@@ -210,7 +218,7 @@ function AskDlg() {
           {t("Cancel")}
         </button>
         {a.options.map((o) => (
-          <button key={o.label} className={`btn ${o.primary ? "pri" : ""} opt`} onClick={o.run} title={o.hint}>
+          <button key={o.label} className={`btn ${o.primary ? "pri" : ""} opt`} onClick={() => o.run(input)} title={o.hint} disabled={!!a.input && !input.trim()}>
             {o.label}
           </button>
         ))}
@@ -218,6 +226,30 @@ function AskDlg() {
     }>
       <div className="ask">
         <p style={{ marginTop: 0 }}>{a.text}</p>
+        {a.input && (
+          <label className="askin">
+            <span className="cap">{a.input.label}</span>
+            <span className="line">
+              <input
+                className="field mono"
+                autoFocus
+                spellCheck={false}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && input.trim() && primary?.run(input)}
+              />
+              {a.input.browse && (
+                <button className="btn" onClick={async () => {
+                  const picked = await a.input!.browse!(input);
+                  if (picked) setInput(picked);
+                }}>
+                  {a.input.browseLabel ?? t("Change …")}
+                </button>
+              )}
+            </span>
+            {s.error && <span className="err">{tError(s.error)}</span>}
+          </label>
+        )}
         {a.options.some((o) => o.hint) && (
           <div className="kv">
             {a.options
@@ -241,9 +273,14 @@ function KeysDlg() {
     ["Alt+1 … 9", "Switch view"],
     ["Ctrl+,", "Settings"],
     ["F1", "Keyboard shortcuts"],
+    ["Ctrl+Z", "Selection: take back the last step"],
     ["← →", "Previous and next medium in the viewer"],
     ["Enter", "Show the medium large"],
     ["Esc", "Close"],
+    ["Click", "narrow the selection"],
+    ["Shift+click", "narrow down and show the people"],
+    ["Right click", "more: map, compare, annotate"],
+    ["Double click on the time bar", "all years"],
   ];
   return (
     <Dlg title={t("Keyboard shortcuts")}>
@@ -251,7 +288,7 @@ function KeysDlg() {
         {keys.map(([k, v]) => (
           <span key={k} style={{ display: "contents" }}>
             <span>
-              <kbd>{keyLabel(k)}</kbd>
+              <kbd>{keyLabel(t(k))}</kbd>
             </span>
             <span>{t(v)}</span>
           </span>
@@ -314,7 +351,9 @@ function Palette() {
       [t("Settings"), () => update({ dialog: "settings" })],
       [t("Keyboard shortcuts"), () => update({ dialog: "keys" })],
     ];
+    cmds.push([t("Demo project"), () => void openDemo()]);
     if (s.project) cmds.push([t("Close project"), () => void closeProject()]);
+    if (s.people) cmds.push([t("Clear the selection"), () => setSelection({})]);
     cmds.forEach(([l, run]) => (!query || l.toLowerCase().includes(query)) && out.push({ kind: t("Command"), label: l, run: close(run) }));
     if (query.length >= 2 && s.media) {
       s.media.items
@@ -322,15 +361,22 @@ function Palette() {
         .slice(0, 8)
         .forEach((i) => out.push({ kind: t("Medium"), label: i.title || i.name, sub: i.rel ?? undefined, run: close(() => update({ view: "media", mediaFilter: "all", inspect: { type: "media", id: i.id }, inspOpen: true })) }));
     }
-    return out.slice(0, 16);
-  }, [q, s.project, s.media]);
+    if (query.length >= 2 && s.people) {
+      // Surnames narrow the selection, places and people open in the side bar (P9)
+      const { P, places } = data();
+      [...new Set(P.map((p) => p.sur))].filter((n) => n.toLowerCase().startsWith(query)).slice(0, 3).forEach((n) => out.push({ kind: t("Name"), label: n, sub: t("as selection"), run: close(() => addFilter("surname", n)) }));
+      places.filter((p) => p.name.toLowerCase().startsWith(query)).slice(0, 3).forEach((p) => out.push({ kind: t("Place"), label: p.name, sub: p.region, run: close(() => openPlace(p.id)) }));
+      P.filter((p) => nm(p).toLowerCase().includes(query)).slice(0, 9).forEach((p) => out.push({ kind: t("Person"), label: nm(p), sub: life(p), run: close(() => openPerson(p.id)) }));
+    }
+    return out.slice(0, 18);
+  }, [q, s.project, s.media, s.people]);
   const cur = Math.min(sel, Math.max(0, items.length - 1));
   return (
     <div className="veil" onClick={() => update({ dialog: null })}>
       <section className="dlg pal" onClick={(e) => e.stopPropagation()}>
         <input
           autoFocus
-          placeholder={t("View, command or medium …")}
+          placeholder={s.people ? t("Person, place, surname, view or command …") : t("View, command or medium …")}
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
@@ -355,7 +401,7 @@ function Palette() {
           {!items.length && <div className="it unc">{t("Nothing found")}</div>}
         </div>
         <div className="foot" style={{ padding: "6px 18px 10px", margin: 0, borderTop: "1px solid var(--sx-overlay-line)" }}>
-          {t("People, places and names can be found after the full import (E2).")}
+          {s.people ? t("↑↓ choose · Enter run · Esc close") : t("People, places and names can be found after the full import (E2); the demo project shows it.")}
         </div>
       </section>
     </div>
@@ -420,6 +466,83 @@ function Menus() {
   );
 }
 
+/** The menu of the right mouse button (P3, T8): what can be done with the thing under the pointer.
+ *  Entries that are not built yet are faded and say their stage. */
+function ContextMenu() {
+  const ctx = useApp().ctx;
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  // Kept inside the window: measured once drawn, before the eye sees it
+  useLayoutEffect(() => {
+    if (!ctx || !ref.current) return setPos(null);
+    const r = ref.current.getBoundingClientRect();
+    setPos({ left: Math.max(8, Math.min(ctx.x, innerWidth - r.width - 8)), top: Math.max(8, Math.min(ctx.y, innerHeight - r.height - 8)) });
+  }, [ctx]);
+  useEffect(() => {
+    if (!ctx) return;
+    const away = (e: Event) => !ref.current?.contains(e.target as Node) && update({ ctx: null });
+    document.addEventListener("mousedown", away);
+    window.addEventListener("blur", away);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      window.removeEventListener("blur", away);
+    };
+  }, [ctx]);
+  if (!ctx) return null;
+  return (
+    <div className="menu" role="menu" ref={ref} style={{ left: pos?.left ?? ctx.x, top: pos?.top ?? ctx.y, visibility: pos ? "visible" : "hidden" }}>
+      {ctx.items.map((it, i) =>
+        "hr" in it ? (
+          <hr key={i} />
+        ) : "head" in it ? (
+          <div className="cap" key={i}>
+            {it.head}
+          </div>
+        ) : (
+          <button
+            key={i}
+            role="menuitem"
+            data-plan={it.plan ? `${it.label} (${it.plan})` : undefined}
+            style={it.plan ? { opacity: 0.6 } : undefined}
+            onClick={() => {
+              update({ ctx: null });
+              if (!it.plan) it.run?.();
+            }}
+          >
+            {it.label}
+            {it.plan && <span className="pb">{it.plan}</span>}
+            {it.hint && <span className="s">{it.hint}</span>}
+          </button>
+        ),
+      )}
+    </div>
+  );
+}
+
+function ExportDlg({ forAi }: { forAi: boolean }) {
+  const text = useMemo(() => exportText(forAi), [forAi]);
+  return (
+    <Dlg
+      title={forAi ? t("Export for an AI") : t("Export as Markdown")}
+      wide
+      foot={
+        <button
+          className="btn pri"
+          onClick={() => {
+            void navigator.clipboard?.writeText(text);
+            update({ dialog: null });
+          }}
+        >
+          {t("Copy and close")}
+        </button>
+      }
+    >
+      <pre className="exp">{text}</pre>
+      <div className="foot">{forAi ? t("Nothing is sent anywhere: the text only goes to the clipboard, and you decide where it goes from there.") : t("Saving as a file follows with E6.")}</div>
+    </Dlg>
+  );
+}
+
 export function Overlays() {
   const s = useApp();
   return (
@@ -429,8 +552,10 @@ export function Overlays() {
       {s.dialog === "keys" && <KeysDlg />}
       {s.dialog === "about" && <AboutDlg />}
       {s.dialog === "palette" && <Palette />}
+      {(s.dialog === "export-md" || s.dialog === "export-ai") && <ExportDlg forAi={s.dialog === "export-ai"} />}
       {s.ask && <AskDlg />}
       <Menus />
+      <ContextMenu />
       <div id="toast" className={s.toast ? "show" : ""}>
         {s.toast?.text}
       </div>

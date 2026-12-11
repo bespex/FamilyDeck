@@ -22,8 +22,10 @@ pub struct Meta {
     pub format: u32,
     /// The GEDCOM file, relative to the project folder.
     pub gedcom: String,
-    /// The folder the GEDCOM file came from; relative media paths mean this folder.
-    pub import_dir: PathBuf,
+    /// The folder the GEDCOM file came from, if it was copied in from elsewhere (way 2); relative media
+    /// paths mean that folder. `None`: the project folder itself, wherever it is moved or copied to.
+    #[serde(default)]
+    pub import_dir: Option<PathBuf>,
     /// SHA-256 of the GEDCOM file at the last import; a change means a new version is there.
     pub checksum: String,
     /// Seconds since 1970.
@@ -72,9 +74,19 @@ fn is_gedcom(p: &Path) -> bool {
     p.extension().is_some_and(|e| e.eq_ignore_ascii_case("ged"))
 }
 
+/// Looks inside: the ending `.ged` alone does not make a GEDCOM file. Checked before a project is
+/// made of it, so no folder gets KinDeck's files for a letter someone renamed.
+fn readable(file: &Path) -> Result<()> {
+    if gedcom::read(&std::fs::read(file)?).is_gedcom() { Ok(()) } else { Err(Error::NotGedcom) }
+}
+
 pub fn checksum(file: &Path) -> Result<String> {
-    let bytes = std::fs::read(file)?;
-    Ok(Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect())
+    Ok(digest(&std::fs::read(file)?))
+}
+
+/// SHA-256 as hex.
+pub fn digest(bytes: &[u8]) -> String {
+    Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// GEDCOM files directly in a folder, sorted.
@@ -89,6 +101,23 @@ pub fn gedcoms_in(dir: &Path) -> Vec<String> {
         .unwrap_or_default();
     out.sort();
     out
+}
+
+fn is_empty_dir(dir: &Path) -> bool {
+    std::fs::read_dir(dir).is_ok_and(|mut d| d.next().is_none())
+}
+
+/// A folder for a file that is brought in: `<root>/<file name without ending>`, with a number if that
+/// is taken. Only a proposal; the user may choose any other new or empty folder.
+pub fn suggest_dir(file: &Path, root: &Path) -> PathBuf {
+    let stem = file.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "KinDeck".into());
+    let mut dir = root.join(&stem);
+    let mut n = 2;
+    while dir.exists() && !is_empty_dir(&dir) {
+        dir = root.join(format!("{stem} {n}"));
+        n += 1;
+    }
+    dir
 }
 
 pub fn is_project(dir: &Path) -> bool {
@@ -127,8 +156,22 @@ pub fn inspect(path: &Path) -> Inspection {
 impl Project {
     pub fn open(dir: &Path) -> Result<Self> {
         let k = dir.join(DIR);
-        let meta: Meta = serde_json::from_slice(&std::fs::read(k.join("project.json")).map_err(|_| Error::NoProject)?)?;
-        let redirects = std::fs::read(k.join("media.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let mut meta: Meta = serde_json::from_slice(&std::fs::read(k.join("project.json")).map_err(|_| Error::NoProject)?)?;
+        if meta.format > FORMAT {
+            return Err(Error::Newer);
+        }
+        if !media::stays_inside(&meta.gedcom) {
+            return Err(Error::Damaged("project.json"));
+        }
+        // Projects of the first days wrote their own folder here; it must follow the folder when moved
+        if meta.import_dir.as_deref().is_some_and(|d| dir.canonicalize().is_ok_and(|c| c == d)) {
+            meta.import_dir = None;
+        }
+        // A media.json that cannot be read is an error, not "no redirections": the next save would wipe it
+        let redirects = match std::fs::read(k.join("media.json")) {
+            Ok(b) => serde_json::from_slice(&b).map_err(|_| Error::Damaged("media.json"))?,
+            Err(_) => BTreeMap::new(),
+        };
         Ok(Self { dir: dir.to_path_buf(), meta, redirects })
     }
 
@@ -141,13 +184,14 @@ impl Project {
         if !file.is_file() {
             return Err(Error::NoGedcom);
         }
+        readable(&file)?;
         let name = Path::new(gedcom).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| gedcom.to_owned());
         let meta = Meta {
             id: uuid::Uuid::new_v4().to_string(),
             name,
             format: FORMAT,
             gedcom: gedcom.to_owned(),
-            import_dir: dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf()),
+            import_dir: None,
             checksum: checksum(&file)?,
             created: now(),
         };
@@ -156,26 +200,37 @@ impl Project {
         Ok(p)
     }
 
-    /// Way 2: a new folder in `root`, named after the file, with a copy of it. Media stay where they
-    /// are until the user moves them in; relative paths still mean the file's old folder.
-    pub fn create_from_file(file: &Path, root: &Path) -> Result<Self> {
+    /// Way 2: a copy of the file in a folder of its own, which the user chose (`suggest_dir` proposes
+    /// one). The folder must be new or empty: nothing that is there is ever overwritten. Media stay
+    /// where they are until the user moves them in; relative paths still mean the file's old folder.
+    pub fn create_from_file(file: &Path, dir: &Path) -> Result<Self> {
         if !file.is_file() || !is_gedcom(file) {
             return Err(Error::NotGedcom);
         }
-        let stem = file.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "KinDeck".into());
-        let mut dir = root.join(&stem);
-        let mut n = 2;
-        while dir.exists() {
-            dir = root.join(format!("{stem} {n}"));
-            n += 1;
+        readable(file)?;
+        if !dir.is_absolute() {
+            return Err(Error::NotAbsolute(dir.to_string_lossy().into_owned()));
         }
-        std::fs::create_dir_all(&dir)?;
+        let existed = dir.exists();
+        if existed && !is_empty_dir(dir) {
+            return Err(Error::NotEmpty(dir.to_string_lossy().into_owned()));
+        }
+        std::fs::create_dir_all(dir)?;
         let name = file.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-        std::fs::copy(file, dir.join(&name))?;
-        let mut p = Self::init(&dir, &name)?;
-        p.meta.import_dir = file.parent().and_then(|d| d.canonicalize().ok()).unwrap_or_default();
-        p.save()?;
-        Ok(p)
+        let made = std::fs::copy(file, dir.join(&name)).map_err(Error::from).and_then(|_| Self::init(dir, &name)).and_then(|mut p| {
+            p.meta.import_dir = file.parent().and_then(|d| d.canonicalize().ok());
+            p.save()?;
+            Ok(p)
+        });
+        if made.is_err() {
+            // Leave nothing half-made behind; a folder that was there before stays, empty as it was
+            let _ = std::fs::remove_dir_all(dir.join(DIR));
+            let _ = std::fs::remove_file(dir.join(&name));
+            if !existed {
+                let _ = std::fs::remove_dir(dir);
+            }
+        }
+        made
     }
 
     pub fn save(&self) -> Result<()> {
@@ -192,13 +247,15 @@ impl Project {
         self.dir.join(&self.meta.gedcom)
     }
 
+    /// Reads the GEDCOM file. Deviations never fail (D6); only a file that is no GEDCOM at all does.
     pub fn scan(&self) -> Result<Scan> {
-        Ok(gedcom::scan(&std::fs::read(self.gedcom_path())?))
+        let scan = gedcom::scan(&std::fs::read(self.gedcom_path())?);
+        if scan.is_gedcom { Ok(scan) } else { Err(Error::NotGedcom) }
     }
 
     pub fn resolver(&self) -> Resolver {
-        let base = if self.meta.import_dir.is_dir() { self.meta.import_dir.clone() } else { self.dir.clone() };
-        Resolver::new(&self.dir, &base, self.redirects.clone())
+        let base = self.meta.import_dir.as_deref().filter(|d| d.is_dir()).unwrap_or(&self.dir);
+        Resolver::new(&self.dir, base, self.redirects.clone())
     }
 
     /// The GEDCOM file differs from the last import (e.g. the genealogy program exported anew).
@@ -258,6 +315,18 @@ mod tests {
 
         let again = Project::open(d.path()).unwrap();
         assert_eq!(again.meta.id, p.meta.id);
+
+        // A copy of the folder is a project of its own: its media are its own, not the original's
+        let copy = tempfile::tempdir().unwrap();
+        for f in ["Familie.ged", "Medien/Anna.jpg", ".kindeck/project.json"] {
+            fs::create_dir_all(copy.path().join(f).parent().unwrap()).unwrap();
+            fs::copy(d.path().join(f), copy.path().join(f)).unwrap();
+        }
+        let c = Project::open(copy.path()).unwrap();
+        let (items, s) = media::collect(&c.scan().unwrap(), &c.resolver());
+        assert_eq!(s.inside, 1);
+        assert!(Path::new(items[0].path.as_ref().unwrap()).starts_with(copy.path().canonicalize().unwrap()));
+
         fs::write(d.path().join("Familie.ged"), format!("{GED}\n")).unwrap();
         assert!(again.changed());
     }
@@ -275,8 +344,18 @@ mod tests {
         }
 
         let root = d.path().join("KinDeck");
-        let mut p = Project::create_from_file(&src.join("Familie.ged"), &root).unwrap();
-        assert_eq!(p.dir, root.join("Familie"));
+        let dir = suggest_dir(&src.join("Familie.ged"), &root);
+        assert_eq!(dir, root.join("Familie"));
+        let mut p = Project::create_from_file(&src.join("Familie.ged"), &dir).unwrap();
+        assert_eq!(p.dir, dir);
+        // Taken now: the next proposal gets a number, and the folder itself is refused, untouched
+        assert_eq!(suggest_dir(&src.join("Familie.ged"), &root), root.join("Familie 2"));
+        assert!(matches!(Project::create_from_file(&src.join("Familie.ged"), &dir), Err(Error::NotEmpty(_))));
+        assert!(matches!(Project::create_from_file(&src.join("Familie.ged"), Path::new("Familie")), Err(Error::NotAbsolute(_))));
+        // An empty folder the user made beforehand is fine
+        let empty = d.path().join("Leer");
+        fs::create_dir(&empty).unwrap();
+        assert!(Project::create_from_file(&src.join("Familie.ged"), &empty).is_ok());
         let (items, s) = media::collect(&p.scan().unwrap(), &p.resolver());
         assert_eq!(s.outside, 1);
 
@@ -287,5 +366,41 @@ mod tests {
         let (_, s) = media::collect(&p.scan().unwrap(), &p.resolver());
         assert_eq!((s.inside, s.outside), (1, 0));
         assert_eq!(fs::read_to_string(p.gedcom_path()).unwrap(), GED);
+    }
+
+    #[test]
+    fn a_file_that_is_no_gedcom_never_becomes_a_project() {
+        let d = tempfile::tempdir().unwrap();
+        fs::write(d.path().join("Brief.ged"), "Liebe Tante,\nanbei die Liste.\n").unwrap();
+        assert!(matches!(Project::init(d.path(), "Brief.ged"), Err(Error::NotGedcom)));
+        assert!(!is_project(d.path()), "nothing was written into the folder");
+        let target = d.path().join("neu");
+        assert!(matches!(Project::create_from_file(&d.path().join("Brief.ged"), &target), Err(Error::NotGedcom)));
+        assert!(!target.exists());
+        // A file with deviations is still welcome (D6)
+        fs::write(d.path().join("Schief.ged"), "0 @I1@ INDI\nkaputt\n3 NAME A /B/\n").unwrap();
+        let p = Project::init(d.path(), "Schief.ged").unwrap();
+        assert_eq!(p.scan().unwrap().problem_count, 4);
+    }
+
+    #[test]
+    fn damaged_or_newer_project_files_are_refused() {
+        let d = tempfile::tempdir().unwrap();
+        fs::write(d.path().join("Familie.ged"), GED).unwrap();
+        let mut p = Project::init(d.path(), "Familie.ged").unwrap();
+        let k = d.path().join(DIR);
+
+        fs::write(k.join("media.json"), b"{ half").unwrap();
+        assert!(matches!(Project::open(d.path()), Err(Error::Damaged("media.json"))));
+        fs::remove_file(k.join("media.json")).unwrap();
+
+        p.meta.gedcom = "../Familie.ged".into();
+        p.save().unwrap();
+        assert!(matches!(Project::open(d.path()), Err(Error::Damaged("project.json"))));
+
+        p.meta.gedcom = "Familie.ged".into();
+        p.meta.format = FORMAT + 1;
+        p.save().unwrap();
+        assert!(matches!(Project::open(d.path()), Err(Error::Newer)));
     }
 }

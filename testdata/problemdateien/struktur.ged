@@ -1,0 +1,26 @@
+1 NOTE verwaist vor dem Kopf
+0 HEAD
+1 SOUR Erfunden
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Anna /Beispiel/
+
+3 DATE 1 JAN 1900
+1 birt
+4 PLAC Dorf
+2 CONC hausen
+ohne Stufe und Tag
+1	OCCU	Schneiderin
+   1 NOTE eingerückt
+2 CONT zweite Zeile
+1 NOTE Eine sehr lange Zeile. Eine sehr lange Zeile. Eine sehr lange Zeile. Eine sehr lange Zeile. Eine sehr lange Zeile. Eine sehr lange Zeile. Eine sehr lange Zeile. Eine sehr lange Zeile. Eine sehr lange Zeile. Eine sehr lange Zeile. Eine sehr lange Zeile. Eine sehr lange Zeile. Eine sehr lange Zeile. Eine sehr lange Zeile. 
+1 FAMS @F9@
+1 _EIGEN Wert
+0 @I1@ INDI
+1 NAME Doppelt /Beispiel/
+0 @N1@ NOTE Text mit mail@@example.org
+0 TRLR
+0 @I3@ INDI
+1 NAME Nach /Ende/

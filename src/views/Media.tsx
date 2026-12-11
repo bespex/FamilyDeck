@@ -4,6 +4,8 @@
 import { File, FileCode2, FileQuestion, FileText, FolderInput, Globe, ImageOff, Music, Star, Video, type LucideIcon } from "lucide-react";
 import { fileUrl, type FileKind, type MediaItem, type MediaStatus } from "../backend";
 import { plural, t } from "../i18n";
+import { openExternal, reveal } from "../backend";
+import { contextMenu } from "../demo/select";
 import { update, useApp, type MediaFilter } from "../store";
 
 export const KIND_ICON: Record<FileKind, LucideIcon> = { image: ImageOff, pdf: FileText, html: FileCode2, text: FileText, audio: Music, video: Video, other: File };
@@ -81,13 +83,26 @@ export function Media() {
   const rest = list.filter((i) => !hasFile(i));
   const cur = s.inspect?.type === "media" ? s.inspect.id : null;
   const select = (id: number) => update({ inspect: { type: "media", id }, inspOpen: true });
+  // The right button on a medium (T8): the same actions as in the side bar, where the pointer is
+  const menu = (i: MediaItem) => (e: React.MouseEvent) => {
+    select(i.id);
+    contextMenu(e, [
+      { head: i.title || i.name || t("(no title)") },
+      ...(hasFile(i) ? [{ label: t("Show large"), hint: "Enter", run: () => update({ viewer: i.id }) }] : []),
+      ...(i.path ? [{ label: t("Open with the system"), run: () => void openExternal(i.path!) }, { label: t("Show in folder"), run: () => void reveal(i.path!) }] : []),
+      ...(i.status === "outside" ? [{ label: t("Take into the project …"), run: () => update({ dialog: "takein" }) }] : []),
+      { label: t("Details"), run: () => select(i.id) },
+      { hr: true as const },
+      { label: t("Annotate …"), plan: "E3" },
+    ]);
+  };
   if (!items.length) return <div className="empty">{t("This file names no media.")}</div>;
   return (
     <>
       {tiles.length > 0 && (
         <div className="mgrid">
           {tiles.map((i) => (
-            <button key={i.id} className={`mt ${cur === i.id ? "cur" : ""}`} onClick={() => select(i.id)} onDoubleClick={() => update({ viewer: i.id })} title={i.originals[0]}>
+            <button key={i.id} className={`mt ${cur === i.id ? "cur" : ""}`} onClick={() => select(i.id)} onDoubleClick={() => update({ viewer: i.id })} onContextMenu={menu(i)} title={i.originals[0]}>
               <span className="pic">
                 <Thumb item={i} />
                 {i.kind !== "image" && <span className="badge">{i.name.split(".").pop()?.toUpperCase()}</span>}
@@ -113,7 +128,7 @@ export function Media() {
             {rest.map((i) => {
               const Icon = i.status === "online" ? Globe : FileQuestion;
               return (
-                <div key={i.id} className={`mrow ${cur === i.id ? "cur" : ""}`} onClick={() => select(i.id)}>
+                <div key={i.id} className={`mrow ${cur === i.id ? "cur" : ""}`} onClick={() => select(i.id)} onContextMenu={menu(i)}>
                   <Icon size={16} className={`st-${i.status}`} />
                   <span>{i.title || i.name || t("(no title)")}</span>
                   <span className="mono mute">{i.originals[0] || "—"}</span>

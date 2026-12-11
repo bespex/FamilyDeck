@@ -16,6 +16,8 @@ unicode-normalization = "0.1"
 walkdir = "2"
 uuid = { version = "1", features = ["v4"] }
 sha2 = "0.10"
+# bundled: the same SQLite on every system, none to install
+rusqlite = { version = "0.44", features = ["bundled"] }
 
 [dev-dependencies]
 tempfile = "3"

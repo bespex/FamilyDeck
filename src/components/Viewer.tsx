@@ -73,6 +73,54 @@ function Text({ url }: { url: string }) {
   return <pre>{text}</pre>;
 }
 
+/** What a saved page may load: pictures and styles beside it, nothing from the net (docs/gedcom.md
+ *  section 6). Files the asset protocol serves carry no policy of their own, so the page gets one. */
+const HTML_POLICY = "default-src 'none'; img-src asset: http://asset.localhost data:; style-src 'unsafe-inline' asset: http://asset.localhost; font-src data:";
+
+/** The folder of a file URL, so relative pictures of a page mean the files beside it. Tauri packs the
+ *  whole path into one encoded segment ("asset://localhost/%2Fhome%2F…"), which has no folder a
+ *  relative address could start from; so the folder is written out with real slashes. The asset
+ *  protocol decodes both forms to the same path. */
+function folderUrl(url: string): string {
+  const cut = url.lastIndexOf("/") + 1;
+  try {
+    const folder = decodeURIComponent(url.slice(cut)).replace(/\\/g, "/").replace(/[^/]*$/, "");
+    return url.slice(0, cut) + folder.split("/").map(encodeURIComponent).join("/");
+  } catch {
+    return url.slice(0, cut);
+  }
+}
+
+/** A saved HTML page, read as text and shown from `srcdoc`: so it gets the policy above, and with the
+ *  empty sandbox neither scripts nor forms nor links that leave the page. */
+function Html({ url, title }: { url: string; title: string }) {
+  const [doc, setDoc] = useState<string | null>(null);
+  useEffect(() => {
+    let stop = false;
+    fetch(url)
+      .then((r) => r.arrayBuffer())
+      .then((buf) => {
+        let text: string;
+        try {
+          text = new TextDecoder("utf-8", { fatal: true }).decode(buf);
+        } catch {
+          // Old pages from Windows programs
+          text = new TextDecoder("windows-1252").decode(buf);
+        }
+        const base = /^data:/.test(url) ? "" : `<base href="${folderUrl(url)}">`;
+        const head = `<meta http-equiv="Content-Security-Policy" content="${HTML_POLICY}">${base}`;
+        // After the doctype, or the page would be laid out in quirks mode
+        const doctype = /^\s*<!doctype[^>]*>/i.exec(text)?.[0] ?? "";
+        if (!stop) setDoc(doctype + head + text.slice(doctype.length));
+      })
+      .catch((e) => !stop && setDoc(`<pre>${String(e).replace(/[<&]/g, "")}</pre>`));
+    return () => {
+      stop = true;
+    };
+  }, [url]);
+  return doc == null ? null : <iframe sandbox="" srcDoc={doc} title={title} />;
+}
+
 function Body({ item }: { item: MediaItem }) {
   const [full, setFull] = useState(false);
   const url = fileUrl(item);
@@ -92,10 +140,10 @@ function Body({ item }: { item: MediaItem }) {
         </div>
       );
     case "html":
-      // No scripts, no forms, no navigation: genealogy HTML pages are read, not run
+      // No scripts, no forms, no navigation, no net: genealogy HTML pages are read, not run
       return (
         <div className="vbody">
-          <iframe sandbox="" src={url} title={item.name} />
+          <Html url={url} title={item.name} />
         </div>
       );
     case "text":

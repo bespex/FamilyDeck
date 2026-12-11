@@ -1,0 +1,143 @@
+0 HEAD
+1 SUBM @SUBM1@
+1 SOUR Ancestry.com Family Trees
+2 NAME Ancestry.com Member Trees
+2 VERS 2025.08
+2 _TREE Beispielbaum
+3 RIN 123456789
+1 CHAR UTF-8
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+0 @SUBM1@ SUBM
+1 NAME Ancestry.com Member Trees Submitter
+0 @I382000000001@ INDI
+1 NAME Karl August /Beispiel/
+2 GIVN Karl August
+2 SURN Beispiel
+2 SOUR @S1@
+3 PAGE Taufbuch 1852, Nr. 14
+3 _APID 1,61596::1234567
+1 SEX M
+2 SOUR @S2@
+3 _APID 382000000099:1030:987654321
+1 FAMS @F1@
+1 BIRT
+2 DATE 14 Mär 1852
+2 PLAC Musterdorf, Kr. Beispiel, Westfalen, Deutschland
+2 SOUR @S1@
+3 PAGE Taufbuch 1852, Nr. 14
+3 DATA
+4 DATE 20.3.1852
+4 TEXT Karl August, Sohn des Schmieds
+4 WWW https://example.org/taufbuch/14
+3 OBJE @O1@
+3 _APID 1,61596::1234567
+1 DEAT
+2 DATE um 1920
+2 PLAC Milwaukee, Wisconsin, USA
+1 _DCAUSE
+2 NOTE Lungenentzündung
+1 _EMPLOY
+2 DATE 1880
+2 PLAC Musterdorf
+2 NOTE Schmied,
+3 CONT später Fabrikarbeiter (laut Adressbuch 1901)
+1 _MILT
+2 DATE FROM 1872 TO 1875
+2 NOTE Infanterie-Regiment Nr. 13
+1 _FUN
+2 DATE 3 FEB 1920
+1 EVEN
+2 TYPE Departure
+2 DATE 2 MAY 1883
+2 PLAC Bremen
+1 EVEN
+2 TYPE Arrival
+2 DATE 16 MAY 1883
+2 PLAC New York, USA
+1 FACT
+2 TYPE Spitzname
+2 NOTE der lange Karl
+1 OBJE @O1@
+2 _PRIM Y
+2 _CROP
+3 _LEFT 10
+3 _TOP 20
+3 _WDTH 300
+3 _HGHT 400
+3 _TYPE Face
+1 _MTTAG @T1@
+1 _MTTAG @T2@
+1 _WLNK
+2 TITL Auswandererliste
+2 NOTE https://example.org/auswanderer/karl
+1 _ZUKUNFT etwas, das noch niemand kennt
+0 @I382000000002@ INDI
+1 NAME Anna /Muster/
+1 SEX F
+1 FAMS @F1@
+0 @I382000000003@ INDI
+1 NAME Emil /Beispiel/
+1 SEX M
+1 FAMC @F1@
+0 @F1@ FAM
+1 HUSB @I382000000001@
+1 WIFE @I382000000002@
+1 CHIL @I382000000003@
+2 _FREL Adopted
+2 _MREL Natural
+1 _SREL Partner
+1 MARR
+2 DATE 1878
+2 SOUR @S1@
+3 _HPID 382000000001
+3 _WPID 382000000002
+0 @S1@ SOUR
+1 TITL Kirchenbuch Musterdorf
+1 AUTH Pfarramt Musterdorf
+1 PUBL Beispielverlag
+2 DATE 2014
+2 PLAC Provo, UT, USA
+1 REPO @R1@
+1 _APID 1,61596::0
+0 @S2@ SOUR
+1 TITL Ancestry Family Trees
+1 REPO @R1@
+0 @R1@ REPO
+1 NAME Ancestry.com
+0 @O1@ OBJE
+1 FILE
+2 FORM
+3 TYPE image
+3 _MTYPE portrait
+3 _STYPE jpeg
+3 _SIZE 123456
+3 _WDTH 800
+3 _HGHT 1200
+2 TITL Karl um 1900
+1 DATE 1900
+1 PLAC Milwaukee
+1 _DSCR Atelierfoto
+1 _OID 0a1b2c3d-0000-4000-8000-000000000001
+1 _CREA 2024-01-02 03:04:05.000
+1 _USER abc+def/ghi=
+2 _ENCR 1
+1 _ATL N
+1 _META <metadataxml><transcription /></metadataxml>
+1 _ORIG u
+2 _URL https://example.org/foto/1
+0 @T1@ _MTTAG
+1 NAME DNA Match
+1 RIN 5
+1 _MTCAT @C1@
+1 _VISI 1
+0 @T2@ _MTTAG
+1 NAME Auswanderer
+1 NOTE selbst vergeben
+1 _MTCAT @C2@
+0 @C1@ _MTCAT
+1 NAME DNA
+0 @C2@ _MTCAT
+1 NAME Custom
+0 TRLR
