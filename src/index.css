@@ -130,8 +130,10 @@ main.full { padding: 0; overflow: hidden }
 .sstrip .marks b { font-size: 12px; color: var(--sx-accent-ink) }
 
 /* The selection at the foot of the side bar, there while something is filtered (T45) */
-.smark { --c: var(--sx-accent); width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--c); color: var(--sx-on-accent); flex: none }
-.smark.small { width: 18px; height: 18px }
+/* Filled with the kit's fill role, which comes with a matching ink (on-accent): the plain accent is
+   meant for lines and text and gives too little contrast under a symbol in some themes */
+.smark { --c: var(--sx-accent); width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--sx-accent-fill); color: var(--sx-on-accent); flex: none }
+.smark.small { width: 20px; height: 20px; color: var(--sx-on-accent) } /* the general .small would grey the symbol */
 .smark.not { background: transparent; color: var(--c); box-shadow: inset 0 0 0 2px var(--c) }
 .selp { flex: none; max-height: 55%; display: flex; flex-direction: column; gap: 6px; padding: 10px 10px 8px; border-top: 2px solid var(--sx-accent); background: color-mix(in oklab, var(--sx-accent) 7%, var(--sx-panel)) }
 .selp-h { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none }

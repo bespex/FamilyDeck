@@ -112,7 +112,7 @@ export function Mark({ k, not, small }: { k: SelKey; not?: boolean; small?: bool
   const Icon = SEL_ICON[k];
   return (
     <span className={`smark ${not ? "not" : ""} ${small ? "small" : ""}`}>
-      <Icon size={small ? 11 : 13} strokeWidth={2.4} />
+      <Icon size={small ? 12 : 13} strokeWidth={2.4} />
     </span>
   );
 }
