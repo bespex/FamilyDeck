@@ -56,7 +56,7 @@ export function GovSetup({ onChange }: { onChange?: (installed: boolean) => void
     <div className="dch">
       <Landmark size={16} />
       <b>Mini-GOV</b>
-      <span className="unc">{t("Geschichtliches Ortsverzeichnis · optional")}</span>
+      <span className="unc">{t("gov.genealogy.net · CC BY-ND 4.0 · optional")}</span>
       <span className="grow" />
       {state}
     </div>
@@ -74,12 +74,12 @@ export function GovSetup({ onChange }: { onChange?: (installed: boolean) => void
   return (
     <div className="gov">
       {head}
-      <p>
-        {t("The Mini-GOV of the Verein für Computergenealogie knows hamlets, places gone, the German names of places in Poland and Russia, and places in the US. With it, nearly every place of a family file lies on the map.")}
+      <p className="dwhat">
+        {t("It adds places GeoNames lacks: small parts of villages and farms, villages that are gone, former German place names, and places outside Europe, in the US for one.")}
       </p>
       {info ? (
         <div className="line" style={{ gap: 8 }}>
-          <span className="grow">
+          <span style={{ flex: 1, minWidth: 0 }}>
             <b>{t("{n} places with coordinates", { n: info.places.toLocaleString() })}</b>
             <br />
             <span className="unc mono">{info.file}</span>
@@ -101,10 +101,12 @@ export function GovSetup({ onChange }: { onChange?: (installed: boolean) => void
           </li>
           <li>{t("Download the file gov-data_<date>.txt there, the whole of it (about 25 MB as zip). Do not choose an extract by country or kind.")}</li>
           <li>
-            {t("Choose it here, zipped or unpacked:")}{" "}
-            <button className="btn" disabled={info === undefined} onClick={() => void choose()}>
-              <FileUp size={14} /> {t("Choose file …")}
-            </button>
+            <div className="govpick">
+              <span>{t("Choose it here, zipped or unpacked:")}</span>
+              <button className="btn" disabled={info === undefined} onClick={() => void choose()}>
+                <FileUp size={14} /> {t("Choose file …")}
+              </button>
+            </div>
           </li>
         </ol>
       )}

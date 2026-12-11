@@ -608,4 +608,6 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .dstate.ok { color: var(--sx-ok) }
 .dstate.miss { color: var(--sx-warn) }
 .dstate.busy { color: var(--sx-accent) }
-.gov > p:first-of-type { margin-top: 0 }
+.dwhat { margin: 0 0 4px; color: var(--sx-ink-2); line-height: 1.45 }
+.gov .govpick > span { flex: 1 }
+.gov .govpick { display: flex; align-items: center; gap: 8px }

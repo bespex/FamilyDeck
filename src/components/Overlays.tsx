@@ -2,7 +2,7 @@
 // palette and the toast. Floating panels use the kit's overlay roles (`--sx-overlay`).
 
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, Database, FolderInput, Package, FolderOpen, FolderPlus, Globe, Monitor, Palette as Swatch, Settings as Gear, Trash2, X } from "lucide-react";
+import { Check, Database, FolderInput, Layers, MapPin, FolderOpen, FolderPlus, Globe, Monitor, Palette as Swatch, Settings as Gear, Trash2, X } from "lucide-react";
 import "@bespex/themes/appearance";
 import type { Appearance } from "@bespex/themes";
 import { addMediaRoot, defaultProjectsRoot, deleteMediaRoot, mediaRoots, pickFolder, setSetting, type MediaItem, type MediaRoot } from "../backend";
@@ -130,22 +130,25 @@ function SettingsDlg() {
           {at === "data" && (
             <>
               <p className="unc" style={{ marginTop: 0 }}>{t("Directories KinDeck reads beside your file, without network: they place, name and order the places.")}</p>
-              <section className="dcard">
-                <div className="dch">
-                  <Package size={16} />
-                  <b>{t("Shipped with KinDeck")}</b>
-                  <span className="grow" />
-                  <span className="dstate ok">
-                    <Check size={13} /> {t("Always there")}
-                  </span>
-                </div>
-                <div className="kv">
-                  <span>{t("Places with coordinates")}</span>
-                  <span>{t("GeoNames: Germany, Poland, Czechia, Austria, Netherlands, Denmark · CC BY 4.0")}</span>
-                  <span>{t("Levels of places")}</span>
-                  <span>{t("Wikidata: states, lands, districts, landscapes · CC0")}</span>
-                </div>
-              </section>
+              {(
+                [
+                  [MapPin, "GeoNames", "geonames.org · CC BY 4.0", "Towns, villages and municipalities of Germany, Poland, Czechia, Austria, the Netherlands and Denmark, with coordinates, the districts they lie in and their former names. It puts the places on the map and adds the district or land a place text leaves out."],
+                  [Layers, "Wikidata", "wikidata.org · CC0", "States, lands, provinces, districts and landscapes of today and of the past, with the years they existed. It tells what in a place text is the place, the district, the land or the state, and so which spellings mean the same place."],
+                ] as const
+              ).map(([Icon, name, sub, what]) => (
+                <section className="dcard" key={name}>
+                  <div className="dch">
+                    <Icon size={16} />
+                    <b>{name}</b>
+                    <span className="unc">{sub}</span>
+                    <span className="grow" />
+                    <span className="dstate ok">
+                      <Check size={13} /> {t("Always there")}
+                    </span>
+                  </div>
+                  <p className="dwhat">{t(what)}</p>
+                </section>
+              ))}
               <section className="dcard">
                 <GovSetup />
               </section>
