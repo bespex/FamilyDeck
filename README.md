@@ -15,10 +15,20 @@ danach fragt.
 - **Toleranter Import:** GEDCOM 5.5.1 und 7, Abweichungen werden verstanden oder aufbewahrt, nicht
   abgelehnt. Ancestry-Exporte zuerst.
 
-**Stand:** Gerüst der App. FamilyDeck öffnet einen Ordner mit einer GEDCOM-Datei als Projekt (oder legt für
-eine einzelne Datei einen an), zeigt Kennzahlen der Datei und alle Medien mit einem Betrachter für Bilder,
-PDF und HTML. Die übrigen Ansichten sind sichtbar und als geplant gekennzeichnet. Was als Nächstes kommt:
-`ROADMAP.md`.
+**Stand (0.1.0, Vorabversion):** FamilyDeck öffnet einen Ordner mit GEDCOM-Datei als Projekt oder legt für
+eine einzelne Datei einen an. Die Übersicht zeigt Wer, Wann, Wo, den Ahnenfächer ab dem Mittelpunkt des
+Stammbaums, wie die Menschen lebten, Offenes und einen Vergleich. Kombinierbare Bedingungen grenzen die Auswahl
+ein, Gruppen halten sie fest. Ortsangaben werden zusammengeführt, gegliedert und ohne Netzzugriff verortet:
+mit dem mitgelieferten Verzeichnis aus GeoNames und Wikidata, auf Wunsch ergänzt um das Mini-GOV, das man
+selbst lädt. Alle Medien haben einen Betrachter für Bilder, PDF und HTML. Ansichten, die mit eigenen
+Dateien noch nicht arbeiten (Karte, Anmerkungen), sind als geplant gekennzeichnet; im Demo-Projekt laufen
+alle. Was als Nächstes kommt: `ROADMAP.md`.
+
+**Installieren:** Unter [Releases](https://github.com/bespex/FamilyDeck/releases) liegen ein Debian-Paket
+(`.deb`, für Debian, Ubuntu und Mint) und ein AppImage (läuft ohne Installation auf den meisten
+Linux-Systemen: herunterladen, ausführbar machen, starten).
+
+**Aus dem Quelltext:**
 
 ```
 ./run.sh                    # Entwicklung, mit Neuladen
@@ -33,8 +43,10 @@ Voraussetzungen: Rust, Node.js mit npm und die Tauri-Abhängigkeiten für Linux 
 | Funktionen und Bedienung | `docs/konzept.md` |
 | Aufbau, Datenmodell, Re-Import | `docs/architektur.md` |
 | GEDCOM und Dialekte | `docs/gedcom.md` |
+| Orte und Ortsverzeichnisse | `docs/orte.md` |
 | Karten und Ortsdienste | `docs/online-dienste.md` |
 | Entscheidungen | `docs/ENTSCHEIDUNGEN.md` |
 
-Technik: Tauri 2, Rust, React, be spex kit. Linux zuerst, Windows folgt. Lizenz: MIT (`LICENSE`). Teil
+Technik: Tauri 2, Rust, React, be spex kit. Linux zuerst, Windows folgt. Lizenz: MIT (`LICENSE`).
+Ortsdaten: GeoNames (CC BY 4.0), Wikidata (CC0); das Mini-GOV (CC BY-ND 4.0) liefert FamilyDeck nicht mit. Teil
 der be-spex-Familie (CodeDeck, FileDeck, Tasqlet …).
