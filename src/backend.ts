@@ -194,7 +194,6 @@ export interface Settings {
   projectsRoot?: string;
   showPlanned?: boolean;
   showHints?: boolean;
-  mediaToc?: boolean;
 }
 
 // ---- Settings ----

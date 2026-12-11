@@ -29,7 +29,7 @@ if (!inTauri) {
 }
 
 void openLaunchPath();
-void settings().then((s) => update({ showPlanned: s.showPlanned ?? true, showHints: s.showHints ?? true, mediaToc: s.mediaToc ?? true }));
+void settings().then((s) => update({ showPlanned: s.showPlanned ?? true, showHints: s.showHints ?? true }));
 
 // The right mouse button belongs to KinDeck (context menus come with E1), not to the web view's menu
 // with Reload and Inspect. Text fields keep theirs; Shift + right click still opens it for developers.

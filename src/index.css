@@ -289,17 +289,19 @@ svg.lucide { flex: none }
 .vrow .mgrid .mt { height: 100% }
 .vrow .mgrid .mt .pic { aspect-ratio: auto; flex: 1; min-height: 0 }
 .vrow .mgrid .mt .cap2 { height: 48px; flex: none; box-sizing: border-box }
-.mhead { display: flex; align-items: center; gap: 6px; margin: 0; padding: 14px 0 8px; height: 100%; box-sizing: border-box; min-width: 0 }
+.mhead { color: var(--sx-accent-ink); display: flex; align-items: center; gap: 6px; margin: 0; padding: 14px 0 8px; height: 100%; box-sizing: border-box; min-width: 0 }
 .mhead .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0 }
 .mhead .from { margin-left: auto; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--sx-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 12px }
 .mhead .life { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--sx-ink-3) }
 .mhead .n { font-weight: 500; color: var(--sx-ink-3); background: var(--sx-hover); border-radius: 999px; padding: 0 7px; letter-spacing: 0 }
 .mhead .lnk { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none }
 /* Contents bar (D18): a column of its own beside the media, standing while they scroll */
-.mlay { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: start }
-.mlay.notoc { grid-template-columns: minmax(0, 1fr) }
+.mlay { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: start }
+.mlay.notoc { gap: 10px }
+/* The folded contents: a strip with the button that opens it again, nothing floating elsewhere */
+.mtoc-fold { position: sticky; top: 0; display: flex; flex-direction: column; align-items: center; padding-top: 14px; border-right: 1px solid var(--kd-line); margin-left: -6px; padding-right: 6px; box-sizing: border-box }
 .mcont { min-width: 0; position: relative }
-.mtoc { position: sticky; top: 0; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--kd-line); padding-left: 8px; margin-right: -6px; box-sizing: border-box }
+.mtoc { position: sticky; top: 0; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--kd-line); padding-right: 8px; margin-left: -6px; box-sizing: border-box }
 .mtoc-head { padding: 0 10px 8px 6px; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid var(--kd-line) }
 .mtoc-head .row { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sx-ink-2) }
 .mtoc-head .row select { margin-left: auto; font-size: 12px; padding: 2px 4px }
@@ -307,7 +309,10 @@ svg.lucide { flex: none }
 .mtoc-head .row select + .ib { margin-left: 0 }
 .mtoc-q { display: flex; align-items: center; gap: 5px; border: 1px solid var(--kd-line); border-radius: var(--sx-radius-s, 4px); padding: 2px 6px; background: var(--sx-field); color: var(--sx-ink-3) }
 .mtoc-q input { border: 0; background: none; outline: none; font: inherit; font-size: 12.5px; color: var(--sx-ink); min-width: 0; flex: 1; padding: 0 }
-.mtoc-list { flex: 1; overflow: auto; min-height: 0; padding: 4px 6px 12px 0 }
+/* The scrollbar on the left, at the edge of the deck, away from the entries: rtl moves it there, the
+   entries read left to right again */
+.mtoc-list { flex: 1; overflow: auto; min-height: 0; padding: 4px 0 12px 10px; direction: rtl }
+.mtoc-list > * { direction: ltr }
 .mtoc-sec { position: absolute; left: 0; right: 0; height: 28px; padding: 11px 8px 0; box-sizing: border-box; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--sx-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .mtoc-e { position: absolute; left: 0; right: 0; height: 26px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 0 8px; border: 0; background: none; border-radius: var(--sx-radius-s, 4px); text-align: left; font: inherit; font-size: 12.5px; color: var(--sx-ink-2); cursor: pointer }
 .mtoc-e.dec { grid-template-columns: 52px minmax(0, 1fr) 30px }
@@ -321,16 +326,10 @@ svg.lucide { flex: none }
 .mtoc-e .bar { height: 6px; border-radius: 3px; background: var(--sx-hover); overflow: hidden }
 .mtoc-e .bar i { display: block; height: 100%; background: var(--sx-accent); opacity: .7 }
 .mtoc-none { padding: 12px 8px; font-size: 12.5px; color: var(--sx-ink-3) }
-/* The heading of the current group and, without the bar, the floating mark: stand at the top */
+/* The heading of the current group stands at the top */
 /* `main` has 16 px padding above; the heading covers it too, so no tile shows through */
 .mstick { position: sticky; top: -16px; height: 0; z-index: 3 }
 .mstuck { position: absolute; left: 0; right: 0; top: 0; height: 60px; padding-top: 16px; box-sizing: border-box; background: var(--sx-bg); box-shadow: 0 1px 0 var(--kd-line) }
-.mchip-wrap { position: absolute; right: 0; top: 22px; z-index: 4 }
-.mchip { display: flex; align-items: center; gap: 6px; max-width: 320px; border: 1px solid var(--sx-line-strong); background: var(--sx-raised); color: var(--sx-ink-2); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12.5px; box-shadow: var(--sx-shadow-1); cursor: pointer }
-.mchip b { color: var(--sx-ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.mchip span { color: var(--sx-ink-3); white-space: nowrap }
-.mpop { position: absolute; right: 0; top: 36px; width: 290px; background: var(--sx-raised); border: 1px solid var(--sx-line-strong); border-radius: var(--sx-radius-l, 10px); box-shadow: var(--sx-shadow-2); padding: 10px 4px 4px 10px }
-.mpop .mtoc { position: static; border-left: 0; padding-left: 0; margin: 0; width: auto !important }
 .mt .pic .ymark { position: absolute; left: 6px; bottom: 6px; font-size: 11.5px; font-weight: 600; background: var(--sx-inv); color: var(--sx-on-inv); border-radius: 999px; padding: 1px 8px }
 .mt .cap2 .yr { color: var(--sx-ink-2) }
 button.lnk { background: none; border: 0; font: inherit; padding: 0 }

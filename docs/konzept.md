@@ -206,10 +206,10 @@ im Repo).
   Medien verschwinden, die Zahlen stimmen immer mit dem Inhalt überein.
 - **Springen und Filtern sind getrennt:** Die Jahresleiste unten grenzt ein (ziehen), die Inhaltsleiste
   springt nur. Fährt man über ein Jahrzehnt der Inhaltsleiste, zeigt die Jahresleiste seinen Zeitraum an.
-- **Platz:** Die Leiste ist 220 px breit und lässt sich im Kopf der Ansicht ein- und ausblenden
-  (Einstellung der App). Ist das Deck schmaler als 760 px oder die Leiste ausgeblendet, tritt an ihre
-  Stelle eine **schwebende Marke** oben rechts im Inhalt („☰ Schulte, Anna · 12 von 140“); ein Klick
-  öffnet dieselbe Leiste als Aufklappliste.
+- **Platz:** Die Leiste steht links im Deck, neben der Navigation, und ist so breit wie ihre Einträge
+  (170 bis 340 px). Sie lässt sich zuklappen (Einstellung der App); zugeklappt bleibt nur ein schmaler
+  Streifen mit dem Knopf zum Aufklappen, nichts Schwebendes an anderer Stelle.
+- **Gruppenköpfe** im Inhalt stehen in der Akzentfarbe, damit die Gliederung beim Scrollen auffällt.
 - Die Sortierung gilt je Reiter und bleibt für die Sitzung; die Vorgabe ist die in der Tabelle.
 
 ## 5. Anmerkungen

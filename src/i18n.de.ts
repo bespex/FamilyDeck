@@ -888,5 +888,4 @@ export const de: Record<string, string> = {
   "Nothing found.": "Nichts gefunden.",
   "Show the person": "Person zeigen",
   Contents: "Inhalt",
-  "{i} of {n}": "{i} von {n}",
 };

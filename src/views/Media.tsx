@@ -5,8 +5,8 @@
 // A click shows details on the right, a double click (or Enter) opens the viewer.
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { File, FileCode2, FileQuestion, FileText, FolderInput, FolderSearch, Globe, ImageOff, ListTree, Music, PanelRightClose, PanelRightOpen, Search, Star, Video, type LucideIcon } from "lucide-react";
-import { fileUrl, openExternal, previewUrl, reveal, setSetting, storePreview, type FileKind, type MediaItem } from "../backend";
+import { File, FileCode2, FileQuestion, FileText, FolderInput, FolderSearch, Globe, ImageOff, Music, PanelLeftClose, PanelLeftOpen, Search, Star, Video, type LucideIcon } from "lucide-react";
+import { fileUrl, openExternal, previewUrl, reveal, storePreview, type FileKind, type MediaItem } from "../backend";
 import { plural, t } from "../i18n";
 import { contextMenu, evName, selected } from "../demo/select";
 import { data, TYPE } from "../data";
@@ -217,7 +217,6 @@ const CAPTION = 48;
 const HEAD = 44;
 const LINE = 34;
 /** Below this width the contents bar gives way to the floating mark. */
-const NARROW = 760;
 
 /** The width of an element, followed as it changes. */
 function useWidth(ref: React.RefObject<HTMLElement | null>): number {
@@ -289,8 +288,8 @@ function tocWidth(groups: MGroup[]): number {
 
 /** Shows or hides the contents bar; a setting of the app, kept across projects. */
 function setToc(on: boolean) {
+  // Not kept between sessions: the contents open with the view, folding is for the moment
   update({ mediaToc: on });
-  void setSetting("mediaToc", on);
 }
 
 type Entry = { sec: string } | { g: MGroup; i: number };
@@ -302,7 +301,7 @@ const SEC = 28;
  * current entry in sight and draws only the entries in sight when there are many (a large tree has
  * hundreds of people with media).
  */
-function Toc({ groups, cur, seen, jump, height, onPicked, dock }: { groups: MGroup[]; cur: number; seen: Set<number>; jump: (i: number) => void; height: number; onPicked?: () => void; dock?: "hide" | "show" }) {
+function Toc({ groups, cur, seen, jump, height, dock }: { groups: MGroup[]; cur: number; seen: Set<number>; jump: (i: number) => void; height: number; dock?: boolean }) {
   const s = useApp();
   const [q, setQ] = useState("");
   const list = useRef<HTMLDivElement>(null);
@@ -336,7 +335,6 @@ function Toc({ groups, cur, seen, jump, height, onPicked, dock }: { groups: MGro
   }, [cur]);
   const pick = (i: number) => {
     jump(i);
-    onPicked?.();
   };
   const first = entries.find((e): e is { g: MGroup; i: number } => "g" in e);
   const many = entries.length > 300;
@@ -356,8 +354,8 @@ function Toc({ groups, cur, seen, jump, height, onPicked, dock }: { groups: MGro
             </select>
           )}
           {dock && (
-            <button className="ib" onClick={() => setToc(dock === "show")} title={dock === "show" ? t("Show the contents") : t("Hide the contents")}>
-              {dock === "show" ? <PanelRightOpen size={15} /> : <PanelRightClose size={15} />}
+            <button className="ib" onClick={() => setToc(false)} title={t("Hide the contents")}>
+              <PanelLeftClose size={15} />
             </button>
           )}
         </div>
@@ -433,10 +431,8 @@ function MediaBody() {
   const box = useRef<HTMLDivElement>(null);
   const cont = useRef<HTMLDivElement>(null);
   const rowsRef = useRef<HTMLDivElement>(null);
-  const [pop, setPop] = useState(false);
-  const outer = useWidth(box);
-  const narrow = outer > 0 && outer < NARROW;
-  const showToc = s.mediaToc && !narrow;
+  // Folded, the bar is only folded: no floating replacement elsewhere, one place for the contents
+  const showToc = s.mediaToc;
   const width = useWidth(cont);
   const { top, height } = useView(rowsRef);
   // Another tab, kind, order or span of years is another list: start it at the top
@@ -587,29 +583,24 @@ function MediaBody() {
   const stuck = current && top > starts[cur] + 2 ? current : null;
   return (
     <div ref={box} className={`mlay ${showToc ? "" : "notoc"}`}>
+      {/* On the left, beside the navigation: the contents stay in one place */}
+      {groups.length > 0 &&
+        (showToc ? (
+          <Toc groups={groups} cur={cur} seen={seen} jump={jump} height={height} dock />
+        ) : (
+          <div className="mtoc-fold" style={{ height }}>
+            <button className="ib" onClick={() => setToc(true)} title={t("Show the contents")}>
+              <PanelLeftOpen size={15} />
+            </button>
+          </div>
+        ))}
       <div ref={cont} className="mcont">
         <div className="mstick">
           {stuck && <div className="mstuck">{head(stuck)}</div>}
-          {!showToc && groups.length > 1 && (
-            <div className="mchip-wrap">
-              <button className="mchip" onClick={() => setPop(!pop)} title={t("Contents")}>
-                <ListTree size={14} />
-                <b>{current?.label}</b>
-                <span>{t("{i} of {n}", { i: cur + 1, n: groups.length })}</span>
-              </button>
-              {pop && (
-                <div className="mpop">
-                  <Toc groups={groups} cur={cur} seen={seen} jump={jump} height={Math.min(480, height - 60)} onPicked={() => setPop(false)} dock={narrow ? undefined : "show"} />
-                </div>
-              )}
-            </div>
-          )}
         </div>
         <div ref={rowsRef}>{width > 0 && <Rows rows={rows} top={top} height={height} />}</div>
         {!rows.length && <div className="empty">{s.mediaYears != null ? t("No media in the chosen years.") : t("Nothing here.")}</div>}
       </div>
-      {/* On the right, where the floating mark opens it in a narrow window: the contents stay in one place */}
-      {showToc && groups.length > 0 && <Toc groups={groups} cur={cur} seen={seen} jump={jump} height={height} dock="hide" />}
     </div>
   );
 }
