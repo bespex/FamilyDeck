@@ -154,8 +154,9 @@ mit Zähler, das Deck als ruhige, abgesetzte Bühne, Farbthemen und Stile aus de
 | Anmerkungen | Was habe ich mir notiert? | alle Anmerkungen mit Anker und Zusammenhang; Export als Markdown und als Vorlage für eine KI |
 
 Dazu Dialoge: **Projekte** (wechseln, neu, Archiv öffnen, weitergeben mit „ohne lebende Personen“),
-**GEDCOM einspielen** (Datei → Erkannt → Vorschau → Übernehmen), **Einstellungen** (Farbthema,
-Sprache, Online-Dienste).
+**GEDCOM einspielen** (Datei → Erkannt → Vorschau → Übernehmen), **Einstellungen** in Bereichen
+mit einer Leiste links: Oberfläche (Sprache, Geplantes, Hinweise), Aussehen (Farbthema), Projekte
+(Ordner für neue Projekte), Ergänzende Daten (mitgelieferte Verzeichnisse, Mini-GOV), Online-Dienste.
 
 ### Medien gliedern
 

@@ -2,7 +2,7 @@
 // palette and the toast. Floating panels use the kit's overlay roles (`--sx-overlay`).
 
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { FolderInput, FolderPlus, Settings as Gear, Trash2, X } from "lucide-react";
+import { Database, FolderInput, FolderOpen, FolderPlus, Globe, Monitor, Palette as Swatch, Settings as Gear, Trash2, X } from "lucide-react";
 import "@bespex/themes/appearance";
 import type { Appearance } from "@bespex/themes";
 import { addMediaRoot, defaultProjectsRoot, deleteMediaRoot, mediaRoots, pickFolder, setSetting, type MediaItem, type MediaRoot } from "../backend";
@@ -51,8 +51,20 @@ function AppearancePicker() {
   return createElement("sx-appearance", { ref, lang, axes: AXES_USED.join(" ") });
 }
 
+/** The settings, in sections: what the window does, how it looks, where projects go, the data KinDeck
+ *  adds to a file, and the online services (planned). */
+const SECTIONS = [
+  ["interface", "Interface", Monitor],
+  ["appearance", "Appearance", Swatch],
+  ["projects", "Projects", FolderOpen],
+  ["data", "Supplementary data", Database],
+  ["online", "Online services", Globe],
+] as const;
+type Section = (typeof SECTIONS)[number][0];
+
 function SettingsDlg() {
   const s = useApp();
+  const [at, setAt] = useState<Section>("interface");
   const [root, setRoot] = useState("");
   useEffect(() => {
     void defaultProjectsRoot().then(setRoot);
@@ -64,46 +76,83 @@ function SettingsDlg() {
   ];
   return (
     <Dlg title={t("Settings")} wide>
-      <h4 className="cap">{t("Language")}</h4>
-      <span className="seg" role="radiogroup" aria-label={t("Language")}>
-        {languages.map(([v, l]) => (
-          <button key={v} role="radio" aria-checked={choice === v} className={choice === v ? "on" : ""} onClick={() => setLang(v)}>
-            {l}
-          </button>
-        ))}
-      </span>
-      <h4 className="cap">{t("Appearance")}</h4>
-      <AppearancePicker />
-      <h4 className="cap">{t("Projects")}</h4>
-      <div className="line">
-        <span className="mute">{t("New projects go to")}</span>
-        <span className="mono">{root}</span>
-        <button
-          className="btn"
-          onClick={async () => {
-            const dir = await pickFolder(t("Folder for new projects"));
-            if (dir) {
-              await setSetting("projectsRoot", dir);
-              setRoot(dir);
-            }
-          }}
-        >
-          {t("Change …")}
-        </button>
+      <div className="setl">
+        <nav>
+          {SECTIONS.map(([id, label, Icon]) => (
+            <button key={id} className={at === id ? "on" : ""} onClick={() => setAt(id)}>
+              <Icon size={15} /> {t(label)}
+            </button>
+          ))}
+        </nav>
+        <div className="setc">
+          {at === "interface" && (
+            <>
+              <h4 className="cap">{t("Language")}</h4>
+              <span className="seg" role="radiogroup" aria-label={t("Language")}>
+                {languages.map(([v, l]) => (
+                  <button key={v} role="radio" aria-checked={choice === v} className={choice === v ? "on" : ""} onClick={() => setLang(v)}>
+                    {l}
+                  </button>
+                ))}
+              </span>
+              <h4 className="cap">{t("Display")}</h4>
+              <Toggles />
+            </>
+          )}
+          {at === "appearance" && <AppearancePicker />}
+          {at === "projects" && (
+            <>
+              <h4 className="cap">{t("New projects")}</h4>
+              <div className="line">
+                <span className="mute">{t("New projects go to")}</span>
+                <span className="mono">{root}</span>
+                <button
+                  className="btn"
+                  onClick={async () => {
+                    const dir = await pickFolder(t("Folder for new projects"));
+                    if (dir) {
+                      await setSetting("projectsRoot", dir);
+                      setRoot(dir);
+                    }
+                  }}
+                >
+                  {t("Change …")}
+                </button>
+              </div>
+              {s.project && (
+                <>
+                  <h4 className="cap">{t("Project open now")}</h4>
+                  <div className="mono">{s.project.dir}</div>
+                </>
+              )}
+            </>
+          )}
+          {at === "data" && (
+            <>
+              <h4 className="cap">{t("Shipped with KinDeck")}</h4>
+              <div className="kv">
+                <span>{t("Places with coordinates")}</span>
+                <span>{t("GeoNames: Germany, Poland, Czechia, Austria, Netherlands, Denmark · CC BY 4.0")}</span>
+                <span>{t("Levels of places")}</span>
+                <span>{t("Wikidata: states, lands, districts, landscapes · CC0")}</span>
+              </div>
+              <h4 className="cap">{t("Mini-GOV")}</h4>
+              <GovSetup />
+            </>
+          )}
+          {at === "online" && (
+            <>
+              <label className="chk" data-plan={t("Map tiles from OpenFreeMap; sends only the map section (E5)")}>
+                <input type="checkbox" disabled /> {t("Map tiles from OpenFreeMap")} <span className="pb">E5</span>
+              </label>
+              <label className="chk" data-plan={t("Place search with GOV and Nominatim, only on request (E5)")}>
+                <input type="checkbox" disabled /> {t("Place search online, on request")} <span className="pb">E5</span>
+              </label>
+              <div className="foot">{t("Personal data never leave the computer. Place names only if you switch a service on.")}</div>
+            </>
+          )}
+        </div>
       </div>
-      <h4 className="cap">{t("Display")}</h4>
-      <Toggles />
-      <h4 className="cap">{t("Places: Mini-GOV")}</h4>
-      <GovSetup />
-      <h4 className="cap">{t("Online services")}</h4>
-      <label className="chk" data-plan={t("Map tiles from OpenFreeMap; sends only the map section (E5)")}>
-        <input type="checkbox" disabled /> {t("Map tiles from OpenFreeMap")} <span className="pb">E5</span>
-      </label>
-      <label className="chk" data-plan={t("Place search with GOV and Nominatim, only on request (E5)")}>
-        <input type="checkbox" disabled /> {t("Place search online, on request")} <span className="pb">E5</span>
-      </label>
-      <div className="foot">{t("Personal data never leave the computer. Place names only if you switch a service on.")}</div>
-      {s.project && <div className="foot">{t("Project folder: {dir}", { dir: s.project.dir })}</div>}
     </Dlg>
   );
 }

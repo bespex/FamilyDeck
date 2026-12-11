@@ -8,6 +8,8 @@ import { govInfo, govInstall, govRemove, openGovPage, pickGov, type GovInfo } fr
 import { placesChanged } from "../actions";
 import { t, tError } from "../i18n";
 
+const GOV_PAGE = "http://www.genealogy.net/gov/minigov/";
+
 export function GovSetup() {
   const [info, setInfo] = useState<GovInfo | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -54,7 +56,7 @@ export function GovSetup() {
         <ol className="steps">
           <li>
             {t("Open the Mini-GOV page:")}{" "}
-            <button className="lnk" style={{ border: 0, background: "none", padding: 0, font: "inherit" }} onClick={() => void openGovPage()}>
+            <button className="lnk" style={{ border: 0, background: "none", padding: 0, font: "inherit" }} onClick={() => openGovPage().catch((e) => setError(`${tError(String(e))} · ${GOV_PAGE}`))}>
               genealogy.net/gov/minigov <ExternalLink size={12} />
             </button>
           </li>

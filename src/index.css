@@ -588,3 +588,11 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .chap.file { grid-template-columns: minmax(0, 1fr); gap: 16px; border-bottom: 0 }
 /* Mini-GOV setup (GovSetup.tsx): numbered steps of the download */
 .gov .steps { margin: 6px 0; padding-left: 20px; display: grid; gap: 6px }
+/* Settings in sections (Overlays.tsx): a list of sections on the left, the section on the right */
+.setl { display: grid; grid-template-columns: 180px 1fr; gap: 18px; min-height: 360px }
+.setl nav { display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--kd-line); padding-right: 10px }
+.setl nav button { display: flex; align-items: center; gap: 8px; text-align: left; padding: 7px 9px; border: 0; border-radius: 6px; background: none; color: var(--sx-ink-2); font: inherit; cursor: pointer }
+.setl nav button:hover { background: var(--sx-surface-2) }
+.setl nav button.on { background: var(--sx-accent-soft); color: var(--sx-ink) }
+.setc > .cap:first-child { margin-top: 0 }
+.setc .kv + .cap { margin-top: 18px }
