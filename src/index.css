@@ -290,11 +290,12 @@ svg.lucide { flex: none }
 .vrow .mgrid .mt .pic { aspect-ratio: auto; flex: 1; min-height: 0 }
 .vrow .mgrid .mt .cap2 { height: 48px; flex: none; box-sizing: border-box }
 .mhead { color: var(--sx-accent-ink); display: flex; align-items: center; gap: 6px; margin: 0; padding: 14px 0 8px; height: 100%; box-sizing: border-box; min-width: 0 }
-.mhead .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0 }
-.mhead .from { margin-left: auto; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--sx-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 12px }
-.mhead .life { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--sx-ink-3) }
+/* The name keeps its room; the note on the right gives way first */
+.mhead .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto }
+.mhead .from { flex: 1 1 0; min-width: 0; text-align: right; margin-left: auto; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--sx-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 12px }
+.mhead .life { white-space: nowrap; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--sx-ink-3) }
 .mhead .n { font-weight: 500; color: var(--sx-ink-3); background: var(--sx-hover); border-radius: 999px; padding: 0 7px; letter-spacing: 0 }
-.mhead .lnk { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none }
+.mhead .lnk { white-space: nowrap; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none }
 /* Contents bar (D18): a column of its own beside the media, standing while they scroll */
 .mlay { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: start }
 .mlay.notoc { gap: 10px }
@@ -313,7 +314,7 @@ svg.lucide { flex: none }
    entries read left to right again */
 .mtoc-list { flex: 1; overflow: auto; overscroll-behavior: contain; min-height: 0; padding: 4px 0 12px 10px; direction: rtl }
 .mtoc-list > * { direction: ltr }
-.mtoc-sec { position: absolute; left: 0; right: 0; height: 28px; padding: 11px 8px 0; box-sizing: border-box; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--sx-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mtoc-sec { position: absolute; left: 0; right: 0; height: 28px; padding: 11px 8px 0; box-sizing: border-box; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--sx-accent-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .mtoc-e { position: absolute; left: 0; right: 0; height: 26px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 0 8px; border: 0; background: none; border-radius: var(--sx-radius-s, 4px); text-align: left; font: inherit; font-size: 12.5px; color: var(--sx-ink-2); cursor: pointer }
 .mtoc-e.dec { grid-template-columns: 52px minmax(0, 1fr) 30px }
 .mtoc-e:hover { background: var(--sx-hover) }
