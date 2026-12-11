@@ -294,7 +294,8 @@ function setToc(on: boolean) {
 
 type Entry = { sec: string } | { g: MGroup; i: number };
 const ENTRY = 26;
-const SEC = 28;
+// A section heading: room above for its line, and below, so it stands apart from its first entry
+const SEC = 36;
 
 /**
  * All groups of the tab under their headings, the current one marked. It scrolls by itself, keeps the
