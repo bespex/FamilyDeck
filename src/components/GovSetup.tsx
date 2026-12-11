@@ -3,7 +3,7 @@
 // KinDeck keep the file only as it is, so the user downloads it; KinDeck ships nothing of it.
 
 import { useEffect, useState } from "react";
-import { ExternalLink, FileUp, LoaderCircle, Trash2 } from "lucide-react";
+import { Check, ExternalLink, FileUp, Landmark, LoaderCircle, Trash2 } from "lucide-react";
 import { govInfo, govInstall, govRemove, openGovPage, pickGov, type GovInfo } from "../backend";
 import { placesChanged } from "../actions";
 import { t, tError } from "../i18n";
@@ -43,9 +43,28 @@ export function GovSetup({ onChange }: { onChange?: (installed: boolean) => void
     setInfo(null);
     setBusy(null);
   };
+  const state = busy ? (
+    <span className="dstate busy">{t("Working …")}</span>
+  ) : info ? (
+    <span className="dstate ok">
+      <Check size={13} /> {t("Installed")}
+    </span>
+  ) : info === null ? (
+    <span className="dstate miss">{t("Not installed")}</span>
+  ) : null;
+  const head = (
+    <div className="dch">
+      <Landmark size={16} />
+      <b>Mini-GOV</b>
+      <span className="unc">{t("Geschichtliches Ortsverzeichnis · optional")}</span>
+      <span className="grow" />
+      {state}
+    </div>
+  );
   if (busy)
     return (
       <div className="gov">
+        {head}
         <div className="govbusy" role="status">
           <LoaderCircle size={22} className="spin" />
           <b>{busy}</b>
@@ -54,15 +73,16 @@ export function GovSetup({ onChange }: { onChange?: (installed: boolean) => void
     );
   return (
     <div className="gov">
+      {head}
       <p>
         {t("The Mini-GOV of the Verein für Computergenealogie knows hamlets, places gone, the German names of places in Poland and Russia, and places in the US. With it, nearly every place of a family file lies on the map.")}
       </p>
       {info ? (
         <div className="line" style={{ gap: 8 }}>
           <span className="grow">
-            <b>{t("Installed")}</b> · {info.file}
+            <b>{t("{n} places with coordinates", { n: info.places.toLocaleString() })}</b>
             <br />
-            <span className="unc">{t("{n} places with coordinates", { n: info.places.toLocaleString() })}</span>
+            <span className="unc mono">{info.file}</span>
           </span>
           <button className="btn" onClick={() => void choose()}>
             <FileUp size={14} /> {t("Replace …")}

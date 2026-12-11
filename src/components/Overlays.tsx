@@ -2,7 +2,7 @@
 // palette and the toast. Floating panels use the kit's overlay roles (`--sx-overlay`).
 
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Database, FolderInput, FolderOpen, FolderPlus, Globe, Monitor, Palette as Swatch, Settings as Gear, Trash2, X } from "lucide-react";
+import { Check, Database, FolderInput, Package, FolderOpen, FolderPlus, Globe, Monitor, Palette as Swatch, Settings as Gear, Trash2, X } from "lucide-react";
 import "@bespex/themes/appearance";
 import type { Appearance } from "@bespex/themes";
 import { addMediaRoot, defaultProjectsRoot, deleteMediaRoot, mediaRoots, pickFolder, setSetting, type MediaItem, type MediaRoot } from "../backend";
@@ -129,15 +129,26 @@ function SettingsDlg() {
           )}
           {at === "data" && (
             <>
-              <h4 className="cap">{t("Shipped with KinDeck")}</h4>
-              <div className="kv">
-                <span>{t("Places with coordinates")}</span>
-                <span>{t("GeoNames: Germany, Poland, Czechia, Austria, Netherlands, Denmark · CC BY 4.0")}</span>
-                <span>{t("Levels of places")}</span>
-                <span>{t("Wikidata: states, lands, districts, landscapes · CC0")}</span>
-              </div>
-              <h4 className="cap">{t("Mini-GOV")}</h4>
-              <GovSetup />
+              <p className="unc" style={{ marginTop: 0 }}>{t("Directories KinDeck reads beside your file, without network: they place, name and order the places.")}</p>
+              <section className="dcard">
+                <div className="dch">
+                  <Package size={16} />
+                  <b>{t("Shipped with KinDeck")}</b>
+                  <span className="grow" />
+                  <span className="dstate ok">
+                    <Check size={13} /> {t("Always there")}
+                  </span>
+                </div>
+                <div className="kv">
+                  <span>{t("Places with coordinates")}</span>
+                  <span>{t("GeoNames: Germany, Poland, Czechia, Austria, Netherlands, Denmark · CC BY 4.0")}</span>
+                  <span>{t("Levels of places")}</span>
+                  <span>{t("Wikidata: states, lands, districts, landscapes · CC0")}</span>
+                </div>
+              </section>
+              <section className="dcard">
+                <GovSetup />
+              </section>
             </>
           )}
           {at === "online" && (

@@ -592,10 +592,20 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .setl { display: grid; grid-template-columns: 180px 1fr; gap: 18px; min-height: 360px }
 .setl nav { display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--kd-line); padding-right: 10px }
 .setl nav button { display: flex; align-items: center; gap: 8px; text-align: left; padding: 7px 9px; border: 0; border-radius: 6px; background: none; color: var(--sx-ink-2); font: inherit; cursor: pointer }
-.setl nav button:hover { background: var(--sx-surface-2) }
+.setl nav button:hover { background: var(--sx-hover) }
 .setl nav button.on { background: var(--sx-accent-soft); color: var(--sx-ink) }
 .setc > .cap:first-child { margin-top: 0 }
-.setc .kv + .cap { margin-top: 18px }
 .gov .govbusy { display: flex; align-items: center; gap: 12px; padding: 18px 14px; margin: 8px 0; border-radius: 8px; background: var(--sx-accent-soft) }
 .spin { animation: kd-spin 1s linear infinite; color: var(--sx-accent) }
 @keyframes kd-spin { to { transform: rotate(360deg) } }
+/* Supplementary data as cards with a state (Overlays.tsx, GovSetup.tsx) */
+.dcard { border: 1px solid var(--sx-line); border-radius: 10px; background: var(--sx-raised); padding: 12px 14px; margin: 0 0 12px }
+.dch { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; min-width: 0 }
+.dch > b { font-size: 14px; white-space: nowrap }
+.dch > .unc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px }
+.dch > .grow { flex: 1 }
+.dstate { white-space: nowrap; flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor }
+.dstate.ok { color: var(--sx-ok) }
+.dstate.miss { color: var(--sx-warn) }
+.dstate.busy { color: var(--sx-accent) }
+.gov > p:first-of-type { margin-top: 0 }
