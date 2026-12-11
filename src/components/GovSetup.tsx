@@ -16,11 +16,11 @@ export function GovSetup() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => void govInfo().then(setInfo, () => setInfo(null)), []);
   const choose = async () => {
-    const path = await pickGov(t("Choose the Mini-GOV file"));
-    if (!path) return;
-    setBusy(true);
     setError(null);
     try {
+      const path = await pickGov(t("Choose the Mini-GOV file"));
+      if (!path) return;
+      setBusy(true);
       setInfo(await govInstall(path));
       await placesChanged();
     } catch (e) {
