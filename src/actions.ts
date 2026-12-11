@@ -51,6 +51,18 @@ export async function decidePlace(text: string, sameAs: string | null, merge = f
   }
 }
 
+/** Where a place lies, as the user chose it in "Prüfen" (docs/orte.md section 10, stage 3). */
+export async function locatePlace(place: string, at: [number, number] | null) {
+  try {
+    await be.setPlaceLocation(place, at);
+    const raw = await be.dataset();
+    if (raw) setData(fromCore(raw, get().regionLevel));
+    update({});
+  } catch (e) {
+    toast(tError(String(e)));
+  }
+}
+
 async function loaded(info: be.ProjectInfo) {
   const people = info.import ? await loadPeople() : (setData(null), {});
   update({ ...FRESH, ...people, project: info, busy: false, error: null, view: "dash", ask: null });

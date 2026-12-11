@@ -67,8 +67,13 @@ for (const g of GROUPS) {
 const all = [...rows.keys()];
 for (let i = 0; i < all.length; i += 300) {
   const values = all.slice(i, i + 300).map((q) => `wd:${q}`).join(" ");
-  const names = await sparql(`SELECT ?i ?n WHERE { VALUES ?i { ${values} } { ?i rdfs:label ?n } UNION { ?i skos:altLabel ?n } FILTER(LANG(?n) IN (${langs})) }`);
-  for (const b of names) rows.get(id(b.i)).names.add(b.n.value.trim());
+  const names = await sparql(`SELECT ?i ?n ?k WHERE { VALUES ?i { ${values} } { ?i rdfs:label ?n BIND("label" AS ?k) } UNION { ?i skos:altLabel ?n BIND("alt" AS ?k) } FILTER(LANG(?n) IN (${langs})) }`);
+  for (const b of names) {
+    const r = rows.get(id(b.i));
+    r.names.add(b.n.value.trim());
+    // The label shown for an entry: German, else English (the first name of a row is its display name)
+    if (b.k.value === "label") (r.label ??= {})[b.n["xml:lang"]] = b.n.value.trim();
+  }
   const states = all.slice(i, i + 300).filter((q) => rows.get(q).levels.has("S")).map((q) => `wd:${q}`).join(" ");
   if (states) {
     const more = await sparql(`SELECT ?i ?n WHERE { VALUES ?i { ${states} } ?i rdfs:label ?n. FILTER(LANG(?n) IN (${STATE_LANGS.map((l) => `"${l}"`).join(",")})) }`);
@@ -125,11 +130,12 @@ const out = [
   `# Generated ${new Date().toISOString().slice(0, 10)}. Columns: Wikidata item, levels (S state, L land, G district, R landscape),`,
   "# countries (P17), what it lay in (P131, with years where known), names (de, en, pl, cs; labels and aliases;",
   "# countries also fr, nl, it, es, la, da, sv), years it existed (from-to, either may be empty).",
-  "# Names in capitals of up to five letters are abbreviations.",
+  "# The first name is the one shown (German label, else English). Names in capitals of up to five letters are abbreviations.",
 ];
 for (const [q, r] of [...rows].sort((a, b) => Number(a[0].slice(1)) - Number(b[0].slice(1)))) {
   if (r.abbr) r.names.add(r.abbr);
-  const names = [...r.names].filter((n) => usable(n, r)).map(clean);
+  const shown = r.label?.de ?? r.label?.en;
+  const names = [...new Set([shown, ...r.names].filter((n) => n && usable(n, r)).map(clean))];
   if (!names.length) continue;
   const levels = ["S", "L", "G", "R"].filter((l) => r.levels.has(l)).join("");
   out.push([q, levels, [...r.country].join(","), [...r.parents].join(","), names.join("|"), `${r.from ?? ""}-${r.to ?? ""}`].join("\t"));

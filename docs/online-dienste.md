@@ -18,11 +18,11 @@ In dieser Reihenfolge; jeder Treffer landet im Projekt (`usr_geocode`), jede Kor
 für immer:
 
 1. **Eigene Korrekturen** und frühere Treffer des Projekts.
-2. **GeoNames, je Land einmal geladen, danach offline** (CC BY 4.0): auf Wunsch die Länderdatei, zuerst
-   Deutschland, Polen, Tschechien, dann z. B. Russland/Kaliningrad, Litauen, Niederlande, Dänemark, USA.
-   Geladen wird immer die ganze Datei, es geht also nichts über die Orte des Nutzers hinaus. Die
-   alternativen Namen markieren historische Namen und enthalten viele deutsche Exonyme
-   (Breslau → Wrocław).
+2. **GeoNames, als Auszug mitgeliefert, ohne Netz** (CC BY 4.0): Orte und Gemeinden von Deutschland,
+   Polen, Tschechien, Österreich, den Niederlanden und Dänemark mit Koordinaten, Verwaltungseinheiten
+   und alternativen Namen, darunter viele deutsche Exonyme (Liegnitz → Legnica). Erzeugt beim Entwickeln
+   von `tools/geonames.mjs`; KinDeck selbst lädt nichts. Weitere Länder (USA, Litauen, Russland) später
+   höchstens auf Wunsch, mit ganzer Länderdatei. Namensnennung in „Über KinDeck“.
 3. **GOV, Geschichtliches Ortsverzeichnis** (genealogy.net): historische Orte, Kirchspiele, alte Kreise
    und Zugehörigkeiten über die Zeit; für deutsche Familienforschung der wertvollste Dienst. Der
    Mini-GOV-Export (CC BY-ND 4.0) wird auf Wunsch unverändert geladen und nur gelesen, Einzelabfragen

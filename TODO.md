@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T46, I9. -->
+<!-- Nächste Kennungen: T48, I9. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -25,12 +25,13 @@
   - Fertig, wenn: `docs/uebersicht.md` Abschnitt 7 erfüllt ist. Gebaut und geprüft: Demo-Projekt in beiden Darstellungen (Browser-Vorschau, 1280 × 760), die Datei mit wenigen Personen (Test), die Sätze auf beiden Beispieldateien (Rechnung, ohne Oberfläche).
   - [ ] Sichtprüfung durch den Nutzer in der App: beide Darstellungen mit den echten Projekten, Absprung und Zurück, Ausgangsperson benennen
   - Siehe: docs/uebersicht.md#7-fertig-wenn
-- [ ] T41 Ortsverzeichnisse laden: GeoNames je Land und Mini-GOV
-  - Warum: Koordinaten für die Karte und historische Zugehörigkeit, ohne Ortsnamen des Nutzers ins Netz zu geben.
-  - Fertig, wenn: GeoNames-Länderdatei auf Wunsch geladen und im Cache, Zuordnung mit historischen Namen (Stufe 3); Mini-GOV unverändert geladen und gelesen (Stufe 4); Namensnennungen in „Über KinDeck“.
-  - [ ] Vorher prüfen: Spalten des Mini-GOV (Zugehörigkeiten, Zeiträume, Koordinaten) und Größe der Länderdateien von GeoNames
-  - Siehe: docs/orte.md#9-quellen-der-verzeichnisse, docs/online-dienste.md
-  - [ ] Danach Vorgabe der Regionsebene wieder auf Gegend (`regionLevel` in `src/store.ts`)
+- [ ] T46 Karte mit echten Orten
+  - Warum: Die Karte zeigt bisher nur das Demo-Projekt.
+  - Fertig, wenn: Karte & Zeit zeigt Orte und Wanderungen eines echten Projekts auf einer Grundkarte (OpenFreeMap, nach T2), mit Schaltern Kuratiert/Original und Gegend/Land; über 90 % der Ereignisse der Beispieldateien liegen auf der Karte.
+- [ ] T47 Mini-GOV laden und lesen
+  - Warum: Historische Zugehörigkeit (Kirchspiele, alte Kreise) für Stufe 4.
+  - Fertig, wenn: Mini-GOV auf Wunsch unverändert geladen und nur gelesen, Zuordnung zu kuratierten Orten.
+  - Vorher: Seite und Spalten des Mini-GOV mit dem Nutzer klären (genealogy.net sperrt automatische Abrufe).
 - [ ] T42 Statistik: Mindestzahlen, Fälle je Balken und Hinweis bei zu wenigen Fällen
   - Warum: Ein Balken aus 4 Personen sieht aus wie einer aus 400 und legt einen Befund nahe, den es nicht gibt.
   - Fertig, wenn: jede Karte zeigt die Fälle, Stufen tragfähig/dünn/zu wenig wie im Konzept; eine Karte ohne tragfähigen Abschnitt zeigt den Satz und die Einzelfälle als Punkte.

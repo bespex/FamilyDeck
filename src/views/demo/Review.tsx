@@ -9,7 +9,7 @@ import { data } from "../../data";
 import { life, nm, person, REVIEW_KINDS, reviewItems } from "../../demo/select";
 import { t } from "../../i18n";
 import { update, useApp } from "../../store";
-import { decidePlace } from "../../actions";
+import { decidePlace, locatePlace } from "../../actions";
 import { PlaceModeSwitch } from "../../components/Selection";
 
 export function ReviewTools() {
@@ -79,6 +79,51 @@ function PlacesToCheck() {
             <span {...place(p.id)}>{p.full ?? p.name}</span>
             <br />
             <span className="unc">{t("read with a near name: {r}", { r: [p.levels?.region, p.levels?.land].filter(Boolean).join(", ") || "?" })}</span>
+          </span>
+        </div>
+      ))}
+    </Card>
+  );
+}
+
+/** Places the gazetteer knows several of (docs/orte.md section 10, stage 3): KinDeck took the one
+ *  nearest to the family's other places; the user confirms it or picks another. Places it does not
+ *  know at all are counted: they stay off the map. */
+function WhereItLies() {
+  const { places, P } = data();
+  const unsure = places.filter((p) => p.unsure && p.options?.length);
+  const missing = places.filter((p) => !p.vague && p.lat == null).length;
+  const people = (id: string) => P.filter((p) => p.places.has(id)).length;
+  const rows = unsure.map((p) => ({ p, n: people(p.id) })).sort((a, b) => b.n - a.n);
+  const open = (id: string) => update({ inspect: { type: "place", id }, inspOpen: true });
+  return (
+    <Card
+      title={t("Where does it lie?")}
+      span="s6"
+      foot={missing ? t("{n} places are not in the shipped gazetteer (Germany, Poland, Czechia, Austria, Netherlands, Denmark) and stay off the map.", { n: missing }) : undefined}
+    >
+      {rows.length === 0 && <div className="unc">{t("nothing found")}</div>}
+      {rows.slice(0, 40).map(({ p, n }) => (
+        <div className="rrow" key={p.id}>
+          <span className="grow">
+            <span className="lnk" onClick={() => open(p.id)}>
+              {p.full ?? p.name}
+            </span>{" "}
+            <span className="unc">{t("{n} people", { n })}</span>
+            <br />
+            <span className="unc">{t("lies in")}</span>
+            <span className="line" style={{ flexWrap: "wrap", marginTop: 3 }}>
+              {p.options!.map((o, i) => (
+                <button
+                  key={o.gn}
+                  className={`btn ${i === 0 ? "on" : ""}`}
+                  title={i === 0 ? t("Taken for now: nearest to the family's other places") : undefined}
+                  onClick={() => void locatePlace(p.id, [o.lat, o.lon])}
+                >
+                  {o.within.slice(0, 2).join(", ") || `${o.lat.toFixed(2)}, ${o.lon.toFixed(2)}`}
+                </button>
+              ))}
+            </span>
           </span>
         </div>
       ))}
@@ -246,6 +291,7 @@ export function Review() {
         />
       </Card>
       {!demo && <PlacesToCheck />}
+      {!demo && <WhereItLies />}
       {!demo && <TextsAndPlaces />}
       <Card title={t("Places without coordinates")} span="s3" own>
         {!demo && <div className="unc" data-plan={t("Coordinates and proposals for places from GOV and Nominatim (E5)")}>{t("{n} places, none with coordinates yet.", { n: noPlace })} <span className="pb">E5</span></div>}

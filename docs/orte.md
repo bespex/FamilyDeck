@@ -149,8 +149,8 @@ mit den meisten erkannten Ebenen). Die Ansichten fragen nach der Region **auf ei
 **Umgesetzt (T39)** in `src/data.ts` (`regionAt`, `stations`) und `src/demo/select.ts` (`regionPath`):
 
 - Ein Schalter **Gegend | Land** gilt für alle Ansichten zugleich (Kopf von Statistik und Vergleich; die
-  Karte bekommt ihn mit den Koordinaten, T41), für die Sitzung. Vorgabe vorläufig **Land** (Nutzer,
-  2026-12-11): die meisten Ortsangaben nennen keinen Kreis; mit GeoNames (T41) wieder Gegend.
+  Karte bekommt ihn mit T46), für die Sitzung, Vorgabe Gegend (bis T41 vorläufig Land, weil die meisten
+  Ortsangaben keinen Kreis nennen; seitdem ergänzt der GeoNames-Auszug ihn).
 - Eine Regions-Bedingung in der Auswahl behält ihre Ebene („Gegend: Ostfriesland“), auch wenn die
   Ansichten umschalten; gespeicherte Gruppen bedeuten später dasselbe.
 - „ohne Gegend“ bzw. „ohne Land“ ist ein eigener Wert in der Auswahl; Wanderungen und das Band der
@@ -159,7 +159,7 @@ mit den meisten erkannten Ebenen). Die Ansichten fragen nach der Region **auf ei
   in dessen Gegend oder Land die übrigen Orte derselben Personen liegen) oder lässt sie eigen; in den
   Details eines Ortes legt „Zusammenlegen …“ zwei Orte zusammen. Beides steht in `usr_place.same_as`.
 - Auf den Beispieldateien nennen 61 % bzw. 58 % der Orte keine Gegend und 30 % bzw. 13 % kein Land: Viele
-  Ortsangaben lassen den Kreis aus. Die Gegend ergänzt erst GeoNames (T41).
+  Ortsangaben lassen den Kreis aus. Die Gegend ergänzt der GeoNames-Auszug (T41), wo der Ort sicher ist.
 
 ## 6. Prüfen und Sichtbarkeit
 
@@ -171,7 +171,7 @@ mit den meisten erkannten Ebenen). Die Ansichten fragen nach der Region **auf ei
 
 ## 7. Festlegungen
 
-- **Vorgabe der Regionsebene: Gegend** (vorläufig Land, bis T41 die Gegenden ergänzt), weil Familienforschung in Landschaften und Kreisen denkt und
+- **Vorgabe der Regionsebene: Gegend**, weil Familienforschung in Landschaften und Kreisen denkt und
   Länder für norddeutsche Linien kaum unterscheiden; Land ist umschaltbar.
 - **Heirat als Station:** Der Heiratsort ist oft der Ort der Braut. Er zählt als Station, ist aber in
   der Statistik der Wanderungen abwählbar (Filter nach Ereignisart, wie auf der Karte geplant).
@@ -199,14 +199,14 @@ der Welt kennen, nur die der Datei; die Verzeichnisse erlauben, sie ohne Netz zu
 | Verzeichnis | Quelle | Lizenz | Wie es zu KinDeck kommt | Wofür |
 |---|---|---|---|---|
 | **Ebenen** (einige tausend Einträge): Staaten, Länder heute und historisch ab etwa 1800 (Provinzen, Regierungsbezirke), polnische Woiwodschaften und tschechische Kraje heute und historisch (Böhmen, Mähren, Österreichisch-Schlesien), Landkreise, Landschaften; Namen deutsch, englisch und in Landessprache; Zugehörigkeit mit Zeitraum | Wikidata (Abfrage über „liegt in der Verwaltungseinheit“ mit Anfangs- und Endzeit) | CC0 | einmal beim Entwickeln von einem Skript erzeugt, als Tabelle im Repository, mit jeder Fassung mitgeliefert | Abschnitt 3: Ebene je Teil |
-| **Orte mit Koordinaten**: alle Orte eines Landes mit Verwaltungsebenen und alternativen Namen, historische Namen markiert (deutsche Namen polnischer und tschechischer Orte) | GeoNames, Datei je Land | CC BY 4.0, Namensnennung | auf Wunsch je Land heruntergeladen (ganze Länderdatei, verrät also keine Orte des Nutzers), im Cache des Rechners, danach ohne Netz | Abschnitt 4 und Karte (E5) |
+| **Orte mit Koordinaten**: alle Orte und Gemeinden der Länder Deutschland, Polen, Tschechien, Österreich, Niederlande, Dänemark mit Verwaltungseinheiten und alternativen Namen, historische Namen eingeschlossen (deutsche Namen polnischer und tschechischer Orte), rund 194.000 Orte, 3,9 MB gepackt | GeoNames, Länderdateien | CC BY 4.0, Namensnennung | einmal beim Entwickeln von `tools/geonames.mjs` erzeugt (`data/geonames.tsv.gz`), mit jeder Fassung mitgeliefert (Nutzer, statt Laden je Land); weitere Länder lassen sich dem Skript hinzufügen | Abschnitt 4, Stufe 3 und Karte (T46) |
 | **Historische Zugehörigkeit**: Kirchspiele, alte Kreise, Zugehörigkeit über die Zeit | GOV (Verein für Computergenealogie), Mini-GOV-Export und Webservice | Mini-GOV: CC BY-ND 4.0 (Namensnennung, keine Bearbeitung) | Mini-GOV auf Wunsch unverändert geladen und nur gelesen; KinDeck verbreitet keinen veränderten Auszug. Einzelabfragen am Webservice nur bei eingeschaltetem Dienst (es gehen Ortsnamen hinaus) | Zugehörigkeit zur Zeit des Ereignisses, Prüfen |
 
 - Namensnennungen stehen in „Über KinDeck“ und im Projektarchiv, wenn es Daten dieser Quellen enthält.
 - Meyers Gazetteer ist für die Forschung wertvoll, hat aber weder Lizenz noch Gesamt-Download; KinDeck
   verweist höchstens per Link darauf.
 - Was die Spalten des Mini-GOV genau enthalten (Zugehörigkeiten, Zeiträume, Koordinaten), ist vor der
-  Umsetzung zu prüfen (T41).
+  Umsetzung zu prüfen (T47); genealogy.net sperrt automatische Abrufe, die Angaben kommen vom Nutzer.
 
 ## 10. Original und kuratiert
 
@@ -221,10 +221,26 @@ mit Koordinaten“):
 | 0 Original | nichts | Ortstexte wie geschrieben, jeder Text ein Ort, keine Regionen |
 | 1 Text | nichts | Schreibweisen zusammengeführt, wo eine die andere enthält („Ort, Staat“ in „Ort, Kreis, Land, Staat“); Ebenen nur über Zusätze wie „Kreis“ |
 | 2 Verzeichnis | Ebenen-Verzeichnis (mitgeliefert) | Ebene je Teil, Region je Ebene, Zusammenführen nach Abschnitt 4 |
-| 3 Koordinaten | GeoNames des Landes | Koordinaten, Karte, Abstand bei Wanderungen |
+| 3 Koordinaten | GeoNames-Auszug (mitgeliefert) | Koordinaten, Karte, Abstand bei Wanderungen, fehlende Gegend und fehlendes Land |
 | 4 Geprüft | GOV, Nutzer | historische Zugehörigkeit, bestätigte und korrigierte Orte (`usr_place`) |
 
-Ohne Netz und ohne Downloads arbeitet KinDeck also immer mindestens auf Stufe 2.
+Ohne Netz und ohne Downloads arbeitet KinDeck also immer mindestens auf Stufe 3 (für die Länder des
+Auszugs).
+
+**Umgesetzt (T41):** `places/gazetteer.rs` liest den mitgelieferten Auszug, `geo.rs` ordnet jedem
+kuratierten Ort Kandidaten gleichen Namens zu (auch historische und fremde Namen, Formen wie „Ort
+(Gemeinde)“, „Ort/Gegend“, „Gemeinde Ort“, Text ohne Kommas). Ein genannter Staat, der dem Land des
+Kandidaten widerspricht, schließt ihn aus („Deutschland“ gilt dabei auch für Gebiete des Deutschen
+Reichs); ein widersprechendes Land oder ein widersprechender Kreis macht ihn nur schwach, weil Kreise oft
+neu geschnitten wurden. Sicher ist ein Ort, wenn die besten Kandidaten auf einen Fleck fallen (unter
+10 km); dann ergänzt er fehlende Gegend, Land und Staat unter dem Namen des Ebenen-Verzeichnisses.
+Sonst nimmt KinDeck vorläufig den Kandidaten, der am nächsten an der Mitte der sicheren Orte liegt, und
+„Prüfen › Wo liegt der Ort?“ bietet die Kandidaten an (`usr_place.latitude/longitude`). Fehlt ein
+Weiler im Auszug, liegt er beim Ort, den sein Text als nächsten nennt, oder bei der Stadt, nach der ein
+genannter Kreis heißt („bei …“). Auf den Beispieldateien liegen so 91 und 94 % der Ereignisse mit Ort
+auf der Karte; es fehlen vor allem Orte in den USA, die der Auszug nicht enthält. Die Ebenen eines
+kuratierten Orts tragen seitdem den Namen des Verzeichnisses, wenn der Teil einen Eintrag eindeutig
+meint („Westerwald“, „Kreis Westerwald“ und „LK Westerwald“ sind eine Gegend).
 
 **Umschalten:** Ein Schalter **Orte: Kuratiert | Original** gilt für alle Ansichten zugleich und steht
 dort, wo Orte zählen: Kopf von Karte & Zeit und der Statistik der Wanderungen, Details eines Ortes,
@@ -238,7 +254,7 @@ dort, wo Orte zählen: Kopf von Karte & Zeit und der Statistik der Wanderungen, 
   dort trennt oder bestätigt der Nutzer.
 
 **Umgesetzt (T40):** Der Schalter steht im Kopf von Statistik und „Prüfen“ und gilt für alle Ansichten
-und die Sitzung; die Karte bekommt ihn mit den Koordinaten (T41), im Demo-Projekt ist er gesperrt (keine
+und die Sitzung; die Karte bekommt ihn mit T46, im Demo-Projekt ist er gesperrt (keine
 Datei). In „Original“ ruhen Bedingungen mit Region oder Wanderung (ausgegraut, mit Grund) und gelten in
 „Kuratiert“ wieder; eine Ort-Bedingung gilt in beiden Sichten. Die Details eines Ortstexts nennen seinen
 kuratierten Ort und bieten „getrennt führen“ an. „Prüfen“ zeigt alle Ortsangaben neben ihrem Ort

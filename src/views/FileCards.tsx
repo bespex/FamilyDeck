@@ -11,6 +11,9 @@ import { go } from "../actions";
 import { fmt } from "../components/Frame";
 import { setSetting } from "../backend";
 
+/** How far the places are curated (docs/orte.md section 10). */
+const STAGE: Record<number, string> = { 1: "merged by text", 2: "curated with the directory", 3: "{n} on the map" };
+
 export function Card({ title, icon, span = "s4", children, foot, plan }: { title: string; icon?: ReactNode; span?: string; children: ReactNode; foot?: ReactNode; plan?: string }) {
   return (
     <section className={`card ${span}`}>
@@ -108,7 +111,7 @@ export function FileCards({ below = false }: { below?: boolean }) {
         )}
         {p.import ? (
           // Places as merged (docs/orte.md section 4), and how many ways the file writes them
-          <Kpi label={t("Places")} value={fmt(data().places.filter((x) => !x.vague).length)} sub={`${t("{n} place names in the file", { n: fmt(p.import.counts.places) })} · ${t(data().placeStage === 2 ? "curated with the directory" : "merged by text")}`} />
+          <Kpi label={t("Places")} value={fmt(data().places.filter((x) => !x.vague).length)} sub={`${t("{n} place names in the file", { n: fmt(p.import.counts.places) })} · ${t(STAGE[data().placeStage ?? 1] ?? "merged by text", { n: fmt(data().places.filter((x) => x.lat != null).length) })}`} />
         ) : (
           <Kpi label={t("Places")} value="–" sub={t("from the places (E2)")} plan={t("Places and regions from the place names (E2)")} />
         )}

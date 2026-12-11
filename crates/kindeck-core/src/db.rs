@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 /// Raised with every change of the schema. `imp_*` can be rebuilt from the file at any time; a change
 /// to identity or `usr_*` needs a migration that keeps what is there.
-pub const SCHEMA: i32 = 2;
+pub const SCHEMA: i32 = 3;
 
 pub fn path(dir: &Path) -> PathBuf {
     dir.join(project::DIR).join("project.db")
@@ -42,9 +42,11 @@ fn prepare(mut conn: Connection) -> Result<Connection> {
             tx.pragma_update(None, "user_version", SCHEMA)?;
             tx.commit()?;
         }
-        1 => {
-            // 2 adds the curated places; they are computed, so a new table is all it takes
+        1 | 2 => {
+            // 2 adds the curated places, 3 their coordinates; they are computed, so the tables are
+            // made anew and filled on the next read
             let tx = conn.transaction()?;
+            tx.execute_batch("DROP TABLE IF EXISTS geo_text; DROP TABLE IF EXISTS geo_doubt; DROP TABLE IF EXISTS geo_place; DROP TABLE IF EXISTS geo_state;")?;
             tx.execute_batch(GEO)?;
             tx.pragma_update(None, "user_version", SCHEMA)?;
             tx.commit()?;
@@ -322,7 +324,12 @@ CREATE TABLE geo_place (
   name TEXT NOT NULL,
   kind TEXT NOT NULL,               -- place, region (a text naming only a region: no station of its own)
   levels TEXT NOT NULL,             -- JSON: level → name, as the fullest text naming it writes it
-  approx INTEGER NOT NULL           -- a part was found by a near name only
+  approx INTEGER NOT NULL,          -- a part was found by a near name only
+  lat REAL, lon REAL,               -- where it lies: gazetteer or the user (usr_place)
+  gn INTEGER,                       -- the GeoNames id of the gazetteer place
+  sure INTEGER NOT NULL DEFAULT 0,  -- one place fits or the user chose; else the nearest of several
+  options TEXT,                     -- JSON: the places it may be, when not sure
+  near TEXT                         -- missing in the gazetteer: lies at this place its text names next
 );
 CREATE TABLE geo_text (
   text TEXT PRIMARY KEY,            -- identity of a place text (imp_place.entity)

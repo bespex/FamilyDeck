@@ -377,8 +377,19 @@ export function PlaceDetails({ id }: { id: string }) {
         </span>
         <h2>{pl.name}</h2>
         <div className="src">
-          {pl.lat != null && pl.lon != null ? `${pl.lat.toFixed(2)}° N, ${Math.abs(pl.lon).toFixed(2)}° ${pl.lon < 0 ? "W" : t("E")} · ${t("coordinates of the demo")}` : `${pl.full ?? pl.name} · ${t("from GEDCOM · read-only")}`}
+          {demo && pl.lat != null && pl.lon != null
+            ? `${pl.lat.toFixed(2)}° N, ${Math.abs(pl.lon).toFixed(2)}° ${pl.lon < 0 ? "W" : t("E")} · ${t("coordinates of the demo")}`
+            : `${pl.full ?? pl.name} · ${t("from GEDCOM · read-only")}`}
         </div>
+        {!demo && (
+          <div className="src">
+            {pl.lat == null || pl.lon == null
+              ? t("Not in the gazetteer: not on the map")
+              : `${pl.lat.toFixed(2)}° N, ${Math.abs(pl.lon).toFixed(2)}° ${pl.lon < 0 ? "W" : t("E")} · ${
+                  pl.near ? t("at {place}: the gazetteer lacks the place itself", { place: pl.near }) : pl.unsure ? t("one of several places of this name: see “Review”") : t("from GeoNames")
+                }`}
+          </div>
+        )}
         {pl.vague && <div className="src">{t("Names only a region: no place of its own")}</div>}
         {original && <AsWritten id={id} />}
         {pl.texts && (

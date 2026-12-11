@@ -2,15 +2,16 @@
 //! texts of the import, the shipped directory and the user's own decisions (`usr_place.same_as`), and
 //! computed again only when one of them changed. The views read places from here.
 
-use super::Directory;
-use super::curate::{Kind, curate};
+use super::curate::{Curated, Kind, curate};
+use super::gazetteer::{Gazetteer, km};
+use super::{Directory, Level};
 use crate::Result;
 use rusqlite::{Connection, params};
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 
 /// Raised when the curation itself changes, so projects compute their places again.
-const RULES: u32 = 1;
+const RULES: u32 = 2;
 
 /// What the curation is computed from: the rules, the directory, the last import and the user's
 /// decisions. The same input gives the same places, so nothing needs computing.
@@ -18,11 +19,17 @@ fn input(conn: &Connection) -> Result<String> {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     RULES.hash(&mut h);
     super::SHIPPED.hash(&mut h);
+    super::gazetteer::SHIPPED.hash(&mut h);
     let run: Option<i64> = conn.query_row("SELECT max(id) FROM import_run", [], |r| r.get(0))?;
     run.hash(&mut h);
-    let mut stmt = conn.prepare("SELECT entity, same_as FROM usr_place WHERE same_as IS NOT NULL ORDER BY entity")?;
-    for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
-        row?.hash(&mut h);
+    let mut stmt = conn.prepare(
+        "SELECT entity, same_as, latitude, longitude FROM usr_place WHERE same_as IS NOT NULL OR latitude IS NOT NULL ORDER BY entity",
+    )?;
+    for row in stmt.query_map([], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?, r.get::<_, Option<f64>>(2)?, r.get::<_, Option<f64>>(3)?))
+    })? {
+        let (e, same, lat, lon) = row?;
+        (e, same, lat.map(f64::to_bits), lon.map(f64::to_bits)).hash(&mut h);
     }
     Ok(format!("{:016x}", h.finish()))
 }
@@ -38,7 +45,13 @@ pub fn refresh(conn: &Connection) -> Result<bool> {
         .prepare("SELECT entity, text FROM imp_place ORDER BY id")?
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<rusqlite::Result<_>>()?;
-    let c = curate(texts.iter().map(|(e, t)| (e.as_str(), t.as_str())), Directory::shipped());
+    let mut c = curate(texts.iter().map(|(e, t)| (e.as_str(), t.as_str())), Directory::shipped());
+    let user_at: HashMap<String, (f64, f64)> = conn
+        .prepare("SELECT entity, latitude, longitude FROM usr_place WHERE latitude IS NOT NULL AND longitude IS NOT NULL")?
+        .query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))?
+        .collect::<rusqlite::Result<_>>()?;
+    let written: HashMap<&str, &str> = texts.iter().map(|(e, t)| (e.as_str(), t.as_str())).collect();
+    let found = locate(&mut c.places, &written, Directory::shipped(), Gazetteer::shipped(), &user_at);
 
     // The user's word goes first: a text the user called another spelling of a place joins that
     // place, whatever the directory says
@@ -49,12 +62,28 @@ pub fn refresh(conn: &Connection) -> Result<bool> {
 
     let tx = conn.unchecked_transaction()?;
     tx.execute_batch("DELETE FROM geo_text; DELETE FROM geo_doubt; DELETE FROM geo_place;")?;
-    let mut place = tx.prepare("INSERT INTO geo_place (id, name, kind, levels, approx) VALUES (?1, ?2, ?3, ?4, ?5)")?;
-    for p in &c.places {
+    let mut place = tx.prepare(
+        "INSERT INTO geo_place (id, name, kind, levels, approx, lat, lon, gn, sure, options, near)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+    )?;
+    for (p, at) in c.places.iter().zip(&found) {
         let levels: serde_json::Map<String, serde_json::Value> =
             p.levels.iter().map(|(l, n)| (format!("{l:?}").to_lowercase(), n.clone().into())).collect();
         let kind = if p.kind == Kind::Region { "region" } else { "place" };
-        place.execute(params![p.id, p.name, kind, serde_json::Value::Object(levels).to_string(), p.approx])?;
+        let options = (!at.options.is_empty()).then(|| serde_json::to_string(&at.options)).transpose()?;
+        place.execute(params![
+            p.id,
+            p.name,
+            kind,
+            serde_json::Value::Object(levels).to_string(),
+            p.approx,
+            at.at.map(|a| a.0),
+            at.at.map(|a| a.1),
+            at.gn,
+            at.sure,
+            options,
+            at.near
+        ])?;
     }
     let mut text = tx.prepare("INSERT INTO geo_text (text, place, via) VALUES (?1, ?2, ?3)")?;
     for p in &c.places {
@@ -71,10 +100,155 @@ pub fn refresh(conn: &Connection) -> Result<bool> {
     for d in c.doubts.iter().filter(|d| !same_as.contains_key(&d.text)) {
         doubt.execute(params![d.text, serde_json::to_string(&d.candidates)?])?;
     }
-    tx.execute("INSERT OR REPLACE INTO geo_state (key, value) VALUES ('input', ?1), ('stage', '2')", params![now])?;
+    tx.execute("INSERT OR REPLACE INTO geo_state (key, value) VALUES ('input', ?1), ('stage', '3')", params![now])?;
     drop((place, text, doubt));
     tx.commit()?;
     Ok(true)
+}
+
+/// Where a curated place lies, from the gazetteer or the user (docs/orte.md section 10, stage 3).
+#[derive(Debug, Clone, Default)]
+struct Found {
+    at: Option<(f64, f64)>,
+    gn: Option<u32>,
+    /// One place fits, or the user chose: otherwise the nearest of several to the family's places,
+    /// for the user to settle in "Prüfen"
+    sure: bool,
+    options: Vec<Option_>,
+    /// The gazetteer lacks the place (a hamlet, a farm): it lies at the place its text names next
+    /// ("Hamlet, Village, District"), the name of which this holds
+    near: Option<String>,
+}
+
+/// A place of the gazetteer an unsure place may be, for the user to choose.
+#[derive(Debug, Clone, serde::Serialize)]
+struct Option_ {
+    gn: u32,
+    lat: f64,
+    lon: f64,
+    /// What it lies in, narrowest first, for telling the options apart
+    within: Vec<String>,
+}
+
+/// Spots closer than this are one place written twice in the gazetteer (a town and its seat).
+const SAME_KM: f64 = 10.0;
+
+/// Gives each curated place its coordinates and fills the levels its texts leave out (the district of
+/// a place written "Ort, Land, Staat"). Only a sure match fills levels: a guess must not move a
+/// person into another region.
+fn locate(
+    places: &mut [Curated],
+    written: &HashMap<&str, &str>,
+    dir: &Directory,
+    gaz: &Gazetteer,
+    user: &HashMap<String, (f64, f64)>,
+) -> Vec<Found> {
+    let mut found = vec![Found::default(); places.len()];
+    let mut open: Vec<(usize, Vec<usize>)> = Vec::new();
+    for (i, p) in places.iter_mut().enumerate() {
+        if let Some(&at) = user.get(&p.id) {
+            found[i] = Found { at: Some(at), sure: true, ..Default::default() };
+            continue;
+        }
+        if p.kind != Kind::Place {
+            continue;
+        }
+        let levels: Vec<(Level, Vec<usize>)> = p
+            .levels
+            .iter()
+            .filter(|(l, _)| **l >= Level::Region)
+            .map(|(l, n)| (*l, dir.lookup(n).iter().copied().filter(|&e| dir.entries[e].levels.contains(l)).collect()))
+            .collect();
+        let mut cands = gaz.candidates(dir, &p.name, &levels);
+        let mut near = None;
+        if cands.is_empty() {
+            // A hamlet the gazetteer lacks: the village its text names after it; or the town a
+            // district is named after ("Hamlet, Kreis Town"), never a landscape or a land
+            let parts = written.get(p.id.as_str()).map(|t| super::split(t, dir)).unwrap_or_default();
+            let town = |x: &&super::Part| match x.level {
+                None | Some(Level::Part | Level::Place) => true,
+                Some(Level::Region) => !x.entries.iter().any(|&e| dir.entries[e].landscape),
+                _ => false,
+            };
+            for part in parts.iter().skip(1).filter(|x| !x.text.is_empty()).filter(town) {
+                cands = gaz.candidates(dir, &part.text, &levels);
+                if !cands.is_empty() {
+                    near = Some(part.text.clone());
+                    break;
+                }
+            }
+        }
+        let Some(&best) = cands.first() else { continue };
+        let first = best.spot;
+        let top: Vec<usize> = cands.iter().filter(|c| c.confirmed == best.confirmed && c.weak == best.weak).map(|c| c.spot).collect();
+        let spot = |s: usize| (gaz.spots[s].lat, gaz.spots[s].lon);
+        if !best.weak && top.iter().all(|&s| km(spot(s), spot(first)) <= SAME_KM) {
+            let s = &gaz.spots[first];
+            found[i] = Found { at: Some((s.lat, s.lon)), gn: Some(s.id), sure: true, options: vec![], near };
+            fill(p, dir, gaz, first);
+        } else {
+            found[i].near = near;
+            open.push((i, top));
+        }
+    }
+    // Where the family lived: the middle of the places found for sure. Of several places of one name,
+    // the nearest to it is the likelier one; the user decides
+    let mut lats: Vec<f64> = found.iter().filter(|f| f.sure).filter_map(|f| f.at.map(|a| a.0)).collect();
+    let mut lons: Vec<f64> = found.iter().filter(|f| f.sure).filter_map(|f| f.at.map(|a| a.1)).collect();
+    lats.sort_by(f64::total_cmp);
+    lons.sort_by(f64::total_cmp);
+    let home = (lats.get(lats.len() / 2).copied().unwrap_or(51.0), lons.get(lons.len() / 2).copied().unwrap_or(10.0));
+    for (i, mut top) in open {
+        top.sort_by(|&a, &b| km((gaz.spots[a].lat, gaz.spots[a].lon), home).total_cmp(&km((gaz.spots[b].lat, gaz.spots[b].lon), home)));
+        // One option per place: the gazetteer may hold a place twice (a town and its seat)
+        let mut kept: Vec<usize> = Vec::new();
+        for s in top {
+            if !kept.iter().any(|&k| km((gaz.spots[k].lat, gaz.spots[k].lon), (gaz.spots[s].lat, gaz.spots[s].lon)) <= SAME_KM) {
+                kept.push(s);
+            }
+        }
+        let options = kept
+            .iter()
+            .take(8)
+            .map(|&s| {
+                let spot = &gaz.spots[s];
+                let within = spot.units.iter().rev().chain(spot.country.iter()).map(|&e| dir.entries[e].name.clone()).collect();
+                Option_ { gn: spot.id, lat: spot.lat, lon: spot.lon, within }
+            })
+            .collect();
+        let s = &gaz.spots[kept[0]];
+        found[i] = Found { at: Some((s.lat, s.lon)), gn: Some(s.id), sure: false, options, near: found[i].near.take() };
+    }
+    found
+}
+
+/// The levels a place's texts leave out, from the units the gazetteer places it in: the narrowest
+/// district, the land, the country. Under the directory's names, so they meet the texts that do name them.
+fn fill(p: &mut Curated, dir: &Directory, gaz: &Gazetteer, spot: usize) {
+    let s = &gaz.spots[spot];
+    for level in [Level::Region, Level::Land] {
+        if !p.levels.contains_key(&level)
+            && let Some(&e) = s.units.iter().rev().find(|&&e| dir.entries[e].levels.contains(&level))
+        {
+            p.levels.insert(level, dir.entries[e].name.clone());
+        }
+    }
+    if !p.levels.contains_key(&Level::State)
+        && let Some(e) = s.country
+    {
+        p.levels.insert(Level::State, dir.entries[e].name.clone());
+    }
+}
+
+/// The user's choice of where a place lies (`usr_place`): one of the options in "Prüfen", or `None`
+/// to leave it to KinDeck again.
+pub fn set_location(conn: &Connection, place: &str, at: Option<(f64, f64)>) -> Result<()> {
+    conn.execute(
+        "INSERT INTO usr_place (entity, latitude, longitude) VALUES (?1, ?2, ?3)
+         ON CONFLICT(entity) DO UPDATE SET latitude = excluded.latitude, longitude = excluded.longitude",
+        params![place, at.map(|a| a.0), at.map(|a| a.1)],
+    )?;
+    Ok(())
 }
 
 /// The user's word on a place text (`usr_place.same_as`): another spelling of the place `same_as`,
@@ -118,6 +292,40 @@ mod tests {
         assert!(places < texts, "{places} of {texts}");
         let musterfehn: i64 = c.query_row("SELECT count(*) FROM geo_place WHERE name = 'Musterfehn'", [], |r| r.get(0)).unwrap();
         assert_eq!(musterfehn, 1);
+    }
+
+    #[test]
+    fn the_gazetteer_places_a_place_and_fills_its_district() {
+        let ged = "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 BIRT\n2 PLAC Liegnitz, Schlesien, Deutschland\n1 DEAT\n2 PLAC Erfundenweiler, Heidelberg, Baden-Württemberg, Deutschland\n\
+            0 @I2@ INDI\n1 BIRT\n2 PLAC Neudorf, Deutschland\n1 DEAT\n2 PLAC Musterfehn, Deutschland\n0 TRLR\n";
+        let mut c = db::memory().unwrap();
+        import::first(&mut c, ged.as_bytes(), "x.ged", None).unwrap();
+        refresh(&c).unwrap();
+        let get = |name: &str| -> (Option<f64>, Option<f64>, bool, Option<String>, Option<String>, String) {
+            c.query_row("SELECT lat, lon, sure, options, near, levels FROM geo_place WHERE name = ?1", [name], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?))
+            })
+            .unwrap()
+        };
+        // The German name of a Polish city, under the Germany of its time
+        let (lat, lon, sure, _, _, _) = get("Liegnitz");
+        assert!(sure && (lat.unwrap() - 51.2).abs() < 0.2 && (lon.unwrap() - 16.2).abs() < 0.2, "{lat:?} {lon:?}");
+        // A hamlet the gazetteer lacks lies at the town its text names next, with the town's district
+        let (lat, _, sure, _, near, levels) = get("Erfundenweiler");
+        assert!(sure && (lat.unwrap() - 49.4).abs() < 0.2, "{lat:?} {sure} {near:?} {levels}");
+        assert_eq!(near.as_deref(), Some("Heidelberg"));
+        assert!(levels.contains("\"region\""), "{levels}");
+        // Hundreds of places of one name: the nearest, for the user to settle
+        let (lat, _, sure, options, _, _) = get("Neudorf");
+        assert!(lat.is_some() && !sure && options.unwrap().matches("\"gn\"").count() > 1);
+        // Unknown: nowhere
+        assert_eq!(get("Musterfehn").0, None);
+        // The user's choice holds
+        let id: String = c.query_row("SELECT id FROM geo_place WHERE name = 'Neudorf'", [], |r| r.get(0)).unwrap();
+        set_location(&c, &id, Some((50.0, 10.0))).unwrap();
+        refresh(&c).unwrap();
+        let (lat, _, sure, options, _, _) = get("Neudorf");
+        assert_eq!((lat, sure, options), (Some(50.0), true, None));
     }
 
     #[test]

@@ -3,7 +3,7 @@
 // they show. A real file leaves gaps the invented one never has: no year of birth, one parent only,
 // no sex, no coordinates; the types say so.
 
-import type { Dataset, DatasetEvent } from "./backend";
+import type { Dataset, DatasetEvent, PlaceOption } from "./backend";
 import { get } from "./store";
 import { demo, THIS_YEAR, type Status } from "./demo/data";
 
@@ -30,9 +30,14 @@ export interface Place {
   /** What it lies in, by level (docs/orte.md section 5); the demo's places have `region` only. */
   levels?: Partial<Record<RegionLevel | "state", string>>;
   region: string;
-  /** Coordinates come with the place service (E5); the demo has them. */
+  /** Where it lies: from the shipped gazetteer or the user's choice (docs/orte.md section 10). */
   lat: number | null;
   lon: number | null;
+  /** Several places of the gazetteer fit: the nearest is taken, the user settles it in "Prüfen". */
+  unsure?: boolean;
+  options?: PlaceOption[];
+  /** Missing in the gazetteer (a hamlet): it lies at this place its text names next. */
+  near?: string;
 }
 
 export interface Ev {
@@ -250,7 +255,9 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
   if (original)
     raw.placeTexts!.forEach((x) => {
       const name = x.parts.find((y) => y) ?? x.text;
-      PLACES[x.id] = { id: x.id, name, full: x.text === name ? undefined : x.text, region: NO_REGION, lat: null, lon: null, levels: {} };
+      // Where its curated place lies: a text as written is still somewhere
+      const c = raw.places.find((p) => p.id === x.place);
+      PLACES[x.id] = { id: x.id, name, full: x.text === name ? undefined : x.text, region: NO_REGION, lat: c?.lat ?? null, lon: c?.lon ?? null, levels: {} };
     });
   const event = (e: DatasetEvent): Ev => ({ ...eventOf(e), pl: original ? (e.placeText ?? null) : e.place });
   if (!original) raw.places.forEach((p) => {
@@ -264,8 +271,11 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
       approx: p.approx || undefined,
       levels: p.levels ?? {},
       region: (level === "land" ? p.levels?.land : p.levels?.region) ?? NO_REGION,
-      lat: null,
-      lon: null,
+      lat: p.lat ?? null,
+      lon: p.lon ?? null,
+      unsure: (p.lat != null && !p.sure) || undefined,
+      options: p.options ?? undefined,
+      near: p.near ?? undefined,
     };
   });
 

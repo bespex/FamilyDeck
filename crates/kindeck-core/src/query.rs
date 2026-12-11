@@ -124,6 +124,15 @@ pub struct Place {
     pub texts: Vec<String>,
     /// A part of it was found by a near name only (a typing error)
     pub approx: bool,
+    /// Where it lies, from the gazetteer or the user (stage 3)
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
+    /// One place of the gazetteer fits, or the user chose; otherwise the nearest of several
+    pub sure: bool,
+    /// The places of the gazetteer it may be, when not sure: GeoNames id, coordinates, what each lies in
+    pub options: Option<serde_json::Value>,
+    /// Missing in the gazetteer (a hamlet): it lies at this place its text names next
+    pub near: Option<String>,
 }
 
 /// Year, quality, day and month, and the words where they say more.
@@ -159,7 +168,7 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
     let mut place_ids: HashMap<i64, String> = HashMap::new();
     let mut at: HashMap<String, usize> = HashMap::new();
     let mut stmt = conn.prepare(
-        "SELECT g.id, g.kind, g.levels, i.text, i.parts, g.approx FROM geo_place g JOIN imp_place i ON i.entity = g.id ORDER BY i.id",
+        "SELECT g.id, g.kind, g.levels, i.text, i.parts, g.approx, g.lat, g.lon, g.sure, g.options, g.near FROM geo_place g JOIN imp_place i ON i.entity = g.id ORDER BY i.id",
     )?;
     let rows = stmt.query_map([], |r| {
         Ok((
@@ -169,13 +178,34 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
             r.get::<_, String>(3)?,
             r.get::<_, String>(4)?,
             r.get::<_, bool>(5)?,
+            (
+                r.get::<_, Option<f64>>(6)?,
+                r.get::<_, Option<f64>>(7)?,
+                r.get::<_, bool>(8)?,
+                r.get::<_, Option<String>>(9)?,
+                r.get::<_, Option<String>>(10)?,
+            ),
         ))
     })?;
     for row in rows {
-        let (id, kind, levels, name, parts, approx) = row?;
+        let (id, kind, levels, name, parts, approx, (lat, lon, sure, options, near)) = row?;
+        let options = options.and_then(|o| serde_json::from_str(&o).ok());
         at.insert(id.clone(), out.places.len());
         let parts = serde_json::from_str(&parts).unwrap_or_default();
-        out.places.push(Place { id, name, parts, kind, levels: serde_json::from_str(&levels).unwrap_or_default(), texts: vec![], approx });
+        out.places.push(Place {
+            id,
+            name,
+            parts,
+            kind,
+            levels: serde_json::from_str(&levels).unwrap_or_default(),
+            texts: vec![],
+            approx,
+            lat,
+            lon,
+            sure,
+            options,
+            near,
+        });
     }
     let mut text_ids: HashMap<i64, String> = HashMap::new();
     let mut stmt = conn

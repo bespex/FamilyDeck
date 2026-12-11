@@ -30,7 +30,8 @@ pub struct Curated {
     pub kind: Kind,
     /// The identities of all texts that mean this place, the fullest first.
     pub texts: Vec<String>,
-    /// The names it lies in, by level, as the fullest text that names that level writes them.
+    /// The names it lies in, by level: the directory's name where the part means one entry at that
+    /// level, otherwise as the fullest text naming that level writes it.
     pub levels: BTreeMap<Level, String>,
     /// A part was found by a near name only (a typing error): "Prüfen" shows it.
     pub approx: bool,
@@ -161,7 +162,12 @@ pub fn curate<'a>(texts: impl IntoIterator<Item = (&'a str, &'a str)>, dir: &Dir
         let mut levels = BTreeMap::new();
         for &t in &c.texts {
             for p in reads[t].levels() {
-                levels.entry(p.level.unwrap()).or_insert_with(|| p.text.clone());
+                let level = p.level.unwrap();
+                // The directory's name where the part means one entry at this level: "Westerwald",
+                // "Kreis Westerwald" and "LK Westerwald" are one region, not three
+                let at: Vec<usize> = p.entries.iter().copied().filter(|&e| dir.entries[e].levels.contains(&level)).collect();
+                let name = if at.len() == 1 { dir.entries[at[0]].name.clone() } else { p.text.clone() };
+                levels.entry(level).or_insert(name);
             }
         }
         let place = Curated {

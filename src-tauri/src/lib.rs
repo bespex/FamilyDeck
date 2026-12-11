@@ -275,6 +275,12 @@ fn set_place_same_as(app: State<'_, App>, text: String, same_as: Option<String>)
     kindeck_core::places::geo::set_same_as(&database(&app)?, &text, same_as.as_deref()).map_err(err)
 }
 
+/// Where a place lies, chosen by the user among the gazetteer's options; `None` leaves it to KinDeck.
+#[tauri::command]
+fn set_place_location(app: State<'_, App>, place: String, at: Option<(f64, f64)>) -> Result<(), String> {
+    kindeck_core::places::geo::set_location(&database(&app)?, &place, at).map_err(err)
+}
+
 /// Two places made one: every spelling of `place` becomes one of `into`.
 #[tauri::command]
 fn merge_places(app: State<'_, App>, place: String, into: String) -> Result<(), String> {
@@ -488,6 +494,7 @@ pub fn run() {
             set_project_value,
             set_place_same_as,
             merge_places,
+            set_place_location,
             take_in_media,
             open_external,
             reveal,

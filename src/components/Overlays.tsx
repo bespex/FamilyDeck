@@ -405,6 +405,9 @@ function AboutDlg() {
         </div>
       </div>
       <p>{t("An analytical viewer for genealogy data from GEDCOM files: dashboard, statistics, map and time instead of a family tree.")}</p>
+      <p className="unc" style={{ fontSize: 12 }}>
+        {t("Places: coordinates and place names from GeoNames (geonames.org), licensed under CC BY 4.0; levels of places from Wikidata, CC0.")}
+      </p>
       {p && (
         <div className="kv">
           <span>{t("Project folder")}</span>

@@ -171,8 +171,7 @@ let state: AppState = {
   mediaHover: null,
   inspect: null,
   inspOpen: true,
-  // Land for now: most place texts name no district; GeoNames (T41) fills them in, then Gegend again
-  regionLevel: "land",
+  regionLevel: "region",
   placeMode: "curated",
   selFold: false,
   viewer: null,

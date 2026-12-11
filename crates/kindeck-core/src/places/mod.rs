@@ -8,6 +8,7 @@
 //! landscapes. Places themselves are not in it; the first part of a text is the place.
 
 pub mod curate;
+pub mod gazetteer;
 pub mod geo;
 
 use std::collections::HashMap;
@@ -92,6 +93,7 @@ pub struct Directory {
     by_abbr: HashMap<String, Vec<usize>>,
     /// Names of states and lands, for the near matches of section 3 (typing errors, additions).
     wide: Vec<(String, usize)>,
+    by_item: HashMap<String, Vec<usize>>,
 }
 
 /// What a part of a text was found as in the directory.
@@ -146,6 +148,7 @@ impl Directory {
         let mut by_name: HashMap<String, Vec<usize>> = HashMap::new();
         let mut by_abbr: HashMap<String, Vec<usize>> = HashMap::new();
         let mut wide = Vec::new();
+        let mut by_item: HashMap<String, Vec<usize>> = HashMap::new();
         for line in text.lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()) {
             let col: Vec<&str> = line.split('\t').collect();
             if col.len() < 5 {
@@ -186,6 +189,7 @@ impl Directory {
                     wide.push((k, i));
                 }
             }
+            by_item.entry(col[0].to_string()).or_default().push(i);
             entries.push(Entry {
                 item: col[0].into(),
                 name: names.iter().find(|n| !is_abbr(n)).unwrap_or(&names[0]).to_string(),
@@ -197,7 +201,12 @@ impl Directory {
                 within,
             });
         }
-        Directory { entries, by_name, by_abbr, wide }
+        Directory { entries, by_name, by_abbr, wide, by_item }
+    }
+
+    /// The entry of a Wikidata item.
+    pub fn lookup_item(&self, item: &str) -> &[usize] {
+        self.by_item.get(item).map(Vec::as_slice).unwrap_or(&[])
     }
 
     /// The entries a name may mean, as written (abbreviations aside).
@@ -350,9 +359,9 @@ const SUCCESSIONS: &[&[&str]] = &[
     &["Q35", "Q756617"],
 ];
 
-const REGION_WORDS: &[&str] =
+pub(super) const REGION_WORDS: &[&str] =
     &["kreis", "lk", "landkreis", "amt", "bezirk", "regierungsbezirk", "oberamt", "landdrostei", "county", "district", "powiat", "okres"];
-const PLACE_WORDS: &[&str] = &["kirchspiel", "gemeinde", "parish", "pfarrei", "parafia", "farnost"];
+pub(super) const PLACE_WORDS: &[&str] = &["kirchspiel", "gemeinde", "parish", "pfarrei", "parafia", "farnost"];
 const PART_WORDS: &[&str] = &["ortsteil", "ot", "hof", "gut"];
 
 fn marked(part: &str) -> Option<Level> {

@@ -76,7 +76,15 @@ export interface Dataset {
   people: { id: string; xref: string; sex: "M" | "F" | "U"; given: string; surname: string; childOf: string[]; partnerIn: string[]; tags: string[]; events: DatasetEvent[]; media: number; citations: number }[];
   families: { id: string; xref: string; partners: [string, string][]; children: string[]; events: DatasetEvent[] }[];
   /** Curated places (docs/orte.md section 4): one for all spellings of it. */
-  places: { id: string; name: string; parts: string[]; kind?: "place" | "region"; levels?: Partial<Record<"region" | "land" | "state", string>>; texts?: string[]; approx?: boolean }[];
+  places: { id: string; name: string; parts: string[]; kind?: "place" | "region"; levels?: Partial<Record<"region" | "land" | "state", string>>; texts?: string[]; approx?: boolean;
+    /** Where it lies (stage 3): from the gazetteer or the user. */
+    lat?: number | null; lon?: number | null;
+    /** One place of the gazetteer fits, or the user chose. */
+    sure?: boolean;
+    /** The places it may be, when not sure. */
+    options?: PlaceOption[] | null;
+    /** Missing in the gazetteer: lies at this place its text names next. */
+    near?: string | null }[];
   /** Place texts that fit several places: they wait for the user in "Prüfen". */
   placeDoubts?: { place: string; candidates: string[] }[];
   /** The place texts as written, each its own place, with the curated place each belongs to. */
@@ -320,6 +328,14 @@ export function setPlaceSameAs(text: string, sameAs: string | null): Promise<voi
 }
 
 /** Two places made one: every spelling of `place` becomes one of `into`. */
+/** A place of the gazetteer an unsure place may be: GeoNames id, coordinates, what it lies in. */
+export interface PlaceOption { gn: number; lat: number; lon: number; within: string[] }
+
+export function setPlaceLocation(place: string, at: [number, number] | null): Promise<void> {
+  if (core()) return invoke("set_place_location", { place, at });
+  return Promise.resolve();
+}
+
 export function mergePlaces(place: string, into: string): Promise<void> {
   if (core()) return invoke("merge_places", { place, into });
   return Promise.resolve();

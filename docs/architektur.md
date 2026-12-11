@@ -165,7 +165,7 @@ Laden des Datensatzes). Seit Schema 2.
 
 | Tabelle | Inhalt |
 |---|---|
-| `geo_place` | kuratierter Ort: Kennung der vollständigsten Schreibweise, Name, Art (Ort oder nur Region), Ebenen, ungefähr gefunden |
+| `geo_place` | kuratierter Ort: Kennung der vollständigsten Schreibweise, Name, Art (Ort oder nur Region), Ebenen, ungefähr gefunden; Koordinaten und GeoNames-Kennung, sicher oder Kandidaten zur Wahl, „bei“ (Weiler beim nächsten Ort) |
 | `geo_text` | Ortstext → kuratierter Ort, mit Herkunft der Zuordnung (Text, Verzeichnis, Nutzer) |
 | `geo_doubt` | Ortstexte, die zu mehreren Orten passen, mit den Kandidaten |
 | `geo_state` | Stufe und Eingabe, aus der berechnet wurde |
