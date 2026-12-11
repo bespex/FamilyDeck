@@ -78,7 +78,12 @@ const TESTS: { [K in SelKey]-?: (p: Person, v: NonNullable<Sel[K]>) => boolean }
     const { PLACES } = data();
     return [...p.places].some((id) => regionAt(PLACES[id], level) === name);
   },
-  place: (p, v) => p.places.has(v),
+  // A place in either view: a curated place holds for each of its texts, a text for its curated place
+  place: (p, v) => {
+    const { curatedOf = {} } = data();
+    const c = curatedOf[v] ?? v;
+    return [...p.places].some((x) => x === v || (curatedOf[x] ?? x) === c);
+  },
   sex: (p, v) => p.sex === v,
   tag: (p, v) => p.tags.includes(v),
   status: (p, v) => p.status === v,
@@ -89,8 +94,13 @@ const TESTS: { [K in SelKey]-?: (p: Person, v: NonNullable<Sel[K]>) => boolean }
   move: (p, [a, b]) => regionPath(p).some((r, i, path) => i > 0 && path[i - 1] === a && r === b),
 };
 
+/** Region conditions rest while the places are the texts as written: the texts have no regions
+ *  (docs/orte.md section 10). They stay in the selection, greyed, and hold again in "Curated". */
+export const resting = (k: SelKey) => !!data().original && (k === "region" || k === "move");
+
 export function match(p: Person, sel: Sel): boolean {
   for (const k of keys(sel)) {
+    if (resting(k)) continue;
     const test = TESTS[k] as (p: Person, v: unknown) => boolean;
     if (test(p, sel[k]) === isNot(sel, k)) return false;
   }

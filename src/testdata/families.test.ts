@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from "vitest";
-import { defaultStart, setData, stations, type Person, type Place } from "../data";
+import { defaultStart, fromCore, setData, stations, type Person, type Place } from "../data";
+import type { Dataset } from "../backend";
 import { chips, match, metrics } from "../demo/select";
 import { grown, tiny } from "./families";
 import { update } from "../store";
@@ -64,4 +65,27 @@ test("a text naming only a region is no station where it agrees with the place b
   const p = { ev: [ev(1800, "dorf"), ev(1810, "gegend"), ev(1820, "dorf"), ev(1830, "anders")] } as unknown as Person;
   // The region the village lies in is no move; a region that contradicts it is one
   expect(stations(p, PLACES).map((e) => e.pl)).toEqual(["dorf", "dorf", "anders"]);
+});
+
+test("curated or original: two spellings are one place or two, and a place condition holds in both", () => {
+  const ev = (year: number, place: string, placeText: string) => ({ kind: "residence", label: null, year, quality: "exact" as const, day: null, text: null, place, placeText, value: null, citations: 0 });
+  const raw: Dataset = {
+    people: [{ id: "p", xref: "@I1@", sex: "F", given: "Anna", surname: "Muster", childOf: [], partnerIn: [], tags: [], media: 0, citations: 0, events: [ev(1800, "t1", "t1"), ev(1810, "t1", "t2")] }],
+    families: [],
+    places: [{ id: "t1", name: "Musterfehn, Ostfriesland, Musterland", parts: ["Musterfehn", "Ostfriesland", "Musterland"], kind: "place", levels: { region: "Ostfriesland", land: "Musterland" }, texts: ["Musterfehn, Ostfriesland, Musterland", "Musterfehn"] }],
+    placeTexts: [
+      { id: "t1", text: "Musterfehn, Ostfriesland, Musterland", parts: ["Musterfehn", "Ostfriesland", "Musterland"], place: "t1" },
+      { id: "t2", text: "Musterfehn", parts: ["Musterfehn"], place: "t1" },
+    ],
+  };
+  const curated = fromCore(raw, "region", "curated");
+  const original = fromCore(raw, "region", "original");
+  expect([curated.places.length, original.places.length]).toEqual([1, 2]);
+  // One place: no move; two texts: the file writes two
+  expect([curated.MOVES.length, original.MOVES.length]).toEqual([0, 1]);
+  expect(original.regions).toEqual([]);
+  setData(original);
+  expect(match(original.P[0], { place: "t1" })).toBe(true);
+  setData(curated);
+  expect(match(curated.P[0], { place: "t2" })).toBe(true);
 });

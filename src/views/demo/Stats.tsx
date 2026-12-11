@@ -4,13 +4,14 @@
 import { Plus } from "lucide-react";
 import { BarChart, Card, HBars, Legend } from "../../components/Charts";
 import { data, NO_REGION } from "../../data";
-import { LevelSwitch } from "../../components/Selection";
+import { LevelSwitch, PlaceModeSwitch } from "../../components/Selection";
 import { atLevel, avg, byBucket, filter, lifeSpan, one, selected } from "../../demo/select";
 import { t } from "../../i18n";
 
 export function StatsTools() {
   return (
     <>
+    <PlaceModeSwitch />
     <LevelSwitch />
     <span className="seg">
       <button className="on">{t("per 50 years")}</button>

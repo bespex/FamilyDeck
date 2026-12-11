@@ -1,7 +1,7 @@
 // The window's state in one small store: React components read it with `useApp`, everything else
 // changes it with `update`. Small enough not to need a library.
 
-import type { RegionLevel } from "./data";
+import type { PlaceMode, RegionLevel } from "./data";
 import { useSyncExternalStore } from "react";
 import type { MediaList, ProjectInfo } from "./backend";
 import type { MediaSort } from "./views/mediaGroups";
@@ -112,6 +112,8 @@ export interface AppState {
   mediaHover: [number, number] | null;
   inspect: Inspect;
   inspOpen: boolean;
+  /** Places as KinDeck curates them, or the texts as the file writes them (docs/orte.md section 10). */
+  placeMode: PlaceMode;
   /** The level the views ask regions on, for all of them at once (docs/orte.md section 5). */
   regionLevel: RegionLevel;
   /** The selection tile folded to its head line (for the session). */
@@ -171,6 +173,7 @@ let state: AppState = {
   inspOpen: true,
   // Land for now: most place texts name no district; GeoNames (T41) fills them in, then Gegend again
   regionLevel: "land",
+  placeMode: "curated",
   selFold: false,
   viewer: null,
   dialog: null,

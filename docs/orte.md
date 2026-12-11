@@ -237,6 +237,13 @@ dort, wo Orte zählen: Kopf von Karte & Zeit und der Statistik der Wanderungen, 
 - „Prüfen › Orte“ zeigt beide nebeneinander: Ortstext → kuratierter Ort, Stufe, Quelle der Zuordnung;
   dort trennt oder bestätigt der Nutzer.
 
+**Umgesetzt (T40):** Der Schalter steht im Kopf von Statistik und „Prüfen“ und gilt für alle Ansichten
+und die Sitzung; die Karte bekommt ihn mit den Koordinaten (T41), im Demo-Projekt ist er gesperrt (keine
+Datei). In „Original“ ruhen Bedingungen mit Region oder Wanderung (ausgegraut, mit Grund) und gelten in
+„Kuratiert“ wieder; eine Ort-Bedingung gilt in beiden Sichten. Die Details eines Ortstexts nennen seinen
+kuratierten Ort und bieten „getrennt führen“ an. „Prüfen“ zeigt alle Ortsangaben neben ihrem Ort
+(„Ortsangaben und Orte“), die Datei-Karten nennen die Stufe.
+
 **Speicher:** `geo_*`-Tabellen in `project.db` (kuratierter Ort, Zuordnung Ortstext → Ort, Ebenen,
 Koordinaten, Stufe, Fassung der Verzeichnisse). Sie werden neu berechnet, wenn sich Importdaten,
 Verzeichnisse oder `usr_place` ändern; verloren geht dabei nichts, weil Eigenes nur in `usr_place`

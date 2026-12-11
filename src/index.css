@@ -145,7 +145,13 @@ main.full { padding: 0; overflow: hidden }
 .selp .cond .v .k, .selp .cond .v i { color: var(--sx-ink-3); font-style: normal }
 .selp .cond .ib { width: 24px; height: 24px }
 .selp .cond .neg { visibility: hidden; font: inherit; font-size: 11px; border: 1px solid var(--kd-line); border-radius: 4px; padding: 0 5px; background: none; color: var(--sx-ink-3); cursor: pointer }
-.selp .cond:hover .neg, .selp .cond.isnot .neg { visibility: visible }
+.selp .cond:hover .neg, .selp .cond.rest { opacity: .5 }
+.ptab { width: 100%; border-collapse: collapse; font-size: 12.5px }
+.ptab td { padding: 3px 6px; vertical-align: top; border-top: 1px solid var(--kd-line) }
+.ptab tr.same td { border-top: 0 }
+.ptab td:first-child { width: 38%; font-weight: 600 }
+.seg.off { opacity: .5 }
+.selp .cond.isnot .neg { visibility: visible }
 .selp .cond.isnot .neg { background: var(--sx-ink-2); color: var(--sx-bg); border-color: transparent }
 .selp .more { border: 0; background: none; color: var(--sx-accent-ink); font: inherit; font-size: 12.5px; text-align: left; padding: 2px 4px; cursor: pointer }
 .selp-tools { display: flex; align-items: center; gap: 2px; padding-top: 2px }

@@ -30,8 +30,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { data, setRegionLevel, type RegionLevel } from "../data";
-import { addFilter, atLevel, chips, keys, LEVEL_NAME, life, nm, regionName, removeFilter, saveGroup, selected, setSel, STATUS, toggleNot, undo } from "../demo/select";
+import { data, setPlaceMode, setRegionLevel, type PlaceMode, type RegionLevel } from "../data";
+import { addFilter, atLevel, chips, keys, resting, LEVEL_NAME, life, nm, regionName, removeFilter, saveGroup, selected, setSel, STATUS, toggleNot, undo } from "../demo/select";
 import { fmt, keyLabel, t } from "../i18n";
 import { update, useApp, type Sel, type SelKey } from "../store";
 
@@ -68,15 +68,40 @@ const KIND_NAME: Record<SelKey, string> = {
 /** Gegend or Land, for every view at once: the views always count the same regions. */
 export function LevelSwitch() {
   const { regionLevel, demo } = useApp();
+  const off = !!data().original;
   const set = (level: RegionLevel) => {
-    setRegionLevel(level);
     update({ regionLevel: level });
+    setRegionLevel(level);
+    update({});
   };
   return (
-    <span className="seg" title={demo ? t("The demo's invented places know one region only") : t("Regions on this level, in every view")}>
+    <span
+      className={`seg ${off ? "off" : ""}`}
+      title={off ? t("Places as written have no regions: switch to “Curated”") : demo ? t("The demo's invented places know one region only") : t("Regions on this level, in every view")}
+    >
       {(["region", "land"] as const).map((l) => (
-        <button key={l} className={regionLevel === l ? "on" : ""} onClick={() => set(l)}>
+        <button key={l} className={regionLevel === l && !off ? "on" : ""} disabled={off} onClick={() => set(l)}>
           {t(LEVEL_NAME[l])}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+/** Places as KinDeck curates them, or the texts as the file writes them: for every view at once
+ *  (docs/orte.md section 10). */
+export function PlaceModeSwitch() {
+  const { placeMode, demo } = useApp();
+  const set = (mode: PlaceMode) => {
+    update({ placeMode: mode });
+    setPlaceMode(mode);
+    update({});
+  };
+  return (
+    <span className="seg" title={demo ? t("The demo's places are invented: there is no file to show") : t("Places: as KinDeck merged them, or as the file writes them")}>
+      {(["curated", "original"] as const).map((m) => (
+        <button key={m} className={placeMode === m ? "on" : ""} disabled={demo} onClick={() => set(m)}>
+          {t(m === "curated" ? "Curated" : "Original")}
         </button>
       ))}
     </span>
@@ -127,7 +152,11 @@ export function SelPanel() {
         <>
           <div className="selp-list">
             {rows.map((c) => (
-              <div className={`cond ${c.not ? "isnot" : ""}`} key={c.k} title={`${t(KIND_NAME[c.k])}: ${c.parts.filter(Boolean).join(" ")}`}>
+              <div
+                className={`cond ${c.not ? "isnot" : ""} ${resting(c.k) ? "rest" : ""}`}
+                key={c.k}
+                title={resting(c.k) ? t("Rests while the places are shown as written: they have no regions") : `${t(KIND_NAME[c.k])}: ${c.parts.filter(Boolean).join(" ")}`}
+              >
                 <Mark k={c.k} not={c.not} />
                 <span className="v">
                   {c.not && <i>{t("not")} </i>}
@@ -189,7 +218,7 @@ function AddCondition({ sel, done }: { sel: Sel; done: () => void }) {
   if (!kind)
     return (
       <div className="selp-menu">
-        {ADDABLE.filter((k) => !keys(sel).includes(k)).map((k) => (
+        {ADDABLE.filter((k) => !keys(sel).includes(k) && !resting(k)).map((k) => (
           <button
             key={k}
             onClick={() => {

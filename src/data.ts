@@ -112,6 +112,14 @@ export interface Data {
   anomalies: { p: string; died: number; born: number }[];
   /** Places whose text fits several others (docs/orte.md section 4), with the places it could be. */
   placeDoubts?: { place: string; candidates: string[] }[];
+  /** The places are the texts as written (docs/orte.md section 10): no regions, no merging. */
+  original?: boolean;
+  /** Place text → the curated place it belongs to; a place condition holds in both views. */
+  curatedOf?: Record<string, string>;
+  /** Every place text with its curated place, for "Prüfen" to show side by side. */
+  placeTexts?: { id: string; text: string; place: string; name: string }[];
+  /** How far the places are curated (docs/orte.md section 10). */
+  placeStage?: number;
 }
 
 let real: Data | null = null;
@@ -194,13 +202,18 @@ export function stations(p: Person, PLACES: Record<string, Place>): Ev[] {
   });
 }
 
-/** Rebuilds the open project's data for another region level; the demo keeps its own. */
+export type PlaceMode = "curated" | "original";
+
+/** Rebuilds the open project's data for another region level or place view; the demo keeps its own. */
 let rawData: Dataset | null = null;
 export function setRegionLevel(level: RegionLevel) {
   if (rawData) setData(fromCore(rawData, level));
 }
+export function setPlaceMode(mode: PlaceMode) {
+  if (rawData) setData(fromCore(rawData, get().regionLevel, mode));
+}
 
-function event(e: DatasetEvent): Ev {
+function eventOf(e: DatasetEvent): Ev {
   return {
     t: TYPE[e.kind] ?? e.kind,
     y: e.year,
@@ -224,10 +237,23 @@ function inOrder(ev: Ev[]): Ev[] {
   return keyed.sort((a, b) => a.key - b.key || a.i - b.i).map((k) => k.e);
 }
 
-export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel): Data {
+export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, mode: PlaceMode = get().placeMode): Data {
   rawData = raw;
+  // "Original" needs the texts; a project read before they came has curated places only
+  const original = mode === "original" && !!raw.placeTexts?.length;
   const PLACES: Record<string, Place> = {};
-  raw.places.forEach((p) => {
+  const curatedName: Record<string, string> = {};
+  raw.places.forEach((p) => (curatedName[p.id] = p.parts.find((x) => x) ?? p.name));
+  const curatedOf: Record<string, string> = {};
+  (raw.placeTexts ?? []).forEach((x) => (curatedOf[x.id] = x.place));
+  // Each text a place of its own, as the file says: no levels, so no region
+  if (original)
+    raw.placeTexts!.forEach((x) => {
+      const name = x.parts.find((y) => y) ?? x.text;
+      PLACES[x.id] = { id: x.id, name, full: x.text === name ? undefined : x.text, region: NO_REGION, lat: null, lon: null, levels: {} };
+    });
+  const event = (e: DatasetEvent): Ev => ({ ...eventOf(e), pl: original ? (e.placeText ?? null) : e.place });
+  if (!original) raw.places.forEach((p) => {
     const name = p.parts.find((x) => x) ?? p.name;
     PLACES[p.id] = {
       id: p.id,
@@ -314,5 +340,6 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel): 
   // The named regions; places without one on this level count as "without", but are no region
   P.forEach((p) => p.regions.forEach((r) => r !== NO_REGION && (count[r] = (count[r] ?? 0) + 1)));
   const regions = Object.keys(count).sort((a, b) => count[b] - count[a]);
-  return { P, F, PI, FI, PLACES, places: Object.values(PLACES), regions, MOVES, anomalies, placeDoubts: raw.placeDoubts ?? [] };
+  const placeTexts = (raw.placeTexts ?? []).map((x) => ({ id: x.id, text: x.text, place: x.place, name: curatedName[x.place] ?? "?" }));
+  return { P, F, PI, FI, PLACES, places: Object.values(PLACES), regions, MOVES, anomalies, placeDoubts: raw.placeDoubts ?? [], original, curatedOf, placeTexts, placeStage: raw.placeStage };
 }

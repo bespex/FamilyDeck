@@ -108,7 +108,7 @@ export function FileCards({ below = false }: { below?: boolean }) {
         )}
         {p.import ? (
           // Places as merged (docs/orte.md section 4), and how many ways the file writes them
-          <Kpi label={t("Places")} value={fmt(data().places.filter((x) => !x.vague).length)} sub={t("{n} place names in the file", { n: fmt(p.import.counts.places) })} />
+          <Kpi label={t("Places")} value={fmt(data().places.filter((x) => !x.vague).length)} sub={`${t("{n} place names in the file", { n: fmt(p.import.counts.places) })} · ${t(data().placeStage === 2 ? "curated with the directory" : "merged by text")}`} />
         ) : (
           <Kpi label={t("Places")} value="–" sub={t("from the places (E2)")} plan={t("Places and regions from the place names (E2)")} />
         )}

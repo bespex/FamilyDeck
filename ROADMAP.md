@@ -81,7 +81,7 @@ Voraussetzung: E2; T2 erst für T41 (Ortsnamen ins Netz)
 - [x] T37 Ortsverzeichnis und Ebenen je Ortsteil
 - [x] T38 Kuratierte Orte: Schreibweisen desselben Ortes zusammenführen
 - [x] T39 Region je Ebene und Wanderungen zwischen kuratierten Orten
-- [ ] T40 Orte: Kuratiert und Original umschalten
+- [x] T40 Orte: Kuratiert und Original umschalten
 - [ ] T41 Ortsverzeichnisse laden: GeoNames je Land und Mini-GOV
 
 Prüfung: Keine Wanderung zwischen Schreibweisen desselben Ortes; über 90 % der Ereignisse der Beispieldateien liegen auf der Karte, Mehrdeutiges ist in „Prüfen“ lösbar.

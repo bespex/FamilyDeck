@@ -67,6 +67,8 @@ export interface DatasetEvent {
   day: [number, number] | null;
   text: string | null;
   place: string | null;
+  /** The place text as the file writes it (its identity). */
+  placeText?: string | null;
   value: string | null;
   citations: number;
 }
@@ -77,6 +79,10 @@ export interface Dataset {
   places: { id: string; name: string; parts: string[]; kind?: "place" | "region"; levels?: Partial<Record<"region" | "land" | "state", string>>; texts?: string[]; approx?: boolean }[];
   /** Place texts that fit several places: they wait for the user in "Prüfen". */
   placeDoubts?: { place: string; candidates: string[] }[];
+  /** The place texts as written, each its own place, with the curated place each belongs to. */
+  placeTexts?: { id: string; text: string; parts: string[]; place: string }[];
+  /** 1: merged by text only, 2: with the shipped directory (docs/orte.md section 10). */
+  placeStage?: number;
 }
 /** A saved selection of a real project. */
 export interface StoredGroup {

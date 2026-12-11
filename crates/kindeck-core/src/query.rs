@@ -18,6 +18,22 @@ pub struct Dataset {
     pub places: Vec<Place>,
     /// Place texts that fit more than one place: each stays a place of its own until the user decides
     pub place_doubts: Vec<PlaceDoubt>,
+    /// The place texts as the file writes them, each its own place: the view "Original" (docs/orte.md
+    /// section 10)
+    pub place_texts: Vec<PlaceText>,
+    /// How far the places are curated: 1 by text only, 2 with the shipped directory (section 10)
+    pub place_stage: u8,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaceText {
+    pub id: String,
+    pub text: String,
+    /// Smallest part first
+    pub parts: Vec<String>,
+    /// The curated place it belongs to
+    pub place: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -74,6 +90,8 @@ pub struct Event {
     /// The date as written, when it is more than a year can say
     pub text: Option<String>,
     pub place: Option<String>,
+    /// The place text as the file writes it (its identity)
+    pub place_text: Option<String>,
     pub value: Option<String>,
     pub citations: usize,
 }
@@ -159,14 +177,31 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
         let parts = serde_json::from_str(&parts).unwrap_or_default();
         out.places.push(Place { id, name, parts, kind, levels: serde_json::from_str(&levels).unwrap_or_default(), texts: vec![], approx });
     }
-    let mut stmt = conn.prepare("SELECT i.id, i.text, t.place FROM imp_place i JOIN geo_text t ON t.text = i.entity ORDER BY i.id")?;
-    for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?)))? {
-        let (id, text, place) = row?;
+    let mut text_ids: HashMap<i64, String> = HashMap::new();
+    let mut stmt = conn
+        .prepare("SELECT i.id, i.text, t.place, i.entity, i.parts FROM imp_place i JOIN geo_text t ON t.text = i.entity ORDER BY i.id")?;
+    let rows = stmt.query_map([], |r| {
+        Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?, r.get::<_, String>(4)?))
+    })?;
+    for row in rows {
+        let (id, text, place, entity, parts) = row?;
         if let Some(&k) = at.get(&place) {
-            out.places[k].texts.push(text);
+            out.places[k].texts.push(text.clone());
         }
+        out.place_texts.push(PlaceText {
+            id: entity.clone(),
+            text,
+            parts: serde_json::from_str(&parts).unwrap_or_default(),
+            place: place.clone(),
+        });
         place_ids.insert(id, place);
+        text_ids.insert(id, entity);
     }
+    out.place_stage = conn
+        .query_row("SELECT value FROM geo_state WHERE key = 'stage'", [], |r| r.get::<_, String>(0))
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(1);
     let mut stmt = conn.prepare("SELECT t.place, d.candidates FROM geo_doubt d JOIN geo_text t ON t.text = d.text ORDER BY d.text")?;
     for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
         let (place, candidates) = row?;
@@ -281,6 +316,7 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
             day,
             text,
             place: place.and_then(|p| place_ids.get(&p).cloned()),
+            place_text: place.and_then(|p| text_ids.get(&p).cloned()),
             value,
             citations: citations as usize,
         };

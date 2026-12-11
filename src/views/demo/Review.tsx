@@ -3,18 +3,23 @@
 // the decisions (same, different, assign) come with the re-import in E3.
 
 import { MapPin, TriangleAlert } from "lucide-react";
+import { useState } from "react";
 import { Card, HBars, NoteButton } from "../../components/Charts";
 import { data } from "../../data";
 import { life, nm, person, REVIEW_KINDS, reviewItems } from "../../demo/select";
 import { t } from "../../i18n";
 import { update, useApp } from "../../store";
 import { decidePlace } from "../../actions";
+import { PlaceModeSwitch } from "../../components/Selection";
 
 export function ReviewTools() {
   return (
-    <button className="act" data-plan={t("Set the rules of the review (E3)")}>
-      {t("Rules")}
-    </button>
+    <>
+      <PlaceModeSwitch />
+      <button className="act" data-plan={t("Set the rules of the review (E3)")}>
+        {t("Rules")}
+      </button>
+    </>
   );
 }
 
@@ -77,6 +82,42 @@ function PlacesToCheck() {
           </span>
         </div>
       ))}
+    </Card>
+  );
+}
+
+/** Every place text beside the place KinDeck put it in (docs/orte.md section 10): the merged ones
+ *  first, so what was decided can be checked; a click opens the place, where it can be kept apart. */
+function TextsAndPlaces() {
+  const { placeTexts = [] } = data();
+  const [q, setQ] = useState("");
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const size: Record<string, number> = {};
+  placeTexts.forEach((x) => (size[x.place] = (size[x.place] ?? 0) + 1));
+  const rows = placeTexts
+    .filter((x) => words.every((w) => `${x.text} ${x.name}`.toLowerCase().includes(w)))
+    .sort((a, b) => size[b.place] - size[a.place] || a.name.localeCompare(b.name) || a.text.localeCompare(b.text));
+  const open = (id: string) => update({ inspect: { type: "place", id }, inspOpen: true });
+  return (
+    <Card title={t("Place texts and places")} span="s6" foot={t("{n} place texts, {m} places", { n: placeTexts.length, m: Object.keys(size).length })}>
+      <input className="field" placeholder={t("Find a place …")} value={q} onChange={(e) => setQ(e.target.value)} style={{ width: "100%", marginBottom: 6 }} />
+      <div style={{ maxHeight: 360, overflow: "auto" }}>
+        <table className="ptab">
+          <tbody>
+            {rows.slice(0, 300).map((x, i) => (
+              <tr key={x.id} className={i > 0 && rows[i - 1].place === x.place ? "same" : ""}>
+                <td>
+                  <span className="lnk" onClick={() => open(x.place)}>
+                    {i > 0 && rows[i - 1].place === x.place ? "" : x.name}
+                  </span>
+                </td>
+                <td className="unc">{x.text}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > 300 && <div className="foot">{t("and {n} more", { n: rows.length - 300 })}</div>}
     </Card>
   );
 }
@@ -205,6 +246,7 @@ export function Review() {
         />
       </Card>
       {!demo && <PlacesToCheck />}
+      {!demo && <TextsAndPlaces />}
       <Card title={t("Places without coordinates")} span="s3" own>
         {!demo && <div className="unc" data-plan={t("Coordinates and proposals for places from GOV and Nominatim (E5)")}>{t("{n} places, none with coordinates yet.", { n: noPlace })} <span className="pb">E5</span></div>}
         {(demo ? places : []).map(([name, proposal]) => (

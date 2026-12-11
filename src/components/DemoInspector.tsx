@@ -284,6 +284,29 @@ function PersonMedia({ xref }: { xref: string }) {
   );
 }
 
+/** A text as the file writes it, in the view "Original": the place KinDeck put it in, and the way to
+ *  take it out again (docs/orte.md section 10). */
+function AsWritten({ id }: { id: string }) {
+  const { curatedOf = {}, placeTexts = [] } = data();
+  const to = curatedOf[id];
+  const others = placeTexts.filter((x) => x.place === to && x.id !== id).length;
+  if (!to) return null;
+  return (
+    <div className="src">
+      {t("Curated: {place}", { place: placeTexts.find((x) => x.place === to)?.name ?? "?" })}
+      {others > 0 && (
+        <>
+          {" · "}
+          {t("with {n} other spellings", { n: others })}{" "}
+          <button className="lnk" style={{ border: 0, background: "none", padding: 0, font: "inherit" }} onClick={() => void decidePlace(id, id)}>
+            {t("keep apart")}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** Two places made one (docs/orte.md section 4): places of the same name first, then any found by
  *  name; the user's word is kept in `usr_place` and survives every import. */
 function MergePlace({ id }: { id: string }) {
@@ -334,6 +357,7 @@ function MergePlace({ id }: { id: string }) {
 }
 
 export function PlaceDetails({ id }: { id: string }) {
+  const original = !!data().original;
   const { demo } = useApp();
   const { P, PLACES } = data();
   const pl: Place | undefined = PLACES[id];
@@ -356,6 +380,7 @@ export function PlaceDetails({ id }: { id: string }) {
           {pl.lat != null && pl.lon != null ? `${pl.lat.toFixed(2)}° N, ${Math.abs(pl.lon).toFixed(2)}° ${pl.lon < 0 ? "W" : t("E")} · ${t("coordinates of the demo")}` : `${pl.full ?? pl.name} · ${t("from GEDCOM · read-only")}`}
         </div>
         {pl.vague && <div className="src">{t("Names only a region: no place of its own")}</div>}
+        {original && <AsWritten id={id} />}
         {pl.texts && (
           <details className="src">
             <summary>{t("Written {n} ways in the file", { n: pl.texts.length })}</summary>
@@ -374,7 +399,7 @@ export function PlaceDetails({ id }: { id: string }) {
           <Map size={16} />
           {t("On the map")}
         </button>
-        {!demo && <MergePlace id={id} />}
+        {!demo && !original && <MergePlace id={id} />}
         <button className="act" data-plan={t("Correct coordinates, historic affiliation from GOV (E5)")}>
           {t("Correct …")}
         </button>
