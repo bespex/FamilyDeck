@@ -311,7 +311,7 @@ svg.lucide { flex: none }
 .mtoc-q input { border: 0; background: none; outline: none; font: inherit; font-size: 12.5px; color: var(--sx-ink); min-width: 0; flex: 1; padding: 0 }
 /* The scrollbar on the left, at the edge of the deck, away from the entries: rtl moves it there, the
    entries read left to right again */
-.mtoc-list { flex: 1; overflow: auto; min-height: 0; padding: 4px 0 12px 10px; direction: rtl }
+.mtoc-list { flex: 1; overflow: auto; overscroll-behavior: contain; min-height: 0; padding: 4px 0 12px 10px; direction: rtl }
 .mtoc-list > * { direction: ltr }
 .mtoc-sec { position: absolute; left: 0; right: 0; height: 28px; padding: 11px 8px 0; box-sizing: border-box; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--sx-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .mtoc-e { position: absolute; left: 0; right: 0; height: 26px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 0 8px; border: 0; background: none; border-radius: var(--sx-radius-s, 4px); text-align: left; font: inherit; font-size: 12.5px; color: var(--sx-ink-2); cursor: pointer }

@@ -305,6 +305,20 @@ function Toc({ groups, cur, seen, jump, height, dock }: { groups: MGroup[]; cur:
   const s = useApp();
   const [q, setQ] = useState("");
   const list = useRef<HTMLDivElement>(null);
+  const nav = useRef<HTMLElement>(null);
+  // The wheel over the bar moves the bar only: the browser would hand it on to the media once the
+  // bar is at its end, or at once when it is short. A native listener, React's wheel is passive.
+  useEffect(() => {
+    const el = nav.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return;
+      e.preventDefault();
+      if (list.current) list.current.scrollTop += e.deltaMode === 1 ? e.deltaY * 26 : e.deltaY;
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, []);
   const [scroll, setScroll] = useState(0);
   const sort = sortOf(s);
   const query = q.trim().toLocaleLowerCase();
@@ -340,7 +354,7 @@ function Toc({ groups, cur, seen, jump, height, dock }: { groups: MGroup[]; cur:
   const many = entries.length > 300;
   const viewH = list.current?.clientHeight ?? height;
   return (
-    <nav className="mtoc" style={{ height, width: tocWidth(groups) }}>
+    <nav ref={nav} className="mtoc" style={{ height, width: tocWidth(groups) }}>
       <div className="mtoc-head">
         <div className="row">
           <b>{plural(groups.length, "group")}</b>
