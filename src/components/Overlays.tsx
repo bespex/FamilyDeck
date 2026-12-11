@@ -452,7 +452,7 @@ function Palette() {
       s.media.items
         .filter((i) => `${i.title ?? ""} ${i.name}`.toLowerCase().includes(query))
         .slice(0, 8)
-        .forEach((i) => out.push({ kind: t("Medium"), label: i.title || i.name, sub: i.rel ?? undefined, run: close(() => update({ view: "media", mediaFilter: "all", inspect: { type: "media", id: i.id }, inspOpen: true })) }));
+        .forEach((i) => out.push({ kind: t("Medium"), label: i.title || i.name, sub: i.rel ?? undefined, run: close(() => update({ view: "media", mediaTab: "all", mediaKind: "all", mediaYears: null, inspect: { type: "media", id: i.id }, inspOpen: true })) }));
     }
     if (query.length >= 2 && s.people) {
       // Surnames narrow the selection, places and people open in the side bar (P9)

@@ -42,6 +42,12 @@ fn every_reference_form() {
     assert!(by_title("Hochzeit").primary);
     // A Windows path whose last folder is the one here: found by the end of the path
     assert_eq!(by_title("Urkunde Karl").found, Some(Found::ByPartialPath));
+    // Where they hang (the tabs of the media view) and their year: the baptism picture at the birth
+    // of 1871, the town chronicle at the family, which names no year
+    let taufe = by_title("Taufe Anna");
+    assert_eq!((taufe.anchors[0].event.as_deref(), taufe.year, taufe.own_year), (Some("birth"), Some(1871), false));
+    let chronik = by_title("Ortschronik");
+    assert_eq!((chronik.anchors[0].record.as_deref(), chronik.anchors[0].people.len(), chronik.year), (Some("@F1@"), 2, None));
     assert_eq!(sum.found.get(&Found::ByPartialPath), Some(&1));
     assert_eq!(by_title("Ortschronik").owners, ["@F1@"]);
     assert_eq!(by_title("Foto ohne Datei").status, Status::NoFile);

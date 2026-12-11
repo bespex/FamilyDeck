@@ -144,6 +144,23 @@ export interface MediaItem {
   primary: boolean;
   refs: number;
   candidates: string[];
+  /** Where it hangs in the file (`scan::Anchor`). */
+  anchors: Anchor[];
+  /** Its own date's year, else the earliest year of an event it hangs at; never estimated. */
+  year: number | null;
+  ownYear: boolean;
+}
+
+export interface Anchor {
+  /** Person or family (GEDCOM number). */
+  record: string | null;
+  /** The person, or the partners of the family. */
+  people: string[];
+  /** Kind of event (`birth`, `occupation` …). */
+  event: string | null;
+  source: string | null;
+  citation: boolean;
+  year: number | null;
 }
 
 export interface MediaList {
@@ -274,7 +291,11 @@ export async function mediaList(): Promise<MediaList> {
     generation = list.generation;
     return list;
   }
-  return Promise.resolve({ items: mock.items, names: mock.names });
+  // The invented media hang at the first people of the demo family
+  const { data } = await import("./data");
+  const names: Record<string, string> = { ...mock.names };
+  data().P.slice(0, 6).forEach((p) => (names[p.xref] = `${p.given} ${p.sur}`));
+  return { items: mock.items, names };
 }
 
 export function mediaRoots(): Promise<MediaRoot[]> {
@@ -338,6 +359,21 @@ export function fileUrl(item: MediaItem): string | null {
   return mockUrl(item);
 }
 
+/** The small preview of a picture or PDF (`thumbs.rs`); a PDF has one only once the window drew it. */
+export function previewUrl(item: MediaItem): string | null {
+  if (!item.path) return null;
+  if (core()) return `${FILES}/t/${generation}/${item.id}`;
+  return mockUrl(item);
+}
+
+/** Hands the core the first page of a PDF the window drew, as PNG, to keep for the next time. */
+export async function storePreview(id: number, png: Uint8Array): Promise<void> {
+  if (!core()) return;
+  // Raw bytes, not JSON: a page of a PDF as a list of numbers would be ten times as large
+  const { invoke: raw } = await import("@tauri-apps/api/core");
+  await raw("store_preview", png, { headers: { "kindeck-id": String(id), "kindeck-generation": String(generation) } });
+}
+
 /** File pickers of the system; in the preview a fixed invented path. */
 export async function pickFolder(title: string): Promise<string | null> {
   if (!inTauri) return "/home/beispiel/Ahnen/Familie Beispiel";
@@ -354,6 +390,9 @@ export async function pickGedcom(title: string): Promise<string | null> {
 }
 
 // ---- Mock: an invented project ----
+
+/** The GEDCOM number of the n-th person of the demo family (`demo/data.ts`). */
+const demoXref = (n: number) => `@I${28041700000 + n * 7919}@`;
 
 function mockUrl(item: MediaItem): string | null {
   if (item.kind === "image") {
@@ -400,10 +439,18 @@ const mock = (() => {
     kind,
     size: status === "inside" || status === "outside" ? 120_000 + id * 37_000 : null,
     title: name.replace(/\.[a-z]+$/, ""),
-    owners: [people[id % people.length][0], ...(id % 3 === 0 ? [people[(id + 1) % people.length][0]] : [])],
+    owners: [demoXref(id % 6), ...(id % 3 === 0 ? [demoXref((id + 1) % 6)] : [])],
     primary: id % 4 === 0,
     refs: 1 + (id % 3),
     candidates: [],
+    // Invented anchors: the person, an event, a citation of one of two sources
+    anchors: [
+      { record: demoXref(id % 6), people: [demoXref(id % 6)], event: null, source: null, citation: false, year: null },
+      ...(id % 2 === 0 ? [{ record: demoXref(id % 6), people: [demoXref(id % 6)], event: (["birth", "marriage", "death", "residence"] as const)[id % 4], source: null, citation: false, year: 1850 + id * 7 }] : []),
+      ...(id % 3 === 1 ? [{ record: demoXref(id % 6), people: [demoXref(id % 6)], event: null, source: id % 2 ? "@S1@" : "@S2@", citation: true, year: null }] : []),
+    ],
+    year: id % 2 === 0 ? 1850 + id * 7 : null,
+    ownYear: false,
   }));
   const count = (s: MediaStatus) => items.filter((i) => i.status === s).length;
   const info: ProjectInfo = {
@@ -434,5 +481,5 @@ const mock = (() => {
     longLines: 61,
     undecodable: 0,
   };
-  return { items, names: Object.fromEntries(people), info };
+  return { items, names: { ...Object.fromEntries(people), "@S1@": "Kirchenbuch Beispielstadt", "@S2@": "Adressbuch 1900" }, info };
 })();

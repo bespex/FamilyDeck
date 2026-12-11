@@ -202,9 +202,13 @@ Verweise gemeinsam haben. Ordner und Ersetzungen sind eigene Daten: Ein Import �
 Dieselbe Datei kann an vielen Stellen verwiesen sein (Person, Ereignis, Quelle). Sie ist ein Medium mit
 mehreren Verknüpfungen. Medien folgen beim Re-Import ihrem aufgelösten Pfad, Verknüpfungen den Personen.
 
-**Anzeige:** Die Details einer Person zeigen ihre Medien als Vorschaubilder (das als Hauptbild markierte
-zuerst, höchstens zwölf); ein Klick zeigt das Medium groß. Geplant (T19): Vorschaubilder für Bilder und die erste PDF-Seite, abgelegt im Cache des Rechners
-(`~/.cache/kindeck`, nicht im Projekt). Öffnen im Programm des Systems. Der Bericht und „Prüfen“ nennen
+**Anzeige:** Kacheln und Seitenleiste zeigen verkleinerte Vorschaubilder (längere Seite 400 px, nach
+EXIF gedreht), die der Kern beim ersten Zeigen macht und im Cache des Rechners ablegt
+(`~/.cache/kindeck/<Projekt-ID>/previews/`, nie im Projekt), Schlüssel Pfad, Größe, Änderungszeit. Von PDFs
+zeichnet pdf.js im Fenster die erste Seite einmal und gibt sie dem Kern zum Ablegen. Die Medienansicht
+zeichnet nur die Zeilen im Blick; Gliederung in Reiter nach Anker und Jahresleiste siehe
+`docs/konzept.md` (Medien gliedern). Die Details einer Person zeigen ihre Medien (das als Hauptbild
+markierte zuerst, höchstens zwölf); ein Klick zeigt das Medium groß. Öffnen im Programm des Systems. Der Bericht und „Prüfen“ nennen
 gefunden, fehlt und mehrdeutig; Klick zeigt die betroffenen Personen.
 
 **Ablage:** Medien gehören in den Projektordner (D9, `docs/architektur.md` Abschnitt 2). Liegen sie
@@ -236,7 +240,12 @@ Ausgezählt in den drei Beispieldateien, nur Struktur:
   (Bilder gegen PDF und HTML); Ancestry schreibt `TYPE image` oder `story`. Ob ein Bild ein Porträt
   oder ein Kirchenbuch zeigt, steht nirgends.
 - Eigenes Datum: RootsMagic `_DATE` bei 231 Verweisen (so viele, wie direkt an Ereignissen hängen; ob es
-  deren Datum wiederholt, ist noch zu prüfen), Ancestry keines. Sonst trägt das Ereignis das Jahr.
+  deren Datum wiederholt, ist noch zu prüfen), Ancestry `DATE` am Medien-Datensatz (in beiden Exporten bei
+  89 Dateien). Sonst trägt das Ereignis das Jahr. Ein Jahr gilt nur, wenn das Datum eines nennt: „ABT 1871“
+  und „FROM 1871 TO 1875“ zählen für 1871, „BEF 1871“ und „BET 1868 AND 1872“ für keines.
+- Verteilung auf die Reiter (Dateien, eine Datei kann in mehreren stehen): RootsMagic 520 an Person oder
+  Familie, 291 an Ereignissen, 194 an Quellen, alle verankert; Ancestry rund 95 % an Person oder Familie,
+  ein Drittel an Ereignissen, 13 und 27 Dateien ohne Anker. Ohne Jahr bleibt jeweils knapp die Hälfte.
 - Daraus folgt die Gliederung nach Anker in `docs/konzept.md` (Medien gliedern).
 
 ## 7. RootsMagic-Dialekt

@@ -281,6 +281,21 @@ svg.lucide { flex: none }
 
 /* ---------- Media ---------- */
 .mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px }
+/* The media view draws only the rows in sight (T19): each row sits at its place in a tall box */
+.vrows { position: relative }
+.vrow { position: absolute; left: 0; right: 0 }
+.vrow .mgrid .mt { height: 100% }
+.vrow .mgrid .mt .pic { aspect-ratio: auto; flex: 1; min-height: 0 }
+.vrow .mgrid .mt .cap2 { height: 48px; flex: none; box-sizing: border-box }
+.mhead { display: flex; align-items: center; gap: 6px; margin: 0; padding: 14px 0 8px; height: 100%; box-sizing: border-box; min-width: 0 }
+.mhead.click { cursor: pointer }
+.mhead .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0 }
+.mhead .from { margin-left: auto; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--sx-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 12px }
+.mmore { font-size: 12px; padding: 4px 0 }
+.mt .cap2 .yr { color: var(--sx-ink-2) }
+button.lnk { background: none; border: 0; font: inherit; padding: 0 }
+.tbl .lnk { text-align: left; font-size: 11.5px }
+.tbl .lnk.on { color: var(--sx-accent); font-weight: 600 }
 .mt { border: 1px solid color-mix(in srgb, var(--kd-line) 75%, transparent); background: var(--kd-card); border-radius: var(--sx-radius-l, 10px); padding: 0; overflow: hidden; text-align: left; display: flex; flex-direction: column; min-width: 0 }
 .mt:hover { border-color: var(--sx-line-strong) }
 .mt.cur { border-color: var(--sx-accent); box-shadow: 0 0 0 1px var(--sx-accent) }

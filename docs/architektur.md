@@ -118,7 +118,11 @@ testdata/              nur erfundene GEDCOM-Dateien und Medien
   Anfrage nach. Die Lesung zählt mit, wie oft ein Projekt gelesen wurde: Eine Adresse aus einem vorher
   offenen Projekt, oder aus demselben vor dem Übernehmen von Medien, führt ins Leere. Relative Adressen
   einer gespeicherten HTML-Seite gelten für Dateien unterhalb ihres Ordners und nur innerhalb des
-  Projektordners. Teilabrufe (`Range`) gehen, damit Ton und Video springen können. Tauris
+  Projektordners. Teilabrufe (`Range`) gehen, damit Ton und Video springen können. Unter
+  `/t/<Lesung>/<Nummer>` liefert dasselbe Protokoll das Vorschaubild (`kindeck-core/src/thumbs.rs`,
+  höchstens vier Bilder gleichzeitig dekodiert); `store_preview` nimmt die von pdf.js gezeichnete erste
+  Seite eines PDFs als rohe Bytes an. Unter Linux setzt der Start eine feste mmap-Schwelle für glibc, sonst
+  behielte der Prozess nach einem Durchlauf durch ein großes Archiv über ein Gigabyte. Tauris
   Asset-Protokoll ist abgeschaltet (es konnte eine Freigabe nicht zurücknehmen). „Mit dem System öffnen“
   und „Im Ordner zeigen“ prüfen dieselbe Grenze. PDF zeigt pdf.js, weil WebKitGTK keinen eigenen
   PDF-Betrachter hat. HTML wird als Text gelesen und in einem `iframe` ohne Skripte gezeigt (`sandbox`,
@@ -184,7 +188,7 @@ spätester Tag. Statistiken rechnen mit dem Intervall und weisen Unsicheres aus 
 | `usr_geocode` | Cache: Suchtext, Treffer, Dienst, bestätigt |
 | `usr_media_root` | weitere Medienordner und Pfadersetzungen (`C:\Ahnen` → `/home/x/Ahnen`), gewählte Treffer bei mehrdeutigen Medien |
 | `usr_link` | eigene Verknüpfungen (vermutlich identisch, Pate, Hypothese) |
-| `usr_view` | gespeicherte Gruppen (Auswahlen), Dashboard-Anordnung |
+| `usr_view` | gespeicherte Gruppen (Auswahlen); Projektwerte (`kind = 'project'`): Ausgangsperson (Ahnenfächer der Übersicht, Vorgabe des Graphen) und Darstellung der Übersicht (D17) |
 
 ## 5. Import und Re-Import
 

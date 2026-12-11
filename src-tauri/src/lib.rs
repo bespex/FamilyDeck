@@ -299,7 +299,13 @@ fn delete_media_root(app: State<'_, App>, id: i64) -> Result<ProjectInfo, String
 fn media_list(app: State<'_, App>) -> Result<MediaList, String> {
     let open = app.open.lock().unwrap_or_else(|e| e.into_inner());
     let l = open.as_ref().ok_or("No project open")?;
-    let wanted: std::collections::HashSet<&str> = l.items.iter().flat_map(|i| i.owners.iter().map(String::as_str)).collect();
+    // Every record a medium names: owners, and in its anchors the record, its people and the source
+    let wanted: std::collections::HashSet<&str> = l
+        .items
+        .iter()
+        .flat_map(|i| i.owners.iter().chain(i.anchors.iter().flat_map(|a| a.record.iter().chain(&a.people).chain(&a.source))))
+        .map(String::as_str)
+        .collect();
     let all: HashMap<&str, &str> = l.scan.people.iter().map(|p| (p.xref.as_str(), p.name.as_str())).collect();
     let mut names: HashMap<String, String> =
         l.scan.people.iter().filter(|p| wanted.contains(p.xref.as_str())).map(|p| (p.xref.clone(), p.name.clone())).collect();
@@ -309,6 +315,10 @@ fn media_list(app: State<'_, App>) -> Result<MediaList, String> {
         if !partners.is_empty() {
             names.insert(f.xref.clone(), partners.join(" & "));
         }
+    }
+    // A source by its title, so the tab "Sources" can group by it
+    for (x, title) in l.scan.source_titles.iter().filter(|(x, _)| wanted.contains(x.as_str())) {
+        names.insert(x.clone(), title.clone());
     }
     Ok(MediaList { items: l.items.clone(), names, generation: l.generation })
 }
@@ -324,17 +334,47 @@ fn take_in_media(app: State<'_, App>, ids: Vec<usize>, mode: media::Mode) -> Res
     out
 }
 
+/// Keeps the preview the window drew of a PDF of the open project (`thumbs::store`). The picture comes
+/// as raw bytes; which medium it shows, in the headers.
+#[tauri::command]
+fn store_preview(app: State<'_, App>, request: tauri::ipc::Request<'_>) -> Result<(), String> {
+    let tauri::ipc::InvokeBody::Raw(png) = request.body() else { return Err("Expected a picture".into()) };
+    let number = |name: &str| request.headers().get(name).and_then(|v| v.to_str().ok()?.parse::<u64>().ok());
+    let (id, generation) = (number("kindeck-id").ok_or("No medium")?, number("kindeck-generation").ok_or("No reading")?);
+    let (file, previews) = {
+        let open = app.open.lock().unwrap_or_else(|e| e.into_inner());
+        let l = open.as_ref().filter(|l| l.generation == generation).ok_or("Another project is open")?;
+        let item = l.items.get(id as usize).filter(|i| i.kind == media::FileKind::Pdf).ok_or("Not a PDF of this project")?;
+        (PathBuf::from(item.path.as_deref().ok_or("No file")?), settings::preview_dir(&l.project.meta.id))
+    };
+    kindeck_core::thumbs::store(&previews, &file, png).map(|_| ()).map_err(|e| e.to_string())
+}
+
 /// Answers the window's request for a file: only media of the project that is open now.
 fn file(app: &App, request: &tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Vec<u8>> {
     use tauri::http::StatusCode;
     let Some(wanted) = files::parse(request.uri().path()) else { return files::status(StatusCode::BAD_REQUEST) };
-    let found = {
+    let (found, kind, previews) = {
         let open = app.open.lock().unwrap_or_else(|e| e.into_inner());
-        open.as_ref()
-            .filter(|l| l.generation == wanted.generation)
-            .and_then(|l| Some((l.items.get(wanted.id)?.path.clone()?, l.project.dir.clone())))
-            .and_then(|(path, dir)| files::target(Path::new(&path), &wanted.rest, &dir))
+        let Some((l, item)) = open.as_ref().filter(|l| l.generation == wanted.generation).and_then(|l| Some((l, l.items.get(wanted.id)?)))
+        else {
+            return files::status(StatusCode::NOT_FOUND);
+        };
+        let found = item.path.as_deref().and_then(|p| files::target(Path::new(p), &wanted.rest, &l.project.dir));
+        (found, item.kind, settings::preview_dir(&l.project.meta.id))
     };
+    if wanted.preview {
+        use media::FileKind;
+        let Some(file) = found else { return files::status(StatusCode::NOT_FOUND) };
+        let small = match kind {
+            // Drawn as it is; a vector has nothing to make smaller
+            FileKind::Image if files::mime(&file) == "image/svg+xml" => Some(file),
+            FileKind::Image => kindeck_core::thumbs::picture(&previews, &file).ok(),
+            // Only the window reads PDF (pdf.js): it draws the first page once and hands it in
+            _ => kindeck_core::thumbs::cached(&previews, &file),
+        };
+        return small.map_or_else(|| files::status(StatusCode::NOT_FOUND), |f| files::serve(&f, None));
+    }
     // The lock is released before the disk is read: a large file must not hold up the commands
     let range = request.headers().get(tauri::http::header::RANGE).and_then(|r| r.to_str().ok());
     found.map_or_else(|| files::status(StatusCode::NOT_FOUND), |f| files::serve(&f, range))
@@ -377,6 +417,15 @@ fn reveal(app: State<'_, App>, path: PathBuf) -> Result<(), String> {
 }
 
 pub fn run() {
+    // Previews decode scans of 10 to 50 MB in memory (thumbs.rs). After such a buffer is freed glibc
+    // raises the size from which it maps memory of its own, so the next buffers come from the heap and
+    // stay with the process: over a gigabyte after one pass through a large archive. A fixed threshold
+    // gives every large buffer back as soon as it is freed.
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    // SAFETY: mallopt only sets a parameter of the allocator; called once before any thread starts
+    unsafe {
+        libc::mallopt(libc::M_MMAP_THRESHOLD, 4 * 1024 * 1024);
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -392,6 +441,7 @@ pub fn run() {
             std::thread::spawn(move || responder.respond(file(&app.state::<App>(), &request)));
         })
         .invoke_handler(tauri::generate_handler![
+            store_preview,
             settings,
             set_setting,
             ui_state,

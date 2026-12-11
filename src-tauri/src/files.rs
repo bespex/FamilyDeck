@@ -1,5 +1,5 @@
 //! How the window gets the files it shows: by the number of a medium in the open project, never by a
-//! path (`kindeck-file://localhost/m/<generation>/<id>/<name>`). Tauri's asset protocol could not
+//! path (`kindeck-file://localhost/m/<generation>/<id>/<name>`, its preview under `/t/<generation>/<id>`). Tauri's asset protocol could not
 //! take back what it had once allowed, so the folders of all projects opened in one session stayed
 //! readable; here the core decides per request, and an address of an earlier project leads nowhere.
 
@@ -16,6 +16,8 @@ const PART: u64 = 4 * 1024 * 1024;
 /// What an address asks for.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Wanted {
+    /// The small preview, not the file (`thumbs.rs` in the core).
+    pub preview: bool,
     /// Counts the times a project was read; an address made for another reading is stale.
     pub generation: u64,
     pub id: usize,
@@ -23,12 +25,17 @@ pub struct Wanted {
     pub rest: String,
 }
 
-/// `/m/<generation>/<id>/<rest>`, percent-decoded.
+/// `/m/<generation>/<id>/<rest>` or `/t/<generation>/<id>`, percent-decoded.
 pub fn parse(path: &str) -> Option<Wanted> {
-    let mut parts = path.strip_prefix("/m/")?.splitn(3, '/');
+    let (preview, tail) = match path.strip_prefix("/m/") {
+        Some(t) => (false, t),
+        None => (true, path.strip_prefix("/t/")?),
+    };
+    let mut parts = tail.splitn(3, '/');
     let generation = parts.next()?.parse().ok()?;
     let id = parts.next()?.parse().ok()?;
-    Some(Wanted { generation, id, rest: percent_decode(parts.next().unwrap_or("")) })
+    let rest = if preview { String::new() } else { percent_decode(parts.next().unwrap_or("")) };
+    Some(Wanted { preview, generation, id, rest })
 }
 
 /// The file an address means: the medium itself, or a file beside it that a saved HTML page names
@@ -106,8 +113,8 @@ pub fn serve(file: &Path, wanted: Option<&str>) -> Response<Vec<u8>> {
         .header("X-Content-Type-Options", "nosniff")
         // Should a saved page ever be opened as a page of its own: no scripts, nothing from the net
         .header("Content-Security-Policy", "sandbox; default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'")
-        // The address changes with every reading of the project, so a short memory is safe
-        .header(header::CACHE_CONTROL, "private, max-age=600");
+        // The address changes with every reading of the project, so a memory of an hour is safe
+        .header(header::CACHE_CONTROL, "private, max-age=3600");
     let mut body = Vec::new();
     let done = match wanted.map(|w| range(w, len)) {
         Some(None) => {
@@ -136,7 +143,11 @@ mod tests {
 
     #[test]
     fn addresses() {
-        assert_eq!(parse("/m/3/17/Taufe%201871.jpg"), Some(Wanted { generation: 3, id: 17, rest: "Taufe 1871.jpg".into() }));
+        assert_eq!(
+            parse("/m/3/17/Taufe%201871.jpg"),
+            Some(Wanted { preview: false, generation: 3, id: 17, rest: "Taufe 1871.jpg".into() })
+        );
+        assert_eq!(parse("/t/3/17"), Some(Wanted { preview: true, generation: 3, id: 17, rest: String::new() }));
         assert_eq!(parse("/m/3/17/Seite_files/bild.png").unwrap().rest, "Seite_files/bild.png");
         assert_eq!(parse("/m/3/17").unwrap().rest, "");
         assert_eq!(parse("/home/x/a.jpg"), None);

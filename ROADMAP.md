@@ -31,8 +31,8 @@ Voraussetzung: E1
 - [x] T16 Medien aus lokalen Dateiverweisen
 - [x] T23 Medien mit unpassendem Pfad findig suchen
 - [x] T22 Dateien über ein eigenes Protokoll ausliefern statt über die Asset-Freigabe
-- [ ] T19 Medienansicht schnell machen
-- [ ] T20 Medien in Reitern und Gruppen, mit Jahresleiste
+- [x] T19 Medienansicht schnell machen
+- [x] T20 Medien in Reitern und Gruppen, mit Jahresleiste
 
 Prüfung: Beide Beispieldateien sind als Projekte importiert, der Bericht nennt jede Abweichung, die Personenliste stimmt mit Ancestry überein.
 
@@ -50,11 +50,19 @@ Prüfung: Re-Import einer geänderten Fassung zeigt die Vorschau richtig, unsich
 
 Status: offen
 
-Ziel: Kacheln, Statistiken und Vergleich rechnen mit echten Daten, Drill-Down überall, Kacheln anordnen.
+Ziel: Die Übersicht ist fest gestaltet (Kompakt und Steckbrief, D16); Statistik und Vergleich rechnen mit echten Daten, Drill-Down überall.
 
 Voraussetzung: E2
 
-Prüfung: Jede Zahl führt per Klick zu den Personen dahinter; Unsicheres ist ausgewiesen.
+- [ ] T32 Testlauf für TypeScript mit erfundenem Kleindatensatz
+- [ ] T33 Ausgangsperson und Projektwerte im Projekt speichern
+- [ ] T30 Absprung aus der Übersicht und Zurück in einem Schritt
+- [ ] T26 Gerüst der Übersicht: Kompakt und Steckbrief mit den Modulen `when` und `who`
+- [ ] T27 Module `life`, `cmp` und `check`
+- [ ] T28 Module `kin`, `where` und `media`
+- [ ] T29 Steckbrief vervollständigen, alte Übersicht entfernen, Abnahme
+
+Prüfung: Jede Zahl führt per Klick zu den Personen dahinter; Unsicheres ist ausgewiesen; die Übersicht erfüllt `docs/uebersicht.md` Abschnitt 7.
 
 ## E5: Karte und Orte
 

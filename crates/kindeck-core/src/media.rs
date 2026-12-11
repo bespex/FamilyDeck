@@ -3,6 +3,7 @@
 //! KinDeck never changes the GEDCOM file; redirections live in `.kindeck/media.json`.
 
 use crate::gedcom::Scan;
+use crate::gedcom::scan::Anchor;
 use crate::{Error, Result};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
@@ -410,6 +411,12 @@ pub struct MediaItem {
     pub primary: bool,
     pub refs: usize,
     pub candidates: Vec<String>,
+    /// Where it hangs, from all references to the file (docs/konzept.md, "Medien gliedern").
+    pub anchors: Vec<Anchor>,
+    /// Its own date's year, else the earliest year of an event it hangs at; never estimated.
+    pub year: Option<i32>,
+    /// The year is the medium's own, not that of an event.
+    pub own_year: bool,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -464,6 +471,9 @@ pub fn collect(scan: &Scan, r: &Resolver) -> (Vec<MediaItem>, Summary) {
                 primary: false,
                 refs: 0,
                 candidates: res.candidates.iter().map(|c| c.to_string_lossy().into_owned()).collect(),
+                anchors: Vec::new(),
+                year: None,
+                own_year: false,
             });
             items.len() - 1
         });
@@ -481,6 +491,18 @@ pub fn collect(scan: &Scan, r: &Resolver) -> (Vec<MediaItem>, Summary) {
         }
         it.primary |= m.primary;
         it.refs += 1;
+        for a in &m.anchors {
+            if !it.anchors.contains(a) {
+                it.anchors.push(a.clone());
+            }
+        }
+        if let Some(y) = m.year {
+            it.year = Some(if it.own_year { it.year.map_or(y, |o| o.min(y)) } else { y });
+            it.own_year = true;
+        }
+    }
+    for it in items.iter_mut().filter(|i| !i.own_year) {
+        it.year = it.anchors.iter().filter_map(|a| a.year).min();
     }
     let mut sum = Summary { refs: scan.media.len(), files: items.len(), ..Default::default() };
     for it in &items {

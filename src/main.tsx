@@ -68,7 +68,7 @@ document.addEventListener("keydown", (e) => {
     step(e.key === "ArrowRight" ? 1 : -1);
   } else if (e.key === "Enter" && !inField && !s.dialog && s.view === "media" && s.inspect?.type === "media" && s.viewer == null) {
     const id = s.inspect.id;
-    if (s.media && viewable(s.media.items, s.mediaFilter).some((m) => m.id === id)) update({ viewer: id });
+    if (s.media && viewable(s).some((m) => m.id === id)) update({ viewer: id });
   }
 });
 

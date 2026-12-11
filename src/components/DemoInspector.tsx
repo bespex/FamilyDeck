@@ -259,7 +259,7 @@ function PersonMedia({ xref }: { xref: string }) {
       {mine.length ? (
         <div className="thumbs">
           {mine.filter((i) => i.path).slice(0, MEDIA_SHOWN).map((i) => (
-            <button className="th" key={i.id} title={i.title || i.name} onClick={() => update({ viewer: i.id })} onContextMenu={(e) => contextMenu(e, [{ head: i.title || i.name }, { label: t("Show large"), run: () => update({ viewer: i.id }) }, { label: t("Show in the media view"), run: () => update({ view: "media", mediaFilter: "all", viewer: null, inspect: { type: "media", id: i.id } }) }])}>
+            <button className="th" key={i.id} title={i.title || i.name} onClick={() => update({ viewer: i.id })} onContextMenu={(e) => contextMenu(e, [{ head: i.title || i.name }, { label: t("Show large"), run: () => update({ viewer: i.id }) }, { label: t("Show in the media view"), run: () => update({ view: "media", mediaTab: "all", mediaKind: "all", mediaYears: null, viewer: null, inspect: { type: "media", id: i.id } }) }])}>
               <Thumb item={i} />
             </button>
           ))}

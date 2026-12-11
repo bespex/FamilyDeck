@@ -61,7 +61,10 @@ export interface Ctx {
   y: number;
   items: CtxItem[];
 }
-export type MediaFilter = "all" | "image" | "document" | "problem";
+/** Tabs of the media view: where a medium hangs (docs/konzept.md, "Medien gliedern"). */
+export type MediaTab = "all" | "people" | "events" | "sources" | "nofile";
+/** Across the tabs: the kind of file. */
+export type MediaKind = "all" | "image" | "document";
 
 /** A question with buttons, e.g. which GEDCOM file of a folder to use. */
 export interface Ask {
@@ -79,7 +82,12 @@ export interface AppState {
   error: string | null;
   view: View;
   media: MediaList | null;
-  mediaFilter: MediaFilter;
+  mediaTab: MediaTab;
+  mediaKind: MediaKind;
+  /** The years the year bar chose in the media view, or "none": the media without a year. */
+  mediaYears: [number, number] | "none" | null;
+  /** Groups of the media view that are opened. */
+  mediaOpen: string[];
   inspect: Inspect;
   inspOpen: boolean;
   /** A medium shown large over the Deck (D10). */
@@ -119,7 +127,10 @@ let state: AppState = {
   error: null,
   view: "dash",
   media: null,
-  mediaFilter: "all",
+  mediaTab: "all",
+  mediaKind: "all",
+  mediaYears: null,
+  mediaOpen: [],
   inspect: null,
   inspOpen: true,
   viewer: null,

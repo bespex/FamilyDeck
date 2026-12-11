@@ -28,4 +28,24 @@ fn main() {
         *kinds.entry(format!("{:?} {:?}", i.status, i.ref_kind)).or_default() += 1;
     }
     println!("not found by form: {kinds:?}");
+    // The tabs of the media view (docs/konzept.md, "Medien gliedern"): how many files each would hold
+    let count = |f: &dyn Fn(&media::MediaItem) -> bool| items.iter().filter(|i| f(i)).count();
+    println!(
+        "tabs: person or family {}, event {}, source {}, no anchor {}",
+        count(&|i| i.anchors.iter().any(|a| a.record.is_some() && a.event.is_none() && !a.citation)),
+        count(&|i| i.anchors.iter().any(|a| a.event.is_some())),
+        count(&|i| i.anchors.iter().any(|a| a.source.is_some())),
+        count(&|i| i.anchors.is_empty()),
+    );
+    let mut events: BTreeMap<&str, usize> = BTreeMap::new();
+    for e in items.iter().flat_map(|i| i.anchors.iter().filter_map(|a| a.event.as_deref()).collect::<std::collections::BTreeSet<_>>()) {
+        *events.entry(e).or_default() += 1;
+    }
+    println!("files by event: {events:?}");
+    println!(
+        "year: own {}, from an event {}, none {}",
+        count(&|i| i.own_year),
+        count(&|i| !i.own_year && i.year.is_some()),
+        count(&|i| i.year.is_none())
+    );
 }

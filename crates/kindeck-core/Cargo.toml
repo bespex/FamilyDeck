@@ -18,6 +18,7 @@ uuid = { version = "1", features = ["v4"] }
 sha2 = "0.10"
 # bundled: the same SQLite on every system, none to install
 rusqlite = { version = "0.44", features = ["bundled"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff"] }
 
 [dev-dependencies]
 tempfile = "3"

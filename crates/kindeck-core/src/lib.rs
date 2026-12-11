@@ -9,6 +9,7 @@ pub mod media;
 pub mod model;
 pub mod project;
 pub mod query;
+pub mod thumbs;
 
 /// Errors the interface shows to the user. The message is an English key with values, translated there.
 #[derive(Debug, thiserror::Error)]

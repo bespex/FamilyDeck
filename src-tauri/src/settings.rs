@@ -18,6 +18,13 @@ pub fn config_file() -> PathBuf {
     xdg("XDG_CONFIG_HOME", ".config").join("kindeck/config.toml")
 }
 
+/// Previews of a project's pictures (`thumbs.rs`): on this computer only, one folder per project id.
+pub fn preview_dir(project: &str) -> PathBuf {
+    // The id is a UUID; anything else must not lead out of the cache
+    let safe: String = project.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
+    xdg("XDG_CACHE_HOME", ".cache").join("kindeck").join(safe).join("previews")
+}
+
 pub fn state_file() -> PathBuf {
     xdg("XDG_STATE_HOME", ".local/state").join("kindeck/ui.json")
 }

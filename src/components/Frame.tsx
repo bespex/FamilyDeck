@@ -27,6 +27,7 @@ import { fmt, keyLabel, plural, t } from "../i18n";
 import { data, timeSpan } from "../data";
 import { addFilter, chips, contextMenu, count as countOf, deleteGroup, removeFilter, reviewItems, sameSel, saveGroup, selected, setSel, undo } from "../demo/select";
 import { update, useApp, VIEWS, type View } from "../store";
+import { mediaYearsCount } from "../views/Media";
 
 export const VIEW_ICON: Record<View, LucideIcon> = {
   dash: LayoutDashboard,
@@ -383,9 +384,110 @@ function TimeChart() {
   );
 }
 
+/** In the media view the time bar counts media per decade instead of lifetimes (docs/konzept.md,
+ *  "Medien gliedern"): a medium's own year, else that of the event it hangs at. The rest stand beside
+ *  it as "without a year", never placed by an estimate. */
+function MediaTimeChart() {
+  const s = useApp();
+  const svg = useRef<SVGSVGElement>(null);
+  const [width, setWidth] = useState(800);
+  const [drag, setDrag] = useState<{ a: number; b: number } | null>(null);
+  useEffect(() => {
+    const el = svg.current!;
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth || 800));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const { years, none } = mediaYearsCount();
+  const H = 54;
+  let [T0, T1] = s.people ? timeSpan() : [1800, 2030];
+  if (years.length) {
+    T0 = Math.min(T0, Math.floor(Math.min(...years) / 10) * 10);
+    T1 = Math.max(T1, Math.ceil((Math.max(...years) + 1) / 10) * 10);
+  }
+  const n = (T1 - T0) / 10;
+  const bw = width / n;
+  const chosen = Array.isArray(s.mediaYears) ? s.mediaYears : null;
+  const all = new Array<number>(n).fill(0);
+  const sel = new Array<number>(n).fill(0);
+  years.forEach((y) => {
+    const i = Math.floor((y - T0) / 10);
+    all[i]++;
+    if (s.mediaYears == null || (chosen && y >= chosen[0] && y <= chosen[1])) sel[i]++;
+  });
+  const max = Math.max(1, ...all);
+  const year = (e: React.PointerEvent) => {
+    const b = svg.current!.getBoundingClientRect();
+    return Math.round(T0 + ((e.clientX - b.left) / b.width) * (T1 - T0));
+  };
+  const range = drag ? [Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)] : chosen;
+  const x = (y: number) => ((y - T0) / (T1 - T0)) * width;
+  return (
+    <>
+      <div className="tbl">
+        <span>{t("Media per year")}</span>
+        <b>{s.mediaYears === "none" ? t("without a year") : range ? `${range[0]}–${range[1]}` : t("all years")}</b>
+        <button className={`lnk ${s.mediaYears === "none" ? "on" : ""}`} onClick={() => update({ mediaYears: s.mediaYears === "none" ? null : "none" })} title={t("Media whose file and event name no year")}>
+          {t("{n} without a year", { n: fmt(none) })}
+        </button>
+      </div>
+      <svg
+        id="tb"
+        ref={svg}
+        viewBox={`0 0 ${width} ${H}`}
+        onPointerDown={(e) => {
+          svg.current!.setPointerCapture(e.pointerId);
+          setDrag({ a: year(e), b: year(e) });
+        }}
+        onPointerMove={(e) => drag && setDrag({ a: drag.a, b: year(e) })}
+        onPointerUp={() => {
+          if (!drag) return;
+          let [a, b] = [Math.min(drag.a, drag.b), Math.max(drag.a, drag.b)];
+          // As for lifetimes: a click means its decade, a drag snaps to five years
+          if (b - a < 5) [a, b] = [Math.floor(a / 10) * 10, Math.floor(a / 10) * 10 + 9];
+          else [a, b] = [Math.floor(a / 5) * 5, Math.ceil(b / 5) * 5 - 1];
+          setDrag(null);
+          update({ mediaYears: [a, b] });
+        }}
+        onDoubleClick={() => update({ mediaYears: null })}
+      >
+        {all.map((v, i) => {
+          const [ha, hs] = [(v / max) * (H - 16), (sel[i] / max) * (H - 16)];
+          const y = T0 + i * 10;
+          return (
+            <g key={i}>
+              <title>{`${y}–${y + 9}: ${plural(v, "medium", "media")}`}</title>
+              <rect x={i * bw + 0.5} y={H - 14 - ha} width={Math.max(0, bw - 1)} height={ha} fill="var(--sx-line-strong)" opacity={0.5} rx={1} />
+              <rect x={i * bw + 0.5} y={H - 14 - hs} width={Math.max(0, bw - 1)} height={hs} fill="var(--sx-accent)" rx={1} />
+              {y % 50 === 0 && (
+                <text x={i * bw} y={H - 2}>
+                  {y}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        {range && (
+          <>
+            <rect x={0} y={0} width={Math.max(0, x(range[0]))} height={H - 14} fill="var(--sx-panel)" opacity={0.65} />
+            <rect x={x(range[1] + 1)} y={0} width={Math.max(0, width - x(range[1] + 1))} height={H - 14} fill="var(--sx-panel)" opacity={0.65} />
+            <rect x={x(range[0])} y={0.5} width={Math.max(0, x(range[1] + 1) - x(range[0]))} height={H - 15} fill="none" stroke="var(--sx-accent)" strokeWidth={1.5} rx={3} />
+          </>
+        )}
+      </svg>
+    </>
+  );
+}
+
 /** The time bar under the Deck. A real project gets it once dates are read (E2). */
 export function TimeBar() {
   const s = useApp();
+  if (s.view === "media" && s.media)
+    return (
+      <footer className="tbar">
+        <MediaTimeChart />
+      </footer>
+    );
   if (s.people)
     return (
       <footer className="tbar">

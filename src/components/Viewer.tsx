@@ -173,7 +173,7 @@ function Body({ item }: { item: MediaItem }) {
 export function step(dir: 1 | -1) {
   update((s) => {
     if (s.viewer == null || !s.media) return {};
-    const list = viewable(s.media.items, s.mediaFilter);
+    const list = viewable(s);
     const i = list.findIndex((m) => m.id === s.viewer);
     const next = list[(i + dir + list.length) % list.length];
     return next ? { viewer: next.id, inspect: { type: "media", id: next.id } } : {};
@@ -185,7 +185,7 @@ export function Viewer() {
   if (s.viewer == null || !s.media) return null;
   const item = s.media.items.find((i) => i.id === s.viewer);
   if (!item) return null;
-  const list = viewable(s.media.items, s.mediaFilter);
+  const list = viewable(s);
   const pos = list.findIndex((m) => m.id === item.id);
   return (
     <div className="viewer" role="dialog" aria-label={item.title ?? item.name}>

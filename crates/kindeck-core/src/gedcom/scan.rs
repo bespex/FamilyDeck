@@ -6,6 +6,7 @@ use super::Encoding;
 use super::date::{self, Reading};
 use super::dialect::Id as Dialect;
 use super::records::{Document, Node, Problem, read};
+use crate::model::{Citation, Dated, Event, MediaLink, Tree};
 use serde::Serialize;
 use std::collections::HashMap;
 
@@ -54,6 +55,29 @@ pub struct MediaRef {
     /// `_PRIM Y`: the main picture of its owner (Ancestry, RootsMagic).
     pub primary: bool,
     pub line: usize,
+    /// Where it hangs: one entry per place in the file that names it.
+    pub anchors: Vec<Anchor>,
+    /// The year of the medium's own date, if it names one.
+    pub year: Option<i32>,
+}
+
+/// Where a medium hangs in the file (docs/konzept.md, "Medien gliedern"). Only what the file says:
+/// what a picture shows is not guessed.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Anchor {
+    /// The person or family it hangs at, directly or below (event, citation, name).
+    pub record: Option<String>,
+    /// The people it concerns: the person, or the partners of the family.
+    pub people: Vec<String>,
+    /// The kind of event it hangs at, directly or through a citation (`birth`, `occupation` …).
+    pub event: Option<String>,
+    /// The source of the citation it hangs at, or the source it is a picture of.
+    pub source: Option<String>,
+    /// It hangs at a citation, not at the event or record itself.
+    pub citation: bool,
+    /// The year of the event, if its date names one.
+    pub year: Option<i32>,
 }
 
 /// How the dates of a file were read (docs/gedcom.md, section 3).
@@ -96,8 +120,83 @@ pub struct Meaning {
     pub unknown_lines: Vec<usize>,
 }
 
-fn meaning(doc: &Document) -> Meaning {
-    let t = super::meaning::interpret(doc);
+/// The year a date names, and only that: "1871", "ABT 1871", "FROM 1871 TO 1875" name 1871; "BEF 1871"
+/// and "BET 1868 AND 1872" name no year of their own, and none is guessed.
+pub fn named_year(d: &Dated) -> Option<i32> {
+    use date::Kind::*;
+    let d = &d.date;
+    match d.kind {
+        Before | After | To => None,
+        Between => d.first.zip(d.second).filter(|(a, b)| a.year == b.year).map(|(a, _)| a.year),
+        _ => d.first.map(|p| p.year),
+    }
+}
+
+/// For every `FILE` line of the tree: the places the medium hangs and the year of its own date. A
+/// medium of its own (an `OBJE` record) hangs wherever something points to it; one written in place
+/// hangs where it stands.
+fn anchors(t: &Tree) -> HashMap<usize, (Vec<Anchor>, Option<i32>)> {
+    let by_xref: HashMap<&str, usize> = t.media.iter().enumerate().filter_map(|(i, m)| Some((m.xref.as_deref()?, i))).collect();
+    let mut found: Vec<(usize, Anchor)> = Vec::new();
+    let mut at = |links: &[MediaLink], a: &Anchor| {
+        for l in links {
+            let i = l.inline.or_else(|| by_xref.get(l.xref.as_deref()?).copied());
+            if let Some(i) = i {
+                found.push((i, a.clone()));
+            }
+        }
+    };
+    let citations = |list: &[Citation], base: &Anchor, at: &mut dyn FnMut(&[MediaLink], &Anchor)| {
+        for c in list {
+            at(&c.media, &Anchor { source: c.source.clone(), citation: true, ..base.clone() });
+        }
+    };
+    let events = |list: &[Event], base: &Anchor, at: &mut dyn FnMut(&[MediaLink], &Anchor)| {
+        for e in list {
+            let kind = serde_json::to_value(e.kind).ok().and_then(|v| v.as_str().map(str::to_owned));
+            let a = Anchor { event: kind, year: e.date.as_ref().and_then(named_year), ..base.clone() };
+            at(&e.media, &a);
+            citations(&e.citations, &a, at);
+        }
+    };
+    for p in &t.people {
+        let base = Anchor { record: Some(p.xref.clone()), people: vec![p.xref.clone()], ..Anchor::default() };
+        at(&p.media, &base);
+        citations(&p.citations, &base, &mut at);
+        for n in &p.names {
+            at(&n.media, &base);
+            citations(&n.citations, &base, &mut at);
+        }
+        events(&p.events, &base, &mut at);
+    }
+    for f in &t.families {
+        let people = f.partners.iter().map(|p| p.person.clone()).collect();
+        let base = Anchor { record: Some(f.xref.clone()), people, ..Anchor::default() };
+        at(&f.media, &base);
+        citations(&f.citations, &base, &mut at);
+        events(&f.events, &base, &mut at);
+    }
+    for s in &t.sources {
+        at(&s.media, &Anchor { source: Some(s.xref.clone()), ..Anchor::default() });
+    }
+    let mut out: HashMap<usize, (Vec<Anchor>, Option<i32>)> = HashMap::new();
+    for m in &t.media {
+        for f in &m.files {
+            out.entry(f.line).or_default().1 = m.date.as_ref().and_then(named_year);
+        }
+    }
+    for (i, a) in found {
+        for f in &t.media[i].files {
+            let list = &mut out.entry(f.line).or_default().0;
+            if !list.contains(&a) {
+                list.push(a.clone());
+            }
+        }
+    }
+    out
+}
+
+fn meaning(t: &Tree) -> Meaning {
     let events = || t.people.iter().flat_map(|p| &p.events).chain(t.families.iter().flat_map(|f| &f.events));
     let citations = t.people.iter().map(|p| p.citations.len() + p.names.iter().map(|n| n.citations.len()).sum::<usize>()).sum::<usize>()
         + t.families.iter().map(|f| f.citations.len()).sum::<usize>()
@@ -163,6 +262,8 @@ pub struct Scan {
     pub repositories: usize,
     pub media_records: usize,
     pub media: Vec<MediaRef>,
+    /// Titles of the sources (xref, title), so media of a source can be grouped by it.
+    pub source_titles: Vec<(String, String)>,
     /// Tags starting with `_` and how often they occur; the report lists them (D6).
     pub custom_tags: Vec<(String, usize)>,
     pub dates: Dates,
@@ -198,6 +299,7 @@ pub fn of(doc: &Document) -> Scan {
     let dialect = Dialect::of(header.source.as_deref());
     let mut problem_kinds: Vec<_> = doc.report.kinds.iter().map(|(k, n)| (*k, *n)).collect();
     problem_kinds.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+    let tree = super::meaning::interpret(doc);
     let mut s = Scan {
         header,
         dialect,
@@ -210,9 +312,10 @@ pub fn of(doc: &Document) -> Scan {
         repositories: 0,
         media_records: 0,
         media: Vec::new(),
+        source_titles: Vec::new(),
         custom_tags: Vec::new(),
         dates: Dates::default(),
-        meaning: meaning(doc),
+        meaning: meaning(&tree),
         problems: doc.report.problems.clone(),
         problem_count: doc.report.problem_count,
         problem_kinds,
@@ -276,6 +379,13 @@ pub fn of(doc: &Document) -> Scan {
         s.media.push(m);
     }
     s.media.sort_by_key(|m| m.line);
+    let mut hung = anchors(&tree);
+    for m in &mut s.media {
+        if let Some((a, year)) = hung.remove(&m.line) {
+            (m.anchors, m.year) = (a, year);
+        }
+    }
+    s.source_titles = tree.sources.iter().filter_map(|x| Some((x.xref.clone(), x.title.clone().or(x.abbreviation.clone())?))).collect();
 
     let mut custom: Vec<_> = custom.into_iter().map(|(k, n)| (k.to_owned(), n)).collect();
     custom.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
@@ -297,6 +407,8 @@ fn files(obje: &Node, owner: Option<&str>) -> Vec<MediaRef> {
             owners: owner.iter().map(|o| (*o).to_owned()).collect(),
             primary,
             line: f.line,
+            anchors: Vec::new(),
+            year: None,
         })
         .collect()
 }
@@ -309,6 +421,50 @@ fn clean_name(raw: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every way a medium can hang (docs/konzept.md, "Medien gliedern"), with invented people.
+    #[test]
+    fn anchors_and_years() {
+        let text = "0 HEAD\n1 SOUR RootsMagic\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n\
+0 @I1@ INDI\n1 NAME Anna /Beispiel/\n1 OBJE\n2 FILE portraet.jpg\n\
+1 BAPM\n2 DATE ABT 1871\n2 OBJE\n3 FILE taufe.jpg\n2 SOUR @S1@\n3 OBJE\n4 FILE eintrag.jpg\n\
+1 DEAT\n2 DATE BEF 1950\n2 OBJE\n3 FILE tod.jpg\n\
+1 OCCU Lehrerin\n2 OBJE @O1@\n\
+1 OBJE\n2 FILE eigen.jpg\n2 _DATE 1903\n\
+0 @I2@ INDI\n1 NAME Karl /Beispiel/\n1 SOUR @S1@\n2 OBJE @O1@\n\
+0 @F1@ FAM\n1 HUSB @I2@\n1 WIFE @I1@\n1 MARR\n2 DATE 12 MAY 1895\n2 OBJE\n3 FILE hochzeit.jpg\n\
+0 @S1@ SOUR\n1 TITL Kirchenbuch Beispielstadt\n1 OBJE\n2 FILE titelblatt.jpg\n\
+0 @O1@ OBJE\n1 FILE zeugnis.pdf\n0 TRLR\n";
+        let s = scan(text.as_bytes());
+        let m = |f: &str| s.media.iter().find(|m| m.file == f).unwrap_or_else(|| panic!("{f}"));
+        let one = |f: &str| {
+            assert_eq!(m(f).anchors.len(), 1, "{f}");
+            m(f).anchors[0].clone()
+        };
+        let anna = Some("@I1@".to_owned());
+
+        let a = one("portraet.jpg");
+        assert_eq!((a.record.clone(), a.people.clone(), a.event.clone(), a.citation), (anna.clone(), vec!["@I1@".to_owned()], None, false));
+        let a = one("taufe.jpg");
+        assert_eq!((a.event.as_deref(), a.year, a.citation), (Some("baptism"), Some(1871), false));
+        // Through a citation of the baptism: event and source both
+        let a = one("eintrag.jpg");
+        assert_eq!((a.event.as_deref(), a.source.as_deref(), a.citation, a.year), (Some("baptism"), Some("@S1@"), true, Some(1871)));
+        // "before 1950" names no year of the picture
+        assert_eq!(one("tod.jpg").year, None);
+        let a = one("hochzeit.jpg");
+        assert_eq!((a.record.as_deref(), a.people.len(), a.event.as_deref(), a.year), (Some("@F1@"), 2, Some("marriage"), Some(1895)));
+        let a = one("titelblatt.jpg");
+        assert_eq!((a.record.clone(), a.source.as_deref(), a.citation), (None, Some("@S1@"), false));
+        // A medium of its own hangs wherever something points to it
+        let z = m("zeugnis.pdf");
+        assert_eq!(z.anchors.len(), 2);
+        assert!(z.anchors.iter().any(|a| a.event.as_deref() == Some("occupation") && a.record == anna));
+        assert!(z.anchors.iter().any(|a| a.citation && a.record.as_deref() == Some("@I2@") && a.source.as_deref() == Some("@S1@")));
+        // Its own date (RootsMagic `_DATE`)
+        assert_eq!(m("eigen.jpg").year, Some(1903));
+        assert_eq!(s.source_titles, vec![("@S1@".to_owned(), "Kirchenbuch Beispielstadt".to_owned())]);
+    }
 
     const INLINE: &str = "0 HEAD\r\n1 SOUR RootsMagic\r\n2 NAME RootsMagic\r\n1 GEDC\r\n2 VERS 5.5.1\r\n1 CHAR UTF-8\r\n\
 0 @I1@ INDI\r\n1 NAME Anna /Beispiel/\r\n1 OBJE\r\n2 FILE Medien\\Anna.jpg\r\n2 FORM jpg\r\n2 TITL Porträt\r\n2 _PRIM Y\r\n\

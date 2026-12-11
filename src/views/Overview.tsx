@@ -4,7 +4,7 @@
 import { Fragment, type ReactNode } from "react";
 import { ChartColumn, FileText, Images, Info, Map, Plus, X, FolderSearch } from "lucide-react";
 import { LOCALE, T, t, tError } from "../i18n";
-import { update, useApp, type MediaFilter } from "../store";
+import { update, useApp, type MediaTab } from "../store";
 import { FOUND_LABEL } from "./Media";
 import { go } from "../actions";
 import { fmt } from "../components/Frame";
@@ -62,8 +62,8 @@ export function Overview({ below = false }: { below?: boolean }) {
   const s = useApp();
   const p = s.project!;
   const m = p.media;
-  const media = (f: MediaFilter) => () => {
-    update({ mediaFilter: f });
+  const media = (tab: MediaTab) => () => {
+    update({ mediaTab: tab, mediaKind: "all", mediaYears: null });
     go("media");
   };
   return (
@@ -155,10 +155,10 @@ export function Overview({ below = false }: { below?: boolean }) {
           <Bars
             items={[
               { label: t("in the project"), n: m.inside, color: "var(--sx-ok)", onClick: media("all") },
-              { label: t("outside the folder"), n: m.outside, color: "var(--sx-info)", onClick: media("problem") },
-              { label: t("not found"), n: m.missing + m.ambiguous, color: "var(--sx-warn)", onClick: media("problem") },
-              { label: t("no file named"), n: m.noFile, color: "var(--sx-ink-3)", onClick: media("problem"), title: t("Ancestry describes media without a file.") },
-              { label: t("web links"), n: m.online, color: "var(--sx-ink-3)", onClick: media("problem") },
+              { label: t("outside the folder"), n: m.outside, color: "var(--sx-info)", onClick: media("nofile") },
+              { label: t("not found"), n: m.missing + m.ambiguous, color: "var(--sx-warn)", onClick: media("nofile") },
+              { label: t("no file named"), n: m.noFile, color: "var(--sx-ink-3)", onClick: media("nofile"), title: t("Ancestry describes media without a file.") },
+              { label: t("web links"), n: m.online, color: "var(--sx-ink-3)", onClick: media("nofile") },
             ].filter((i) => i.n > 0 || i.label === t("in the project"))}
           />
           {/* The ways that are worth a second look: everything but "as written" */}

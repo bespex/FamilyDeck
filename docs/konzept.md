@@ -48,7 +48,10 @@ Jede Zahl, jeder Balken, jeder Name, jeder Ort lässt sich anklicken:
 | Umschalt+Klick | grenzt ein und zeigt die Personen |
 | Rechtsklick | Menü: eingrenzen, als Liste, auf der Karte, mit der Auswahl vergleichen, ausschließen, anmerken |
 | Klick auf Person oder Ort | Details in der Seitenleiste, ohne die Ansicht zu verlassen |
-| ✎ an Kachel, Fakt, Beziehung | Anmerkung dazu |
+| ✎ an Modul, Fakt, Beziehung | Anmerkung dazu |
+
+Auf der **Übersicht** ist ein Klick auf ein Element ein Absprung: er grenzt ein und öffnet die zuständige
+Ansicht; Zurück kehrt in einem Schritt zurück (`docs/uebersicht.md` Abschnitt 5).
 
 So führt der Weg von „Kindersterblichkeit je 50 Jahre“ über „1800–1849, Ostpreußen“ zur Liste der
 Kinder und weiter zur einzelnen Familie, ohne dass man je eine Filtermaske ausfüllt.
@@ -130,13 +133,13 @@ mit Zähler, das Deck als ruhige, abgesetzte Bühne, Farbthemen und Stile aus de
 
 | Ansicht | Frage | Inhalt |
 |---|---|---|
-| Übersicht | Was steckt in diesen Daten? | Kennzahlen (Personen, Familien, Orte, Zeitraum, Lebensspanne, Datenqualität), Ereignisse je Jahrzehnt, kleine Karte, Nachnamen, Regionen, Berufe, Forschungsstand und Tags, letzter Import. Kacheln sind Module: anordnen, ein-/ausblenden, groß öffnen, je Projekt gespeichert |
+| Übersicht | Was steckt in diesen Daten? | Je Ansicht ein Modul mit Aussage aus einer Satzvorlage, eigenem Bild und Absprung; fest gestaltet, nicht konfigurierbar. Zwei Darstellungen: **Kompakt** (ein Bildschirm) und **Steckbrief** (Bericht zum Scrollen). Vorgabe: `docs/uebersicht.md` (D16) |
 | Personen | Wer gehört zur Auswahl? | Tabelle, sortierbar, Suche in der Auswahl, wählbare Spalten, CSV-Export |
 | Medien | Welche Bilder und Dokumente gibt es? | Bilder und Dokumente als Kacheln mit Personen, Filter (Bilder, Dokumente, ohne Datei), Medien ohne Datei als Liste; Doppelklick oder Enter öffnet den Betrachter (Bild, PDF, HTML ohne Skripte, Text, Ton, Video, sonst Programm des Systems), ← → blättert; Medien außerhalb des Projektordners lassen sich nach Rückfrage übernehmen (D9, D10) |
 | Statistik | Wie haben sich Leben und Familien verändert? | Lebensspanne, Kindersterblichkeit, Heiratsalter (Mann/Frau), Kinder je Familie, Wanderungen zwischen Regionen, Berufe je Epoche, Vornamen-Moden; später Saisonalität, Generationenabstand, Wiederheirat, eigene Abfrage |
 | Karte & Zeit | Wo lebten sie, und wohin zogen sie? | Orte als Kreise nach Häufigkeit, Wanderungen als Bögen, Zeitfenster mit Abspielen, Filter nach Ereignisart; später Dichtekarte, historische Grenzen, Lebenswege einzeln |
 | Vergleich | Worin unterscheiden sich zwei Gruppen? | A = Auswahl, B = Region, gespeicherte Gruppe oder per Rechtsklick; Kennzahlen nebeneinander; später dritte Gruppe und Verlauf über die Zeit |
-| Graph | Wie hängen diese Menschen zusammen? | Vorfahren mit wählbarer Tiefe; später Nachkommen, Verwandtschaftspfad mit Bezeichnung („Cousin 2. Grades“), Netz der Auswahl |
+| Graph | Wie hängen diese Menschen zusammen? | Vorfahren mit wählbarer Tiefe, ohne gewählte Person von der Ausgangsperson aus (Abschnitt 6); später Nachkommen, Verwandtschaftspfad mit Bezeichnung („Cousin 2. Grades“), Netz der Auswahl |
 | Prüfen | Was muss ich nach dem Import klären? | unsichere Zuordnungen mit Kandidaten, Personen, die in der neuen Datei fehlen, Unplausibles (Tod vor Geburt, Mutter 52), Lücken, Orte ohne Koordinaten mit Vorschlägen |
 | Anmerkungen | Was habe ich mir notiert? | alle Anmerkungen mit Anker und Zusammenhang; Export als Markdown und als Vorlage für eine KI |
 
@@ -158,6 +161,9 @@ keiner der Beispieldateien zuverlässig und wird darum nicht geraten (P6).
 | Alben | einem Album des Herstellers (Ancestry `_ALBU`), nur wenn es welche gibt | je Album |
 | Ohne Datei | Verweis leer, im Netz oder nicht gefunden | Grund |
 
+Davor steht „Alle“: jede Datei einmal, ohne Gruppen, darunter die ohne Datei nach Grund. Medien, an denen
+nichts hängt (ein Medien-Datensatz, auf den niemand verweist), stehen nur dort.
+
 - Ein Medium mit mehreren Verweisen steht in jedem Reiter und jeder Gruppe, zu der ein Verweis gehört;
   die Kachel zeigt, wie oft es verwendet wird. Nichts wird nur einem Ort zugeschlagen.
 - Quer dazu filtert die Art nach dem Format der Datei (Bild, PDF, HTML, Ton, Video); das ist sicher.
@@ -166,7 +172,10 @@ keiner der Beispieldateien zuverlässig und wird darum nicht geraten (P6).
   ziehen wählt einen Zeitraum. Das Jahr eines Mediums ist sein eigenes Datum (falls der Dialekt eines
   hat), sonst das Datum des Ereignisses, an dem es hängt. Alle übrigen stehen ehrlich als „ohne Jahr“
   neben der Leiste, anklickbar; aus Lebensdaten wird kein Jahr geschätzt.
-- Gruppen sind eingeklappt mit Zähler und den ersten Vorschauen; auf Wunsch die Liste als Tabelle.
+- Gruppen sind eingeklappt mit Zähler und der ersten Reihe Vorschauen; ein Klick öffnet sie. Geplant
+  (T31): die Liste auf Wunsch als Tabelle, und der Reiter Alben.
+- Die Medien folgen der gemeinsamen Auswahl: Ist sie eingegrenzt, zeigt die Ansicht nur Medien, die an
+  einer gewählten Person hängen (an ihr, ihrer Familie, ihrem Ereignis oder Beleg).
 - Jede Gruppe sagt, woher sie kommt („hängt an der Taufe“), wie überall in KinDeck (P7).
 
 ## 5. Anmerkungen
@@ -190,7 +199,12 @@ Anmerkungen sind die eigene Stimme des Forschers neben den importierten Daten. S
 ## 6. Projekte
 
 Ein Projekt ist ein Forschungsstand mit einer GEDCOM-Quelle, zum Beispiel eine Familienlinie. Mehrere
-Projekte liegen nebeneinander; das letzte öffnet beim Start. Aufbau auf der Platte und Weitergabe:
+Projekte liegen nebeneinander; das letzte öffnet beim Start.
+
+Jedes Projekt hat eine **Ausgangsperson**: der Nutzer benennt sie (Seitenleiste „Als Ausgangspunkt“,
+Rechtsklick auf eine Person), sonst gilt die jüngste Person mit mindestens einem bekannten Elternteil.
+Von ihr gehen der Ahnenfächer der Übersicht und der Graph aus, solange keine andere Person gewählt ist.
+Sie gehört zu den eigenen Daten und übersteht den Re-Import (`docs/uebersicht.md` Abschnitt 3). Aufbau auf der Platte und Weitergabe:
 `docs/architektur.md`.
 
 ## 7. Was ausdrücklich nicht dazugehört

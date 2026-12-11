@@ -132,7 +132,8 @@ export function timeSpan(): [number, number] {
 
 // ---- From the core ----
 
-const TYPE: Record<string, string> = { birth: "BIRT", death: "DEAT", marriage: "MARR", residence: "RESI", occupation: "OCCU" };
+/** The core's word for the five kinds the views know by their GEDCOM tag. */
+export const TYPE: Record<string, string> = { birth: "BIRT", death: "DEAT", marriage: "MARR", residence: "RESI", occupation: "OCCU" };
 /** Kinds that say a person has died, dated or not. */
 const DEATH = new Set(["DEAT", "burial", "cremation", "funeral", "cause-of-death", "probate"]);
 const MOVE = new Set(["emigration", "immigration", "arrival", "departure"]);
