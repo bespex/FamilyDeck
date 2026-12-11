@@ -111,7 +111,10 @@ export function Side() {
           <span className="tile">
             <Mark />
           </span>
-          FamilyDeck
+          <span className="wordmark">
+            <span className="fam">Family</span>
+            <span className="deck">Deck</span>
+          </span>
         </button>
         <span className="sp" />
         <button className="ib" onClick={openMenu("quick")} aria-expanded={s.menu?.kind === "quick"} title={t("Quick settings")}>
