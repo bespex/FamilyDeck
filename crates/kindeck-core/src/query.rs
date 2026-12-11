@@ -5,6 +5,7 @@
 
 use crate::Result;
 use crate::gedcom::date::{self, Kind};
+use crate::media::{Root, RootKind};
 use rusqlite::Connection;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -274,6 +275,36 @@ pub fn delete_group(conn: &Connection, id: &str) -> Result<()> {
     Ok(())
 }
 
+/// Media folders and path replacements of the project (`usr_media_root`).
+pub fn media_roots(conn: &Connection) -> Result<Vec<Root>> {
+    let mut stmt =
+        conn.prepare("SELECT id, kind, from_text, to_path FROM usr_media_root WHERE kind IN ('folder', 'replace') ORDER BY id")?;
+    let rows =
+        stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<String>>(2)?, r.get::<_, String>(3)?)))?;
+    let mut out = Vec::new();
+    for row in rows {
+        let (id, kind, from, to) = row?;
+        let kind = if kind == "replace" { RootKind::Replace } else { RootKind::Folder };
+        out.push(Root { id, kind, from, to: to.into() });
+    }
+    Ok(out)
+}
+
+pub fn add_media_root(conn: &Connection, kind: RootKind, from: Option<&str>, to: &std::path::Path) -> Result<()> {
+    let kind = if kind == RootKind::Replace { "replace" } else { "folder" };
+    let from = from.map(str::trim).filter(|f| !f.is_empty());
+    conn.execute(
+        "INSERT INTO usr_media_root (kind, from_text, to_path) VALUES (?1, ?2, ?3)",
+        rusqlite::params![kind, from, to.to_string_lossy()],
+    )?;
+    Ok(())
+}
+
+pub fn delete_media_root(conn: &Connection, id: i64) -> Result<()> {
+    conn.execute("DELETE FROM usr_media_root WHERE id = ?1", [id])?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -319,6 +350,18 @@ mod tests {
         assert_eq!((ev("military").year, ev("military").text.as_deref()), (Some(1872), Some("FROM 1872 TO 1875")));
         assert_eq!((ev("cause-of-death").year, ev("cause-of-death").quality), (None, Quality::None));
         assert_eq!(ev("occupation").value.as_deref(), Some("Schmied"));
+    }
+
+    #[test]
+    fn media_roots_are_kept() {
+        let c = db::memory().unwrap();
+        add_media_root(&c, RootKind::Folder, None, std::path::Path::new("/srv/bilder")).unwrap();
+        add_media_root(&c, RootKind::Replace, Some(" C:\\Ahnen "), std::path::Path::new("/srv/ahnen")).unwrap();
+        let roots = media_roots(&c).unwrap();
+        assert_eq!(roots.len(), 2);
+        assert_eq!((roots[1].kind, roots[1].from.as_deref()), (RootKind::Replace, Some("C:\\Ahnen")));
+        delete_media_root(&c, roots[0].id).unwrap();
+        assert_eq!(media_roots(&c).unwrap().len(), 1);
     }
 
     #[test]

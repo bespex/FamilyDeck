@@ -169,26 +169,41 @@ Projektordner (siehe Ablage), gelöscht oder überschrieben nie.
 | relativ mit Ordner | `Medien\Taufe 1871.jpg`, `Medien/Taufe 1871.jpg` | relativ zum Ordner der GEDCOM-Datei |
 | nur Dateiname | `Taufe 1871.jpg` | im Ordner der GEDCOM-Datei, dann in den Medienordnern |
 | absolut, Linux | `/home/x/Ahnen/Taufe.jpg` | wie angegeben |
-| absolut, Windows | `C:\Ahnen\Medien\Taufe.jpg` | über eine Pfadersetzung (`C:\Ahnen` → `/home/x/Ahnen`), sonst Suche nach Dateiname |
+| absolut, Windows | `C:\Ahnen\Medien\Taufe.jpg` | über eine Pfadersetzung (`C:\Ahnen` → `/home/x/Ahnen`), sonst über das Ende des Pfads oder den Dateinamen |
+| Wine | `Z:\home\x\Ahnen\Taufe.jpg` | als `/home/x/Ahnen/Taufe.jpg` |
 | `file://`-URI | `file:///home/x/Taufe.jpg` | dekodieren, dann wie absolut |
 | URL | `https://…` | bleibt Weblink, wird nicht geladen |
 
-**Auflösung, in dieser Reihenfolge:**
+**Auflösung, in dieser Reihenfolge** (`media.rs`; der erste Treffer gilt, und die Übersicht nennt, auf
+welchem Weg wie viele Dateien gefunden wurden):
 
 1. Trennzeichen vereinheitlichen (`\` → `/`), Unicode normalisieren (NFC), `./` und `..` auflösen.
-2. Relativ zum Projektordner; wurde die GEDCOM-Datei einzeln eingespielt, zuerst zum **Ordner, aus dem
-   sie kam**, nicht zur Kopie im Projekt. Der
-   Ordner steht je Import in `import_run`; ein späterer Import aus einem anderen Ordner gilt für sich.
-3. Pfadersetzungen und weitere **Medienordner** aus den eigenen Daten des Projekts (`usr_media_root`).
-4. Nicht gefunden: dieselbe Prüfung ohne Unterscheidung von Groß- und Kleinschreibung (Exporte aus
-   Windows), dann Suche nach dem Dateinamen in den Medienordnern. Ein eindeutiger Treffer gilt, mehrere
-   Treffer kommen zur Auswahl in „Prüfen“.
-5. Bleibt der Verweis offen, steht er mit Originaltext als „fehlt“ im Bericht. Der Import bricht nicht ab (D6).
+2. **Wie geschrieben:** relativ zum Projektordner; wurde die GEDCOM-Datei einzeln eingespielt, zuerst zum
+   **Ordner, aus dem sie kam**, nicht zur Kopie im Projekt. Absolute Linux-Pfade und `file://` direkt.
+3. **Wine-Pfad:** `Z:\home\…` ist `/home/…`. RootsMagic unter Wine schreibt so, weil Wine das ganze
+   Dateisystem als Laufwerk `Z:` zeigt.
+4. **Pfadersetzung** aus den eigenen Daten des Projekts (`usr_media_root`, Art `replace`): beginnt der
+   geschriebene Pfad mit dem alten Anfang (`C:\Ahnen`), steht dafür der gewählte Ordner. Verglichen wird
+   ohne Groß- und Kleinschreibung und nur an Ordnergrenzen; der längste passende Anfang gewinnt.
+5. Dieselbe Prüfung wie in 2 **ohne Unterscheidung von Groß- und Kleinschreibung** (Exporte aus Windows).
+6. **Über das Ende des Pfads:** unter allen Dateien dieses Namens in den durchsuchten Ordnern gewinnt die,
+   deren Ordner von hinten am weitesten mit dem geschriebenen Pfad übereinstimmen
+   (`C:\Alt\Medien\Kirche\Taufe.jpg` findet `Medien/Kirche/Taufe.jpg`, auch wenn es ein zweites
+   `Taufe.jpg` gibt). Stimmt nur der Name, gilt der Treffer als **über den Namen** gefunden. Liegen
+   mehrere gleichauf, ist das Medium mehrdeutig und kommt mit seinen Kandidaten zur Auswahl.
+7. Bleibt der Verweis offen, steht er mit Originaltext als „fehlt“ im Bericht. Der Import bricht nicht ab (D6).
+
+**Durchsuchte Ordner** für Schritt 6: der Projektordner, der Ordner, aus dem die GEDCOM-Datei kam (vier
+Ebenen tief, und gar nicht, wenn er der Home-Ordner oder die Wurzel ist), und die **Medienordner**, die
+der Nutzer im Dialog „Medienordner“ nennt (`usr_media_root`, Art `folder`, acht Ebenen). Je Ordner
+höchstens 200 000 Dateien. Der Dialog schlägt als alten Pfadanfang vor, was die nicht gefundenen absoluten
+Verweise gemeinsam haben. Ordner und Ersetzungen sind eigene Daten: Ein Import ändert sie nicht.
 
 Dieselbe Datei kann an vielen Stellen verwiesen sein (Person, Ereignis, Quelle). Sie ist ein Medium mit
 mehreren Verknüpfungen. Medien folgen beim Re-Import ihrem aufgelösten Pfad, Verknüpfungen den Personen.
 
-**Anzeige:** Vorschaubilder für Bilder und die erste PDF-Seite, abgelegt im Cache des Rechners
+**Anzeige:** Die Details einer Person zeigen ihre Medien als Vorschaubilder (das als Hauptbild markierte
+zuerst, höchstens zwölf); ein Klick zeigt das Medium groß. Geplant (T19): Vorschaubilder für Bilder und die erste PDF-Seite, abgelegt im Cache des Rechners
 (`~/.cache/kindeck`, nicht im Projekt). Öffnen im Programm des Systems. Der Bericht und „Prüfen“ nennen
 gefunden, fehlt und mehrdeutig; Klick zeigt die betroffenen Personen.
 

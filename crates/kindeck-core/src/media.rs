@@ -61,13 +61,39 @@ pub enum Status {
 }
 
 /// How a file was found; the report says it, so a surprising match can be checked.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Found {
     AsWritten,
     IgnoringCase,
+    /// A path RootsMagic wrote under Wine: `Z:\home\…` is `/home/…`.
+    WinePath,
+    /// Through a path replacement of the project (`C:\Ahnen` → a folder here).
+    Replaced,
+    /// The end of the written path, found below one of the folders searched.
+    ByPartialPath,
     ByName,
     Redirected,
+}
+
+/// Where else media lie, from the user's own data of the project (`usr_media_root`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Root {
+    pub id: i64,
+    pub kind: RootKind,
+    /// For a replacement: the start of the written paths that `to` stands for.
+    pub from: Option<String>,
+    pub to: PathBuf,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum RootKind {
+    /// A folder that is searched like the folder of the GEDCOM file.
+    Folder,
+    /// `from` at the start of a written path means the folder `to`.
+    Replace,
 }
 
 /// What a file is, for the viewer (D10).
@@ -112,14 +138,49 @@ pub struct Resolver {
     project: PathBuf,
     base: PathBuf,
     redirects: BTreeMap<String, String>,
-    /// Lower-case file name → files in the project folder; built on first need.
+    roots: Vec<Root>,
+    /// Lower-case file name → files in the folders searched; built on first need.
     index: OnceLock<HashMap<String, Vec<PathBuf>>>,
+}
+
+/// More files than this are not indexed in one folder: a medium is not worth reading a whole disk.
+const INDEX_LIMIT: usize = 200_000;
+
+/// Lower case and NFC, `\` as `/`: how two spellings of a path are compared.
+fn fold(s: &str) -> String {
+    s.replace('\\', "/").nfc().collect::<String>().to_lowercase()
 }
 
 impl Resolver {
     pub fn new(project: &Path, base: &Path, redirects: BTreeMap<String, String>) -> Self {
         let canon = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
-        Self { project: canon(project), base: canon(base), redirects, index: OnceLock::new() }
+        Self { project: canon(project), base: canon(base), redirects, roots: Vec::new(), index: OnceLock::new() }
+    }
+
+    /// With the user's media folders and path replacements.
+    pub fn with_roots(mut self, roots: Vec<Root>) -> Self {
+        self.roots = roots;
+        self
+    }
+
+    /// The folders whose files are searched by name and by the end of a path: the project, the folder
+    /// the GEDCOM file came from, and the media folders the user added.
+    fn searched(&self) -> Vec<(PathBuf, usize)> {
+        let mut out = vec![(self.project.clone(), 12)];
+        // The GEDCOM file may have come from a home folder or a download folder full of other things:
+        // look below it, but not deep, and never through a whole home folder or disk
+        let home = std::env::var_os("HOME").map(PathBuf::from).and_then(|h| h.canonicalize().ok());
+        let wide = self.base.parent().is_none() || home.as_deref() == Some(self.base.as_path());
+        if self.base != self.project && !wide {
+            out.push((self.base.clone(), 4));
+        }
+        for r in self.roots.iter().filter(|r| r.kind == RootKind::Folder && r.to.is_dir()) {
+            let dir = r.to.canonicalize().unwrap_or_else(|_| r.to.clone());
+            if !out.iter().any(|(d, _)| *d == dir) {
+                out.push((dir, 8));
+            }
+        }
+        out
     }
 
     pub fn resolve(&self, file: &str) -> Resolved {
@@ -139,10 +200,14 @@ impl Resolver {
         }
         let text = normalize(file, kind);
         let rel = Path::new(&text);
+        let hit = |p: &Path, found| {
+            let p = real(p);
+            done(self.status_of(&p), Some(p), Some(found))
+        };
         let mut tries: Vec<PathBuf> = Vec::new();
         match kind {
             RefKind::AbsoluteUnix | RefKind::FileUri => tries.push(rel.to_path_buf()),
-            // A Windows path only exists as written on Windows; elsewhere the name search below helps
+            // A Windows path only exists as written on Windows; elsewhere the searches below help
             RefKind::AbsoluteWindows if cfg!(windows) => tries.push(rel.to_path_buf()),
             RefKind::Relative | RefKind::NameOnly => {
                 tries.push(self.base.join(rel));
@@ -154,21 +219,59 @@ impl Resolver {
         }
         for t in &tries {
             if t.is_file() {
-                let p = real(t);
-                return done(self.status_of(&p), Some(p), Some(Found::AsWritten));
+                return hit(t, Found::AsWritten);
+            }
+        }
+        // Wine shows the whole file system as drive Z:, and RootsMagic writes what it sees
+        if kind == RefKind::AbsoluteWindows && !cfg!(windows) && text.len() > 3 && text[..3].eq_ignore_ascii_case("z:/") {
+            let p = PathBuf::from(&text[2..]);
+            if let Some(p) = p.is_file().then(|| p.clone()).or_else(|| find_ignoring_case(&p)) {
+                return hit(&p, Found::WinePath);
+            }
+        }
+        // The user's replacements: the longest matching start wins
+        let folded = fold(&text);
+        let mut rules: Vec<(String, &Root)> = self
+            .roots
+            .iter()
+            .filter(|r| r.kind == RootKind::Replace)
+            .filter_map(|r| Some((fold(r.from.as_deref()?).trim_end_matches('/').to_owned(), r)))
+            .filter(|(from, _)| !from.is_empty())
+            .collect();
+        rules.sort_by_key(|(from, _)| std::cmp::Reverse(from.len()));
+        for (from, r) in &rules {
+            // Only at a border between folders: `C:/Ahnen` does not stand for `C:/Ahnenforschung`
+            let Some(rest) = folded.strip_prefix(from.as_str()).filter(|rest| rest.starts_with('/')) else { continue };
+            // Cut the written text where the folded one was cut; folding keeps `/` and their count
+            let skip = from.matches('/').count() + 1;
+            let tail: Vec<&str> = text.split('/').skip(skip).collect();
+            debug_assert_eq!(tail.len(), rest.split('/').count() - 1);
+            let p = r.to.join(tail.join("/"));
+            if let Some(p) = p.is_file().then(|| p.clone()).or_else(|| find_ignoring_case(&p)) {
+                return hit(&p, Found::Replaced);
             }
         }
         for t in &tries {
-            if let Some(p) = find_ignoring_case(t).map(|p| real(&p)) {
-                return done(self.status_of(&p), Some(p), Some(Found::IgnoringCase));
+            if let Some(p) = find_ignoring_case(t) {
+                return hit(&p, Found::IgnoringCase);
             }
         }
-        let name = text.rsplit('/').next().unwrap_or(&text).to_lowercase();
-        let hits = self.index().get(&name).cloned().unwrap_or_default();
-        match hits.len() {
+        // By the end of the path: among the files with that name, those whose folders agree with the
+        // written ones furthest up. `C:/Alt/Ahnen/Kirche/Taufe.jpg` finds `Medien/Kirche/Taufe.jpg`
+        // even when another `Taufe.jpg` lies elsewhere
+        let parts: Vec<String> = folded.split('/').filter(|p| !p.is_empty()).map(str::to_owned).collect();
+        let Some(name) = parts.last() else { return done(Status::Missing, None, None) };
+        let hits = self.index().get(name).cloned().unwrap_or_default();
+        let agree = |p: &Path| {
+            let have: Vec<String> = p.components().rev().map(|c| fold(&c.as_os_str().to_string_lossy())).collect();
+            parts.iter().rev().zip(&have).take_while(|(a, b)| a == b).count()
+        };
+        let best = hits.iter().map(|p| agree(p)).max().unwrap_or(0);
+        let top: Vec<PathBuf> = hits.into_iter().filter(|p| agree(p) == best).collect();
+        match top.len() {
             0 => done(Status::Missing, None, None),
-            1 => done(Status::Inside, hits.into_iter().next(), Some(Found::ByName)),
-            _ => Resolved { status: Status::Ambiguous, kind, path: None, found: None, candidates: hits },
+            1 => hit(&top[0], if best > 1 { Found::ByPartialPath } else { Found::ByName }),
+            _ => Resolved { status: Status::Ambiguous, kind, path: None, found: None, candidates: top },
         }
     }
 
@@ -179,11 +282,17 @@ impl Resolver {
     fn index(&self) -> &HashMap<String, Vec<PathBuf>> {
         self.index.get_or_init(|| {
             let mut map: HashMap<String, Vec<PathBuf>> = HashMap::new();
-            let walk = walkdir::WalkDir::new(&self.project).max_depth(12).into_iter();
-            for e in walk.filter_entry(|e| e.file_name() != crate::project::DIR).flatten() {
-                if e.file_type().is_file() {
-                    let name = e.file_name().to_string_lossy().nfc().collect::<String>().to_lowercase();
-                    map.entry(name).or_default().push(e.into_path());
+            let mut seen: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
+            for (dir, depth) in self.searched() {
+                let walk = walkdir::WalkDir::new(&dir).max_depth(depth).into_iter();
+                let files = walk.filter_entry(|e| e.file_name() != crate::project::DIR).flatten().filter(|e| e.file_type().is_file());
+                for e in files.take(INDEX_LIMIT) {
+                    let name = fold(&e.file_name().to_string_lossy());
+                    // Folders may lie inside each other; one file is one hit
+                    let path = real(e.path());
+                    if seen.insert(path.clone()) {
+                        map.entry(name).or_default().push(path);
+                    }
                 }
             }
             map
@@ -207,7 +316,8 @@ fn normalize(file: &str, kind: RefKind) -> String {
     s.replace('\\', "/").nfc().collect()
 }
 
-fn percent_decode(s: &str) -> String {
+/// `%20` and its like as the bytes they stand for.
+pub fn percent_decode(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
@@ -313,6 +423,8 @@ pub struct Summary {
     pub missing: usize,
     pub online: usize,
     pub no_file: usize,
+    /// How many files were found on which way.
+    pub found: BTreeMap<Found, usize>,
 }
 
 /// All media of a scan, one entry per file; unresolved texts stay one entry per text.
@@ -372,6 +484,9 @@ pub fn collect(scan: &Scan, r: &Resolver) -> (Vec<MediaItem>, Summary) {
     }
     let mut sum = Summary { refs: scan.media.len(), files: items.len(), ..Default::default() };
     for it in &items {
+        if let Some(f) = it.found {
+            *sum.found.entry(f).or_default() += 1;
+        }
         match it.status {
             Status::Inside => sum.inside += 1,
             Status::Outside => sum.outside += 1,
@@ -530,6 +645,62 @@ mod tests {
         assert_eq!(d.status, Status::Outside);
         assert_eq!(r.resolve("https://example.org/x.jpg").status, Status::Online);
         assert_eq!(r.resolve("Medien\\fehlt.jpg").status, Status::Missing);
+    }
+
+    #[test]
+    fn found_by_the_end_of_the_path_in_the_folder_the_file_came_from() {
+        let root = tempfile::tempdir().unwrap();
+        let (project, came_from) = (root.path().join("Projekt"), root.path().join("Export"));
+        fs::create_dir_all(&project).unwrap();
+        fs::create_dir_all(came_from.join("Medien/Kirche")).unwrap();
+        fs::create_dir_all(came_from.join("Medien/Familie")).unwrap();
+        fs::write(came_from.join("Medien/Kirche/Taufe.jpg"), b"x").unwrap();
+        fs::write(came_from.join("Medien/Familie/Taufe.jpg"), b"x").unwrap();
+        fs::write(came_from.join("Medien/Familie/Hochzeit.jpg"), b"x").unwrap();
+        let r = Resolver::new(&project, &came_from, BTreeMap::new());
+
+        // Two files are called Taufe.jpg; the folder written before the name decides
+        let a = r.resolve("C:\\Users\\x\\Ahnen\\Medien\\Kirche\\Taufe.jpg");
+        assert_eq!((a.status, a.found), (Status::Outside, Some(Found::ByPartialPath)));
+        assert!(a.path.unwrap().ends_with("Medien/Kirche/Taufe.jpg"));
+        // Case and a wrong absolute Unix path do not matter
+        let b = r.resolve("/mnt/alt/medien/FAMILIE/hochzeit.jpg");
+        assert_eq!((b.status, b.found), (Status::Outside, Some(Found::ByPartialPath)));
+        // Nothing but the name agrees: found by name
+        assert_eq!(r.resolve("D:\\Scans\\Hochzeit.jpg").found, Some(Found::ByName));
+        // No folder says which one: both are offered
+        let c = r.resolve("C:\\Bilder\\Taufe.jpg");
+        assert_eq!((c.status, c.candidates.len()), (Status::Ambiguous, 2));
+    }
+
+    #[test]
+    fn wine_paths_and_replacements() {
+        let root = tempfile::tempdir().unwrap();
+        let (project, archive) = (root.path().join("Projekt"), root.path().join("Archiv"));
+        fs::create_dir_all(&project).unwrap();
+        fs::create_dir_all(archive.join("Bilder")).unwrap();
+        fs::write(archive.join("Bilder/Hof 1912.jpg"), b"x").unwrap();
+        let unix = archive.join("Bilder/Hof 1912.jpg").to_string_lossy().into_owned();
+
+        // RootsMagic under Wine writes Z: before the real path
+        let plain = Resolver::new(&project, &project, BTreeMap::new());
+        let wine = format!("Z:{}", unix.replace('/', "\\"));
+        let a = plain.resolve(&wine);
+        assert_eq!((a.status, a.found), (Status::Outside, Some(Found::WinePath)));
+        assert_eq!(plain.resolve("C:\\Ahnen\\Bilder\\Hof 1912.jpg").status, Status::Missing);
+
+        let replace = Root { id: 1, kind: RootKind::Replace, from: Some("c:\\ahnen\\".into()), to: archive.clone() };
+        let r = Resolver::new(&project, &project, BTreeMap::new()).with_roots(vec![replace]);
+        let b = r.resolve("C:\\Ahnen\\Bilder\\Hof 1912.jpg");
+        assert_eq!((b.status, b.found), (Status::Outside, Some(Found::Replaced)));
+        // Only whole folder names: C:\Ahnen is not C:\Ahnenforschung
+        assert_eq!(r.resolve("C:\\Ahnenforschung\\Bilder\\Hof 1912.jpg").status, Status::Missing);
+
+        // A media folder is searched like the folder of the GEDCOM file
+        let folder = Root { id: 2, kind: RootKind::Folder, from: None, to: archive.clone() };
+        let r = Resolver::new(&project, &project, BTreeMap::new()).with_roots(vec![folder]);
+        let c = r.resolve("D:\\Sonst\\Bilder\\Hof 1912.jpg");
+        assert_eq!((c.status, c.found), (Status::Outside, Some(Found::ByPartialPath)));
     }
 
     #[test]

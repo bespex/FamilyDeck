@@ -112,13 +112,17 @@ testdata/              nur erfundene GEDCOM-Dateien und Medien
   `groups`, `save_group`, `delete_group`). Karte (E5, Koordinaten fehlen) sowie Anmerkungen und
   Forschungsstand (E3) bleiben im echten Projekt als geplant markiert. Schlägt der Import fehl, öffnet
   das Projekt wie zuvor nur mit Übersicht und Medien.
-- **Dateien im Fenster:** Das Fenster lädt Bilder und Dokumente über das Asset-Protokoll von Tauri. Frei
-  gegeben werden zur Laufzeit nur der Projektordner und einzelne Medien außerhalb, die die GEDCOM-Datei
-  nennt; dieselbe Grenze gilt für „Mit dem System öffnen“ und „Im Ordner zeigen“. Die Freigabe eines
-  Projekts bleibt bis zum Beenden bestehen (Tauri kann sie nicht zurücknehmen; siehe `TODO.md`). PDF zeigt
-  pdf.js, weil WebKitGTK keinen eigenen PDF-Betrachter hat. HTML wird als Text gelesen und in einem
-  `iframe` ohne Skripte gezeigt (`sandbox`, `srcdoc`), mit einer eigenen Inhaltsrichtlinie: Bilder und
-  Stile nur aus dem Projekt, nichts aus dem Netz.
+- **Dateien im Fenster:** Das Fenster bekommt Bilder und Dokumente über ein eigenes Protokoll
+  (`src-tauri/src/files.rs`, Adresse `kindeck-file://localhost/m/<Lesung>/<Nummer>/<Name>`). Es nennt nur
+  die Nummer eines Mediums im offenen Projekt, nie einen Pfad; der Kern schlägt die Datei bei jeder
+  Anfrage nach. Die Lesung zählt mit, wie oft ein Projekt gelesen wurde: Eine Adresse aus einem vorher
+  offenen Projekt, oder aus demselben vor dem Übernehmen von Medien, führt ins Leere. Relative Adressen
+  einer gespeicherten HTML-Seite gelten für Dateien unterhalb ihres Ordners und nur innerhalb des
+  Projektordners. Teilabrufe (`Range`) gehen, damit Ton und Video springen können. Tauris
+  Asset-Protokoll ist abgeschaltet (es konnte eine Freigabe nicht zurücknehmen). „Mit dem System öffnen“
+  und „Im Ordner zeigen“ prüfen dieselbe Grenze. PDF zeigt pdf.js, weil WebKitGTK keinen eigenen
+  PDF-Betrachter hat. HTML wird als Text gelesen und in einem `iframe` ohne Skripte gezeigt (`sandbox`,
+  `srcdoc`), mit einer eigenen Inhaltsrichtlinie: Bilder und Stile nur aus dem Projekt, nichts aus dem Netz.
 - **Prüfen:** `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `npx tsc --noEmit`.
   `cargo run -p kindeck-core --example survey -- <datei.ged>` gibt für echte Dateien nur Zahlen und Tags
   aus: Kodierung, Arten von Datensätzen, Abweichungen je Art, Datumsformen (Ziffern und Wörter

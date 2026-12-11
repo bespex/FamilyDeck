@@ -6,9 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { Map, MapPin, Network, NotebookPen, Plus, Users } from "lucide-react";
 import { go } from "../actions";
 import { data, THIS_YEAR, type Ev, type Person, type Place, type Status } from "../data";
-import { addFilter, annotate, evColor, evDate, evName, filter, later, life, nm, openPlace, person, selected, selText, setSel, showAncestors, STATUS } from "../demo/select";
+import { addFilter, annotate, contextMenu, evColor, evDate, evName, filter, later, life, nm, openPlace, person, selected, selText, setSel, showAncestors, STATUS } from "../demo/select";
 import { plural, t } from "../i18n";
 import { get, toast, update, useApp, type NoteDraft } from "../store";
+import { Thumb } from "../views/Media";
 import { NOTE_KIND } from "../views/demo/Notes";
 import { NoteButton } from "./Charts";
 
@@ -171,11 +172,11 @@ export function PersonDetails({ id }: { id: string }) {
           );
         })}
       </div>
-      <div className="sec" data-plan={t("Media of a person from the file's references, with preview (E2)")}>
-        <h4 className="cap">
-          {t("Media")} <span className="n">{media}</span> <span className="pb">E2</span>
-        </h4>
-        {s.demo && (
+      {s.demo ? (
+        <div className="sec" data-plan={t("Media of a person from the file's references, with preview (E2)")}>
+          <h4 className="cap">
+            {t("Media")} <span className="n">{media}</span> <span className="pb">E2</span>
+          </h4>
           <div className="thumbs">
             {["JPG", "PDF", "JPG", "PNG"].slice(0, media).map((k, i) => (
               <span className="th" key={i}>
@@ -183,8 +184,10 @@ export function PersonDetails({ id }: { id: string }) {
               </span>
             ))}
           </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        <PersonMedia xref={p.xref} />
+      )}
       <div className="sec" data-plan={t("Sources and citations from the GEDCOM file, Ancestry references as links (E2)")}>
         <h4 className="cap">
           {t("Evidence")} <span className="pb">E2</span>
@@ -236,6 +239,40 @@ export function PersonDetails({ id }: { id: string }) {
         ))}
       </div>
     </>
+  );
+}
+
+/** More previews than this are not drawn in the side bar; the media view has them all. */
+const MEDIA_SHOWN = 12;
+
+/** The media the file hangs on a person, the one marked as primary first. A click shows it large. */
+function PersonMedia({ xref }: { xref: string }) {
+  const s = useApp();
+  const all = (s.media?.items ?? []).filter((i) => i.owners.includes(xref));
+  const mine = [...all.filter((i) => i.primary), ...all.filter((i) => !i.primary)];
+  const missing = mine.filter((i) => !i.path).length;
+  return (
+    <div className="sec">
+      <h4 className="cap">
+        {t("Media")} <span className="n">{mine.length}</span>
+      </h4>
+      {mine.length ? (
+        <div className="thumbs">
+          {mine.filter((i) => i.path).slice(0, MEDIA_SHOWN).map((i) => (
+            <button className="th" key={i.id} title={i.title || i.name} onClick={() => update({ viewer: i.id })} onContextMenu={(e) => contextMenu(e, [{ head: i.title || i.name }, { label: t("Show large"), run: () => update({ viewer: i.id }) }, { label: t("Show in the media view"), run: () => update({ view: "media", mediaFilter: "all", viewer: null, inspect: { type: "media", id: i.id } }) }])}>
+              <Thumb item={i} />
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="unc">{t("The file names no media for this person.")}</div>
+      )}
+      {(mine.length - missing > MEDIA_SHOWN || missing > 0) && (
+        <div className="unc" style={{ marginTop: 6 }}>
+          {[mine.length - missing > MEDIA_SHOWN ? t("{n} more in the media view", { n: mine.length - missing - MEDIA_SHOWN }) : "", missing ? t("{n} without a file", { n: missing }) : ""].filter(Boolean).join(" · ")}
+        </div>
+      )}
+    </div>
   );
 }
 

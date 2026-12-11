@@ -3,18 +3,14 @@
 
 import { ExternalLink, FolderInput, FolderOpen, Maximize2, NotebookPen, PanelRight } from "lucide-react";
 import { openExternal, reveal } from "../backend";
+import { data } from "../data";
+import { nm, person } from "../demo/select";
 import { t } from "../i18n";
 import { update, useApp } from "../store";
-import { KIND_ICON, STATUS_LABEL, Thumb } from "../views/Media";
+import { FOUND_LABEL, KIND_ICON, STATUS_LABEL, Thumb } from "../views/Media";
 import { NoteEditor, PersonDetails, PlaceDetails } from "./DemoInspector";
 import { size } from "./Viewer";
 
-const FOUND: Record<string, string> = {
-  "as-written": "as written in the file",
-  "ignoring-case": "ignoring upper and lower case",
-  "by-name": "by its name in the project folder",
-  redirected: "taken into the project by KinDeck",
-};
 
 const KIND: Record<string, string> = { image: "Picture", pdf: "PDF document", html: "HTML page", text: "Text", audio: "Sound", video: "Video", other: "File" };
 
@@ -82,12 +78,22 @@ function MediaDetails({ id }: { id: number }) {
           {t("Belongs to")} <span className="n">{item.owners.length}</span>
         </h4>
         {item.owners.length ? (
-          item.owners.map((o) => (
-            <div key={o} className="rel" data-plan={t("Show the person (E2)")}>
-              <span>{names[o] ?? o}</span>
-              <span className="unc mono">{o}</span>
-            </div>
-          ))
+          item.owners.map((o) => {
+            // A person leads to their details; a family is named, its details come with the family list (E4)
+            const who = s.people ? data().P.find((p) => p.xref === o) : undefined;
+            return (
+              <div key={o} className="rel">
+                {who ? (
+                  <span className="lnk" {...person(who.id)}>
+                    {names[o] ?? nm(who)}
+                  </span>
+                ) : (
+                  <span>{names[o] ?? o}</span>
+                )}
+                <span className="unc mono">{o}</span>
+              </div>
+            );
+          })
         ) : (
           <div className="unc">{t("No person or family points to it.")}</div>
         )}
@@ -102,7 +108,7 @@ function MediaDetails({ id }: { id: number }) {
           <span>{t("Size")}</span>
           <span>{size(item.size)}</span>
           <span>{t("Found")}</span>
-          <span>{item.found ? t(FOUND[item.found]) : "–"}</span>
+          <span>{item.found ? t(FOUND_LABEL[item.found]) : "–"}</span>
           <span>{t("Used")}</span>
           <span>{t("{n}×", { n: item.refs })}</span>
         </div>

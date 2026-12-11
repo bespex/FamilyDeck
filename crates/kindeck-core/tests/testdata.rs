@@ -40,7 +40,9 @@ fn every_reference_form() {
     assert_eq!((by_title("Taufe Anna").status, by_title("Taufe Anna").found), (Status::Inside, Some(Found::AsWritten)));
     assert_eq!(by_title("Hochzeit").found, Some(Found::IgnoringCase));
     assert!(by_title("Hochzeit").primary);
-    assert_eq!(by_title("Urkunde Karl").found, Some(Found::ByName));
+    // A Windows path whose last folder is the one here: found by the end of the path
+    assert_eq!(by_title("Urkunde Karl").found, Some(Found::ByPartialPath));
+    assert_eq!(sum.found.get(&Found::ByPartialPath), Some(&1));
     assert_eq!(by_title("Ortschronik").owners, ["@F1@"]);
     assert_eq!(by_title("Foto ohne Datei").status, Status::NoFile);
     assert_eq!(by_title("Weblink").status, Status::Online);

@@ -26,7 +26,14 @@ export type Dialect = "ancestry" | "roots-magic" | "standard";
 export type MediaStatus = "inside" | "outside" | "ambiguous" | "missing" | "online" | "no-file";
 export type FileKind = "image" | "pdf" | "html" | "text" | "audio" | "video" | "other";
 export type RefKind = "relative" | "name-only" | "absolute-unix" | "absolute-windows" | "file-uri" | "url" | "empty";
-export type Found = "as-written" | "ignoring-case" | "by-name" | "redirected";
+export type Found = "as-written" | "ignoring-case" | "wine-path" | "replaced" | "by-partial-path" | "by-name" | "redirected";
+/** A media folder of the project, or a replacement: paths written with `from` at their start lie in `to`. */
+export interface MediaRoot {
+  id: number;
+  kind: "folder" | "replace";
+  from: string | null;
+  to: string;
+}
 
 export interface Header {
   source: string | null;
@@ -47,6 +54,8 @@ export interface MediaSummary {
   missing: number;
   online: number;
   noFile: number;
+  /** How many files were found on which way. */
+  found: Partial<Record<Found, number>>;
 }
 
 /** A project's people as the core reads them from its database (`query::Dataset`). */
@@ -259,9 +268,27 @@ export function deleteGroup(id: string): Promise<void> {
   return invoke("delete_group", { id });
 }
 
-export function mediaList(): Promise<MediaList> {
-  if (core()) return invoke("media_list");
+export async function mediaList(): Promise<MediaList> {
+  if (core()) {
+    const list = await invoke<MediaList & { generation: number }>("media_list");
+    generation = list.generation;
+    return list;
+  }
   return Promise.resolve({ items: mock.items, names: mock.names });
+}
+
+export function mediaRoots(): Promise<MediaRoot[]> {
+  if (core()) return invoke("media_roots");
+  return Promise.resolve([]);
+}
+
+/** Adds a folder or a replacement; the core looks for the media again and answers with the new counts. */
+export function addMediaRoot(kind: MediaRoot["kind"], from: string | null, to: string): Promise<ProjectInfo> {
+  return invoke("add_media_root", { kind, from, to });
+}
+
+export function deleteMediaRoot(id: number): Promise<ProjectInfo> {
+  return invoke("delete_media_root", { id });
 }
 
 export function takeInMedia(ids: number[], mode: "move" | "copy"): Promise<Outcome[]> {
@@ -295,18 +322,21 @@ export function reveal(path: string): Promise<void> {
   return Promise.resolve();
 }
 
-/** A file from the project (or allowed outside media) as a URL the page may load. */
+/** Counts the readings of the project in the core; part of every file address, so one made for an
+ *  earlier project (or before media were taken in) is refused instead of showing another file. */
+let generation = 0;
+/** Where the core serves files: a scheme of its own, which Windows writes as a host. */
+const FILES = /Windows/.test(navigator.userAgent) ? "http://kindeck-file.localhost" : "kindeck-file://localhost";
+export const FILES_SOURCE = "kindeck-file: http://kindeck-file.localhost";
+
+/** A medium of the open project as an address the page may load. The page names the medium by its
+ *  number, never by a path; the name at the end only lets relative addresses of a saved HTML page
+ *  mean the files beside it. */
 export function fileUrl(item: MediaItem): string | null {
   if (!item.path) return null;
-  if (core()) {
-    // convertFileSrc is synchronous and small; loaded once at start below
-    return convert ? convert(item.path) : null;
-  }
+  if (core()) return `${FILES}/m/${generation}/${item.id}/${encodeURIComponent(item.name)}`;
   return mockUrl(item);
 }
-
-let convert: ((path: string) => string) | null = null;
-if (inTauri) void import("@tauri-apps/api/core").then((m) => (convert = m.convertFileSrc));
 
 /** File pickers of the system; in the preview a fixed invented path. */
 export async function pickFolder(title: string): Promise<string | null> {
@@ -392,7 +422,7 @@ const mock = (() => {
     notes: 12,
     repositories: 4,
     mediaRecords: 0,
-    media: { refs: 31, files: items.length, inside: count("inside"), outside: count("outside"), ambiguous: 0, missing: count("missing"), online: 0, noFile: count("no-file") },
+    media: { refs: 31, files: items.length, inside: count("inside"), outside: count("outside"), ambiguous: 0, missing: count("missing"), online: 0, noFile: count("no-file"), found: { "as-written": count("inside") + count("outside") } },
     customTags: [["_UID", 412], ["_AMTID", 412], ["_PRIM", 31], ["_TMPLT", 88]],
     problems: [{ line: 9031, message: "Line without level or tag skipped" }],
     dates: { total: 4120, standard: 3367, tolerant: 673, textWithYear: 2, text: 78, textLines: [512, 4410], years: [1612, 2024] },

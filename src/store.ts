@@ -7,7 +7,7 @@ import type { MediaList, ProjectInfo } from "./backend";
 export type View = "dash" | "people" | "media" | "stats" | "map" | "compare" | "graph" | "review" | "notes";
 export const VIEWS: View[] = ["dash", "people", "media", "stats", "map", "compare", "graph", "review", "notes"];
 
-export type Dialog = "settings" | "keys" | "about" | "takein" | "palette" | "export-md" | "export-ai" | null;
+export type Dialog = "settings" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "export-md" | "export-ai" | null;
 export type Menu = { kind: "quick" | "app"; x: number; y: number } | null;
 /** What an annotation hangs on; `value` is the figure as it was, `ref` the person it belongs to. */
 export interface NoteDraft {

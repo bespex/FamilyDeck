@@ -211,6 +211,21 @@ export async function openDemo() {
 }
 
 /** Moves or copies media from outside into the project's media/ folder, after the user confirmed. */
+/** After a media folder or replacement changed: the new counts, the media anew, and what it brought. */
+export async function rootsChanged(change: Promise<be.ProjectInfo>) {
+  const before = get().project?.media;
+  try {
+    const info = await change;
+    update({ project: info });
+    await loadMedia();
+    const open = (m?: be.MediaSummary) => (m ? m.missing + m.ambiguous : 0);
+    const gained = open(before) - open(info.media);
+    toast(gained > 0 ? t("{n} more media found", { n: gained }) : gained < 0 ? t("{n} media are no longer found", { n: -gained }) : t("No further media found with it"));
+  } catch (e) {
+    toast(tError(String(e)));
+  }
+}
+
 export async function takeIn(ids: number[], mode: "move" | "copy") {
   try {
     const out = await be.takeInMedia(ids, mode);

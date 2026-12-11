@@ -1,6 +1,7 @@
 //! The Tauri side of KinDeck: thin, it only translates between the window and `kindeck-core`
 //! (docs/architektur.md). The open project lives here; every command works on it.
 
+mod files;
 mod settings;
 
 use kindeck_core::gedcom::Scan;
@@ -26,12 +27,16 @@ struct Loaded {
     import: Result<import::Info, String>,
     /// The GEDCOM file differed from the last import when the project was read (hashing it is not free).
     changed: bool,
+    /// Counts every reading of a project. It is part of the addresses of its files, so an address of
+    /// an earlier project, or of this one before media were taken in, leads nowhere (`files.rs`).
+    generation: u64,
 }
 
 struct App {
     config: Store,
     state: Store,
     open: Mutex<Option<Loaded>>,
+    generation: std::sync::atomic::AtomicU64,
 }
 
 /// What the overview shows of a project.
@@ -75,6 +80,8 @@ struct MediaList {
     items: Vec<MediaItem>,
     /// Names of the records media belong to (xref → name); only those that occur.
     names: HashMap<String, String>,
+    /// For the addresses of the files (`Loaded::generation`).
+    generation: u64,
 }
 
 #[derive(Serialize)]
@@ -149,45 +156,36 @@ fn inspect_path(path: PathBuf) -> Inspection {
 
 /// Opens a project folder; a folder with a GEDCOM file becomes one first (D9, way 1).
 #[tauri::command]
-fn open_project(handle: tauri::AppHandle, app: State<'_, App>, dir: PathBuf, gedcom: Option<String>) -> Result<ProjectInfo, String> {
+fn open_project(app: State<'_, App>, dir: PathBuf, gedcom: Option<String>) -> Result<ProjectInfo, String> {
     let p = match gedcom {
         Some(g) if !project::is_project(&dir) => Project::init(&dir, &g).map_err(err)?,
         _ => Project::open(&dir).map_err(err)?,
     };
-    load(&handle, &app, p)
+    load(&app, p)
 }
 
 /// Copies a single GEDCOM file into a new project folder (D9, way 2).
 #[tauri::command]
-fn create_project(handle: tauri::AppHandle, app: State<'_, App>, file: PathBuf, dir: PathBuf) -> Result<ProjectInfo, String> {
+fn create_project(app: State<'_, App>, file: PathBuf, dir: PathBuf) -> Result<ProjectInfo, String> {
     let p = Project::create_from_file(&file, &dir).map_err(err)?;
-    load(&handle, &app, p)
+    load(&app, p)
 }
 
-fn load(handle: &tauri::AppHandle, app: &App, mut p: Project) -> Result<ProjectInfo, String> {
+fn load(app: &App, mut p: Project) -> Result<ProjectInfo, String> {
     let scan = p.scan().map_err(err)?;
+    // The user's media folders and path replacements; without a database there are none
+    p.roots = db::open(&p.dir).and_then(|c| query::media_roots(&c)).unwrap_or_default();
     // A project without an import gets its first one now. If the database cannot be written, the
     // project still opens with what the file says, and the overview names the reason
     let import = import::ensure(&mut p).map_err(err);
     let (items, summary) = media::collect(&scan, &p.resolver());
-    allow(handle, &p.dir, &items);
     remember(app, &p);
     let changed = p.changed();
-    let loaded = Loaded { project: p, scan, items, summary, import, changed };
+    let generation = app.generation.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+    let loaded = Loaded { project: p, scan, items, summary, import, changed, generation };
     let info = info(&loaded);
     *app.open.lock().unwrap_or_else(|e| e.into_inner()) = Some(loaded);
     Ok(info)
-}
-
-/// The page may load files from the project folder and the outside media it points to, nothing else.
-fn allow(handle: &tauri::AppHandle, dir: &Path, items: &[MediaItem]) {
-    let scope = handle.asset_protocol_scope();
-    let _ = scope.allow_directory(dir, true);
-    for it in items.iter().filter(|i| i.status == media::Status::Outside) {
-        if let Some(p) = &it.path {
-            let _ = scope.allow_file(p);
-        }
-    }
 }
 
 /// Most recent first, at most ten.
@@ -272,6 +270,32 @@ fn delete_group(app: State<'_, App>, id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn media_roots(app: State<'_, App>) -> Result<Vec<media::Root>, String> {
+    query::media_roots(&database(&app)?).map_err(err)
+}
+
+/// Reads the open project again, so the media are looked for with the folders as they are now.
+fn reload(app: &State<'_, App>) -> Result<ProjectInfo, String> {
+    let taken = app.open.lock().unwrap_or_else(|e| e.into_inner()).take().ok_or("No project open")?;
+    load(app, taken.project)
+}
+
+#[tauri::command]
+fn add_media_root(app: State<'_, App>, kind: media::RootKind, from: Option<String>, to: PathBuf) -> Result<ProjectInfo, String> {
+    if !to.is_dir() {
+        return Err("Not a folder".into());
+    }
+    query::add_media_root(&database(&app)?, kind, from.as_deref(), &to).map_err(err)?;
+    reload(&app)
+}
+
+#[tauri::command]
+fn delete_media_root(app: State<'_, App>, id: i64) -> Result<ProjectInfo, String> {
+    query::delete_media_root(&database(&app)?, id).map_err(err)?;
+    reload(&app)
+}
+
+#[tauri::command]
 fn media_list(app: State<'_, App>) -> Result<MediaList, String> {
     let open = app.open.lock().unwrap_or_else(|e| e.into_inner());
     let l = open.as_ref().ok_or("No project open")?;
@@ -286,18 +310,34 @@ fn media_list(app: State<'_, App>) -> Result<MediaList, String> {
             names.insert(f.xref.clone(), partners.join(" & "));
         }
     }
-    Ok(MediaList { items: l.items.clone(), names })
+    Ok(MediaList { items: l.items.clone(), names, generation: l.generation })
 }
 
 /// Moves or copies outside media into the project after the user confirmed (D9).
 #[tauri::command]
-fn take_in_media(handle: tauri::AppHandle, app: State<'_, App>, ids: Vec<usize>, mode: media::Mode) -> Result<Vec<media::Outcome>, String> {
+fn take_in_media(app: State<'_, App>, ids: Vec<usize>, mode: media::Mode) -> Result<Vec<media::Outcome>, String> {
     let taken = app.open.lock().unwrap_or_else(|e| e.into_inner()).take().ok_or("No project open")?;
     let mut p = taken.project;
     let out = p.take_in(&ids, mode).map_err(err);
     // Read the project again either way, so the window sees what is on disk now
-    load(&handle, &app, p)?;
+    load(&app, p)?;
     out
+}
+
+/// Answers the window's request for a file: only media of the project that is open now.
+fn file(app: &App, request: &tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Vec<u8>> {
+    use tauri::http::StatusCode;
+    let Some(wanted) = files::parse(request.uri().path()) else { return files::status(StatusCode::BAD_REQUEST) };
+    let found = {
+        let open = app.open.lock().unwrap_or_else(|e| e.into_inner());
+        open.as_ref()
+            .filter(|l| l.generation == wanted.generation)
+            .and_then(|l| Some((l.items.get(wanted.id)?.path.clone()?, l.project.dir.clone())))
+            .and_then(|(path, dir)| files::target(Path::new(&path), &wanted.rest, &dir))
+    };
+    // The lock is released before the disk is read: a large file must not hold up the commands
+    let range = request.headers().get(tauri::http::header::RANGE).and_then(|r| r.to_str().ok());
+    found.map_or_else(|| files::status(StatusCode::NOT_FOUND), |f| files::serve(&f, range))
 }
 
 /// A folder or GEDCOM file given on the command line (`kindeck <path>`), made absolute.
@@ -340,7 +380,17 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
-        .manage(App { config: Store::open(settings::config_file()), state: Store::open(settings::state_file()), open: Mutex::new(None) })
+        .manage(App {
+            config: Store::open(settings::config_file()),
+            state: Store::open(settings::state_file()),
+            open: Mutex::new(None),
+            generation: Default::default(),
+        })
+        // Files of the open project, by the number of the medium (files.rs). Read off the main thread
+        .register_asynchronous_uri_scheme_protocol(files::SCHEME, |ctx, request, responder| {
+            let app = ctx.app_handle().clone();
+            std::thread::spawn(move || responder.respond(file(&app.state::<App>(), &request)));
+        })
         .invoke_handler(tauri::generate_handler![
             settings,
             set_setting,
@@ -355,6 +405,9 @@ pub fn run() {
             project_info,
             close_project,
             media_list,
+            media_roots,
+            add_media_root,
+            delete_media_root,
             dataset,
             groups,
             save_group,

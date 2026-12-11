@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, FolderOpen, X } from "lucide-react";
 import * as pdfjs from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { fileUrl, openExternal, reveal, type MediaItem } from "../backend";
+import { fileUrl, FILES_SOURCE, openExternal, reveal, type MediaItem } from "../backend";
 import { t } from "../i18n";
 import { update, useApp } from "../store";
 import { owners, viewable } from "../views/Media";
@@ -74,22 +74,12 @@ function Text({ url }: { url: string }) {
 }
 
 /** What a saved page may load: pictures and styles beside it, nothing from the net (docs/gedcom.md
- *  section 6). Files the asset protocol serves carry no policy of their own, so the page gets one. */
-const HTML_POLICY = "default-src 'none'; img-src asset: http://asset.localhost data:; style-src 'unsafe-inline' asset: http://asset.localhost; font-src data:";
+ *  section 6). */
+const HTML_POLICY = `default-src 'none'; img-src ${FILES_SOURCE} data:; style-src 'unsafe-inline' ${FILES_SOURCE}; font-src data:`;
 
-/** The folder of a file URL, so relative pictures of a page mean the files beside it. Tauri packs the
- *  whole path into one encoded segment ("asset://localhost/%2Fhome%2F…"), which has no folder a
- *  relative address could start from; so the folder is written out with real slashes. The asset
- *  protocol decodes both forms to the same path. */
-function folderUrl(url: string): string {
-  const cut = url.lastIndexOf("/") + 1;
-  try {
-    const folder = decodeURIComponent(url.slice(cut)).replace(/\\/g, "/").replace(/[^/]*$/, "");
-    return url.slice(0, cut) + folder.split("/").map(encodeURIComponent).join("/");
-  } catch {
-    return url.slice(0, cut);
-  }
-}
+/** The folder of a file address, so relative pictures and styles of a page mean the files beside it:
+ *  ".../m/3/17/Seite.html" becomes ".../m/3/17/". The core serves what lies below the page's folder. */
+const folderUrl = (url: string) => url.slice(0, url.lastIndexOf("/") + 1);
 
 /** A saved HTML page, read as text and shown from `srcdoc`: so it gets the policy above, and with the
  *  empty sandbox neither scripts nor forms nor links that leave the page. */

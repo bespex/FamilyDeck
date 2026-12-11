@@ -2,9 +2,10 @@
 // need the full import (dates, places) are shown as planned cards, not left out (AGENTS.md).
 
 import { Fragment, type ReactNode } from "react";
-import { ChartColumn, FileText, Images, Info, Map, Plus, X } from "lucide-react";
+import { ChartColumn, FileText, Images, Info, Map, Plus, X, FolderSearch } from "lucide-react";
 import { LOCALE, T, t, tError } from "../i18n";
 import { update, useApp, type MediaFilter } from "../store";
+import { FOUND_LABEL } from "./Media";
 import { go } from "../actions";
 import { fmt } from "../components/Frame";
 import { setSetting } from "../backend";
@@ -139,7 +140,18 @@ export function Overview({ below = false }: { below?: boolean }) {
           </div>
         </Card>
 
-        <Card title={t("Media")} icon={<Images size={16} />} span="s4" foot={m.outside ? t("Media outside the project folder can be taken in.") : t("Click: show these media")}>
+        <Card title={t("Media")} icon={<Images size={16} />} span="s4" foot={
+            m.missing + m.ambiguous > 0 && p.import ? (
+              <button className="act" onClick={() => update({ dialog: "mediaroots" })}>
+                <FolderSearch size={16} />
+                {t("Say where the media lie …")}
+              </button>
+            ) : m.outside ? (
+              t("Media outside the project folder can be taken in.")
+            ) : (
+              t("Click: show these media")
+            )
+          }>
           <Bars
             items={[
               { label: t("in the project"), n: m.inside, color: "var(--sx-ok)", onClick: media("all") },
@@ -149,6 +161,17 @@ export function Overview({ below = false }: { below?: boolean }) {
               { label: t("web links"), n: m.online, color: "var(--sx-ink-3)", onClick: media("problem") },
             ].filter((i) => i.n > 0 || i.label === t("in the project"))}
           />
+          {/* The ways that are worth a second look: everything but "as written" */}
+          {Object.entries(m.found ?? {}).some(([k, n]) => k !== "as-written" && n) && (
+            <div className="kv" style={{ gridTemplateColumns: "1fr auto", marginTop: 10 }}>
+              {Object.entries(m.found).filter(([k, n]) => k !== "as-written" && n).map(([k, n]) => (
+                <span key={k} style={{ display: "contents" }}>
+                  <span>{t("found {how}", { how: t(FOUND_LABEL[k] ?? k) })}</span>
+                  <span>{fmt(n ?? 0)}</span>
+                </span>
+              ))}
+            </div>
+          )}
         </Card>
 
         <Card title={t("Reading")} span="s3" foot={p.problemCount ? t("Read to the end all the same. The first lines: {lines}", { lines: p.problems.slice(0, 6).map((x) => x.line).join(", ") }) : t("Read without problems.")}>

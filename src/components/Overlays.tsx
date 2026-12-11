@@ -2,15 +2,15 @@
 // palette and the toast. Floating panels use the kit's overlay roles (`--sx-overlay`).
 
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { FolderInput, Settings as Gear, X } from "lucide-react";
+import { FolderInput, FolderPlus, Settings as Gear, Trash2, X } from "lucide-react";
 import "@bespex/themes/appearance";
 import type { Appearance } from "@bespex/themes";
-import { defaultProjectsRoot, pickFolder, setSetting } from "../backend";
-import { closeProject, go, importFile, openDemo, openFolder, takeIn } from "../actions";
+import { addMediaRoot, defaultProjectsRoot, deleteMediaRoot, mediaRoots, pickFolder, setSetting, type MediaItem, type MediaRoot } from "../backend";
+import { closeProject, go, importFile, openDemo, openFolder, rootsChanged, takeIn } from "../actions";
 import { data } from "../data";
 import { addFilter, life, nm, openPerson, openPlace, setSel as setSelection } from "../demo/select";
 import { exportText } from "../views/demo/Notes";
-import { choice, keyLabel, lang, setLang, t, tError, type LangChoice } from "../i18n";
+import { choice, keyLabel, lang, plural, setLang, t, tError, type LangChoice } from "../i18n";
 import { AXES_USED, setAppearance, useAppearance } from "../theme";
 import { update, useApp, VIEWS } from "../store";
 import { Mark, VIEW_NAME } from "./Frame";
@@ -136,6 +136,99 @@ function Toggles() {
 }
 
 /** Asks before media from outside are moved into the project (D9). */
+/** What the written paths of the media not found have in common at their start: the folder that moved. */
+function commonStart(items: MediaItem[]): string {
+  const paths = items
+    .filter((i) => (i.status === "missing" || i.status === "ambiguous") && (i.refKind === "absolute-windows" || i.refKind === "absolute-unix"))
+    .map((i) => i.originals[0] ?? "");
+  if (!paths.length) return "";
+  const sep = paths[0].includes("\\") ? "\\" : "/";
+  let parts = paths[0].split(sep).slice(0, -1);
+  for (const p of paths) {
+    const q = p.split(sep);
+    let n = 0;
+    while (n < parts.length && n < q.length - 1 && parts[n].toLowerCase() === q[n].toLowerCase()) n++;
+    parts = parts.slice(0, n);
+  }
+  // A drive or the root alone says nothing
+  return parts.filter(Boolean).length > 1 ? parts.join(sep) : "";
+}
+
+/** Where else the media of the project lie (docs/gedcom.md, section 6): folders that are searched, and
+ *  replacements for paths written on another computer. Kept with the project's own data. */
+function MediaRootsDlg() {
+  const s = useApp();
+  const [roots, setRoots] = useState<MediaRoot[] | null>(null);
+  const [from, setFrom] = useState(() => commonStart(s.media?.items ?? []));
+  const [busy, setBusy] = useState(false);
+  const read = () => mediaRoots().then(setRoots, () => setRoots([]));
+  useEffect(() => void read(), []);
+  const m = s.project?.media;
+  const open = m ? m.missing + m.ambiguous : 0;
+  const change = async (what: () => ReturnType<typeof addMediaRoot>) => {
+    setBusy(true);
+    await rootsChanged(what());
+    await read();
+    setBusy(false);
+  };
+  const add = async (kind: MediaRoot["kind"]) => {
+    const dir = await pickFolder(kind === "folder" ? t("Folder with media") : t("Folder that stands for the written path"));
+    if (dir) await change(() => addMediaRoot(kind, kind === "replace" ? from.trim() : null, dir));
+  };
+  return (
+    <Dlg
+      title={t("Media folders")}
+      wide
+      foot={
+        <button className="btn pri" onClick={() => update({ dialog: null })}>
+          {t("Close")}
+        </button>
+      }
+    >
+      <p style={{ marginTop: 0 }}>
+        {t("KinDeck looks for media in the project folder and in the folder the GEDCOM file came from: as written, without regard to case, by the end of the path, by name. Name further places here. Nothing is moved or copied.")}
+      </p>
+      <p className={open ? "warn" : "mute"}>{open ? t("Not found at the moment: {n}", { n: plural(open, "medium", "media") }) : t("All media that name a file are found.")}</p>
+      <div className="card" style={{ padding: "4px 10px", maxHeight: "30vh", overflow: "auto" }}>
+        {roots === null ? (
+          <div className="mute" style={{ padding: "8px 0" }}>{t("Reading …")}</div>
+        ) : roots.length ? (
+          roots.map((r) => (
+            <div key={r.id} className="mrow" style={{ gridTemplateColumns: "110px minmax(0,1fr) 28px" }}>
+              <span className="mute">{r.kind === "folder" ? t("Folder") : t("Replacement")}</span>
+              <span className="mono">{r.kind === "replace" ? `${r.from ?? ""} → ${r.to}` : r.to}</span>
+              <button className="ib" title={t("Remove")} disabled={busy} onClick={() => void change(() => deleteMediaRoot(r.id))}>
+                <Trash2 size={14} />
+              </button>
+            </div>
+          ))
+        ) : (
+          <div className="mute" style={{ padding: "8px 0" }}>{t("No further folders yet.")}</div>
+        )}
+      </div>
+      <h3 style={{ margin: "16px 0 6px", fontSize: 13 }}>{t("Add a folder")}</h3>
+      <p className="mute" style={{ marginTop: 0 }}>
+        {t("The folder is searched with its subfolders, like the folder of the GEDCOM file.")}
+      </p>
+      <button className="btn" disabled={busy} onClick={() => void add("folder")}>
+        <FolderPlus size={14} />
+        {t("Choose folder …")}
+      </button>
+      <h3 style={{ margin: "16px 0 6px", fontSize: 13 }}>{t("Replace the start of a path")}</h3>
+      <p className="mute" style={{ marginTop: 0 }}>
+        {t("For paths written on another computer: what they begin with there, and the folder that is here. Use it when files of the same name lie in several folders.")}
+      </p>
+      <div className="line">
+        <input className="field mono" style={{ flex: 1 }} value={from} onChange={(e) => setFrom(e.target.value)} placeholder="C:\\Ahnen\\Medien" spellCheck={false} />
+        <button className="btn" disabled={busy || !from.trim()} onClick={() => void add("replace")}>
+          <FolderPlus size={14} />
+          {t("lies in …")}
+        </button>
+      </div>
+    </Dlg>
+  );
+}
+
 function TakeInDlg() {
   const s = useApp();
   const outside = s.media?.items.filter((i) => i.status === "outside") ?? [];
@@ -549,6 +642,7 @@ export function Overlays() {
     <>
       {s.dialog === "settings" && <SettingsDlg />}
       {s.dialog === "takein" && <TakeInDlg />}
+      {s.dialog === "mediaroots" && <MediaRootsDlg />}
       {s.dialog === "keys" && <KeysDlg />}
       {s.dialog === "about" && <AboutDlg />}
       {s.dialog === "palette" && <Palette />}

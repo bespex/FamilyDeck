@@ -27,19 +27,15 @@
         "default-src": "'self'",
         "script-src": "'self'",
         "style-src": "'self' 'unsafe-inline'",
-        "img-src": "'self' data: blob: asset: http://asset.localhost",
-        "media-src": "'self' asset: http://asset.localhost",
+        "img-src": "'self' data: blob: kindeck-file: http://kindeck-file.localhost",
+        "media-src": "'self' kindeck-file: http://kindeck-file.localhost",
         "font-src": "'self' data:",
-        "connect-src": "'self' ipc: http://ipc.localhost asset: http://asset.localhost",
+        "connect-src": "'self' ipc: http://ipc.localhost kindeck-file: http://kindeck-file.localhost",
         "worker-src": "'self' blob:",
         "object-src": "'none'",
-        "frame-src": "asset: http://asset.localhost"
+        "frame-src": "'none'"
       },
-      "devCsp": "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: ipc: http://ipc.localhost asset: http://asset.localhost http://localhost:1450 ws://localhost:1450",
-      "assetProtocol": {
-        "enable": true,
-        "scope": []
-      }
+      "devCsp": "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: ipc: http://ipc.localhost kindeck-file: http://kindeck-file.localhost http://localhost:1450 ws://localhost:1450"
     }
   },
   "bundle": {

@@ -20,8 +20,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 kindeck-core.workspace = true
-# protocol-asset: the window shows pictures and documents straight from the project folder (D10)
-tauri = { version = "2", features = ["protocol-asset"] }
+tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
 serde.workspace = true

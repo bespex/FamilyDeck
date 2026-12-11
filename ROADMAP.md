@@ -28,9 +28,9 @@ Voraussetzung: E1
 - [x] T25 RootsMagic-Dialekt
 - [x] T14 Erster Import in ein neues Projekt mit Bericht
 - [x] T15 Echte Daten in Personenliste, Seitenleiste und Übersicht
-- [~] T16 Medien aus lokalen Dateiverweisen
-- [ ] T23 Medien mit unpassendem Pfad findig suchen
-- [ ] T22 Dateien über ein eigenes Protokoll ausliefern statt über die Asset-Freigabe
+- [x] T16 Medien aus lokalen Dateiverweisen
+- [x] T23 Medien mit unpassendem Pfad findig suchen
+- [x] T22 Dateien über ein eigenes Protokoll ausliefern statt über die Asset-Freigabe
 - [ ] T19 Medienansicht schnell machen
 - [ ] T20 Medien in Reitern und Gruppen, mit Jahresleiste
 

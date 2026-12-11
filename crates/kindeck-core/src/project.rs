@@ -37,6 +37,9 @@ pub struct Project {
     pub meta: Meta,
     /// Original `FILE` text → path in the project (media.json).
     pub redirects: BTreeMap<String, String>,
+    /// Media folders and path replacements from the project's database; whoever opens the project
+    /// for work reads them in (`query::media_roots`).
+    pub roots: Vec<media::Root>,
 }
 
 /// What a path the user picked is, so the interface can offer the right next step.
@@ -172,7 +175,7 @@ impl Project {
             Ok(b) => serde_json::from_slice(&b).map_err(|_| Error::Damaged("media.json"))?,
             Err(_) => BTreeMap::new(),
         };
-        Ok(Self { dir: dir.to_path_buf(), meta, redirects })
+        Ok(Self { dir: dir.to_path_buf(), meta, redirects, roots: Vec::new() })
     }
 
     /// Way 1: the folder with the GEDCOM file becomes the project. Only `.kindeck/` is added.
@@ -195,7 +198,7 @@ impl Project {
             checksum: checksum(&file)?,
             created: now(),
         };
-        let p = Self { dir: dir.to_path_buf(), meta, redirects: BTreeMap::new() };
+        let p = Self { dir: dir.to_path_buf(), meta, redirects: BTreeMap::new(), roots: Vec::new() };
         p.save()?;
         Ok(p)
     }
@@ -255,7 +258,7 @@ impl Project {
 
     pub fn resolver(&self) -> Resolver {
         let base = self.meta.import_dir.as_deref().filter(|d| d.is_dir()).unwrap_or(&self.dir);
-        Resolver::new(&self.dir, base, self.redirects.clone())
+        Resolver::new(&self.dir, base, self.redirects.clone()).with_roots(self.roots.clone())
     }
 
     /// The GEDCOM file differs from the last import (e.g. the genealogy program exported anew).

@@ -150,6 +150,8 @@ textarea { width: 100%; min-height: 110px; border: 1px solid var(--kd-line); bac
 
 /* ---------- Cards in the Deck: one card, one question ---------- */
 .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px }
+/* Two grids in one view (dashboard above the cards of the file) keep the distance of their cards */
+.grid + .grid { margin-top: 14px }
 .s2 { grid-column: span 2 } .s3 { grid-column: span 3 } .s4 { grid-column: span 4 } .s5 { grid-column: span 5 } .s6 { grid-column: span 6 } .s8 { grid-column: span 8 } .s12 { grid-column: span 12 }
 @media (max-width: 1500px) { .s2 { grid-column: span 4 } .s3, .s4, .s5 { grid-column: span 6 } .s8 { grid-column: span 12 } }
 .card { background: var(--kd-card); border: 1px solid color-mix(in srgb, var(--kd-line) 75%, transparent); border-radius: var(--sx-radius-l, 10px); padding: 0 14px 12px; min-width: 0 }
@@ -342,4 +344,9 @@ svg.ped text { fill: var(--sx-ink); font-size: 12.5px }
 svg.ped text.d { fill: var(--sx-ink-3); font-size: 11.5px }
 svg.ped path { stroke: var(--sx-line-strong); fill: none }
 .thumbs { display: flex; gap: 6px; flex-wrap: wrap }
+/* A real medium: the picture fills the tile, and the tile is a button */
+.thumbs button.th { padding: 0; overflow: hidden; cursor: pointer }
+.thumbs button.th:hover { border-color: var(--sx-accent) }
+.thumbs .th img { width: 100%; height: 100%; object-fit: cover }
+.thumbs .th svg { width: 20px; height: 20px }
 .thumbs .th { width: 54px; height: 54px; border-radius: var(--sx-radius-m, 6px); border: 1px solid var(--sx-line); background: color-mix(in oklab, var(--sx-panel) 50%, var(--sx-bg)); display: grid; place-items: center; font-size: 10px; color: var(--sx-ink-3); letter-spacing: .06em }

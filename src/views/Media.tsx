@@ -1,7 +1,7 @@
 // All media of the project (docs/gedcom.md section 6): pictures and documents as tiles, what has no
 // file below as a list. A click shows details on the right, a double click (or Enter) opens the viewer.
 
-import { File, FileCode2, FileQuestion, FileText, FolderInput, Globe, ImageOff, Music, Star, Video, type LucideIcon } from "lucide-react";
+import { File, FileCode2, FileQuestion, FileText, FolderInput, Globe, ImageOff, Music, Star, Video, type LucideIcon, FolderSearch } from "lucide-react";
 import { fileUrl, type FileKind, type MediaItem, type MediaStatus } from "../backend";
 import { plural, t } from "../i18n";
 import { openExternal, reveal } from "../backend";
@@ -40,6 +40,17 @@ export function owners(item: MediaItem, names: Record<string, string>): string {
   return n.length > 2 ? `${n.slice(0, 2).join(", ")} +${n.length - 2}` : n.join(", ");
 }
 
+/** How a file was found (`media::Found`). */
+export const FOUND_LABEL: Record<string, string> = {
+  "as-written": "as written in the file",
+  "ignoring-case": "ignoring upper and lower case",
+  "wine-path": "as a Wine path (Z:)",
+  replaced: "through a path replacement",
+  "by-partial-path": "by the end of its path",
+  "by-name": "by its name",
+  redirected: "taken into the project by KinDeck",
+};
+
 export function Thumb({ item }: { item: MediaItem }) {
   const url = item.kind === "image" ? fileUrl(item) : null;
   const Icon = KIND_ICON[item.kind];
@@ -64,6 +75,10 @@ export function MediaTools() {
           </button>
         ))}
       </span>
+      {/* Without a label: beside the tabs and "take in" the head has no room for one */}
+      <button className="ib" onClick={() => update({ dialog: "mediaroots" })} title={t("Media folders …")}>
+        <FolderSearch size={16} />
+      </button>
       {outside > 0 && (
         <button className="act" onClick={() => update({ dialog: "takein" })}>
           <FolderInput size={16} />
