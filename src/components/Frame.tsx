@@ -6,7 +6,6 @@ import {
   Bookmark,
   ChartColumn,
   Columns2,
-  Filter,
   FolderOpen,
   Images,
   LayoutDashboard,
@@ -18,14 +17,13 @@ import {
   Settings,
   SlidersHorizontal,
   TriangleAlert,
-  Undo2,
   Users,
   type LucideIcon,
 } from "lucide-react";
 import { go, importFile, openFolder } from "../actions";
 import { fmt, keyLabel, plural, t } from "../i18n";
 import { data, timeSpan } from "../data";
-import { addFilter, chips, contextMenu, count as countOf, deleteGroup, removeFilter, reviewItems, sameSel, saveGroup, selected, setSel, undo, VIEW_NAME } from "../demo/select";
+import { addFilter, contextMenu, count as countOf, deleteGroup, removeFilter, reviewItems, sameSel, saveGroup, selected, setSel, VIEW_NAME } from "../demo/select";
 import { update, useApp, VIEWS, type View } from "../store";
 import { mediaYearsCount } from "../views/Media";
 
@@ -246,46 +244,6 @@ export function DeckHead({ tools }: { tools?: ReactNode }) {
 
 /** The shared selection (P2 in docs/konzept.md): its conditions as chips, how many people they leave,
  *  Back and saving as a group. A real project has no people to select until E2: all of them. */
-export function SelBar() {
-  const s = useApp();
-  const p = s.project;
-  if (!p) return null;
-  const list = s.people ? chips(s.sel) : [];
-  const [n, of] = s.people ? [selected().people.length, data().P.length] : [p.people, p.people];
-  const planned = (what: string) => (s.people ? undefined : what);
-  return (
-    <div className="selbar">
-      <Filter size={16} />
-      <span className="cap">{t("Selection")}</span>
-      <div className="chips">
-        {list.length ? (
-          list.map((c) => (
-            <span className="chip" key={c.k}>
-              <b>{c.parts[0]}</b> {c.parts[1]}
-              <button onClick={() => removeFilter(c.k)} title={t("Remove")}>
-                ×
-              </button>
-            </span>
-          ))
-        ) : (
-          <span className="chip none">{t("All people")}</span>
-        )}
-      </div>
-      <span className="sp" />
-      <span id="count">
-        <b>{fmt(n)}</b> {t("of")} {fmt(of)}
-      </span>
-      <button className="ib" onClick={s.people ? undo : undefined} data-plan={planned(t("Undo the last step of the selection, once people are read (E2)"))} title={`${t("Back")} (${keyLabel("Ctrl+Z")})`}>
-        <Undo2 size={16} />
-      </button>
-      <button className="ib" onClick={s.people ? saveGroup : undefined} data-plan={planned(t("Save the selection as a group, once people are read (E2)"))} title={t("Save as group")}>
-        <Bookmark size={16} />
-      </button>
-    </div>
-  );
-}
-
-
 /** Births per decade: grey for everyone, coloured for the selection (P4). Dragging chooses a span of
  *  years, a double click lifts it. */
 function TimeChart() {

@@ -506,7 +506,7 @@ function Palette() {
  * person the graph is drawn for. The general search (Ctrl+K) lists places, views and commands too and
  * only opens the details, so it cannot serve here.
  */
-function PersonPicker({ purpose }: { purpose: "start" | "graph" }) {
+function PersonPicker({ purpose }: { purpose: "start" | "graph" | "branch" }) {
   const s = useApp();
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
@@ -523,6 +523,7 @@ function PersonPicker({ purpose }: { purpose: "start" | "graph" }) {
   const choose = (id: string) => {
     update({ dialog: null });
     if (purpose === "start") setStart(id);
+    else if (purpose === "branch") addFilter("branch", id);
     else update({ focus: id });
   };
   const youngest = purpose === "start" && start?.chosen;
@@ -531,7 +532,7 @@ function PersonPicker({ purpose }: { purpose: "start" | "graph" }) {
       <section className="dlg pal" onClick={(e) => e.stopPropagation()}>
         <input
           autoFocus
-          placeholder={purpose === "start" ? t("Start the project from …") : t("Draw the graph for …")}
+          placeholder={purpose === "start" ? t("Start the project from …") : purpose === "branch" ? t("Descendants of …") : t("Draw the graph for …")}
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
@@ -727,6 +728,7 @@ export function Overlays() {
       {s.dialog === "palette" && <Palette />}
       {s.dialog === "pick-start" && <PersonPicker purpose="start" />}
       {s.dialog === "pick-graph" && <PersonPicker purpose="graph" />}
+      {s.dialog === "pick-branch" && <PersonPicker purpose="branch" />}
       {(s.dialog === "export-md" || s.dialog === "export-ai") && <ExportDlg forAi={s.dialog === "export-ai"} />}
       {s.ask && <AskDlg />}
       <Menus />

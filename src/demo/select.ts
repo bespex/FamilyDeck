@@ -4,7 +4,7 @@
 
 import type { MouseEvent } from "react";
 import { fmt, LOCALE, t, tError } from "../i18n";
-import { get, toast, update, type CtxItem, type NoteDraft, type Sel, type View } from "../store";
+import { get, toast, update, type CtxItem, type NoteDraft, type Sel, type SelKey, type View } from "../store";
 import * as be from "../backend";
 import { data, dataRev, defaultStart, THIS_YEAR, type Data, type Ev, type Family, type Person, type Quality } from "../data";
 
@@ -54,26 +54,36 @@ export function regionPath(p: Person): string[] {
 
 const has = (ids: Set<string>, id: string | null) => id != null && ids.has(id);
 
-export function match(p: Person, sel: Sel): boolean {
-  if (sel.range) {
-    const [a, b] = sel.range;
+/** One test per condition; `match` turns those in `not` round. */
+const TESTS: { [K in SelKey]-?: (p: Person, v: NonNullable<Sel[K]>) => boolean } = {
+  range: (p, [a, b]) => {
     const lived = years(p);
-    if (!lived || lived[0] > b || lived[1] < a) return false;
+    return !!lived && lived[0] <= b && lived[1] >= a;
+  },
+  surname: (p, v) => p.sur === v,
+  region: (p, v) => p.regions.has(v),
+  place: (p, v) => p.places.has(v),
+  sex: (p, v) => p.sex === v,
+  tag: (p, v) => p.tags.includes(v),
+  status: (p, v) => p.status === v,
+  branch: (p, v) => desc(v).has(p.id),
+  occ: (p, v) => p.occ === v,
+  quality: (p, v) => (v === "nobirth" ? p.bq === "none" : !p.bp),
+  born: (p, [a, b]) => p.by != null && p.bq !== "none" && p.by >= a && p.by <= b,
+  move: (p, [a, b]) => regionPath(p).some((r, i, path) => i > 0 && path[i - 1] === a && r === b),
+};
+
+export function match(p: Person, sel: Sel): boolean {
+  for (const k of keys(sel)) {
+    const test = TESTS[k] as (p: Person, v: unknown) => boolean;
+    if (test(p, sel[k]) === isNot(sel, k)) return false;
   }
-  if (sel.surname && p.sur !== sel.surname) return false;
-  if (sel.region && !p.regions.has(sel.region)) return false;
-  if (sel.place && !p.places.has(sel.place)) return false;
-  if (sel.sex && p.sex !== sel.sex) return false;
-  if (sel.tag && !p.tags.includes(sel.tag)) return false;
-  if (sel.status && p.status !== sel.status) return false;
-  if (sel.branch && !desc(sel.branch).has(p.id)) return false;
-  if (sel.occ && p.occ !== sel.occ) return false;
-  if (sel.born && (p.by == null || p.bq === "none" || p.by < sel.born[0] || p.by > sel.born[1])) return false;
-  if (sel.move && !regionPath(p).some((r, i, path) => i > 0 && path[i - 1] === sel.move![0] && r === sel.move![1])) return false;
-  if (sel.quality === "nobirth" && p.bq !== "none") return false;
-  if (sel.quality === "noplace" && p.bp) return false;
   return true;
 }
+
+/** The conditions of a selection, without the list of those turned round. */
+export const keys = (sel: Sel) => (Object.keys(sel) as (keyof Sel)[]).filter((k): k is SelKey => k !== "not" && sel[k] != null);
+export const isNot = (sel: Sel, k: SelKey) => !!sel.not?.includes(k);
 
 export interface Selected {
   people: Person[];
@@ -138,7 +148,7 @@ export function life(p: Person): string {
 }
 
 /** A condition as a chip reads it: a bold word and its value. */
-export function chip<K extends keyof Sel>(k: K, v: NonNullable<Sel[K]>): [string, string] {
+export function chip<K extends SelKey>(k: K, v: NonNullable<Sel[K]>): [string, string] {
   const { PLACES, PI } = data();
   switch (k) {
     case "range":
@@ -169,8 +179,9 @@ export function chip<K extends keyof Sel>(k: K, v: NonNullable<Sel[K]>): [string
   }
 }
 
-export const chips = (sel: Sel) => (Object.entries(sel) as [keyof Sel, never][]).map(([k, v]) => ({ k, parts: chip(k, v) }));
-export const selText = (sel: Sel) => chips(sel).map((c) => c.parts.filter(Boolean).join(" ")).join(" · ") || t("All people");
+export const chips = (sel: Sel) => keys(sel).map((k) => ({ k, not: isNot(sel, k), parts: chip(k, sel[k] as never) }));
+const chipText = (c: ReturnType<typeof chips>[number]) => `${c.not ? `${t("not")} ` : ""}${c.parts.filter(Boolean).join(" ")}`;
+export const selText = (sel: Sel) => chips(sel).map(chipText).join(" · ") || t("All people");
 
 // ---- Changing the selection ----
 
@@ -182,13 +193,29 @@ export function setSel(next: Sel, view?: View) {
     return { hist: [...s.hist, { sel: s.sel, ...(leaves ? { view: s.view } : {}) }], sel: next, ...(view ? { view, viewer: null } : {}) };
   });
 }
-export function addFilter<K extends keyof Sel>(k: K, v: Sel[K], view?: View) {
-  setSel({ ...get().sel, [k]: v }, view);
+/** A condition with a new value fits again: a turned-round one with the same key is no longer. */
+export function addFilter<K extends SelKey>(k: K, v: Sel[K], view?: View) {
+  setSel(withNot({ ...get().sel, [k]: v }, k, false), view);
 }
-export function removeFilter(k: keyof Sel) {
-  const next = { ...get().sel };
+export function removeFilter(k: SelKey) {
+  const next = withNot({ ...get().sel }, k, false);
   delete next[k];
   setSel(next);
+}
+/** Everyone but those the condition fits. */
+export function excludeFilter<K extends SelKey>(k: K, v: Sel[K]) {
+  setSel(withNot({ ...get().sel, [k]: v }, k, true));
+}
+/** Turns a condition round: the people it does not fit. */
+export function toggleNot(k: SelKey) {
+  const sel = get().sel;
+  setSel(withNot({ ...sel }, k, !isNot(sel, k)));
+}
+function withNot(sel: Sel, k: SelKey, on: boolean): Sel {
+  const not = (sel.not ?? []).filter((x) => x !== k).concat(on ? [k] : []);
+  if (not.length) sel.not = not;
+  else delete sel.not;
+  return sel;
 }
 export function undo() {
   const { hist } = get();
@@ -280,7 +307,7 @@ function menu(e: MouseEvent, items: CtxItem[]) {
 }
 
 /** What makes a bar, a row or a figure an entry: put it on the element with `{...filter("region", r)}`. */
-export function filter<K extends keyof Sel>(k: K, v: NonNullable<Sel[K]>) {
+export function filter<K extends SelKey>(k: K, v: NonNullable<Sel[K]>) {
   const label = chip(k, v).filter(Boolean).join(" ");
   return {
     onClick: (e: MouseEvent) => {
@@ -294,7 +321,7 @@ export function filter<K extends keyof Sel>(k: K, v: NonNullable<Sel[K]>) {
         { label: t("Narrow down and show the people"), hint: t("Shift+click"), run: () => addFilter(k, v, "people") },
         { label: t("Narrow down and show on the map"), plan: later("E5"), run: () => addFilter(k, v, "map") },
         { label: t("Compare with the selection"), run: () => update({ cmpB: { [k]: v }, view: "compare" }) },
-        { label: t("Exclude"), plan: "E4" },
+        { label: t("Exclude"), run: () => excludeFilter(k, v) },
         { hr: true },
         { label: t("Annotate …"), plan: later("E3"), run: () => annotate({ kind: "Figure", label }) },
       ]),
@@ -307,7 +334,7 @@ export const VIEW_NAME: Record<View, string> = { dash: "Overview", people: "Peop
 /** What makes an element of the overview a jump: a click narrows the selection and opens the view
  *  the element belongs to, Back returns in one step. Several conditions narrow together. */
 export function jump(view: View, cond: Sel) {
-  const label = chips(cond).map((c) => c.parts.filter(Boolean).join(" ")).join(" · ");
+  const label = chips(cond).map(chipText).join(" · ");
   const narrow = (to?: View) => setSel({ ...get().sel, ...cond }, to);
   return {
     title: t("opens {view} · {what}", { view: t(VIEW_NAME[view]), what: label }),

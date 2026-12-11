@@ -2,7 +2,7 @@
 // (docs/konzept.md section 3). The look follows CodeDeck and FileDeck.
 
 import { useEffect } from "react";
-import { DeckHead, SelBar, Side, TimeBar } from "./components/Frame";
+import { DeckHead, Side, TimeBar } from "./components/Frame";
 import { Inspector } from "./components/Inspector";
 import { Overlays } from "./components/Overlays";
 import { Viewer } from "./components/Viewer";
@@ -48,7 +48,6 @@ export default function App() {
         <section id="deckcol">
           <div id="deck">
             <DeckHead tools={tools} />
-            <SelBar />
             <main className={s.demo && s.view === "map" ? "full" : undefined}>{body}</main>
             <Viewer />
           </div>

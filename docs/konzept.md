@@ -29,14 +29,24 @@ beiden.
 
 ### P2 Eine Auswahl für alles
 
-Oben steht immer die **Auswahl**: die Bedingungen, die gerade gelten, als Chips (Region Westfalen ·
-Name Schulte · lebte 1810–1869). Alle Ansichten zeigen dieselbe Auswahl: Wechselt man von der Statistik
-zur Karte, sieht man dieselben Menschen. Daneben steht, wie viele Personen es von wie vielen sind.
+Sobald etwas eingegrenzt ist, steht die **Auswahl** als Kachel unten in der rechten Seitenleiste, unter
+den Details: oben die Zahl („416 von 1.925“), darunter je Bedingung eine Zeile (Region Westfalen · Name
+Schulte · lebte 1810–1869). Alle Ansichten zeigen dieselbe Auswahl: Wechselt man von der Statistik zur
+Karte, sieht man dieselben Menschen. Ohne Bedingung gibt es keine Kachel; die Ansichten zeigen alle.
 
-- Chip × entfernt eine Bedingung, **Strg+Z** nimmt die letzte Änderung zurück.
-- Eine Auswahl lässt sich als **Gruppe** speichern (Lesezeichen), wieder aufrufen und vergleichen.
-- Bedingungen: Lebenszeit, Name, Region, Ort, Geschlecht, Beruf, Tag, Forschungsstand, Nachkommen von,
-  Datenlücke. Später: Ausschließen, Oder-Verknüpfung, eigene Abfrage.
+- Jede Art von Bedingung hat ein **Zeichen** in der Akzentfarbe, überall dasselbe (Kachel, Streifen, Menü
+  „+ Bedingung“). Eine umgedrehte Bedingung („nicht“) ist hohl gezeichnet.
+- Je Zeile: „nicht“ dreht die Bedingung um, × entfernt sie. Ab der vierten steht „+n weitere“; ein Klick
+  auf den Kopf faltet die Kachel auf eine Zeile mit den Zeichen.
+- Werkzeuge: **+ Bedingung** (erst die Art, dann ihr Wert aus den vorhandenen, die häufigsten zuerst;
+  Jahre als Spanne; Nachkommen über die Personenwahl), **Zurück** (Strg+Z nimmt die letzte Änderung
+  zurück), als **Gruppe** speichern, **Zurücksetzen**. Rechtsklick auf einen Wert bietet „Ausschließen“.
+- **Zugeklappt** ist die Seitenleiste ein Streifen: oben Aufklappen, senkrecht und groß der Name dessen,
+  was die Details zeigen, unten die Zeichen der Bedingungen mit der Zahl. In schmalen Fenstern steht nur
+  der Streifen.
+- Bedingungen: Lebenszeit, geboren, Name, Region, Ort, Wanderung, Geschlecht, Beruf, Tag,
+  Forschungsstand, Nachkommen von, Datenlücke; jede auch umgedreht. Später: Oder-Verknüpfung, eigene
+  Abfrage.
 
 ### P3 Alles Sichtbare ist ein Einstieg (Drill-Down)
 

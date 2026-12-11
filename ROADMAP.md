@@ -63,6 +63,7 @@ Voraussetzung: E2
 - [x] T27 Module `life`, `cmp` und `check`
 - [x] T28 Module `kin`, `where` und `media`
 - [~] T29 Steckbrief vervollständigen, alte Übersicht entfernen, Abnahme
+- [x] T45 Auswahl unten in der rechten Seitenleiste statt als Leiste über den Ansichten
 - [ ] T42 Statistik: Mindestzahlen, Fälle je Balken und Hinweis bei zu wenigen Fällen
 - [ ] T43 Statistik: Karten auf ehrliche Aussagen umstellen
 - [ ] T44 Statistik: Karte Vollständigkeit der Erfassung

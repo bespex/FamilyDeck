@@ -36,7 +36,7 @@ svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-widt
 
 /* ---------- Window ---------- */
 #app { display: grid; grid-template-columns: var(--kd-side) minmax(0, 1fr) var(--kd-insp); height: 100vh }
-#app.insp-closed { --kd-insp: 40px }
+#app.insp-closed { --kd-insp: 46px }
 
 /* Small-caps heading with a count, the same everywhere */
 .cap { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--sx-ink-3) }
@@ -100,16 +100,11 @@ kbd { font: 10.5px ui-monospace, monospace; border: 1px solid var(--kd-line); bo
 .dhead h1 svg { color: var(--sx-ink-3) }
 .dhead .q { font-style: italic; color: var(--sx-ink-3); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 #dtools { display: flex; gap: 6px; align-items: center }
-.selbar { height: 38px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--kd-line); background: color-mix(in srgb, var(--sx-accent) 5%, var(--sx-bg)) }
-.selbar > svg { color: var(--sx-accent-ink) }
-.chips { display: flex; gap: 5px; overflow: auto hidden; scrollbar-width: none; min-width: 0 }
 .chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 3px 1px 9px; border-radius: 999px; background: var(--sx-accent-soft); color: var(--sx-accent-ink); white-space: nowrap; font-size: 12.5px }
 .chip b { font-weight: 600 }
 .chip button { border: 0; background: transparent; border-radius: 50%; width: 18px; height: 18px; line-height: 16px; padding: 0; color: inherit }
 .chip button:hover { background: color-mix(in oklab, var(--sx-accent) 25%, transparent) }
 .chip.none { background: transparent; color: var(--sx-ink-3); padding-left: 0 }
-#count { color: var(--sx-ink-3); font-size: 12.5px; white-space: nowrap }
-#count b { color: var(--sx-ink); font-weight: 600 }
 main { flex: 1; overflow: auto; padding: 16px 18px 28px; min-height: 0; position: relative }
 main.full { padding: 0; overflow: hidden }
 
@@ -124,8 +119,50 @@ main.full { padding: 0; overflow: hidden }
 #iside { display: flex; flex-direction: column; min-height: 0; background: var(--sx-panel); border-left: 1px solid var(--kd-line) }
 .ihead { height: var(--kd-head); flex: none; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--kd-line) }
 #insp { flex: 1; overflow: auto; padding: 14px 16px 30px }
-.insp-closed .ihead { padding: 0; justify-content: center }
-.insp-closed .ihead .cap, .insp-closed #insp { display: none }
+/* Folded, the side bar is a strip (T45): open it again, the name of what is shown, the selection */
+.insp-closed .ihead, .insp-closed #insp, .insp-closed .selp { display: none }
+.sstrip { display: none; flex: 1; min-height: 0; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0 12px; box-sizing: border-box; cursor: pointer }
+.insp-closed .sstrip { display: flex }
+.sstrip .name { flex: 1; min-height: 0; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 20px; font-weight: 650; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--sx-ink); padding-top: 6px; display: flex; align-items: center; gap: 8px }
+.sstrip .name small { font-size: 12.5px; font-weight: 400; color: var(--sx-ink-3) }
+/* Room between the name and the marks below it */
+.sstrip .marks { display: flex; flex-direction: column; gap: 6px; align-items: center; margin-top: 18px; padding-top: 10px; border-top: 2px solid var(--sx-accent) }
+.sstrip .marks b { font-size: 12px; color: var(--sx-accent-ink) }
+
+/* The selection at the foot of the side bar, there while something is filtered (T45) */
+.smark { --c: var(--sx-accent); width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--c); color: var(--sx-on-accent); flex: none }
+.smark.small { width: 18px; height: 18px }
+.smark.not { background: transparent; color: var(--c); box-shadow: inset 0 0 0 2px var(--c) }
+.selp { flex: none; max-height: 55%; display: flex; flex-direction: column; gap: 6px; padding: 10px 10px 8px; border-top: 2px solid var(--sx-accent); background: color-mix(in oklab, var(--sx-accent) 7%, var(--sx-panel)) }
+.selp-h { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none }
+.selp-h .n { font-size: 18px; margin-left: 4px }
+.selp-h .of { color: var(--sx-ink-3); font-size: 12.5px }
+.selp-h .minis { display: inline-flex; gap: 4px; margin-left: 6px }
+.selp-h .chev { margin-left: auto; color: var(--sx-ink-3); display: inline-grid }
+.selp-list { display: flex; flex-direction: column; gap: 4px; overflow: auto; min-height: 0 }
+.selp .cond { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; background: var(--sx-raised); border: 1px solid var(--kd-line); border-radius: 8px; padding: 2px 2px 2px 4px; font-size: 13px }
+.selp .cond .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.selp .cond .v .k, .selp .cond .v i { color: var(--sx-ink-3); font-style: normal }
+.selp .cond .ib { width: 24px; height: 24px }
+.selp .cond .neg { visibility: hidden; font: inherit; font-size: 11px; border: 1px solid var(--kd-line); border-radius: 4px; padding: 0 5px; background: none; color: var(--sx-ink-3); cursor: pointer }
+.selp .cond:hover .neg, .selp .cond.isnot .neg { visibility: visible }
+.selp .cond.isnot .neg { background: var(--sx-ink-2); color: var(--sx-bg); border-color: transparent }
+.selp .more { border: 0; background: none; color: var(--sx-accent-ink); font: inherit; font-size: 12.5px; text-align: left; padding: 2px 4px; cursor: pointer }
+.selp-tools { display: flex; align-items: center; gap: 2px; padding-top: 2px }
+.selp-tools .add { border: 1px dashed var(--sx-line-strong); border-radius: 6px; padding: 3px 9px; background: none; color: var(--sx-ink-2); font: inherit; font-size: 12.5px; cursor: pointer; display: inline-flex; gap: 5px; align-items: center }
+.selp-tools .add:hover, .selp-tools .add.on { border-color: var(--sx-accent); color: var(--sx-accent-ink) }
+.selp-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--sx-raised); border: 1px solid var(--sx-line-strong); border-radius: 8px; padding: 6px; box-shadow: var(--sx-shadow-1) }
+.selp-menu.one { grid-template-columns: 1fr; gap: 6px }
+.selp-menu > button, .selp-kind { display: flex; align-items: center; gap: 7px; padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: var(--sx-ink); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer }
+.selp-menu > button:hover, .selp-kind:hover { background: var(--sx-hover) }
+.selp-kind { font-weight: 600 }
+.selp-menu .line { display: flex; align-items: center; gap: 6px }
+.selp-menu .line .field { width: 64px }
+.selp-vals { display: flex; flex-direction: column; max-height: 200px; overflow: auto }
+.selp-vals button { display: flex; gap: 8px; align-items: baseline; border: 0; background: none; color: var(--sx-ink); font: inherit; font-size: 12.5px; text-align: left; padding: 3px 6px; border-radius: 5px; cursor: pointer }
+.selp-vals button:hover { background: var(--sx-hover) }
+.selp-vals button span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.selp-vals small { color: var(--sx-ink-3); font-variant-numeric: tabular-nums }
 .ih h2 { margin: 2px 0 2px; font-size: 17px; font-weight: 650 }
 .ih .life { color: var(--sx-ink-2) }
 .src { font-size: 11.5px; color: var(--sx-ink-3); margin-top: 4px; font-family: ui-monospace, monospace }
@@ -259,7 +296,7 @@ pre.exp { background: var(--sx-field); border: 1px solid var(--kd-line); border-
 .tip { position: fixed; z-index: 60; pointer-events: none; background: var(--sx-overlay, #222); border: 1px solid var(--sx-overlay-line, transparent); color: var(--sx-ink); padding: 3px 8px; border-radius: 5px; font-size: 12px; white-space: nowrap; box-shadow: var(--kd-shadow) }
 #toast { position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%); background: var(--sx-overlay, #222); border: 1px solid var(--sx-overlay-line, transparent); color: var(--sx-ink); padding: 8px 14px; border-radius: 8px; z-index: 70; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 80vw; box-shadow: var(--kd-shadow) }
 #toast.show { opacity: 1 }
-@media (max-width: 1000px) { #app { --kd-insp: 40px } #app #insp, #app .ihead .cap { display: none } }
+@media (max-width: 1000px) { #app { --kd-insp: 46px } #app .ihead, #app #insp, #app .selp { display: none } #app .sstrip { display: flex } }
 .sbody .row.muted { color: var(--sx-ink-3) }
 .sbody .row.muted:hover { color: var(--sx-ink) }
 svg.lucide { flex: none }

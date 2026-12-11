@@ -1,6 +1,7 @@
 // The side bar on the right: details of what was clicked, without leaving the view (P5). For now
 // media; people, places and annotations follow with E2 and E3.
 
+import { SelPanel, SideStrip } from "./Selection";
 import { ExternalLink, FolderInput, FolderOpen, Maximize2, NotebookPen, PanelRight } from "lucide-react";
 import { openExternal, reveal } from "../backend";
 import { data } from "../data";
@@ -147,6 +148,7 @@ export function Inspector() {
   const title = s.inspect ? t(titles[s.inspect.type]) : t("Details");
   return (
     <aside id="iside" className="sx-chrome">
+      <SideStrip />
       <div className="ihead">
         <span className="cap">{title}</span>
         <span className="sp" />
@@ -170,6 +172,7 @@ export function Inspector() {
           </div>
         )}
       </div>
+      <SelPanel />
     </aside>
   );
 }

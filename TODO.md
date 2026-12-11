@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T45, I9. -->
+<!-- Nächste Kennungen: T46, I9. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -71,6 +71,3 @@
   - Aus „unbekannten Eltern“, fehlenden Daten und Anmerkungen werden Aufgaben mit Vorschlag der Quelle.
 - I5 Weitere Dialekte
   - MyHeritage, Gramps, FamilySearch, Legacy, GEDCOM 7 (`.gdz`).
-- I8 Auswahl rechts unten in der Seitenleiste statt als Leiste über den Ansichten
-  - Unter den Details, sichtbar sobald gefiltert wird; je Bedingung eine Zeile (Zeichen, Wert, „nicht“, entfernen), ab der vierten „+n weitere“, Kopf faltet auf eine Zeile; „+ Bedingung“, Zurück, Speichern, Zurücksetzen. Zugeklappt: schmale Leiste mit dem Namen des gezeigten Objekts senkrecht und den Zeichen der Filter. Ein Symbol je Kategorie, alle in der Akzentfarbe, „nicht“ hohl.
-  - Entwurf (nicht im Repo): `.scratch/auswahl/c-rechts-unten.html`

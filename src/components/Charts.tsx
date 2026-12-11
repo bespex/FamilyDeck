@@ -6,10 +6,10 @@ import { GripVertical, Maximize2, NotebookPen } from "lucide-react";
 import { annotate, filter, fmtN, jump } from "../demo/select";
 import { get } from "../store";
 import { t } from "../i18n";
-import type { Sel, View } from "../store";
+import type { Sel, SelKey, View } from "../store";
 
 /** One condition, e.g. `["region", "Hessen"]`. */
-export type F = { [K in keyof Sel]-?: [K, NonNullable<Sel[K]>] }[keyof Sel];
+export type F = { [K in SelKey]-?: [K, NonNullable<Sel[K]>] }[SelKey];
 /** `to`: the bar belongs to the overview, where a click also opens the view behind it. */
 function gestures(f?: F, to?: View): { onClick?: (e: MouseEvent) => void; onContextMenu?: (e: MouseEvent) => void; tip?: string } {
   if (!f) return {};

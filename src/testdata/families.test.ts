@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from "vitest";
 import { defaultStart, setData } from "../data";
-import { metrics } from "../demo/select";
+import { chips, match, metrics } from "../demo/select";
 import { grown, tiny } from "./families";
 
 beforeEach(() => setData(null));
@@ -37,4 +37,15 @@ test("the start is the youngest person who has parents", () => {
   const start = g.PI[defaultStart(g)!];
   expect(start.famc).not.toBeNull();
   expect(start.by).toBe(Math.max(...g.P.map((p) => p.by ?? 0)));
+});
+
+test("a condition turned round fits everyone it did not fit", () => {
+  const d = grown();
+  setData(d);
+  const fits = d.P.filter((p) => match(p, { region: "Neuland" })).length;
+  const not = d.P.filter((p) => match(p, { region: "Neuland", not: ["region"] })).length;
+  expect(fits).toBeGreaterThan(0);
+  expect(fits + not).toBe(d.P.length);
+  // The list of turned-round conditions is no condition of its own
+  expect(chips({ region: "Neuland", not: ["region"] }).map((c) => [c.k, c.not])).toEqual([["region", true]]);
 });

@@ -1,0 +1,331 @@
+// The selection as a tile at the foot of the right side bar (T45): there while something is
+// filtered, one row per condition, and the tools to change it. Folded, the side bar keeps a strip
+// with the name of what is shown and the marks of the conditions.
+//
+// Every kind of condition has one mark, the same wherever the kind appears: in the tile, in the
+// folded strip and in the menu "+ Condition". All marks share the accent; a turned-round condition
+// ("not") is drawn hollow.
+
+import {
+  Baby,
+  BadgeCheck,
+  Briefcase,
+  CalendarRange,
+  ChevronDown,
+  ChevronRight,
+  CircleDashed,
+  GitFork,
+  Map as MapIcon,
+  MapPin,
+  PanelRightOpen,
+  Plus,
+  Bookmark,
+  Route,
+  RotateCcw,
+  Tag,
+  Type,
+  Undo2,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+import { data } from "../data";
+import { addFilter, chips, keys, life, nm, removeFilter, saveGroup, selected, setSel, STATUS, toggleNot, undo } from "../demo/select";
+import { fmt, keyLabel, t } from "../i18n";
+import { update, useApp, type Sel, type SelKey } from "../store";
+
+export const SEL_ICON: Record<SelKey, LucideIcon> = {
+  range: CalendarRange,
+  born: Baby,
+  move: Route,
+  place: MapPin,
+  region: MapIcon,
+  sex: Users,
+  branch: GitFork,
+  surname: Type,
+  quality: CircleDashed,
+  status: BadgeCheck,
+  tag: Tag,
+  occ: Briefcase,
+};
+
+const KIND_NAME: Record<SelKey, string> = {
+  range: "Lived",
+  born: "Born",
+  move: "Moved",
+  place: "Place",
+  region: "Region",
+  sex: "Sex",
+  branch: "Descendants of",
+  surname: "Surname",
+  quality: "Gaps",
+  status: "Status",
+  tag: "Tag",
+  occ: "Occupation",
+};
+
+export function Mark({ k, not, small }: { k: SelKey; not?: boolean; small?: boolean }) {
+  const Icon = SEL_ICON[k];
+  return (
+    <span className={`smark ${not ? "not" : ""} ${small ? "small" : ""}`}>
+      <Icon size={small ? 11 : 13} strokeWidth={2.4} />
+    </span>
+  );
+}
+
+/** Rows shown before "+n more": most selections have one to three conditions. */
+const SHOWN = 3;
+
+export function SelPanel() {
+  const s = useApp();
+  const [all, setAll] = useState(false);
+  const [adding, setAdding] = useState(false);
+  if (!s.people) return null;
+  const list = chips(s.sel);
+  if (!list.length) return null;
+  const n = selected().people.length;
+  const of = data().P.length;
+  const rows = all ? list : list.slice(0, SHOWN);
+  const fold = s.selFold;
+  return (
+    <section className={`selp ${fold ? "fold" : ""}`}>
+      <div className="selp-h" onClick={() => update({ selFold: !fold })} title={fold ? t("Show the conditions") : t("Fold to one line")}>
+        <span className="cap">{t("Selection")}</span>
+        <b className="n">{fmt(n)}</b>
+        <span className="of">
+          {t("of")} {fmt(of)}
+        </span>
+        {fold && (
+          <span className="minis">
+            {list.map((c) => (
+              <Mark key={c.k} k={c.k} not={c.not} small />
+            ))}
+          </span>
+        )}
+        <span className="chev">{fold ? <ChevronRight size={15} /> : <ChevronDown size={15} />}</span>
+      </div>
+      {!fold && (
+        <>
+          <div className="selp-list">
+            {rows.map((c) => (
+              <div className={`cond ${c.not ? "isnot" : ""}`} key={c.k} title={`${t(KIND_NAME[c.k])}: ${c.parts.filter(Boolean).join(" ")}`}>
+                <Mark k={c.k} not={c.not} />
+                <span className="v">
+                  {c.not && <i>{t("not")} </i>}
+                  {c.parts[1] ? (
+                    <>
+                      <span className="k">{c.parts[0]}</span> {c.parts[1]}
+                    </>
+                  ) : (
+                    c.parts[0]
+                  )}
+                </span>
+                <button className="neg" onClick={() => toggleNot(c.k)} title={c.not ? t("Fit the condition again") : t("Everyone but these")}>
+                  {t("not")}
+                </button>
+                <button className="ib" onClick={() => removeFilter(c.k)} title={t("Remove")}>
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+            {list.length > SHOWN && (
+              <button className="more" onClick={() => setAll(!all)}>
+                {all ? t("fewer") : t("+{n} more", { n: list.length - SHOWN })}
+              </button>
+            )}
+          </div>
+          {adding && <AddCondition sel={s.sel} done={() => setAdding(false)} />}
+          <div className="selp-tools">
+            <button className={`add ${adding ? "on" : ""}`} onClick={() => setAdding(!adding)}>
+              <Plus size={14} />
+              {t("Condition")}
+            </button>
+            <span className="sp" />
+            <button className="ib" onClick={undo} title={`${t("Back")} (${keyLabel("Ctrl+Z")})`}>
+              <Undo2 size={16} />
+            </button>
+            <button className="ib" onClick={saveGroup} title={t("Save as group")}>
+              <Bookmark size={16} />
+            </button>
+            <button className="ib" onClick={() => setSel({})} title={t("Reset: all people")}>
+              <RotateCcw size={16} />
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** The kinds a condition can be added by here; a move comes from the migrations it is drawn in. */
+const ADDABLE: SelKey[] = ["surname", "born", "range", "place", "region", "sex", "branch", "occ", "tag", "status", "quality"];
+
+/** "+ Condition": first the kind, then its value; values are those the people have, most first. */
+function AddCondition({ sel, done }: { sel: Sel; done: () => void }) {
+  const [kind, setKind] = useState<SelKey | null>(null);
+  const add = <K extends SelKey>(k: K, v: Sel[K]) => {
+    addFilter(k, v);
+    done();
+  };
+  if (!kind)
+    return (
+      <div className="selp-menu">
+        {ADDABLE.filter((k) => !keys(sel).includes(k)).map((k) => (
+          <button
+            key={k}
+            onClick={() => {
+              if (k === "branch") {
+                update({ dialog: "pick-branch" });
+                done();
+              } else setKind(k);
+            }}
+          >
+            <Mark k={k} small />
+            {t(KIND_NAME[k])}
+          </button>
+        ))}
+      </div>
+    );
+  if (kind === "born" || kind === "range") return <Years kind={kind} add={(v) => add(kind, v)} back={() => setKind(null)} />;
+  return <Values kind={kind} add={(v) => add(kind, v as never)} back={() => setKind(null)} />;
+}
+
+function Years({ kind, add, back }: { kind: "born" | "range"; add: (v: [number, number]) => void; back: () => void }) {
+  const [a, setA] = useState("");
+  const [b, setB] = useState("");
+  const ok = /^\d{3,4}$/.test(a) && /^\d{3,4}$/.test(b) && +a <= +b;
+  return (
+    <form
+      className="selp-menu one"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ok) add([+a, +b]);
+      }}
+    >
+      <div className="selp-kind" onClick={back}>
+        <Mark k={kind} small />
+        {t(KIND_NAME[kind])}
+      </div>
+      <div className="line">
+        <input className="field" autoFocus inputMode="numeric" placeholder={t("from")} value={a} onChange={(e) => setA(e.target.value)} />
+        –
+        <input className="field" inputMode="numeric" placeholder={t("to")} value={b} onChange={(e) => setB(e.target.value)} />
+        <button className="btn" disabled={!ok}>
+          {t("Add")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** The values of a kind among all people, with how many have each. */
+function valuesOf(kind: SelKey): [string, string, number][] {
+  const { P, PLACES } = data();
+  const count = new Map<string, number>();
+  const bump = (v: string | null | undefined) => v && count.set(v, (count.get(v) ?? 0) + 1);
+  for (const p of P) {
+    if (kind === "surname") bump(p.sur);
+    else if (kind === "occ") bump(p.occ);
+    else if (kind === "status") bump(p.status);
+    else if (kind === "sex") bump(p.sex === "M" || p.sex === "F" ? p.sex : null);
+    else if (kind === "tag") p.tags.forEach(bump);
+    else if (kind === "region") p.regions.forEach(bump);
+    else if (kind === "place") p.places.forEach(bump);
+    else if (kind === "quality") {
+      if (p.bq === "none") bump("nobirth");
+      if (!p.bp) bump("noplace");
+    }
+  }
+  const label = (v: string) =>
+    kind === "place"
+      ? (PLACES[v]?.name ?? "?")
+      : kind === "status"
+        ? t(STATUS[v] ?? v)
+        : kind === "sex"
+          ? v === "M"
+            ? t("Men")
+            : t("Women")
+          : kind === "quality"
+            ? v === "nobirth"
+              ? t("without date of birth")
+              : t("without place of birth")
+            : v;
+  return [...count].map(([v, n]) => [v, label(v), n] as [string, string, number]).sort((x, y) => y[2] - x[2] || x[1].localeCompare(y[1]));
+}
+
+function Values({ kind, add, back }: { kind: SelKey; add: (v: string) => void; back: () => void }) {
+  const [q, setQ] = useState("");
+  const all = useMemo(() => valuesOf(kind), [kind]);
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = all.filter(([, l]) => words.every((w) => l.toLowerCase().includes(w))).slice(0, 60);
+  return (
+    <div className="selp-menu one">
+      <div className="selp-kind" onClick={back} title={t("Another kind")}>
+        <Mark k={kind} small />
+        {t(KIND_NAME[kind])}
+      </div>
+      {all.length > 8 && (
+        <input
+          className="field"
+          autoFocus
+          placeholder={t("Find …")}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && shown[0]) add(shown[0][0]);
+          }}
+        />
+      )}
+      <div className="selp-vals">
+        {shown.map(([v, l, n]) => (
+          <button key={v} onClick={() => add(v)}>
+            <span>{l}</span>
+            <small>{fmt(n)}</small>
+          </button>
+        ))}
+        {!shown.length && <div className="unc">{t("Nothing found.")}</div>}
+      </div>
+    </div>
+  );
+}
+
+/** The folded side bar: open it again, the name of what is shown, the marks of the selection. */
+export function SideStrip() {
+  const s = useApp();
+  const { PI, PLACES } = data();
+  const list = s.people ? chips(s.sel) : [];
+  const shown =
+    s.inspect?.type === "person" && PI[s.inspect.id]
+      ? [nm(PI[s.inspect.id]), life(PI[s.inspect.id])]
+      : s.inspect?.type === "place" && PLACES[s.inspect.id]
+        ? [PLACES[s.inspect.id].name, PLACES[s.inspect.id].region]
+        : s.inspect?.type === "media"
+          ? [t("Medium"), ""]
+          : s.inspect?.type === "note"
+            ? [t("Annotation"), ""]
+            : null;
+  return (
+    <div className="sstrip" onClick={() => update({ inspOpen: true })} title={t("Unfold the side bar")}>
+      <button className="ib" title={t("Unfold the side bar")}>
+        <PanelRightOpen size={16} />
+      </button>
+      <div className="name">
+        {shown && (
+          <>
+            {shown[0]}
+            {shown[1] && <small>{shown[1]}</small>}
+          </>
+        )}
+      </div>
+      {list.length > 0 && (
+        <div className="marks" title={list.map((c) => `${c.not ? `${t("not")} ` : ""}${c.parts.filter(Boolean).join(" ")}`).join("\n")}>
+          {list.map((c) => (
+            <Mark key={c.k} k={c.k} not={c.not} />
+          ))}
+          <b>{fmt(selected().people.length)}</b>
+        </div>
+      )}
+    </div>
+  );
+}

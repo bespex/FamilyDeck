@@ -8,7 +8,7 @@ import type { MediaSort } from "./views/mediaGroups";
 export type View = "dash" | "people" | "media" | "stats" | "map" | "compare" | "graph" | "review" | "notes";
 export const VIEWS: View[] = ["dash", "people", "media", "stats", "map", "compare", "graph", "review", "notes"];
 
-export type Dialog = "settings" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "pick-start" | "pick-graph" | "export-md" | "export-ai" | null;
+export type Dialog = "settings" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "pick-start" | "pick-graph" | "pick-branch" | "export-md" | "export-ai" | null;
 export type Menu = { kind: "quick" | "app"; x: number; y: number } | null;
 /** What an annotation hangs on; `value` is the figure as it was, `ref` the person it belongs to. */
 export interface NoteDraft {
@@ -43,7 +43,11 @@ export interface Sel {
   born?: [number, number];
   /** Moved from one region to another: stations in the first, then in the second. */
   move?: [string, string];
+  /** Conditions turned round: the people they do not fit. */
+  not?: SelKey[];
 }
+/** A condition of the selection; `not` only says which of them are turned round. */
+export type SelKey = Exclude<keyof Sel, "not">;
 /** One step of the selection that Back takes back. `view`: the step also left this view (a jump
  *  from the overview), so Back returns there. */
 export interface Step {
@@ -105,6 +109,8 @@ export interface AppState {
   mediaHover: [number, number] | null;
   inspect: Inspect;
   inspOpen: boolean;
+  /** The selection tile folded to its head line (for the session). */
+  selFold: boolean;
   /** A medium shown large over the Deck (D10). */
   viewer: number | null;
   dialog: Dialog;
@@ -158,6 +164,7 @@ let state: AppState = {
   mediaHover: null,
   inspect: null,
   inspOpen: true,
+  selFold: false,
   viewer: null,
   dialog: null,
   ask: null,
