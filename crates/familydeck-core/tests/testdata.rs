@@ -38,7 +38,8 @@ fn every_reference_form() {
     let by_title = |t: &str| items.iter().find(|i| i.title.as_deref() == Some(t)).unwrap();
 
     assert_eq!((by_title("Taufe Anna").status, by_title("Taufe Anna").found), (Status::Inside, Some(Found::AsWritten)));
-    assert_eq!(by_title("Hochzeit").found, Some(Found::IgnoringCase));
+    // Windows does not tell upper from lower case: there the file is found as written
+    assert_eq!(by_title("Hochzeit").found, Some(if cfg!(windows) { Found::AsWritten } else { Found::IgnoringCase }));
     assert!(by_title("Hochzeit").primary);
     // A Windows path whose last folder is the one here: found by the end of the path
     assert_eq!(by_title("Urkunde Karl").found, Some(Found::ByPartialPath));
