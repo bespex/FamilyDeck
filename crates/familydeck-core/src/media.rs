@@ -665,7 +665,9 @@ mod tests {
         let a = r.resolve("Medien\\Kirche\\Taufe 1871.jpg");
         assert_eq!((a.status, a.found), (Status::Inside, Some(Found::AsWritten)));
         let b = r.resolve("medien\\kirche\\grab.png");
-        assert_eq!((b.status, b.found), (Status::Inside, Some(Found::IgnoringCase)));
+        // Windows does not tell upper from lower case: there the file is found as written
+        let other_case = if cfg!(windows) { Found::AsWritten } else { Found::IgnoringCase };
+        assert_eq!((b.status, b.found), (Status::Inside, Some(other_case)));
         let c = r.resolve("C:\\Alt\\Ahnen\\Taufe 1871.jpg");
         assert_eq!((c.status, c.found), (Status::Inside, Some(Found::ByName)));
         let d = r.resolve(&outside.join("Brief.pdf").to_string_lossy());
@@ -711,9 +713,12 @@ mod tests {
 
         // RootsMagic under Wine writes Z: before the real path
         let plain = Resolver::new(&project, &project, BTreeMap::new());
-        let wine = format!("Z:{}", unix.replace('/', "\\"));
-        let a = plain.resolve(&wine);
-        assert_eq!((a.status, a.found), (Status::Outside, Some(Found::WinePath)));
+        // (there is no Wine on Windows, and no path that begins with a slash)
+        if !cfg!(windows) {
+            let wine = format!("Z:{}", unix.replace('/', "\\"));
+            let a = plain.resolve(&wine);
+            assert_eq!((a.status, a.found), (Status::Outside, Some(Found::WinePath)));
+        }
         assert_eq!(plain.resolve("C:\\Ahnen\\Bilder\\Hof 1912.jpg").status, Status::Missing);
 
         let replace = Root { id: 1, kind: RootKind::Replace, from: Some("c:\\ahnen\\".into()), to: archive.clone() };

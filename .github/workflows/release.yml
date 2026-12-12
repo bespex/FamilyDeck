@@ -166,7 +166,8 @@ jobs:
 
       - name: Test
         if: always()
-        run: cargo test --workspace --locked
+        # All of them: one red test must not hide the others
+        run: cargo test --workspace --locked --no-fail-fast
 
       - name: Test the interface
         if: always()
