@@ -137,8 +137,22 @@ Voraussetzung: E7
 
 Prüfung: Die Fragen aus `docs/baum-filter.md` Abschnitt 2 lassen sich in beiden Beispieldateien stellen, ohne dass der Baum beim Ziehen eines Schiebers ruckelt.
 
+## E9: Windows-Version
+
+Status: in Arbeit
+
+Ziel: FamilyDeck lässt sich unter Windows installieren und läuft dort wie unter Linux.
+
+Voraussetzung: T67 braucht einen Rechner mit Windows; T68 die Entscheidung zur Signatur (T69)
+
+- [x] T65 Ordner für Einstellungen, Zustand, Cache und Daten unter Windows
+- [~] T66 Windows-Build in GitHub Actions: Installer und Tests
+- [ ] T67 Auf echtem Windows prüfen und nachbessern
+- [ ] T68 Windows-Installer veröffentlichen
+
+Prüfung: Der Installer aus der Release-Seite installiert ohne Handgriffe; ein Projekt mit Medien öffnet, alle Ansichten laufen; die Tests sind in der CI unter Windows grün.
+
 ## Später
 
-- Windows-Build mit Installer über GitHub Actions.
 - Weitere Dialekte und GEDCOM 7 (I5).
 - MCP-Server und Web-Betrachter (I1, I2).

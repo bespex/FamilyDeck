@@ -123,7 +123,7 @@ fn projects_root(app: &App) -> PathBuf {
         .get("projectsRoot")
         .and_then(Value::as_str)
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("FamilyDeck"))
+        .unwrap_or_else(|| settings::home().join("FamilyDeck"))
 }
 
 #[tauri::command]

@@ -74,7 +74,9 @@ FamilyDeck die geänderte Prüfsumme beim Öffnen und bietet den Re-Import an.
 - **Weitergabe:** der ganze Ordner, als Zip `<Name>.familydeck`, mit konsistentem Datenbankabzug (`VACUUM
   INTO`). Wahlweise ohne lebende Personen und ohne Anmerkungen; dann fehlt auch die GEDCOM-Datei.
 - Einstellungen und zuletzt geöffnete Projekte stehen in `~/.config/familydeck/config.toml`, Vorschaubilder
-  und Kartenkacheln im Cache des Rechners (`~/.cache/familydeck`). Geocoding-Ergebnisse gehören ins Projekt.
+  und Kartenkacheln im Cache des Rechners (`~/.cache/familydeck`). Unter Windows (D30):
+  `%APPDATA%\familydeck` für Einstellungen und Mini-GOV, `%LOCALAPPDATA%\familydeck` für Fensterzustand
+  und Vorschaubilder (`src-tauri/src/settings.rs`). Geocoding-Ergebnisse gehören ins Projekt.
 
 ## 3. Quellcode
 

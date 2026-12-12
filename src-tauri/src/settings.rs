@@ -2,16 +2,41 @@
 //! settings in ~/.config/familydeck/config.toml (appearance, language), the window's state in
 //! ~/.local/state/familydeck/ui.json (widths, what is folded). Both as plain key → value maps; the
 //! interface owns the keys.
+//!
+//! On Windows there is neither HOME nor XDG: what roams with the user (settings, the Mini-GOV) lies
+//! in %APPDATA%\familydeck, what belongs to this computer (the window's state, previews) in
+//! %LOCALAPPDATA%\familydeck. An XDG variable that is set wins on every system.
 
 use serde_json::{Map, Value};
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-fn xdg(var: &str, fallback: &str) -> PathBuf {
-    std::env::var_os(var)
+/// The user's home folder. Windows names it USERPROFILE; without either, relative paths would land
+/// in whatever folder the app was started from, so the temporary folder stands in.
+pub fn home() -> PathBuf {
+    ["HOME", "USERPROFILE"]
+        .iter()
+        .filter_map(|v| std::env::var_os(v))
         .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(fallback))
+        .find(|p| p.is_absolute())
+        .unwrap_or_else(std::env::temp_dir)
+}
+
+fn absolute(var: &str) -> Option<PathBuf> {
+    std::env::var_os(var).map(PathBuf::from).filter(|p| p.is_absolute())
+}
+
+fn xdg(var: &str, fallback: &str) -> PathBuf {
+    if let Some(dir) = absolute(var) {
+        return dir;
+    }
+    if cfg!(windows) {
+        // Settings and data roam with the user, state and cache stay on the computer
+        let local = matches!(var, "XDG_STATE_HOME" | "XDG_CACHE_HOME");
+        let (win, below) = if local { ("LOCALAPPDATA", "AppData/Local") } else { ("APPDATA", "AppData/Roaming") };
+        return absolute(win).unwrap_or_else(|| home().join(below));
+    }
+    home().join(fallback)
 }
 
 /// The app was called KinDeck: its folders in the configuration, state, data and cache directories

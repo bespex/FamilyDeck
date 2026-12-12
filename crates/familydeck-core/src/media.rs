@@ -170,7 +170,7 @@ impl Resolver {
         let mut out = vec![(self.project.clone(), 12)];
         // The GEDCOM file may have come from a home folder or a download folder full of other things:
         // look below it, but not deep, and never through a whole home folder or disk
-        let home = std::env::var_os("HOME").map(PathBuf::from).and_then(|h| h.canonicalize().ok());
+        let home = ["HOME", "USERPROFILE"].iter().find_map(|v| std::env::var_os(v)).map(PathBuf::from).and_then(|h| h.canonicalize().ok());
         let wide = self.base.parent().is_none() || home.as_deref() == Some(self.base.as_path());
         if self.base != self.project && !wide {
             out.push((self.base.clone(), 4));
@@ -310,7 +310,11 @@ fn normalize(file: &str, kind: RefKind) -> String {
             s = rest.to_owned();
         }
         s = percent_decode(&s);
-        if !s.starts_with('/') {
+        // `file:///C:/Ahnen/a.jpg` names a drive: the path is `C:/Ahnen/a.jpg`, without the slash
+        let drive = |t: &str| t.len() > 2 && t.as_bytes()[0].is_ascii_alphabetic() && t.as_bytes()[1] == b':';
+        if s.starts_with('/') && drive(&s[1..]) {
+            s.remove(0);
+        } else if !s.starts_with('/') && !drive(&s) {
             s.insert(0, '/');
         }
     }
@@ -640,6 +644,7 @@ mod tests {
         assert_eq!(classify("file:///home/x/a%20b.jpg"), RefKind::FileUri);
         assert_eq!(classify("https://example.org/a.jpg"), RefKind::Url);
         assert_eq!(normalize("file:///home/x/a%20b.jpg", RefKind::FileUri), "/home/x/a b.jpg");
+        assert_eq!(normalize("file:///C:/Ahnen/a%20b.jpg", RefKind::FileUri), "C:/Ahnen/a b.jpg");
         // A `%` before half a character must not stop the import (D6)
         assert_eq!(normalize("file:///x/50%aä.jpg", RefKind::FileUri), "/x/50%aä.jpg");
         assert_eq!(percent_decode("100%"), "100%");

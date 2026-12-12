@@ -4,6 +4,9 @@ name: Release
 # their relatives), as CodeDeck and FamilyDeck do. A tag v<version> publishes them as a release;
 # workflow_dispatch only builds (artifacts, no release). FamilyDeck has no updater yet: no signature,
 # no latest.json.
+#
+# The job `windows` builds an unsigned installer and runs the tests on Windows. It is a check, not
+# yet a release: its installer is kept as an artifact and does not go into the release.
 on:
   push:
     tags: ["v*"]
@@ -132,3 +135,39 @@ jobs:
             exit 0
           fi
           gh workflow run publish.yml -R bespex/apt
+
+  windows:
+    runs-on: windows-latest
+    # Never holds up or fails the Linux release
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: npm ci
+
+      # The installer first: it is worth having even while a test is still red on Windows
+      - name: Build the installer (NSIS, unsigned)
+        run: npm run tauri -- build --bundles nsis
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+
+      - name: Test
+        if: always()
+        run: cargo test --workspace --locked
+
+      - name: Test the interface
+        if: always()
+        run: npx vitest run

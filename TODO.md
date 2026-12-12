@@ -1,9 +1,11 @@
 # TODO
 
-<!-- Nächste Kennungen: T65, I14. -->
+<!-- Nächste Kennungen: T70, I14. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
+- [ ] T69 Windows-Installer signieren?
+  - Ohne Signatur warnt SmartScreen bei der Installation. Ein Zertifikat kostet Geld; für Testnutzer geht es ohne. Entscheidung vor T68.
 - [ ] T2 Online-Dienste bestätigen: OpenFreeMap, GeoNames offline, GOV und Nominatim auf Knopfdruck
   - Siehe: docs/online-dienste.md
 - [ ] T3 Bleiben Ancestry-Personen-IDs (XREF) zwischen zwei Exporten desselben Baums gleich?
@@ -65,6 +67,19 @@
   - [ ] Verwandtschaftsbezeichnung am Weg zwischen zwei Personen (über die Sprache, D4)
   - [ ] Zeitleiste „lebte in diesen Jahren“ mit Abspielen
   - Siehe: docs/baum-filter.md Abschnitte 2 D bis F
+
+- [~] T66 Windows-Build in GitHub Actions: Installer und Tests
+  - Warum: Pfadfehler unter Windows fallen nur auf, wenn dort gebaut und getestet wird.
+  - Fertig, wenn: der Job `windows` baut den NSIS-Installer als Artefakt, und `cargo test` und `vitest` sind dort grün.
+  - Gebaut: Job `windows` in `.github/workflows/release.yml` (hält die Linux-Version nie auf, Installer nur als Artefakt).
+  - [ ] Ersten Lauf auslösen (Actions → Release → Run workflow) und rote Tests beheben
+- [ ] T67 Auf echtem Windows prüfen und nachbessern
+  - Warum: Was die CI nicht sieht: Fenster, Schriften, Skalierung, Dialoge, Medien über das eigene Protokoll, angezeigte Pfade (kanonische Pfade tragen unter Windows den Vorsatz `\\?\`).
+  - Fertig, wenn: Projekt aus einer GEDCOM-Datei mit Medienordner anlegen, öffnen, alle Ansichten, Medienbetrachter, Mini-GOV einrichten; Befunde behoben.
+- [ ] T68 Windows-Installer veröffentlichen
+  - Warum: Die meisten Genealogie-Nutzer arbeiten unter Windows.
+  - Fertig, wenn: ein Tag legt den Installer mit Prüfsumme in die Release; die Release-Seite nennt die Installation unter Windows.
+  - Siehe: T69 (Signatur)
 
 ## Ideen
 <!-- Entwürfe. Nicht ohne ausdrückliche Freigabe umsetzen. -->
