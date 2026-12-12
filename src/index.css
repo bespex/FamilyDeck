@@ -255,14 +255,10 @@ tbody tr.cur { background: var(--sx-selection) }
 .unc { color: var(--sx-ink-3) }
 
 /* Map */
-#map { position: absolute; inset: 0 }
-.mapov { position: absolute; top: 12px; left: 12px; width: 280px; background: var(--sx-overlay, var(--sx-raised)); border: 1px solid var(--sx-overlay-line, var(--kd-line)); border-radius: var(--sx-radius-l, 10px); padding: 12px 14px; box-shadow: var(--kd-shadow); z-index: 2; max-height: calc(100% - 24px); overflow: auto }
-.bigyear { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.5px }
 .line { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 6px 0 }
-.mapov label, .chk { font-size: 13px; display: flex; gap: 7px; align-items: center; padding: 2px 0 }
+.chk { font-size: 13px; display: flex; gap: 7px; align-items: center; padding: 2px 0 }
 input[type=range], input[type=checkbox] { accent-color: var(--sx-accent) }
 input[type=range] { width: 100% }
-.maplegend { position: absolute; right: 12px; bottom: 30px; z-index: 2; background: var(--sx-overlay, var(--sx-raised)); border: 1px solid var(--sx-overlay-line, var(--kd-line)); border-radius: var(--sx-radius-m, 8px); padding: 7px 10px; font-size: 12px }
 
 
 /* Review */
@@ -436,7 +432,6 @@ button.lnk { background: none; border: 0; font: inherit; padding: 0 }
 /* Demo project (T7): the third way on the start page spans both columns */
 .way.wide { grid-column: 1 / -1 }
 .st-documented { color: var(--sx-ok) } .st-open { color: var(--sx-ink-3) } .st-unclear { color: var(--sx-warn) }
-.mapov input[type=range] { width: 100% }
 
 /* Graph of ancestors (demo project) */
 svg.ped .box rect { fill: var(--kd-card); stroke: var(--sx-line-strong); rx: 7 }

@@ -95,7 +95,7 @@ testdata/              nur erfundene GEDCOM-Dateien und Medien
 - **Starten:** `./run.sh [Ordner|Datei]` (Entwicklung mit Neuladen), `./run.sh --release`. Ohne Tauri
   läuft die Oberfläche mit erfundenen Daten im Browser: `npx vite`, Port 1450.
 - **Demo-Projekt (D11):** `src/demo/data.ts` erzeugt aus festem Startwert immer dieselbe erfundene Familie
-  (rund 1 900 Personen), `src/demo/select.ts` rechnet darauf Auswahl, Chips, Zurück, Gruppen und
+  (rund 1 900 Personen), `src/select.ts` rechnet darauf Auswahl, Chips, Zurück, Gruppen und
   Kennzahlen, `src/views/demo/` zeichnet die Ansichten. `backend.ts` beantwortet im Demo-Projekt alle
   Fragen zum Projekt aus den Attrappen statt aus dem Kern; nichts wird gespeichert. Die Karte ist bis E5
   eine eigene SVG-Zeichnung ohne Kacheln und ohne Netz (D12).
@@ -141,6 +141,29 @@ testdata/              nur erfundene GEDCOM-Dateien und Medien
   Tag-Pfade mit Anzahl, `--example vocab` Werte einzelner Tags, maskiert bis auf eine feste Wortliste.
   `--example import` importiert eine Datei in eine Datenbank im Arbeitsspeicher und zählt, was darin
   steht; auf die Platte schreibt es nichts.
+
+### Oberfläche: Auswahl, Eigenschaften, Leinwände (Stand 2026-12-12)
+
+Vier Schichten, jede kennt nur die darunter:
+
+1. **Daten** (`src/data.ts`): der Datensatz des offenen Projekts oder der Demo.
+2. **Auswahl** (`src/select.ts`, Zustand `Sel` in `src/store.ts`): die Bedingungen aller Ansichten. Feste
+   Bedingungen (Ort, Gebiet, Umkreis, Wanderung, Vorfahren …) haben je einen Schlüssel mit Prüfung und
+   Beschriftung; Bedingungen auf Eigenschaften stehen unter `Sel.crit`. Prüfregeln liegen getrennt in
+   `src/review.ts`.
+3. **Eigenschaften** (`src/criteria/`): das Register, nach dem sich einfärben und filtern lässt. `model.ts`
+   kennt nur Daten und Store; `list.ts` trägt die Einträge ein und wird einmal in `main.tsx` geladen. Die
+   Auswahl liest das Register, nicht umgekehrt die Liste die Auswahl beim Laden.
+4. **Leinwände** (`src/canvas/` gemeinsam, darüber `src/tree/` mit `views/Tree.tsx` und `src/map/` mit
+   `views/Map.tsx`): Rechnen und Zeichnen je Leinwand sind rein und getestet; die Ansicht macht aus Maus
+   und Tasten Bewegungen. Tafel, Rollenfarben, Zustand für Einfärben und Vorschau, Knöpfe und gemeinsame
+   Tasten stehen einmal in `src/canvas/`. Eine Ansicht gibt der Tafel ihre führende Frage mit (die Karte
+   „Wo?“).
+
+Bewusst nicht zusammengelegt: feste Bedingungen und Eigenschaften. Eine feste Bedingung trägt einen
+eigenen Wert (ein Rechteck, zwei Orte, eine Person), eine Eigenschaft einen Wert je Person. Eine neue
+feste Bedingung braucht Typ (`store.ts`), Prüfung und Beschriftung (`select.ts`), Zeichen und Name
+(`Selection.tsx`); der Compiler meldet jede vergessene Stelle.
 
 ## 4. Datenmodell
 

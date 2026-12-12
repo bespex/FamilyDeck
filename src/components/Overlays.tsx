@@ -9,7 +9,7 @@ import type { Appearance } from "@bespex/themes";
 import { addMediaRoot, defaultProjectsRoot, deleteMediaRoot, mediaRoots, pickFolder, recentProjects, setSetting, type MediaItem, type MediaRoot, type Recent } from "../backend";
 import { closeProject, go, importFile, openDemo, openFolder, openRecent, rootsChanged, takeIn } from "../actions";
 import { data } from "../data";
-import { addFilter, life, nm, openPerson, openPlace, setSel as setSelection, setStart, startPerson } from "../demo/select";
+import { addFilter, life, nm, openPerson, openPlace, setSel as setSelection, setStart, startPerson } from "../select";
 import { exportText } from "../views/demo/Notes";
 import { choice, keyLabel, lang, plural, setLang, t, tError, type LangChoice } from "../i18n";
 import { AXES_USED, setAppearance, useAppearance } from "../theme";

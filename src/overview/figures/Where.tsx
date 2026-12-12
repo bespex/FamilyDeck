@@ -4,7 +4,7 @@
 
 import { HBars, useSize } from "../../components/Charts";
 import { data, type Place } from "../../data";
-import { atLevel } from "../../demo/select";
+import { atLevel } from "../../select";
 import { t } from "../../i18n";
 import { useApp } from "../../store";
 import type { WherePic } from "../modules/where";

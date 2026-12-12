@@ -1,7 +1,7 @@
 // Draws the map (docs/karte.md) on one canvas: the outlines of the world, the places as circles by
 // the number of events, the moves as bows. No tiles: the outlines come with FamilyDeck, so nothing
 // leaves the computer. Circles keep their size on the screen at every zoom; only the map grows.
-import { css, type RGB } from "../tree/render";
+import { css, type RGB } from "../canvas/color";
 import type { Arc, Spot } from "./model";
 import { MapView, wx, wy, type Cam } from "./project";
 

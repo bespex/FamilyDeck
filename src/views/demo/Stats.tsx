@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 import { BarChart, Card, HBars, Legend } from "../../components/Charts";
 import { data, NO_REGION } from "../../data";
 import { LevelSwitch, PlaceModeSwitch } from "../../components/Selection";
-import { atLevel, avg, byBucket, filter, lifeSpan, one, selected } from "../../demo/select";
+import { atLevel, avg, byBucket, filter, lifeSpan, one, selected } from "../../select";
 import { t } from "../../i18n";
 
 export function StatsTools() {

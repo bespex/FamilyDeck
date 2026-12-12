@@ -9,7 +9,7 @@
 import { Baby, BadgeCheck, Bookmark, Briefcase, CalendarRange, ChevronDown, ChevronRight, CircleDashed, Copy, GitFork, GitMerge, ListFilter, Locate, Map as MapIcon, MapPin, PanelRightOpen, Plus, RotateCcw, Route, SquareDashed, Tag, Type, Undo2, Users, X, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { data, setPlaceMode, setRegionLevel, type PlaceMode, type RegionLevel } from "../data";
-import { addFilter, atLevel, chips, dropCond, flipCond, keys, resting, LEVEL_NAME, life, nm, regionName, saveGroup, selected, setSel, STATUS, twice, undo } from "../demo/select";
+import { addFilter, atLevel, chips, dropCond, flipCond, keys, resting, LEVEL_NAME, life, nm, regionName, saveGroup, selected, setSel, STATUS, twice, undo } from "../select";
 import { fmt, keyLabel, t } from "../i18n";
 import { update, useApp, type Sel, type SelKey } from "../store";
 

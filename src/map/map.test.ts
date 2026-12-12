@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from "vitest";
 import { setData } from "../data";
-import { count } from "../demo/select";
+import { count } from "../select";
 import { update } from "../store";
 import { grown } from "../testdata/families";
 import { frame, mapData } from "./model";

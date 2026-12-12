@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { File, FileCode2, FileQuestion, FileText, FolderInput, FolderSearch, Globe, ImageOff, Music, PanelLeftClose, PanelLeftOpen, Search, Star, Video, type LucideIcon } from "lucide-react";
 import { fileUrl, openExternal, previewUrl, reveal, storePreview, type FileKind, type MediaItem } from "../backend";
 import { plural, t } from "../i18n";
-import { contextMenu, evName, selected } from "../demo/select";
+import { contextMenu, evName, selected } from "../select";
 import { data, TYPE } from "../data";
 import { get, update, useApp, type AppState, type MediaKind, type MediaTab } from "../store";
 import { groupMedia, hasFile, SORT_LABEL, SORTS, STATUS_LABEL, yearStarts, type MediaSort, type MGroup, type Who } from "./mediaGroups";

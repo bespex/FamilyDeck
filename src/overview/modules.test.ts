@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import type { MediaItem } from "../backend";
 import { defaultStart, setData, type Data } from "../data";
-import { selected } from "../demo/select";
+import { selected } from "../select";
 import { update, type Sel } from "../store";
 import { grown, tiny } from "../testdata/families";
 import type { Context, ModuleId, Part } from "./model";

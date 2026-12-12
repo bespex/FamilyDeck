@@ -2,7 +2,7 @@
 // counts every chapter starts from.
 
 import type { Data } from "../../data";
-import type { Selected } from "../../demo/select";
+import type { Selected } from "../../select";
 import type { Context, Sentence } from "../model";
 import { bornIn, counted, year } from "../model";
 import { GENERATION, regionSequence } from "../regions";

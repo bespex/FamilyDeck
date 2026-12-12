@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T64, I13. -->
+<!-- Nächste Kennungen: T64, I14. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -61,6 +61,14 @@
 
 ## Ideen
 <!-- Entwürfe. Nicht ohne ausdrückliche Freigabe umsetzen. -->
+- I13 Regionale Prüfregeln, Filter und Eigenschaften je Ort
+  - Die Karte fragt anders als der Baum: Befunde und Eigenschaften, die am Ort hängen statt an der Person
+    (Ort weit abseits aller anderen der Familie, Ereignis an einem Ort vor der ersten und nach der letzten
+    Station dort, gleicher Ortsname an zwei Stellen, Sprung über hunderte Kilometer zwischen zwei
+    Ereignissen eines Jahres). Dazu ein Register je Ort neben dem je Person, das Kreise einfärbt
+    (Zuzug gegen Wegzug, erste Erwähnung, Anteil belegter Ereignisse) und geographische Prüfregeln in
+    `src/review.ts`.
+  - Siehe: docs/karte.md Abschnitt 5
 - I12 Baum-Leinwand: eigenständige Stammbäume weiter ausbauen
   - Die Flächen je Stammbaum stehen (D27). Mögliche nächste Schritte: mehr Abstand zwischen den Flächen
     (macht den Baum breiter), Klick auf den Titel als Auswahl „dieser Stammbaum“, Fläche zuklappen,

@@ -1,7 +1,7 @@
 // Comparison: two groups side by side. With a narrowed selection it is the comparison the user
 // set up (the selection against group B); otherwise the two regions most people lived in.
 
-import { atLevel, match, metrics, sameSel, type Metrics } from "../../demo/select";
+import { atLevel, match, metrics, sameSel, type Metrics } from "../../select";
 import { NO_REGION } from "../../data";
 import type { Sel } from "../../store";
 import type { Build, Part, Sentence } from "../model";

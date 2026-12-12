@@ -5,7 +5,7 @@ import { SelPanel, SideStrip } from "./Selection";
 import { ExternalLink, FolderInput, FolderOpen, Maximize2, NotebookPen, PanelRight } from "lucide-react";
 import { openExternal, reveal } from "../backend";
 import { data } from "../data";
-import { nm, person } from "../demo/select";
+import { nm, person } from "../select";
 import { t } from "../i18n";
 import { update, useApp } from "../store";
 import { FOUND_LABEL, KIND_ICON, STATUS_LABEL, Thumb } from "../views/Media";

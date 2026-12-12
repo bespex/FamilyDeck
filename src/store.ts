@@ -10,7 +10,7 @@ export type View = "dash" | "people" | "media" | "stats" | "map" | "compare" | "
 export const VIEWS: View[] = ["dash", "people", "media", "stats", "map", "compare", "graph", "tree", "review", "notes"];
 /** What the tree canvas shows about the people: a criterion of the register (`src/criteria/`), and
  *  for a relation the person it is read from (docs/baum-filter.md). */
-export interface TreeShow {
+export interface Show {
   id: string;
   ref?: string;
   /** The second person of a relation between two. */
@@ -183,16 +183,16 @@ export interface AppState {
   depth: number;
   /** The tree canvas (D25): the program bar floats there and is open; the colour of the shapes;
    *  the height of the tree fills the window far out; lines; men above, women below far out. */
-  treeSide: boolean;
-  treeShow: TreeShow | null;
+  canvasSide: boolean;
+  show: Show | null;
   treeParts: TreeParts;
   treeStretch: boolean;
   treeLines: boolean;
   /** How many steps of kinship from the chosen person the lines stand out for; 0 none, 99 all. */
   treeKin: number;
   /** The panel "Show and narrow" is open; and: every control of the tree canvas is put away. */
-  treePanel: boolean;
-  treeBare: boolean;
+  canvasPanel: boolean;
+  canvasBare: boolean;
   treeBands: boolean;
   /** Whoever married far from the own siblings gets a second place among them. */
   treeTwice: boolean;
@@ -245,14 +245,14 @@ let state: AppState = {
   overviewLayout: "compact",
   overviewAnchor: null,
   depth: 4,
-  treeSide: false,
-  treeShow: { id: "surname" },
+  canvasSide: false,
+  show: { id: "surname" },
   treeParts: "soft",
   treeStretch: true,
   treeLines: true,
   treeKin: 1,
-  treePanel: true,
-  treeBare: false,
+  canvasPanel: true,
+  canvasBare: false,
   treeBands: true,
   treeTwice: true,
   reviewKind: null,

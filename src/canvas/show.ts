@@ -6,8 +6,8 @@
 import { criterion, field, type Criterion } from "../criteria/model";
 import type { Data } from "../data";
 import { t } from "../i18n";
-import type { CritCond, TreeShow } from "../store";
-import { MAX_CATS, mix, type RGB } from "../tree/render";
+import type { CritCond, Show } from "../store";
+import { MAX_CATS, mix, type RGB } from "./color";
 
 export interface ShowCat {
   label: string;
@@ -43,7 +43,7 @@ const STEPS = 5, BARS = 24;
 export const KIND_WORD = { cat: "Colours", num: "Run", flag: "Mark" } as const;
 
 /** `within`: per person whether it is in the narrowing (1); `null`: everybody is. */
-export function shownOf(show: TreeShow | null, d: Data, c: ShowColors, within: Uint8Array | null): Shown {
+export function shownOf(show: Show | null, d: Data, c: ShowColors, within: Uint8Array | null): Shown {
   const n = d.P.length, cat = new Uint8Array(n);
   const crit = show ? criterion(show.id) : undefined;
   const inside = (i: number) => !within || within[i] === 1;

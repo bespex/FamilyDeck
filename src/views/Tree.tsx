@@ -3,65 +3,25 @@
 // map float above it. Drawing is the renderer's (`src/tree/`); this file feeds it people, colours
 // and the shared selection and turns pointer and keys into movements.
 
-import { Copy, Eye, EyeOff, Filter, Layers, Maximize, Minus, PanelLeft, Plus, Rows2, Spline, SquareDashedMousePointer, Undo2, UnfoldVertical, Users } from "lucide-react";
+import { Copy, Layers, Maximize, Minus, Plus, Rows2, Spline, SquareDashedMousePointer, Undo2, UnfoldVertical, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { data, dataRev, type Data, type Person } from "../data";
 import { PersonFind } from "../components/PersonFind";
 import { criterion, field, holds, kinSteps } from "../criteria/model";
 import { partNames } from "../tree/parts";
-import { addCrit, addFilter, contextMenu, life, match, narrows, nm, openPerson, setStart, startPerson } from "../demo/select";
+import { addCrit, addFilter, contextMenu, life, nm, openPerson, setStart, startPerson } from "../select";
 import { fmt, plural, t } from "../i18n";
-import { get, toast, update, useApp, type TreeParts, type TreeShow } from "../store";
-import { useAppearance } from "../theme";
+import { toast, update, useApp, type TreeParts, type Show } from "../store";
 import { GEO, PLACE, type TreeModel } from "../tree/layout";
 import { treeModel } from "../tree/model";
 import { nameForms } from "../tree/name";
-import { css, mix, TreeRenderer, type RGB, type TreeColors, type TreeText } from "../tree/render";
-import { TreePanel, type Live } from "./TreePanel";
-import { shownOf } from "./treeShow";
+import { css, mix } from "../canvas/color";
+import { useShow } from "../canvas/useShow";
+import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelTools, SideTool, Tool } from "../canvas/frame";
+import { TreeRenderer, type TreeText } from "../tree/render";
+import { ShowPanel } from "../canvas/Panel";
 
 const { W, H, PITCH } = GEO;
-
-// ---- Colours: roles of the theme, resolved to numbers once, because a canvas cannot read `var()` ----
-let probe: HTMLElement | null = null;
-let px1: CanvasRenderingContext2D | null = null;
-function role(name: string): RGB {
-  if (!probe) {
-    probe = document.createElement("i");
-    probe.style.display = "none";
-    document.body.appendChild(probe);
-    px1 = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
-  }
-  probe.style.color = `var(${name})`;
-  px1!.clearRect(0, 0, 1, 1);
-  px1!.fillStyle = getComputedStyle(probe).color;
-  px1!.fillRect(0, 0, 1, 1);
-  const d = px1!.getImageData(0, 0, 1, 1).data;
-  return [d[0], d[1], d[2]];
-}
-interface Roles extends TreeColors {
-  series: RGB[];
-  ok: RGB;
-  warn: RGB;
-  danger: RGB;
-}
-export function readRoles(): Roles {
-  const bg = role("--sx-bg"), ink3 = role("--sx-ink-3");
-  return {
-    bg, ink3,
-    panel: role("--sx-raised"),
-    ink: role("--sx-ink"),
-    ink2: role("--sx-ink-2"),
-    accent: role("--sx-accent"),
-    edge: mix(bg, ink3, 0.75),
-    edgeDim: mix(bg, ink3, 0.2),
-    couple: role("--sx-ink-2"),
-    series: [1, 2, 3, 4, 5, 6].map((i) => role(`--sx-series-${i}`)),
-    ok: role("--sx-ok"),
-    warn: role("--sx-warn"),
-    danger: role("--sx-danger"),
-  };
-}
 
 export const PARTS_NAME: Record<TreeParts, string> = { off: "off", soft: "quiet", strong: "in colour" };
 
@@ -79,7 +39,6 @@ const MINI_W = 230, MINI_H = 84;
 
 export function Tree() {
   const s = useApp();
-  const appearance = useAppearance();
   const rev = dataRev();
   const d = data();
   // The tree is laid out around the start person: its father's side left, its mother's side right
@@ -93,28 +52,12 @@ export function Tree() {
     const x = textOf(d);
     return { name: perPlace(x.name), life: perPlace(x.life), more: perPlace(x.more), stats: perPlace(x.stats) };
   }, [rev, model]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the roles change with the theme
-  const roles = useMemo(readRoles, [appearance]);
   // Family trees in colour are a look at the whole, not a view to work in: while it is on, the
   // people carry one colour, or two meanings of colour would lie on each other. What they were
   // coloured by is kept and comes back with the quiet areas; choosing a colour for the people
   // ends the look.
   const partsInColour = s.treeParts === "strong" && model.parts.n > 0;
-  // What the pointer is on in the panel "Show": a criterion to preview, a value or a range to see alone
-  const [peek, setPeek] = useState<TreeShow | null>(null);
-  const [live, setLive] = useState<Live | null>(null);
-  const narrowed = narrows(s.sel);
-  // Per person: in the narrowing. The legend counts these, the tree greys out the others
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const within = useMemo(() => (narrowed ? Uint8Array.from(d.P, (p) => (match(p, s.sel) ? 1 : 0)) : null), [rev, s.sel, s.regionLevel, s.rev]);
-  const show = partsInColour ? null : (peek ?? s.treeShow);
-  const set = partsInColour ? null : s.treeShow;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const shown = useMemo(() => shownOf(show, d, roles, within), [rev, show?.id, show?.ref, show?.ref2, roles, within, s.regionLevel, s.rev]);
-  // The panel keeps showing what is set while the pointer previews another criterion, or its
-  // rows would move under the pointer
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const fixed = useMemo(() => (peek ? shownOf(set, d, roles, within) : shown), [shown, peek, set?.id, set?.ref, set?.ref2]);
+  const { roles, within, shown, fixed, live, setPeek, setLive } = useShow(partsInColour);
   const fill = useMemo(() => ({ cats: shown.cats, cat: Uint8Array.from(model.who, (p) => shown.cat[p]) }), [shown, model]);
   // The family trees the tree falls into: each named after the surname most of its people carry
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -168,12 +111,13 @@ export function Tree() {
     r.fitAll(false);
   }, [model, text]);
   useEffect(() => {
-    R.current!.setColors(roles, getComputedStyle(document.body).fontFamily);
+    // The lines are mixed from ground and ink, so that they sit back in every theme
+    R.current!.setColors({ ...roles, edge: mix(roles.bg, roles.ink3, 0.75), edgeDim: mix(roles.bg, roles.ink3, 0.2), couple: roles.ink2 }, getComputedStyle(document.body).fontFamily);
   }, [roles, model]);
   useEffect(() => {
     const r = R.current!;
     r.setFill(fill.cat, fill.cats.map((c) => c.rgb));
-    r.setStroke(new Uint8Array(model.n), [role("--sx-line-strong")]);
+    r.setStroke(new Uint8Array(model.n), [roles.line]);
     r.setMarks(shown.marks ? Uint8Array.from(model.who, (p) => shown.marks![p]) : null, roles.warn);
   }, [fill, shown, roles, model]);
   // Whose lines stand out: those of a relation that is shown (ancestors, a way between two), else
@@ -375,7 +319,7 @@ export function Tree() {
     } catch {
       // A pointer that is already gone
     }
-    if (s.treeSide) update({ treeSide: false });
+    if (s.canvasSide) update({ canvasSide: false });
     drag.current = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, rect: e.button === 0 && (rectMode.current || e.shiftKey) };
     point(-1);
   };
@@ -473,8 +417,7 @@ export function Tree() {
       l: () => update((st) => ({ treeLines: !st.treeLines })),
       g: () => update((st) => ({ treeBands: !st.treeBands })),
       d: () => update((st) => ({ treeTwice: !st.treeTwice })),
-      k: () => update((st) => ({ treePanel: !st.treePanel })),
-      b: () => update((st) => ({ treeBare: !st.treeBare })),
+      ...CANVAS_KEYS,
       x: () => walk("x"),
       M: () => void act.measure(),
       n: () => act.hit(1),
@@ -483,14 +426,10 @@ export function Tree() {
       f: () => findBox.current?.focus(),
     };
     const keydown = (e: KeyboardEvent) => {
-      const app = get();
-      if (!R.current || app.dialog || app.ask || app.menu || app.viewer != null) return;
-      if (/INPUT|TEXTAREA|SELECT/.test((document.activeElement as HTMLElement | null)?.tagName ?? "")) return;
+      if (!R.current || !keyIsFree()) return;
       if (e.key === "Escape") {
         if (rectMode.current) setRect(false);
-        else if (app.treeBare) update({ treeBare: false });
-        else if (app.treeSide) update({ treeSide: false });
-        else if (app.inspect) update({ inspect: null });
+        else escapeCanvas();
         return;
       }
       if (e.key.startsWith("Arrow")) {
@@ -535,7 +474,7 @@ export function Tree() {
     // The chosen person is the first of a relation between two
     const other = chosenId && chosenId !== q.id ? d.PI[chosenId] : null;
     // Showing something ends the look at the family trees in colour (D27)
-    const look = (treeShow: TreeShow) => update({ treeShow, ...(partsInColour ? { treeParts: "soft" as const } : {}) });
+    const look = (show: Show) => update({ show, ...(partsInColour ? { treeParts: "soft" as const } : {}) });
     contextMenu(e, [
       { head: nm(q) },
       { label: t("Details"), run: () => openPerson(q.id) },
@@ -569,23 +508,12 @@ export function Tree() {
     for (let q = model.twin[hover], i = 0; q >= 0 && q !== hover && i < 8 && !otherTree; q = model.twin[q], i++)
       if (model.part[q] !== model.part[hover]) otherTree = partTitle[model.part[q]] ?? "";
   const parents = hp?.famc ? [d.FI[hp.famc]?.h, d.FI[hp.famc]?.w].map((id) => (id ? d.PI[id] : null)).filter((p): p is Person => !!p) : [];
-  const Tool = ({ k, title, on, run, children }: { k?: string; title: string; on?: boolean; run: () => void; children: React.ReactNode }) => (
-    <button className={`ib ${on ? "on" : ""}`} onClick={run} title={k ? `${t(title)} (${k})` : t(title)}>
-      {children}
-    </button>
-  );
   return (
-    <div className={`tree ${s.treeBare ? "bare" : ""}`}>
+    <div className={`tree ${s.canvasBare ? "bare" : ""}`}>
       <canvas ref={cv} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => !drag.current && point(-1)} onDoubleClick={(e) => (R.current!.remember(), R.current!.wheelZoom(...local(e), e.shiftKey ? 0.4 : 2.5))} onContextMenu={menu} />
-      {s.treeBare && (
-        <button className="tfloat tback ib" onClick={() => update({ treeBare: false })} title={`${t("Show the controls again")} (B)`}>
-          <Eye size={16} />
-        </button>
-      )}
+      <BareBack />
       <div className="tfloat tbar2">
-        <Tool title="Program bar" on={s.treeSide} run={() => update({ treeSide: !s.treeSide })}>
-          <PanelLeft size={16} />
-        </Tool>
+        <SideTool />
         <i />
         <Tool k="0" title="The whole tree" run={act.fit}>
           <Maximize size={16} />
@@ -645,14 +573,9 @@ export function Tree() {
           </label>
         )}
         <i />
-        <Tool k="K" title="Colour and filter" on={s.treePanel} run={() => update({ treePanel: !s.treePanel })}>
-          <Filter size={16} />
-        </Tool>
-        <Tool k="B" title="Put all controls away" run={() => update({ treeBare: true })}>
-          <EyeOff size={16} />
-        </Tool>
+        <PanelTools />
       </div>
-      {s.treePanel && <TreePanel shown={fixed} rests={partsInColour} refId={(s.inspect?.type === "person" ? s.inspect.id : null) ?? start} within={within} hitCount={hitCount} onPeek={setPeek} onLive={setLive} />}
+      {s.canvasPanel && <ShowPanel shown={fixed} rests={partsInColour} refId={(s.inspect?.type === "person" ? s.inspect.id : null) ?? start} within={within} hitCount={hitCount} onPeek={setPeek} onLive={setLive} />}
       <div className="tfloat tmini">
         <canvas ref={mini} style={{ width: MINI_W, height: MINI_H }} onPointerDown={(e) => (e.currentTarget.setPointerCapture(e.pointerId), miniGo(e))} onPointerMove={(e) => e.buttons && miniGo(e)} />
         <div ref={miniView} className="mv" />

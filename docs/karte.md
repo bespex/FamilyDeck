@@ -39,7 +39,7 @@ Projektion ist Web-Mercator (`src/map/project.ts`), damit eine spätere Kachel-E
 
 ## 3. Einfärben und Filtern wie im Baum
 
-Dieselbe Tafel wie in der Baum-Leinwand (`TreePanel`, D28), dieselben Eigenschaften, derselbe Zustand:
+Dieselbe Tafel wie in der Baum-Leinwand (`ShowPanel`, D28), dieselben Eigenschaften, derselbe Zustand:
 Was im Baum eingefärbt ist, ist es auch auf der Karte.
 
 - **Einfärben nach** einer Eigenschaft teilt jeden Kreis in Tortenstücke nach den Werten der Personen
@@ -86,6 +86,9 @@ Wanderungen, `P` abspielen, `F` Person suchen, `K` Tafel, `B` alle Bedienelement
 - Messung an den Beispieldateien: Anteil der Ereignisse auf der Karte (Ziel über 90 %). Von den
   kuratierten Orten haben in beiden rund 87 % eigene Koordinaten; der Anteil der Ereignisse ist in der
   App abzulesen.
+- Regionale Prüfregeln und Eigenschaften je Ort statt je Person (I13): die Karte stellt teils dieselben,
+  oft aber eigene Fragen. Das Register der Eigenschaften und die Prüfregeln sind dafür getrennt und
+  erweiterbar angelegt (`docs/architektur.md` Abschnitt 3).
 - Ideen für weitere geographische Filter und Darstellungen, noch nicht gebaut:
   - Freihand-Gebiet (Lasso) und Gebiet aus einer Region des Ortsverzeichnisses (Klick auf ein Land oder
     einen Kreis statt Rechteck).

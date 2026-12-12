@@ -3,7 +3,7 @@
 
 import { BookOpenText } from "lucide-react";
 import { go } from "../actions";
-import { VIEW_NAME } from "../demo/select";
+import { VIEW_NAME } from "../select";
 import { t } from "../i18n";
 import { useApp } from "../store";
 import { MODULES, type Content, type ModuleId } from "./model";

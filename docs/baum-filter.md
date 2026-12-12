@@ -5,7 +5,7 @@ Stand: 2026-12-12 (D28). Vorgabe für die Etappe E8; Grundlage ist die Sammlung 
 
 **Gebaut:** das Register (`src/criteria/`, 58 Kriterien), die Erweiterung der gemeinsamen Auswahl
 (`Sel.crit`), die Tafel „Zeigen“ mit Suche, Stöbern, Vorschau beim Überfahren, Legende und Schieber
-(`src/views/TreePanel.tsx`, `treeShow.ts`), Marken im Renderer, das Rechtsklick-Menü an der Person, von
+(`src/canvas/Panel.tsx`, `src/canvas/show.ts`), Marken im Renderer, das Rechtsklick-Menü an der Person, von
 Treffer zu Treffer (`N`, Umschalt+`N`), Treffer je Stammbaum in der Leiste unten. Dazu:
 
 - **Linien als Darstellung:** Kriterien mit `lines` (Vorfahren, Nachkommen, Weg zwischen zwei) ziehen die
@@ -14,7 +14,7 @@ Treffer zu Treffer (`N`, Umschalt+`N`), Treffer je Stammbaum in der Leiste unten
   (`treeKin`: aus, 1, 2, 3, 4, 6 Schritte, alle verbundenen; ein Schritt führt in die eigenen Familien:
   Eltern, Geschwister, Partner, Kinder).
 - **Zwei Personen:** „Weg zwischen“ und „Gemeinsame Vorfahren von“ fragt man im Rechtsklick-Menü der
-  zweiten Person; die gewählte ist die erste (`TreeShow.ref2`, `CritCond.ref2`).
+  zweiten Person; die gewählte ist die erste (`Show.ref2`, `CritCond.ref2`).
 - **Verwandtschaftsschritte** zu einer Person als Zahl: Der Schieber grenzt auf „bis Grad n“ ein.
 - **Stammbaum und Generation** als Kriterien; die Namen der Stammbäume rechnet `src/tree/parts.ts`.
 - **Struktur:** verbindet zwei Stammbäume, Vorfahr auf mehr als einem Weg, mit Verwandten verheiratet,

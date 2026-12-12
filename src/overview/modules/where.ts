@@ -2,7 +2,7 @@
 // the other. Circles and arcs need coordinates; without them the places stand as bars.
 
 import type { Data } from "../../data";
-import { regionPath } from "../../demo/select";
+import { regionPath } from "../../select";
 import type { Build, Part, Sentence, Target } from "../model";
 import { counted, MIN_MOVE, year } from "../model";
 import { regionSequence, type Epoch } from "../regions";

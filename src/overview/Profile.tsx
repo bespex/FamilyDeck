@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { Info, X } from "lucide-react";
 import { go } from "../actions";
 import { setSetting } from "../backend";
-import { selText, VIEW_NAME } from "../demo/select";
+import { selText, VIEW_NAME } from "../select";
 import { fmt, LOCALE, plural, t, T } from "../i18n";
 import { update, useApp } from "../store";
 import { FileCards } from "../views/FileCards";

@@ -1,9 +1,10 @@
 import { beforeEach, expect, test } from "vitest";
 import { setData } from "../data";
-import { addCrit, chips, count, match, removeCrit, toggleCritNot } from "../demo/select";
+import { addCrit, chips, count, match, removeCrit, toggleCritNot } from "../select";
 import { get, update } from "../store";
 import { grown } from "../testdata/families";
-import { shownOf } from "../views/treeShow";
+import { shownOf } from "../canvas/show";
+import "./list";
 import { criteria, criterion, field, kinOf, kinSteps } from "./model";
 
 update({ regionLevel: "region" });

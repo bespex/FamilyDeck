@@ -5,7 +5,7 @@ import { Bookmark, Plus } from "lucide-react";
 import { NoteButton } from "../../components/Charts";
 import { LevelSwitch } from "../../components/Selection";
 import { data } from "../../data";
-import { atLevel, fmtN, match, metrics, one, pct, sameSel, selected, selText, type Metrics } from "../../demo/select";
+import { atLevel, fmtN, match, metrics, one, pct, sameSel, selected, selText, type Metrics } from "../../select";
 import { t } from "../../i18n";
 import { update, useApp } from "../../store";
 

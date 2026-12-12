@@ -1,7 +1,7 @@
 // Open: what is to be cleared up. The items of the review that concern the selection by kind, how
 // many people have date and place of birth, and what the import report names.
 
-import { reviewOf, REVIEW_KINDS } from "../../demo/select";
+import { reviewOf, REVIEW_KINDS } from "../../review";
 import type { Build, Sentence } from "../model";
 import { counted } from "../model";
 

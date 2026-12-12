@@ -2,7 +2,7 @@
 // people may still be alive is drawn but not used for a sentence: of them, the file knows those who
 // died young, and their span says nothing yet (P6).
 
-import { age } from "../../demo/select";
+import { age } from "../../select";
 import type { Build, Sentence } from "../model";
 import { bornIn, MIN_GROUP, SAME, year } from "../model";
 

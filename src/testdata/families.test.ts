@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import { defaultStart, fromCore, setData, stations, type Person, type Place } from "../data";
 import type { Dataset } from "../backend";
-import { chips, match, metrics } from "../demo/select";
+import { chips, match, metrics } from "../select";
 import { grown, researched, tiny } from "./families";
 import { update } from "../store";
 // The test families name their districts: ask regions there

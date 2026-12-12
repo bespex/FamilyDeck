@@ -24,7 +24,8 @@ import {
 import { go, openFolder } from "../actions";
 import { fmt, keyLabel, plural, t } from "../i18n";
 import { data, timeSpan } from "../data";
-import { addFilter, contextMenu, count as countOf, deleteGroup, removeFilter, reviewItems, sameSel, saveGroup, selected, setSel, VIEW_NAME } from "../demo/select";
+import { reviewItems } from "../review";
+import { addFilter, contextMenu, count as countOf, deleteGroup, removeFilter, sameSel, saveGroup, selected, setSel, VIEW_NAME } from "../select";
 import { update, useApp, VIEWS, type View } from "../store";
 import { mediaYearsCount } from "../views/Media";
 

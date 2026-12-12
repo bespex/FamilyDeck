@@ -1,7 +1,7 @@
 // Comparison: three figures of group A against group B. Each side is an entry into the comparison.
 
 import { go } from "../../actions";
-import { one, selText } from "../../demo/select";
+import { one, selText } from "../../select";
 import { t } from "../../i18n";
 import type { CmpPic } from "../modules/cmp";
 import { leap } from "../Say";

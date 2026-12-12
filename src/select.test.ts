@@ -1,8 +1,9 @@
 import { beforeEach, expect, test } from "vitest";
-import { setData } from "../data";
-import { get, update } from "../store";
-import { grown } from "../testdata/families";
-import { count, jump, match, regionPath, reviewOf, setSel, undo } from "./select";
+import { setData } from "./data";
+import { get, update } from "./store";
+import { grown } from "./testdata/families";
+import { reviewOf } from "./review";
+import { count, jump, match, regionPath, setSel, undo } from "./select";
 
 // The test families name their districts: ask regions there
 update({ regionLevel: "region" });

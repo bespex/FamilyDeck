@@ -3,7 +3,7 @@
 // leads to the graph at that place.
 
 import { data } from "../../data";
-import { life, nm } from "../../demo/select";
+import { life, nm } from "../../select";
 import { t } from "../../i18n";
 import { update } from "../../store";
 import type { KinPic } from "../modules/kin";

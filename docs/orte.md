@@ -146,7 +146,7 @@ mit den meisten erkannten Ebenen). Die Ansichten fragen nach der Region **auf ei
 5. Mit Koordinaten (E5) kommt ein Abstand dazu: Wechsel unter etwa 10 km heißen „Umzug in der Nähe“ und
    lassen sich ausblenden.
 
-**Umgesetzt (T39)** in `src/data.ts` (`regionAt`, `stations`) und `src/demo/select.ts` (`regionPath`):
+**Umgesetzt (T39)** in `src/data.ts` (`regionAt`, `stations`) und `src/select.ts` (`regionPath`):
 
 - Ein Schalter **Gegend | Land** gilt für alle Ansichten zugleich (Kopf von Statistik und Vergleich; die
   Karte bekommt ihn mit T46), für die Sitzung, Vorgabe Gegend (bis T41 vorläufig Land, weil die meisten

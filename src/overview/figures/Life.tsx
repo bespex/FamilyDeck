@@ -2,7 +2,7 @@
 // whose people may still live, or one with too few people for a firm word.
 
 import { LineChart, type LinePoint } from "../../components/Charts";
-import { one } from "../../demo/select";
+import { one } from "../../select";
 import { t } from "../../i18n";
 import { MIN_GROUP } from "../model";
 import { STEP, type LifePic } from "../modules/life";

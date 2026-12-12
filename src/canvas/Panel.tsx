@@ -7,11 +7,11 @@ import { ChevronDown, ChevronRight, CircleDot, Filter, ListTree, Palette, Pause,
 import { useEffect, useRef, useState } from "react";
 import { criteria, field, GROUPS, type Criterion, type Group } from "../criteria/model";
 import { data } from "../data";
-import { addCrit, chips, dropCond, flipCond, nm } from "../demo/select";
+import { addCrit, chips, dropCond, flipCond, nm } from "../select";
 import { fmt, t } from "../i18n";
-import { update, useApp, type CritCond, type TreeShow } from "../store";
-import { css } from "../tree/render";
-import { KIND_WORD, valuesOf, type Shown } from "./treeShow";
+import { update, useApp, type CritCond, type Show } from "../store";
+import { css } from "./color";
+import { KIND_WORD, valuesOf, type Shown } from "./show";
 
 // How a criterion shows, as a sign: colours, a run, marks
 const KIND_ICON = { cat: Palette, num: SlidersHorizontal, flag: CircleDot } as const;
@@ -138,11 +138,13 @@ function Range({ lo, hi, hist, blanks, onLive, onSet }: { lo: number; hi: number
   );
 }
 
-export function TreePanel({ shown, rests, refId, within, hitCount, onPeek, onLive }: { shown: Shown; rests: boolean; refId: string | null; within: Uint8Array | null; hitCount: number; onPeek: (s: TreeShow | null) => void; onLive: (l: Live | null) => void }) {
+/** `lead`: the question this view asks first (the map: "Where?"); it stands on top and open. */
+export function ShowPanel({ shown, rests, refId, within, hitCount, lead, onPeek, onLive }: { shown: Shown; rests: boolean; refId: string | null; within: Uint8Array | null; hitCount: number; lead?: Group; onPeek: (s: Show | null) => void; onLive: (l: Live | null) => void }) {
   const s = useApp();
   const d = data();
   const [q, setQ] = useState("");
-  const [open, setOpen] = useState<Group | null>(null);
+  const [open, setOpen] = useState<Group | null>(lead ?? null);
+  const groups = lead ? [...GROUPS.filter(([g]) => g === lead), ...GROUPS.filter(([g]) => g !== lead)] : GROUPS;
   // The property whose values stand open to filter by
   const [pick, setPick] = useState<string | null>(null);
   const all = criteria();
@@ -158,13 +160,13 @@ export function TreePanel({ shown, rests, refId, within, hitCount, onPeek, onLiv
     for (let i = 0; i < d.P.length; i++) if ((!within || within[i]) && (f.cat ? f.cat[i] != null : f.num ? !Number.isNaN(f.num[i]) : f.flag![i])) n++;
     return n;
   };
-  const showOf = (c: Criterion): TreeShow => ({ id: c.id, ...(c.ref && refId ? { ref: refId } : {}) });
+  const showOf = (c: Criterion): Show => ({ id: c.id, ...(c.ref && refId ? { ref: refId } : {}) });
   const take = (c: Criterion, narrow: boolean) => {
     onPeek(null);
     setQ("");
     if (narrow && c.kind === "flag") return addCrit(c.id, true, c.ref ? (refId ?? undefined) : undefined);
     // Choosing what to show ends the look at the family trees in colour (D27)
-    update({ treeShow: showOf(c), ...(rests ? { treeParts: "soft" as const } : {}) });
+    update({ show: showOf(c), ...(rests ? { treeParts: "soft" as const } : {}) });
   };
   const conds = chips(s.sel);
   const crit = shown.crit;
@@ -207,7 +209,7 @@ export function TreePanel({ shown, rests, refId, within, hitCount, onPeek, onLiv
         <h4>
           <ListTree size={14} />
           {t("Choose a property")}
-          <button className="ib" onClick={() => update({ treePanel: false })} title={`${t("Put the panel away")} (K)`}>
+          <button className="ib" onClick={() => update({ canvasPanel: false })} title={`${t("Put the panel away")} (K)`}>
             <X size={14} />
           </button>
         </h4>
@@ -223,7 +225,7 @@ export function TreePanel({ shown, rests, refId, within, hitCount, onPeek, onLiv
         {words.length > 0 && found.map(row)}
         {words.length > 0 && !found.length && <div className="hint">{t("No criterion of that name")}</div>}
         {!words.length &&
-          GROUPS.map(([g, name]) => (
+          groups.map(([g, name]) => (
             <div key={g} className={`grp ${open === g ? "on" : ""}`}>
               <button onClick={() => setOpen(open === g ? null : g)}>
                 {open === g ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
@@ -249,7 +251,7 @@ export function TreePanel({ shown, rests, refId, within, hitCount, onPeek, onLiv
                 <b>{t(crit.name)}</b>
                 {shownRef && ` ${shownRef}`}
               </span>
-              <button className="ib" onClick={() => update({ treeShow: null })} title={t("Remove")}>
+              <button className="ib" onClick={() => update({ show: null })} title={t("Remove")}>
                 <X size={13} />
               </button>
             </div>

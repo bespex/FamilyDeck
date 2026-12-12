@@ -20,7 +20,7 @@ import { People, PeopleTools } from "./views/demo/People";
 import { Review, ReviewTools } from "./views/demo/Review";
 import { Stats, StatsTools } from "./views/demo/Stats";
 import type { ReactNode } from "react";
-import { narrows } from "./demo/select";
+import { narrows } from "./select";
 import { useApp } from "./store";
 
 export default function App() {
@@ -49,7 +49,7 @@ export default function App() {
   const tools = !s.project ? null : s.view === "media" ? <MediaTools /> : computed ? computed[1] : null;
   return (
     <>
-      <div id="app" className={[s.inspOpen ? "" : "insp-closed", canvas ? "canvas" : "", canvas && s.treeSide ? "side-open" : "", canvas && s.inspOpen && (s.inspect || narrows(s.sel)) ? "has-insp" : ""].join(" ")}>
+      <div id="app" className={[s.inspOpen ? "" : "insp-closed", canvas ? "canvas" : "", canvas && s.canvasSide ? "side-open" : "", canvas && s.inspOpen && (s.inspect || narrows(s.sel)) ? "has-insp" : ""].join(" ")}>
         <Side />
         <section id="deckcol">
           <div id="deck">

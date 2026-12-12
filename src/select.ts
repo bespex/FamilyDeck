@@ -3,14 +3,13 @@
 // also shows the people, the right button opens a menu.
 
 import type { MouseEvent } from "react";
-import { fmt, LOCALE, t, tError } from "../i18n";
-import { get, toast, update, type CritCond, type CtxItem, type NoteDraft, type Sel, type SelKey, type View } from "../store";
-import * as be from "../backend";
-import { shownTwice } from "../tree/model";
-import { km, lonLat } from "../map/project";
-import { criterion, holds, kinOf } from "../criteria/model";
-import "../criteria/list";
-import { data, dataRev, defaultStart, NO_REGION, regionAt, stations, THIS_YEAR, type Data, type Ev, type Family, type Person, type Quality, type RegionLevel } from "../data";
+import { fmt, LOCALE, t, tError } from "./i18n";
+import { get, toast, update, type CritCond, type CtxItem, type NoteDraft, type Sel, type SelKey, type View } from "./store";
+import * as be from "./backend";
+import { shownTwice } from "./tree/model";
+import { km, lonLat } from "./map/project";
+import { criterion, holds, kinOf } from "./criteria/model";
+import { data, dataRev, defaultStart, NO_REGION, regionAt, stations, THIS_YEAR, type Ev, type Family, type Person, type Quality, type RegionLevel } from "./data";
 
 // ---- Matching ----
 
@@ -612,104 +611,5 @@ export function byBucket(ps: Person[], step: number, fn: (group: Person[]) => nu
 }
 
 export const lifeSpan = (group: Person[]) => avg(group.map(age).filter(known).filter((a) => a >= 5));
-
-/** Something in the data that looks wrong: whom it concerns, of which kind it is, and the sentence
- *  that says it (a key for `t()` with its values). */
-export interface ReviewItem {
-  p: string;
-  kind: string;
-  key: string;
-  values: Record<string, number>;
-}
-/** The kinds of review items, in the order the review lists them. */
-export const REVIEW_KINDS = ["Death before birth", "Born before the mother", "Age of the mother at the birth", "Older than 100 years", "Born after a parent's death", "Siblings too close", "Sex does not fit the role", "Own ancestor", "Link without a source"];
-
-/** Everything in a project's data that looks wrong. */
-export function reviewOf(d: Data): ReviewItem[] {
-  const { P, F, PI, anomalies } = d;
-  const out: ReviewItem[] = [];
-  anomalies.forEach((a) => out.push({ p: a.p, kind: REVIEW_KINDS[0], key: "Death ({d}) before birth ({b}): digits swapped?", values: { d: a.died, b: a.born } }));
-  F.forEach((f) => {
-    const w = f.w != null ? PI[f.w] : undefined;
-    if (!w || w.sex === "M" || w.by == null || w.bq === "none") return;
-    f.ch.forEach((c) => {
-      const child = PI[c];
-      if (child?.by == null || child.bq === "none") return;
-      const a = child.by - w.by!;
-      if (a < 0) out.push({ p: c, kind: REVIEW_KINDS[1], key: "Born {n} years before the mother", values: { n: -a } });
-      else if (a > 46 || a < 15) out.push({ p: c, kind: REVIEW_KINDS[2], key: "Mother {a} years old at the birth", values: { a } });
-    });
-  });
-  P.forEach((p) => {
-    const a = age(p);
-    if (a != null && a > 100) out.push({ p: p.id, kind: REVIEW_KINDS[3], key: "Lived to the age of {a}", values: { a } });
-  });
-  // The rules below speak only where the dates are exact: a year that is "about" proves nothing
-  const exact = (y: number | null | undefined, q: Quality | undefined) => (y != null && (q ?? "exact") === "exact" ? y : null);
-  // A day as a number to subtract, where month and day are given
-  const day = (p: Person) => (exact(p.by, p.bq) != null && p.bd && p.bd[0] > 0 && p.bd[1] > 0 ? Math.round(p.by! * 365.25 + (p.bd[0] - 1) * 30.44 + p.bd[1]) : null);
-  F.forEach((f) => {
-    const h = f.h != null ? PI[f.h] : undefined, w = f.w != null ? PI[f.w] : undefined;
-    const kids = f.ch.map((c) => PI[c]).filter(Boolean);
-    for (const c of kids) {
-      const born = exact(c.by, c.bq);
-      if (born == null) continue;
-      const md = w ? exact(w.dy, w.dq) : null, fd = h ? exact(h.dy, h.dq) : null;
-      if (md != null && born > md) out.push({ p: c.id, kind: REVIEW_KINDS[4], key: "Born {n} years after the mother's death", values: { n: born - md } });
-      // A father may die before the birth, but not more than a year before
-      else if (fd != null && born > fd + 1) out.push({ p: c.id, kind: REVIEW_KINDS[4], key: "Born {n} years after the father's death", values: { n: born - fd } });
-    }
-    // Two births of one mother need nine months between them; a day apart at most are twins
-    const dated = kids.map((c) => [c, day(c)] as const).filter((x): x is readonly [Person, number] => x[1] != null).sort((a, b) => a[1] - b[1]);
-    for (let i = 1; w && i < dated.length; i++) {
-      const gap = dated[i][1] - dated[i - 1][1];
-      if (gap > 2 && gap < 240) out.push({ p: dated[i][0].id, kind: REVIEW_KINDS[5], key: "Born {n} months after a sibling", values: { n: Math.max(1, Math.round(gap / 30.44)) } });
-    }
-    // Entered as the husband but a woman, as the wife but a man. Two of one sex are a couple, not a slip
-    if (h && w ? h.sex === "F" && w.sex === "M" : (h?.sex === "F" && !w) || (w?.sex === "M" && !h)) for (const q of [h, w]) if (q) out.push({ p: q.id, kind: REVIEW_KINDS[6], key: q === h ? "Entered as the husband, but female" : "Entered as the wife, but male", values: {} });
-  });
-  // Somebody among the own ancestors: a loop no family can have
-  const parents = (p: Person) => {
-    const f = p.famc ? d.FI[p.famc] : null;
-    return f ? [f.h, f.w].map((x) => (x ? PI[x] : undefined)).filter((x): x is Person => !!x) : [];
-  };
-  const clean = new Set<string>();
-  P.forEach((p) => {
-    const seen = new Set<string>(), todo = parents(p);
-    let loop = false;
-    while (todo.length && !loop) {
-      const q = todo.pop()!;
-      if (q === p) loop = true;
-      else if (!seen.has(q.id) && !clean.has(q.id)) seen.add(q.id), todo.push(...parents(q));
-    }
-    if (loop) out.push({ p: p.id, kind: REVIEW_KINDS[7], key: "Stands among the own ancestors", values: {} });
-    else clean.add(p.id);
-  });
-  // Whose parents are named without a single source, with many ancestors hanging on that: where
-  // checking pays most. Only in a file that cites at all, or everybody would be listed
-  const cited = P.filter((p) => (p.cites ?? 0) > 0).length;
-  if (cited * 5 >= P.length) {
-    const up = new Map<string, number>();
-    const count = (p: Person, depth: number): number => {
-      if (up.has(p.id)) return up.get(p.id)!;
-      up.set(p.id, 0);
-      const n = depth > 60 ? 0 : parents(p).reduce((a, q) => a + 1 + count(q, depth + 1), 0);
-      up.set(p.id, n);
-      return n;
-    };
-    P.forEach((p) => {
-      const n = p.cites === 0 && p.famc ? count(p, 0) : 0;
-      if (n >= 10) out.push({ p: p.id, kind: REVIEW_KINDS[8], key: "No source, and {n} ancestors hang on the link to the parents", values: { n } });
-    });
-  }
-  return out;
-}
-
-let review: { rev: number; out: ReviewItem[] } | null = null;
-/** What looks wrong in the open project (view Review, the count in the side bar). */
-export function reviewItems(): ReviewItem[] {
-  if (review?.rev !== dataRev()) review = { rev: dataRev(), out: reviewOf(data()) };
-  return review.out;
-}
 
 export const fmtN = fmt;

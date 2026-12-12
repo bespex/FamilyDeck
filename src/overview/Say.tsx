@@ -4,7 +4,7 @@
 import { createElement, Fragment, type MouseEvent, type ReactNode } from "react";
 import { go } from "../actions";
 import { data } from "../data";
-import { jump, nm, one, person, selText, setSel, showAncestors, VIEW_NAME } from "../demo/select";
+import { jump, nm, one, person, selText, setSel, showAncestors, VIEW_NAME } from "../select";
 import { fmt, plural, t, T } from "../i18n";
 import { update, type MediaTab } from "../store";
 import type { Part, Sentence, Target } from "./model";

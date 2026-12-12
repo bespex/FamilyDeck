@@ -5,7 +5,7 @@
 import { useMemo } from "react";
 import * as be from "../backend";
 import { dataRev, data, THIS_YEAR } from "../data";
-import { selected, startPerson } from "../demo/select";
+import { selected, startPerson } from "../select";
 import { t, tError } from "../i18n";
 import { Compact } from "../overview/Compact";
 import type { Content, Context, ModuleId } from "../overview/model";

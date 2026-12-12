@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Flag, Map, MapPin, Merge, Network, NotebookPen, Plus, Users } from "lucide-react";
 import { decidePlace, go } from "../actions";
 import { data, THIS_YEAR, type Ev, type Person, type Place, type Status } from "../data";
-import { addFilter, annotate, contextMenu, evColor, evDate, evName, filter, later, life, nm, openPlace, person, selected, selText, setSel, setStart, showAncestors, STATUS } from "../demo/select";
+import { addFilter, annotate, contextMenu, evColor, evDate, evName, filter, later, life, nm, openPlace, person, selected, selText, setSel, setStart, showAncestors, STATUS } from "../select";
 import { plural, t } from "../i18n";
 import { get, toast, update, useApp, type NoteDraft } from "../store";
 import { Thumb } from "../views/Media";

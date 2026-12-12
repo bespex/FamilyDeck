@@ -3,22 +3,21 @@
 // tree: the same panel, the same properties. On top of that it filters by where: a place, a circle
 // of kilometres around one, a box drawn on the map.
 
-import { Eye, EyeOff, Filter, Layers, MapPinned, Maximize, Minus, PanelLeft, Pause, Play, Plus, Route, SquareDashedMousePointer } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Layers, MapPinned, Maximize, Minus, Pause, Play, Plus, Route, SquareDashedMousePointer } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PersonFind } from "../components/PersonFind";
 import { criterion, holds, kinOf } from "../criteria/model";
 import { data, dataRev, setPlaceMode, setRegionLevel, type PlaceMode, type RegionLevel } from "../data";
-import { addFilter, contextMenu, evName, LEVEL_NAME, match, narrows, openPerson, openPlace, selected } from "../demo/select";
+import { addFilter, contextMenu, evName, LEVEL_NAME, narrows, openPerson, openPlace, selected } from "../select";
 import { fmt, t } from "../i18n";
 import { frame, mapData } from "../map/model";
 import { latOf, lonLat, lonOf, wx, wy } from "../map/project";
 import { MapRenderer, type World } from "../map/render";
-import { get, update, useApp, type MapState, type TreeShow } from "../store";
-import { useAppearance } from "../theme";
-import { mix } from "../tree/render";
-import { readRoles } from "./Tree";
-import { TreePanel, type Live } from "./TreePanel";
-import { shownOf } from "./treeShow";
+import { get, update, useApp, type MapState } from "../store";
+import { mix } from "../canvas/color";
+import { useShow } from "../canvas/useShow";
+import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelTools, SideTool, Tool } from "../canvas/frame";
+import { ShowPanel } from "../canvas/Panel";
 
 // The outlines are read once, however often the view is opened
 let world: Promise<World> | null = null;
@@ -28,18 +27,14 @@ const KM = [10, 25, 50, 100];
 /** What the floating panels cover of the window: left, the margin, right. */
 function covered(): [number, number, number] {
   const st = get();
-  return [st.treePanel && !st.treeBare ? 340 : 0, 70, st.inspOpen && (st.inspect || narrows(st.sel)) ? 350 : 0];
+  return [st.canvasPanel && !st.canvasBare ? 340 : 0, 70, st.inspOpen && (st.inspect || narrows(st.sel)) ? 350 : 0];
 }
 
 export function MapCanvas() {
   const s = useApp();
   const d = data(), rev = dataRev(), m = s.map;
-  const appearance = useAppearance();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the roles change with the theme
-  const roles = useMemo(readRoles, [appearance]);
+  const { roles, narrowed, within, shown, fixed, live, setPeek, setLive } = useShow();
   const cv = useRef<HTMLCanvasElement>(null), R = useRef<MapRenderer | null>(null), tip = useRef<HTMLDivElement>(null);
-  const [peek, setPeek] = useState<TreeShow | null>(null);
-  const [live, setLive] = useState<Live | null>(null);
   const [hover, setHover] = useState(-1);
   const [hoverArc, setHoverArc] = useState(-1);
   const [rect, setRect] = useState(false);
@@ -49,9 +44,6 @@ export function MapCanvas() {
   const set = (patch: Partial<MapState>) => update((st) => ({ map: { ...st.map, ...patch } }));
 
   // ---- Who is shown: the selection, and while the pointer is on a value in the panel, those alone ----
-  const narrowed = narrows(s.sel);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const within = useMemo(() => (narrowed ? Uint8Array.from(d.P, (p) => (match(p, s.sel) ? 1 : 0)) : null), [rev, s.sel, s.regionLevel, s.rev]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const people = useMemo(() => {
     const base = selected(s.sel).people, c = live && criterion(live.id);
@@ -59,12 +51,6 @@ export function MapCanvas() {
     const index = kinOf(d).index;
     return base.filter((p) => holds(c, live!, d, index.get(p.id)!));
   }, [rev, s.sel, live, s.regionLevel, s.rev]);
-  const show = peek ?? s.treeShow;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const shown = useMemo(() => shownOf(show, d, roles, within), [rev, show?.id, show?.ref, show?.ref2, roles, within, s.regionLevel, s.rev]);
-  // The panel keeps what is set while the pointer previews another property
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const fixed = useMemo(() => (peek ? shownOf(s.treeShow, d, roles, within) : shown), [shown, peek, s.treeShow]);
 
   // ---- What the map shows of them ----
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -293,17 +279,13 @@ export function MapCanvas() {
       "/": () => findBox.current?.focus(),
       w: () => update((st) => ({ map: { ...st.map, moves: !st.map.moves } })),
       p: () => keyPlay.current(),
-      k: () => update((st) => ({ treePanel: !st.treePanel })),
-      b: () => update((st) => ({ treeBare: !st.treeBare })),
+      ...CANVAS_KEYS,
     };
     const keydown = (e: KeyboardEvent) => {
-      const app = get();
-      if (!R.current || app.dialog || app.ask || app.menu || app.viewer != null) return;
-      if (/INPUT|TEXTAREA|SELECT/.test((document.activeElement as HTMLElement | null)?.tagName ?? "")) return;
+      if (!R.current || !keyIsFree()) return;
       if (e.key === "Escape") {
         if (rectMode.current) setRect(false);
-        else if (app.treeBare) update({ treeBare: false });
-        else if (app.inspect) update({ inspect: null });
+        else escapeCanvas();
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -314,26 +296,15 @@ export function MapCanvas() {
     return () => window.removeEventListener("keydown", keydown);
   }, [act]);
 
-  const Tool = ({ k, title, on, run, children }: { k?: string; title: string; on?: boolean; run: () => void; children: ReactNode }) => (
-    <button className={`ib ${on ? "on" : ""}`} onClick={run} title={k ? `${t(title)} (${k})` : t(title)}>
-      {children}
-    </button>
-  );
   const hs = hover >= 0 && hover < md.spots.length ? md.spots[hover] : null;
   const ha = !hs && hoverArc >= 0 && hoverArc < md.arcs.length ? md.arcs[hoverArc] : null;
   const offTip = md.off.length ? `${t("Not on the map, because no coordinates are known:")}\n${md.off.slice(0, 12).map((o) => `${o.name} (${o.n})`).join("\n")}${md.off.length > 12 ? "\n…" : ""}` : undefined;
   return (
-    <div className={`tree map ${s.treeBare ? "bare" : ""} ${rect ? "banding" : ""}`}>
+    <div className={`tree map ${s.canvasBare ? "bare" : ""} ${rect ? "banding" : ""}`}>
       <canvas ref={cv} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => !drag.current && point(-1)} onDoubleClick={(e) => R.current!.zoom(...local(e), e.shiftKey ? 0.4 : 2.5)} onContextMenu={menu} />
-      {s.treeBare && (
-        <button className="tfloat tback ib" onClick={() => update({ treeBare: false })} title={`${t("Show the controls again")} (B)`}>
-          <Eye size={16} />
-        </button>
-      )}
+      <BareBack />
       <div className="tfloat tbar2">
-        <Tool title="Program bar" on={s.treeSide} run={() => update({ treeSide: !s.treeSide })}>
-          <PanelLeft size={16} />
-        </Tool>
+        <SideTool />
         <i />
         <Tool k="0" title="Where the people lived" run={() => fit(true)}>
           <Maximize size={16} />
@@ -379,14 +350,9 @@ export function MapCanvas() {
           </select>
         </label>
         <i />
-        <Tool k="K" title="Colour and filter" on={s.treePanel} run={() => update({ treePanel: !s.treePanel })}>
-          <Filter size={16} />
-        </Tool>
-        <Tool k="B" title="Put all controls away" run={() => update({ treeBare: true })}>
-          <EyeOff size={16} />
-        </Tool>
+        <PanelTools />
       </div>
-      {s.treePanel && <TreePanel shown={fixed} rests={false} refId={(s.inspect?.type === "person" ? s.inspect.id : null) ?? s.start ?? null} within={within} hitCount={selected(s.sel).people.length} onPeek={setPeek} onLive={setLive} />}
+      {s.canvasPanel && <ShowPanel lead="where" shown={fixed} rests={false} refId={(s.inspect?.type === "person" ? s.inspect.id : null) ?? s.start ?? null} within={within} hitCount={selected(s.sel).people.length} onPeek={setPeek} onLive={setLive} />}
       <div className="tfloat mtime">
         <button className="ib" onClick={play} title={`${m.playing ? t("Pause") : t("Play")} (P)`}>
           {m.playing ? <Pause size={15} /> : <Play size={15} />}

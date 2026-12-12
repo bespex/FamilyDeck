@@ -2,7 +2,8 @@
 // one value per person from what the project holds; nothing here knows how it is shown.
 
 import { dataRev, regionAt, THIS_YEAR, type Person } from "../data";
-import { regionName, reviewOf, startPerson, STATUS, twice } from "../demo/select";
+import { reviewOf } from "../review";
+import { regionName, startPerson, STATUS, twice } from "../select";
 import { t } from "../i18n";
 import { get } from "../store";
 import { km, lonLat } from "../map/project";

@@ -3,7 +3,7 @@
 import { Search } from "lucide-react";
 import { useMemo, useState, type RefObject } from "react";
 import { data, dataRev } from "../data";
-import { life, nm } from "../demo/select";
+import { life, nm } from "../select";
 import { t } from "../i18n";
 
 /** `onPick`: the index of the person in the project's list. `box`: the field, for a key to focus it. */

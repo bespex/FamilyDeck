@@ -3,7 +3,7 @@
 
 import { Info, NotebookPen } from "lucide-react";
 import { data } from "../../data";
-import { evName, life, nm, person } from "../../demo/select";
+import { evName, life, nm, person } from "../../select";
 import { t } from "../../i18n";
 import { get, update, useApp, type Note } from "../../store";
 

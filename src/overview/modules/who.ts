@@ -1,6 +1,6 @@
 // Who: how many people and families, which surnames, which occupations.
 
-import { tally } from "../../demo/select";
+import { tally } from "../../select";
 import type { Build, Sentence } from "../model";
 import { counted } from "../model";
 

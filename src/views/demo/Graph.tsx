@@ -4,7 +4,7 @@
 
 import { Network } from "lucide-react";
 import { data } from "../../data";
-import { life, nm, person, selected, showAncestors, startPerson } from "../../demo/select";
+import { life, nm, person, selected, showAncestors, startPerson } from "../../select";
 import { t } from "../../i18n";
 import { update, useApp } from "../../store";
 

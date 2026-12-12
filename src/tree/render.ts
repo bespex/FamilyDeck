@@ -10,13 +10,11 @@
 //    against 2 ms for all the rest). Once the picture stands still, the text is drawn sharp as text.
 
 import { Camera, clamp, lerp, MAX_SCALE, pick, smooth, type Cam, type Geo } from "./camera";
+import { css, MAX_CATS, mix, type RGB } from "../canvas/color";
 import { GEO, PLACE, type TreeModel } from "./layout";
 
 const { W, H, GS, PITCH } = GEO;
 
-export type RGB = [number, number, number];
-export const css = (c: RGB) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
-export const mix = (a: RGB, b: RGB, t: number): RGB => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
 /** The colours of the canvas, resolved from the roles of the theme. */
 export interface TreeColors {
@@ -75,7 +73,6 @@ const BANDS = [
 // Small pages: a browser copies a whole page when it was painted on since it was last drawn from
 const PAGE = 1024, PAGES = 16, SLOT_W = W - 2 * PAD[0] + 2;
 /** Up to this many colours per criterion; the other half of the buckets holds the dimmed. */
-export const MAX_CATS = 16;
 
 interface LabelCache {
   k: number;

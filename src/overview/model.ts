@@ -5,7 +5,7 @@
 
 import type { MediaList, ProjectInfo } from "../backend";
 import type { Data } from "../data";
-import type { Selected } from "../demo/select";
+import type { Selected } from "../select";
 import type { MediaTab, Sel, View } from "../store";
 
 /** A statement about a group of people needs this many of them (P6): below, no sentence that sounds firm. */

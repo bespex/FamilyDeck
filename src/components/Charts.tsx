@@ -3,7 +3,7 @@
 
 import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { GripVertical, Maximize2, NotebookPen } from "lucide-react";
-import { annotate, filter, fmtN, jump } from "../demo/select";
+import { annotate, filter, fmtN, jump } from "../select";
 import { get } from "../store";
 import { t } from "../i18n";
 import type { Sel, SelKey, View } from "../store";

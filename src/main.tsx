@@ -1,13 +1,15 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+// The properties people can be coloured and filtered by register themselves here, once
+import "./criteria/list";
 import { lang, onLang, t } from "./i18n";
 import "./index.css";
 import "./theme";
 import { govInfo, inTauri, settings } from "./backend";
 import { step } from "./components/Viewer";
 import { go, openDemo, openLaunchPath } from "./actions";
-import { undo } from "./demo/select";
+import { undo } from "./select";
 import { get, toast, update, VIEWS } from "./store";
 import { viewable } from "./views/Media";
 import * as store from "./store";

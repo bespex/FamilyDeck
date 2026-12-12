@@ -2,7 +2,7 @@
 // Uncertain dates are grey (P6); a click shows the person in the side bar.
 
 import { data, type Person } from "../../data";
-import { dateLabel, fmtN, nm, person, selected, STATUS } from "../../demo/select";
+import { dateLabel, fmtN, nm, person, selected, STATUS } from "../../select";
 import { t } from "../../i18n";
 import { update, useApp } from "../../store";
 
