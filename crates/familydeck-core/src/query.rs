@@ -296,14 +296,23 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
     }
 
     // Pointers to people the file does not have are left out here; the import report counts them
-    let mut stmt = conn.prepare("SELECT family, person, role FROM imp_member WHERE person IS NOT NULL ORDER BY family, seq")?;
-    for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, String>(2)?)))? {
-        let (family, person, role) = row?;
+    // A child of several families: the one by birth comes first, so that views that show one
+    // pair of parents show those (adoptive and step-parents follow in the order of the file)
+    let mut by_birth = vec![0usize; out.people.len()];
+    let mut stmt = conn.prepare("SELECT family, person, role, to_father, to_mother, pedigree FROM imp_member WHERE person IS NOT NULL ORDER BY family, seq")?;
+    let plain = |v: &Option<String>| v.as_deref().is_none_or(|t| t.is_empty() || t.eq_ignore_ascii_case("birth"));
+    for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, String>(2)?, [r.get::<_, Option<String>>(3)?, r.get::<_, Option<String>>(4)?, r.get::<_, Option<String>>(5)?])))? {
+        let (family, person, role, how) = row?;
         let (Some(&f), Some(&p)) = (family_at.get(&family), person_at.get(&person)) else { continue };
         let (fid, pid) = (out.families[f].id.clone(), out.people[p].id.clone());
         if role == "child" {
             out.families[f].children.push(pid);
-            out.people[p].child_of.push(fid);
+            if how.iter().all(plain) {
+                out.people[p].child_of.insert(by_birth[p], fid);
+                by_birth[p] += 1;
+            } else {
+                out.people[p].child_of.push(fid);
+            }
         } else {
             out.families[f].partners.push((pid, role));
             out.people[p].partner_in.push(fid);
