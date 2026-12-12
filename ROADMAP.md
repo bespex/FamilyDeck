@@ -84,6 +84,7 @@ Voraussetzung: E2; T2 erst für T46 (Grundkarte)
 - [x] T40 Orte: Kuratiert und Original umschalten
 - [x] T41 Orte mit Koordinaten: GeoNames-Auszug mitliefern
 - [~] T46 Karte mit echten Orten
+- [~] T64 Regionale Prüfregeln und Eigenschaften je Ort
 - [ ] T48 Stationen nach Ereignisart wählen
 - [x] T47 Mini-GOV laden und lesen
 

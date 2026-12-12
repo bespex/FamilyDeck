@@ -2,6 +2,7 @@
 // "Findings of the review"). Rules that speak only where the file is exact enough to prove
 // something: every item names whom it concerns, its kind, and the sentence that says it.
 import { data, dataRev, type Data, type Person, type Quality } from "./data";
+import { km, lonLat } from "./map/project";
 
 // Years lived, where birth and death are both dated
 const age = (p: Person) => (p.by != null && p.dy != null && p.bq !== "none" && p.dq !== "none" ? p.dy - p.by : null);
@@ -12,10 +13,10 @@ export interface ReviewItem {
   p: string;
   kind: string;
   key: string;
-  values: Record<string, number>;
+  values: Record<string, number | string>;
 }
 /** The kinds of review items, in the order the review lists them. */
-export const REVIEW_KINDS = ["Death before birth", "Born before the mother", "Age of the mother at the birth", "Older than 100 years", "Born after a parent's death", "Siblings too close", "Sex does not fit the role", "Own ancestor", "Link without a source"];
+export const REVIEW_KINDS = ["Death before birth", "Born before the mother", "Age of the mother at the birth", "Older than 100 years", "Born after a parent's death", "Siblings too close", "Sex does not fit the role", "Own ancestor", "Link without a source", "Detour to a far place", "Born far from the siblings"];
 
 /** Everything in a project's data that looks wrong. */
 export function reviewOf(d: Data): ReviewItem[] {
@@ -95,6 +96,29 @@ export function reviewOf(d: Data): ReviewItem[] {
       if (n >= 10) out.push({ p: p.id, kind: REVIEW_KINDS[8], key: "No source, and {n} ancestors hang on the link to the parents", values: { n } });
     });
   }
+  // ---- Where: a place hundreds of kilometres from where the life went on before and after. Mostly
+  // not a journey but the wrong one of several places of one name (docs/karte.md section 6) ----
+  const HOME = 50, FAR = 300;
+  const name = (id: string) => d.PLACES[id]?.name ?? "?";
+  P.forEach((p) => {
+    // The dated events with a place on the map, in the order of the life; a stay is one stop
+    const stops: { id: string; at: [number, number]; y: number }[] = [];
+    for (const e of p.ev) {
+      const at = e.pl && e.y != null && e.t !== "OCCU" ? lonLat(d.PLACES, e.pl) : null;
+      if (at && stops[stops.length - 1]?.id !== e.pl) stops.push({ id: e.pl!, at, y: e.y! });
+    }
+    for (let i = 1; i + 1 < stops.length; i++) {
+      const a = stops[i - 1], b = stops[i], c = stops[i + 1], far = Math.min(km(a.at, b.at), km(b.at, c.at));
+      if (km(a.at, c.at) <= HOME && far >= FAR && c.y - a.y <= 5) out.push({ p: p.id, kind: REVIEW_KINDS[9], key: "{y}: an event in {place}, {km} km from where the life went on before and after. The wrong place of that name?", values: { y: b.y, place: name(b.id), km: Math.round(far) } });
+    }
+  });
+  F.forEach((f) => {
+    const born = f.ch.map((c) => PI[c]).filter((c) => c && exact(c.by, c.bq) != null && lonLat(d.PLACES, c.bp)).map((c) => ({ c, at: lonLat(d.PLACES, c.bp)!, y: c.by! })).sort((a, b) => a.y - b.y);
+    for (let i = 1; i + 1 < born.length; i++) {
+      const a = born[i - 1], b = born[i], c = born[i + 1], far = Math.min(km(a.at, b.at), km(b.at, c.at));
+      if (km(a.at, c.at) <= HOME && far >= FAR && c.y - a.y <= 8) out.push({ p: b.c.id, kind: REVIEW_KINDS[10], key: "Born in {place}, {km} km from where the siblings before and after were born. The wrong place of that name?", values: { place: name(b.c.bp!), km: Math.round(far) } });
+    }
+  });
   return out;
 }
 

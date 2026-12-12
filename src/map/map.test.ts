@@ -3,6 +3,7 @@ import { setData } from "../data";
 import { count } from "../select";
 import { update } from "../store";
 import { grown } from "../testdata/families";
+import { PLACE_FACTS, placeCtx, tonesOf } from "./facts";
 import { frame, mapData } from "./model";
 import { km, latOf, lonLat, lonOf, MapView, wx, wy } from "./project";
 
@@ -86,4 +87,25 @@ test("a move on the map is a condition: those who went from the one place to the
   expect(count({ trip: [from, to] })).toBe(who.size);
   expect(who.size).toBeLessThanOrEqual(a.n);
   expect(count({ trip: [to, "nowhere"] })).toBe(0);
+});
+
+test("a fact about the places gives every place on the map one step of its legend", () => {
+  const md = mapData(d, d.P, { kinds: null, window: null });
+  const c = placeCtx(d, d.P, md, null, null);
+  const words = { yes: "yes", no: "no", none: "none", other: "other" };
+  for (const fact of PLACE_FACTS) {
+    const { tone, tones } = tonesOf(fact, c, words);
+    expect(tone.length).toBe(md.spots.length);
+    // Every place stands in exactly one step, and the steps count them all
+    expect([...tone].every((k) => k >= 0 && k < tones.length)).toBe(true);
+    expect(tones.reduce((n, x) => n + x.n, 0)).toBe(md.spots.length);
+  }
+  // Moves in and out balance over the whole map
+  expect(c.arrivals.reduce((a, b) => a + b, 0)).toBe(c.departures.reduce((a, b) => a + b, 0));
+  // The first year is never after the last, and a window of years holds both
+  md.spots.forEach((_, i) => Number.isFinite(c.first[i]) && expect(c.first[i]).toBeLessThanOrEqual(c.last[i]));
+  const [y0] = md.years!;
+  const early = mapData(d, d.P, { kinds: null, window: [y0, y0 + 30] });
+  const ce = placeCtx(d, d.P, early, [y0, y0 + 30], null);
+  early.spots.forEach((_, i) => Number.isFinite(ce.last[i]) && expect(ce.last[i]).toBeLessThanOrEqual(y0 + 30));
 });

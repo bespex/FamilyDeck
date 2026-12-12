@@ -86,9 +86,6 @@ Wanderungen, `P` abspielen, `F` Person suchen, `K` Tafel, `B` alle Bedienelement
 - Messung an den Beispieldateien: Anteil der Ereignisse auf der Karte (Ziel über 90 %). Von den
   kuratierten Orten haben in beiden rund 87 % eigene Koordinaten; der Anteil der Ereignisse ist in der
   App abzulesen.
-- Regionale Prüfregeln und Eigenschaften je Ort statt je Person (I13): die Karte stellt teils dieselben,
-  oft aber eigene Fragen. Das Register der Eigenschaften und die Prüfregeln sind dafür getrennt und
-  erweiterbar angelegt (`docs/architektur.md` Abschnitt 3).
 - Ideen für weitere geographische Filter und Darstellungen, noch nicht gebaut:
   - Freihand-Gebiet (Lasso) und Gebiet aus einer Region des Ortsverzeichnisses (Klick auf ein Land oder
     einen Kreis statt Rechteck).
@@ -98,3 +95,37 @@ Wanderungen, `P` abspielen, `F` Person suchen, `K` Tafel, `B` alle Bedienelement
   - Dichte statt Kreise, wenn viele Orte dicht liegen; Zusammenfassen naher Orte beim Herauszoomen.
   - Schwerpunkt der Familie je Generation als wandernder Punkt.
   - Historische Grenzen (I3).
+
+## 6. Angaben je Ort und geographische Prüfregeln
+
+Die Karte stellt Fragen, die am Ort hängen statt an der Person. Dafür gibt es neben dem Register der
+Eigenschaften je Person (`src/criteria/`) ein zweites je Ort: `src/map/facts.ts`.
+
+**Angaben je Ort.** In der Leiste wählt man, wonach die Kreise eingefärbt sind: nach den Personen (die
+Tafel, Kreis als Torte) oder nach einer Angabe über den Ort (der ganze Kreis in einer Farbe, Legende unten
+rechts, Wert im Tooltip). Gerechnet wird auf dem, was die Karte gerade zeigt: Auswahl, Ereignisart und
+Zeitfenster gelten mit.
+
+| Angabe | Art |
+|---|---|
+| Zuzug gegen Wegzug | Zahl um null, zwei Farben (Wegzug `warn`, Zuzug `ok`) |
+| Erstes und letztes erfasstes Jahr, Jahre dazwischen | Zahl in fünf Stufen |
+| Personen mit einem Ereignis hier, Nachnamen hier | Zahl |
+| Häufigster Nachname hier | Wert, die sechs häufigsten in Farbe |
+| Kilometer zum nächsten anderen Ort | Zahl; ein weit abseits liegender Ort ist ein Ziel oder ein Irrtum |
+| Lage nicht gesichert | ja/nein |
+
+Eine neue Angabe ist ein Eintrag in `PLACE_FACTS` mit `num`, `cat` oder `flag`; Stufen, Farben und
+Legende folgen daraus (`tonesOf`).
+
+**Prüfregeln** (`src/review.ts`). Beide suchen den häufigsten Fehler der Ortsauflösung, den falschen von
+mehreren Orten gleichen Namens, und schlagen nur an, wenn das Davor und Danach beieinander liegen:
+
+- *Abstecher an einen fernen Ort:* drei aufeinander folgende datierte Stationen eines Lebens, die erste
+  und dritte höchstens 50 km auseinander, die mittlere mindestens 300 km von beiden, alles in fünf Jahren.
+  Wer wegzieht und bleibt, ist umgezogen und kein Befund.
+- *Fern der Geschwister geboren:* dasselbe über die Geburtsorte der Kinder einer Familie in der Folge
+  der Geburten, in acht Jahren; nur genaue Geburtsjahre zählen.
+
+Offen: Filtern über die Legende, „gleicher Ortsname an zwei Stellen“, die Schwellen an echten Dateien
+(T64).

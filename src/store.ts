@@ -7,7 +7,10 @@ import type { MediaList, ProjectInfo } from "./backend";
 import type { MediaSort } from "./views/mediaGroups";
 
 export type View = "dash" | "people" | "media" | "stats" | "map" | "compare" | "graph" | "tree" | "review" | "notes";
-export const VIEWS: View[] = ["dash", "people", "media", "stats", "map", "compare", "graph", "tree", "review", "notes"];
+// Map and tree stand next to each other: both fill the window as a canvas with floating controls
+export const VIEWS: View[] = ["dash", "people", "media", "stats", "compare", "graph", "map", "tree", "review", "notes"];
+/** The views that are canvases (D25, D29). */
+export const CANVAS_VIEWS: View[] = ["map", "tree"];
 /** What the tree canvas shows about the people: a criterion of the register (`src/criteria/`), and
  *  for a relation the person it is read from (docs/baum-filter.md). */
 export interface Show {
@@ -105,6 +108,8 @@ export interface MapState {
   places: boolean;
   /** The kind of events shown, or "all". */
   kind: string;
+  /** The fact about the places the circles are coloured by (`src/map/facts.ts`); none: by the people. */
+  fact?: string | null;
   playing: boolean;
 }
 /** An entry of a context menu; `plan` marks what is not built yet (stage). */

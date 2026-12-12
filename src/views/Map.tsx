@@ -3,18 +3,19 @@
 // tree: the same panel, the same properties. On top of that it filters by where: a place, a circle
 // of kilometres around one, a box drawn on the map.
 
-import { Layers, MapPinned, Maximize, Minus, Pause, Play, Plus, Route, SquareDashedMousePointer } from "lucide-react";
+import { CircleDot, Layers, MapPinned, Maximize, Minus, Pause, Play, Plus, Route, SquareDashedMousePointer } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PersonFind } from "../components/PersonFind";
 import { criterion, holds, kinOf } from "../criteria/model";
 import { data, dataRev, setPlaceMode, setRegionLevel, type PlaceMode, type RegionLevel } from "../data";
 import { addFilter, contextMenu, evName, LEVEL_NAME, narrows, openPerson, openPlace, selected } from "../select";
 import { fmt, t } from "../i18n";
+import { PLACE_FACTS, placeCtx, tonesOf } from "../map/facts";
 import { frame, mapData } from "../map/model";
 import { latOf, lonLat, lonOf, wx, wy } from "../map/project";
 import { MapRenderer, type World } from "../map/render";
 import { get, update, useApp, type MapState } from "../store";
-import { mix } from "../canvas/color";
+import { css, mix } from "../canvas/color";
 import { useShow } from "../canvas/useShow";
 import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelTools, SideTool, Tool } from "../canvas/frame";
 import { ShowPanel } from "../canvas/Panel";
@@ -60,6 +61,16 @@ export function MapCanvas() {
   const win: [number, number] | null = m.whole ? null : [y, y + m.span - 1];
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const md = useMemo(() => mapData(d, people, { kinds: m.kind === "all" ? null : new Set([m.kind]), window: win, cat: shown.crit ? shown.cat : null, cats: shown.cats.length }), [rev, people, m.kind, m.whole, y, m.span, shown]);
+  // ---- A fact about the places instead of a property of the people: the whole circle in one colour ----
+  const fact = PLACE_FACTS.find((f) => f.id === m.fact);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const toned = useMemo(() => {
+    if (!fact) return null;
+    const out = tonesOf(fact, placeCtx(d, people, md, win, m.kind === "all" ? null : new Set([m.kind])), { yes: t("applies"), no: t("the others"), none: t("not given"), other: t("other values") });
+    const quiet = mix(roles.bg, roles.ink3, 0.55), base = roles.series[0];
+    const pal = out.tones.map((x) => (x.at == null ? quiet : fact.kind === "cat" ? roles.series[x.at % roles.series.length] : fact.kind === "flag" ? roles.warn : fact.diverging ? (x.at === 0 ? mix(roles.bg, roles.ink3, 0.8) : mix(mix(roles.bg, x.at < 0 ? roles.warn : roles.ok, 0.45), x.at < 0 ? roles.warn : roles.ok, Math.abs(x.at))) : mix(mix(roles.bg, base, 0.42), base, x.at)));
+    return { ...out, pal };
+  }, [fact, md, roles]);
   const moved = md.arcs.reduce((a, b) => a + b.n, 0);
   const share = md.withPlace ? Math.round((md.onMap / md.withPlace) * 100) : 100;
 
@@ -87,8 +98,10 @@ export function MapCanvas() {
   useEffect(() => {
     const r = R.current!;
     r.pal = shown.cats.map((c) => c.rgb);
+    r.tone = toned?.tone ?? null;
+    r.tonePal = toned?.pal ?? [];
     r.setData(md.spots, md.arcs);
-  }, [md, shown]);
+  }, [md, shown, toned]);
   useEffect(() => {
     const r = R.current!;
     r.showSpots = m.places;
@@ -332,6 +345,17 @@ export function MapCanvas() {
             ))}
           </select>
         </label>
+        <label className="tsel fit" title={t("What the circles are coloured by: a property of the people (the panel), or a fact about the places")}>
+          <CircleDot size={15} />
+          <select value={m.fact ?? ""} onChange={(e) => set({ fact: e.target.value || null })}>
+            <option value="">{t("Circles: by the people")}</option>
+            {PLACE_FACTS.map((f) => (
+              <option key={f.id} value={f.id}>
+                {t(f.name)}
+              </option>
+            ))}
+          </select>
+        </label>
         <i />
         <PersonFind onPick={(p) => openPerson(d.P[p].id)} box={findBox} />
         <i />
@@ -353,6 +377,19 @@ export function MapCanvas() {
         <PanelTools />
       </div>
       {s.canvasPanel && <ShowPanel lead="where" shown={fixed} rests={false} refId={(s.inspect?.type === "person" ? s.inspect.id : null) ?? s.start ?? null} within={within} hitCount={selected(s.sel).people.length} onPeek={setPeek} onLive={setLive} />}
+      {fact && toned && (
+        <div className="tfloat mfact">
+          <b>{t(fact.name)}</b>
+          {toned.tones.map((x, k) => (
+            <div key={x.label}>
+              <i style={{ background: css(toned.pal[k]) }} />
+              <span>{x.label}</span>
+              <em>{fmt(x.n)}</em>
+            </div>
+          ))}
+          {!toned.tones.length && <span className="dim">{t("not given")}</span>}
+        </div>
+      )}
       <div className="tfloat mtime">
         <button className="ib" onClick={play} title={`${m.playing ? t("Pause") : t("Play")} (P)`}>
           {m.playing ? <Pause size={15} /> : <Play size={15} />}
@@ -394,7 +431,15 @@ export function MapCanvas() {
             <b>{hs.name}</b>
             <br />
             <span className="dim">{t("{e} events of {p} people", { e: fmt(hs.n), p: fmt(hs.people) })}</span>
-            {hs.cats && shown.crit && (
+            {fact && toned && toned.tone[hover] >= 0 && (
+              <>
+                <br />
+                <span className="dim">
+                  {t(fact.name)}: {toned.tones[toned.tone[hover]].label}
+                </span>
+              </>
+            )}
+            {!fact && hs.cats && shown.crit && (
               <>
                 <br />
                 <span className="dim">

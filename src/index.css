@@ -759,3 +759,14 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .mtime input[type=range] { width: 260px; accent-color: var(--sx-accent) }
 .mtime label { display: flex; align-items: center; gap: 5px; color: var(--sx-ink-2) }
 .mtime .field { padding: 2px 5px; font-size: 12.5px }
+.mfact { right: 10px; bottom: 34px; padding: 8px 10px; font-size: 12px; display: flex; flex-direction: column; gap: 2px; max-width: 260px }
+.mfact b { font-weight: 600; margin-bottom: 3px }
+.mfact div { display: flex; align-items: center; gap: 7px }
+.mfact i { width: 11px; height: 11px; border-radius: 50%; flex: none }
+.mfact span { flex: 1 }
+.mfact em { font-style: normal; color: var(--sx-ink-3); font-variant-numeric: tabular-nums }
+/* The canvases in the program bar: together, a little apart */
+.navpair { margin: 5px 0; padding: 2px 0; border-radius: var(--sx-radius-m, 6px); background: var(--sx-hover); box-shadow: inset 2px 0 0 var(--sx-accent) }
+.navpair .row:hover { background: var(--sx-selection) }
+/* A choice with long entries keeps the bar short enough to end before the floating details */
+.tsel.fit select { max-width: 132px; text-overflow: ellipsis }

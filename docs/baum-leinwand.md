@@ -15,7 +15,7 @@ zuerst in einer Probe mit erfundenen Daten erprobt (`.scratch/tree-canvas/`, nic
 
 ## 2. Platz im Rahmen
 
-- Eigener Bereich „Baum“ in der Programmleiste, nach „Graph“ (Alt+8; die zehnte Ansicht hat Alt+0). Die
+- Eigener Bereich „Baum“ in der Programmleiste, nach „Graph“ und neben „Karte & Zeit“ (Karte Alt+7, Baum Alt+8; die zehnte Ansicht hat Alt+0); die beiden Leinwände stehen in der Programmleiste als Paar leicht abgesetzt (`CANVAS_VIEWS` in `store.ts`, `.navpair`). Die
   Leinwand füllt das Fenster.
 - Die Programmleiste links ist hier zugeklappt und geht schwebend über der Leinwand auf. Beim Wechsel in
   eine andere Ansicht gilt wieder das feste Layout.

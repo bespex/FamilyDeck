@@ -21,7 +21,7 @@ import { Review, ReviewTools } from "./views/demo/Review";
 import { Stats, StatsTools } from "./views/demo/Stats";
 import type { ReactNode } from "react";
 import { narrows } from "./select";
-import { useApp } from "./store";
+import { CANVAS_VIEWS, useApp } from "./store";
 
 export default function App() {
   const s = useApp();
@@ -45,7 +45,7 @@ export default function App() {
   const computed = s.people ? views[s.view] : undefined;
   const body = !s.project ? <Start /> : s.view === "media" ? <Media /> : computed ? computed[0] : s.view === "dash" ? <FileCards /> : <Planned />;
   // The tree canvas fills the window; program bar and details float there (D25)
-  const canvas = (s.view === "tree" || s.view === "map") && !!computed;
+  const canvas = CANVAS_VIEWS.includes(s.view) && !!computed;
   const tools = !s.project ? null : s.view === "media" ? <MediaTools /> : computed ? computed[1] : null;
   return (
     <>

@@ -111,7 +111,7 @@ verweisen auf das Demo-Projekt.
 ### P9 Tastatur und Suche
 
 **Strg+K** öffnet die Befehlspalette: Personen, Orte, Nachnamen (als Auswahl), Ansichten, Befehle.
-**Alt+1 … 8** wechselt die Ansicht. Esc schließt, was offen ist.
+**Alt+1 … 0** wechselt die Ansicht (Karte Alt+7, Baum Alt+8). Esc schließt, was offen ist.
 
 ## 3. Fensteraufbau
 

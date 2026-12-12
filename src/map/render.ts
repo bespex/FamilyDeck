@@ -50,6 +50,9 @@ export class MapRenderer {
   pal: RGB[] = [];
   spots: Spot[] = [];
   arcs: Arc[] = [];
+  /** Coloured by a fact about the places: per spot the step it falls into (-1: none), and the colours. */
+  tone: Int8Array | null = null;
+  tonePal: RGB[] = [];
   showSpots = true;
   showArcs = true;
   hover = -1;
@@ -269,7 +272,18 @@ export class MapRenderer {
         const s = spots[i], x = X(i), y = Y(i), r = this.radius(s.n);
         if (x < -r || x > v.w + r || y < -r || y > v.h + r) continue;
         const parts = s.cats ? s.cats.filter((n) => n > 0).length : 0;
-        if (s.cats && parts > 0) {
+        if (this.tone && this.tone[i] >= 0 && this.tonePal[this.tone[i]]) {
+          // A fact about the place: the whole circle in the colour of its step
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fillStyle = css(this.tonePal[this.tone[i]]);
+          ctx.globalAlpha = 0.9;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = css(C.bg);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        } else if (s.cats && parts > 0) {
           // Coloured by a property: the circle is shared out among its values
           let from = -Math.PI / 2;
           ctx.globalAlpha = 0.85;

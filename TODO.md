@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T64, I14. -->
+<!-- Nächste Kennungen: T65, I14. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -32,6 +32,14 @@
   - [ ] Sichtprüfung und Abdeckung an beiden Beispieldateien in der App ablesen
   - [ ] Kacheln (OpenFreeMap) als zuschaltbare Ebene, nach T2
   - Siehe: docs/karte.md
+- [~] T64 Regionale Prüfregeln und Eigenschaften je Ort
+  - Warum: Die Karte fragt anders als der Baum; was am Ort hängt statt an der Person, zeigt kaum ein anderes Werkzeug.
+  - Fertig, wenn: die Kreise sich nach Angaben über den Ort einfärben und danach filtern lassen und „Prüfen“ geographische Befunde nennt, die an den Beispieldateien wenig Fehlalarm geben.
+  - Gebaut: Register der Angaben je Ort (`src/map/facts.ts`, neun Angaben) mit Wahl in der Leiste, Legende und Tooltip; zwei Prüfregeln (Abstecher an einen fernen Ort, fern der Geschwister geboren).
+  - [ ] Klick auf eine Stufe der Legende grenzt auf die Orte dieser Stufe ein
+  - [ ] Befund „gleicher Ortsname an zwei Stellen“; Angabe „Anteil belegter Ereignisse“
+  - [ ] Schwellen (50 km, 300 km, 5 und 8 Jahre) an beiden Beispieldateien prüfen
+  - Siehe: docs/karte.md Abschnitt 6
 - [ ] T48 Stationen nach Ereignisart wählen
   - Warum: Der Heiratsort ist oft der Ort der Braut und macht aus einer Heirat eine scheinbare Wanderung (D19, `docs/orte.md` Abschnitt 7).
   - Fertig, wenn: jede Ereignisart, die in der Datei vorkommt, ist einzeln an- und abwählbar (Schalter mit Anzahl), auf der Karte direkt neben der Karte, in der Statistik der Wanderungen im Kopf; eine gemeinsame Wahl für beide, Vorgabe alle.
@@ -61,14 +69,6 @@
 
 ## Ideen
 <!-- Entwürfe. Nicht ohne ausdrückliche Freigabe umsetzen. -->
-- I13 Regionale Prüfregeln, Filter und Eigenschaften je Ort
-  - Die Karte fragt anders als der Baum: Befunde und Eigenschaften, die am Ort hängen statt an der Person
-    (Ort weit abseits aller anderen der Familie, Ereignis an einem Ort vor der ersten und nach der letzten
-    Station dort, gleicher Ortsname an zwei Stellen, Sprung über hunderte Kilometer zwischen zwei
-    Ereignissen eines Jahres). Dazu ein Register je Ort neben dem je Person, das Kreise einfärbt
-    (Zuzug gegen Wegzug, erste Erwähnung, Anteil belegter Ereignisse) und geographische Prüfregeln in
-    `src/review.ts`.
-  - Siehe: docs/karte.md Abschnitt 5
 - I12 Baum-Leinwand: eigenständige Stammbäume weiter ausbauen
   - Die Flächen je Stammbaum stehen (D27). Mögliche nächste Schritte: mehr Abstand zwischen den Flächen
     (macht den Baum breiter), Klick auf den Titel als Auswahl „dieser Stammbaum“, Fläche zuklappen,

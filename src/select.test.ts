@@ -77,3 +77,23 @@ test("the review finds what cannot be, and only where the dates are exact", () =
   expect(kinds(a.id)).toContain("Own ancestor");
   expect(reviewOf(x).length).toBeGreaterThan(before);
 });
+
+test("the review finds a place far off the way of a life, and leaves a real move alone", () => {
+  const x = grown();
+  const [home, next, far] = x.places;
+  Object.assign(home, { lon: 8.0, lat: 52.0 });
+  Object.assign(next, { lon: 8.2, lat: 52.1 });
+  Object.assign(far, { lon: 20.0, lat: 54.0 });
+  const p = x.P.find((q) => q.ev.length > 0)!;
+  const ev = (y: number, pl: string) => ({ ...p.ev[0], t: "RESI", y, pl });
+  const kinds = () => reviewOf(x).filter((r) => r.p === p.id).map((r) => r.kind);
+  // Home, hundreds of kilometres away, home again, all within three years
+  p.ev = [ev(1850, home.id), ev(1851, far.id), ev(1852, next.id)];
+  expect(kinds()).toContain("Detour to a far place");
+  // Somebody who went away and stayed has moved
+  p.ev = [ev(1850, home.id), ev(1851, far.id), ev(1852, far.id)];
+  expect(kinds()).not.toContain("Detour to a far place");
+  // Decades between the stations: time enough to go and come back
+  p.ev = [ev(1850, home.id), ev(1870, far.id), ev(1890, next.id)];
+  expect(kinds()).not.toContain("Detour to a far place");
+});

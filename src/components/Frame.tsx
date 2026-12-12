@@ -26,7 +26,7 @@ import { fmt, keyLabel, plural, t } from "../i18n";
 import { data, timeSpan } from "../data";
 import { reviewItems } from "../review";
 import { addFilter, contextMenu, count as countOf, deleteGroup, removeFilter, sameSel, saveGroup, selected, setSel, VIEW_NAME } from "../select";
-import { update, useApp, VIEWS, type View } from "../store";
+import { CANVAS_VIEWS, update, useApp, VIEWS, type View } from "../store";
 import { mediaYearsCount } from "../views/Media";
 
 export const VIEW_ICON: Record<View, LucideIcon> = {
@@ -150,25 +150,38 @@ export function Side() {
           </button>
         )}
         <h2 className="cap">{t("Views")}</h2>
-        {VIEWS.map((v, i) => {
-          const Icon = VIEW_ICON[v];
-          const planned = !ready.includes(v);
+        {(() => {
+          const row = (v: View) => {
+            const Icon = VIEW_ICON[v], i = VIEWS.indexOf(v);
+            const planned = !ready.includes(v);
+            return (
+              <button
+                key={v}
+                className={`row ${s.view === v && p ? "on" : ""}`}
+                onClick={() => p && go(v)}
+                disabled={!p}
+                title={`${t(VIEW_NAME[v])} (Alt+${(i + 1) % 10})${planned ? " · " + t("planned") : ""}`}
+              >
+                <Icon size={16} />
+                <span className="l" style={planned ? { color: "var(--sx-ink-2)" } : undefined}>
+                  {t(VIEW_NAME[v])}
+                </span>
+                {count(v)}
+              </button>
+            );
+          };
+          const first = VIEWS.indexOf(CANVAS_VIEWS[0]), after = first + CANVAS_VIEWS.length;
           return (
-            <button
-              key={v}
-              className={`row ${s.view === v && p ? "on" : ""}`}
-              onClick={() => p && go(v)}
-              disabled={!p}
-              title={`${t(VIEW_NAME[v])} (Alt+${(i + 1) % 10})${planned ? " · " + t("planned") : ""}`}
-            >
-              <Icon size={16} />
-              <span className="l" style={planned ? { color: "var(--sx-ink-2)" } : undefined}>
-                {t(VIEW_NAME[v])}
-              </span>
-              {count(v)}
-            </button>
+            <>
+              {VIEWS.slice(0, first).map(row)}
+              {/* The canvases stand together and a little apart: they take the whole window */}
+              <div className="navpair" title={t("These views fill the window; the controls float")}>
+                {CANVAS_VIEWS.map(row)}
+              </div>
+              {VIEWS.slice(after).map(row)}
+            </>
           );
-        })}
+        })()}
         {s.people ? (
           <>
             <h2 className="cap">
