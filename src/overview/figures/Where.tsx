@@ -4,7 +4,7 @@
 
 import { HBars, useSize } from "../../components/Charts";
 import { data, type Place } from "../../data";
-import { atLevel } from "../../select";
+import { atLevel, openPlace } from "../../select";
 import { t } from "../../i18n";
 import { useApp } from "../../store";
 import type { WherePic } from "../modules/where";
@@ -64,7 +64,7 @@ function Chart({ pic, w, h }: { pic: WherePic; w: number; h: number }) {
       })}
       {at.map((p) => {
         const [x, y] = xy(p.place);
-        const { title, ...on } = leap({ view, sel: { place: p.id } });
+        const { title, ...on } = leap({ place: p.id });
         return (
           <circle key={p.id} className={`spot ${far(p.place) ? "far" : ""}`} cx={x} cy={y} r={3 + Math.sqrt(p.n / max) * Math.min(16, h / 12)} {...on}>
             <title>{`${t("{place}: {n} events", { place: p.place.name, n: p.n })}${far(p.place) ? ` · ${t("lies outside the frame")}` : ""} · ${title}`}</title>
@@ -89,7 +89,7 @@ export function WhereFigure({ pic, large }: { pic: WherePic; large: boolean }) {
         </div>
       ) : (
         <div className="bars">
-          <HBars items={pic.places.slice(0, large ? 8 : 6).map((p) => ({ label: PLACES[p.id]?.name ?? "?", n: p.n, f: ["place", p.id], tip: PLACES[p.id]?.full }))} to="people" />
+          <HBars items={pic.places.slice(0, large ? 8 : 6).map((p) => ({ label: PLACES[p.id]?.name ?? "?", n: p.n, tip: PLACES[p.id]?.full, open: () => openPlace(p.id) }))} />
           {!s.demo && (
             <div className="small" data-plan={t("Places on the map (E5)")}>
               {t("Events per place. The map follows once places have coordinates.")} <span className="pb">E5</span>

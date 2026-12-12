@@ -309,6 +309,8 @@ export interface ProjectValues {
   /** The person the project starts from: ancestor fan of the overview, default of the graph. */
   start?: string;
   overviewLayout?: "compact" | "profile";
+  /** The person whose details were open last. */
+  lastPerson?: string;
 }
 
 export function projectValues(): Promise<ProjectValues> {

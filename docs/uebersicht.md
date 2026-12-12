@@ -60,7 +60,7 @@ media (ganze Breite, niedrig)
 | Modul | Ansicht | Bild Kompakt | Bild Steckbrief | Elemente und ihre Eingrenzung |
 |---|---|---|---|---|
 | `when` Wann | Statistik | Geburten je Jahrzehnt als Fläche, Sterbefälle als Linie | dasselbe, größer, mit Legende | Jahrzehnt → Lebenszeit im Jahrzehnt |
-| `where` Wo | Karte & Zeit | Orte als Kreise, Wanderungen als Bögen (D12), darunter die Regionenfolge als Band | dasselbe, größer | Ort → Ort; Bogen → Wanderung; Band-Abschnitt → Region und Zeitraum |
+| `where` Wo | Karte & Zeit | Orte als Kreise, Wanderungen als Bögen (D12), darunter die Regionenfolge als Band | dasselbe, größer | Ort → Details des Ortes in der Seitenleiste (von dort „Personen“, „Auf der Karte“); Bogen → Wanderung; Band-Abschnitt → Region und Zeitraum |
 | `who` Wer | Personen | Personen, Familien, Nachnamen in Schriftgröße nach Häufigkeit | Nachnamen und Berufe als Balken | Zahl → Personen bzw. Familien; Name → Nachname; Beruf → Beruf |
 | `life` Wie sie lebten | Statistik | Lebensspanne und Kindersterblichkeit je 50 Jahre als Linien | dasselbe, größer | Punkt → Geburt im Abschnitt |
 | `kin` Zusammenhang | Graph | Ahnenfächer der Ausgangsperson, 7 Generationen, bekannte Vorfahren gefüllt | dasselbe, größer | Feld → Vorfahr (Seitenleiste); Lücke → Graph an dieser Stelle; Mitte → Ausgangsperson |

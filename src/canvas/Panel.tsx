@@ -7,7 +7,7 @@ import { ChevronDown, ChevronRight, CircleDot, Filter, ListTree, Palette, Pause,
 import { useEffect, useRef, useState } from "react";
 import { criteria, field, GROUPS, type Criterion, type Group } from "../criteria/model";
 import { data } from "../data";
-import { addCrit, chips, dropCond, flipCond, nm } from "../select";
+import { addCrit, nm } from "../select";
 import { fmt, t } from "../i18n";
 import { update, useApp, type CritCond, type Show } from "../store";
 import { css } from "./color";
@@ -139,8 +139,9 @@ function Range({ lo, hi, hist, blanks, onLive, onSet }: { lo: number; hi: number
 }
 
 /** `lead`: the question this view asks first (the map: "Where?"); it stands on top and open. */
-export function ShowPanel({ shown, rests, refId, within, hitCount, lead, plain, onPeek, onLive }: { shown: Shown; rests: boolean; refId: string | null; within: Uint8Array | null; hitCount: number; lead?: Group; plain?: boolean; onPeek: (s: Show | null) => void; onLive: (l: Live | null) => void }) {
-  const s = useApp();
+export function ShowPanel({ shown, rests, refId, within, lead, plain, onPeek, onLive }: { shown: Shown; rests: boolean; refId: string | null; within: Uint8Array | null; lead?: Group; plain?: boolean; onPeek: (s: Show | null) => void; onLive: (l: Live | null) => void }) {
+  // The panel follows the store (selection, colours) though it reads none of it by name
+  useApp();
   const d = data();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<Group | null>(lead ?? null);
@@ -169,7 +170,6 @@ export function ShowPanel({ shown, rests, refId, within, hitCount, lead, plain, 
     // Choosing what to show ends the look at the family trees in colour (D27)
     update({ show: showOf(c), ...(rests ? { treeParts: "soft" as const } : {}) });
   };
-  const conds = chips(s.sel);
   const crit = shown.crit;
   const shownRef = [shown.ref, shown.ref2].filter((id) => id && d.PI[id]).map((id) => nm(d.PI[id!])).join(" ↔ ");
   const two = shown.ref2 ? { ref2: shown.ref2 } : undefined;
@@ -271,35 +271,6 @@ export function ShowPanel({ shown, rests, refId, within, hitCount, lead, plain, 
             {shown.num && shown.num.hi > shown.num.lo && <Range key={`${crit.id}|${shown.num.lo}|${shown.num.hi}`} lo={shown.num.lo} hi={shown.num.hi} hist={shown.num.hist} blanks={shown.cats[shown.cats.length - 1].v == null ? shown.cats[shown.cats.length - 1].n : 0} onLive={(r, blank) => onLive(r && { id: crit.id, v: r, ref: shown.ref, ...(blank ? { blank: true as const } : {}) })} onSet={(r, blank) => addCrit(crit.id, r, shown.ref, blank ? { blank: true } : undefined)} />}
           </>
         )}
-      </section>
-      <section>
-        <h4>
-          <Filter size={14} />
-          {t("Filter")}
-          <span>{conds.length ? t("{n} of {all}", { n: fmt(hitCount), all: fmt(d.P.length) }) : t("everybody")}</span>
-        </h4>
-        {conds.length > 0 && <p className="sub">{t("Only who fits all of these keeps the colour")}</p>}
-        {!conds.length && <div className="hint">{t("No filter: everybody is shown. The funnel beside a property above adds one; who does not fit greys out.")}</div>}
-        {conds.map((c) => (
-          <div className={`row cond ${c.not ? "isnot" : ""}`} key={c.c ?? c.k} title={c.parts.join(" ")}>
-            <span className="tx">
-              {c.not && <i>{t("not")} </i>}
-              {c.parts[1] ? (
-                <>
-                  <span className="k">{c.parts[0]}</span> {c.parts[1]}
-                </>
-              ) : (
-                c.parts[0]
-              )}
-            </span>
-            <button className="neg" onClick={() => flipCond(c)} title={c.not ? t("Fit the condition again") : t("Everyone but these")}>
-              {t("not")}
-            </button>
-            <button className="ib" onClick={() => dropCond(c)} title={t("Remove")}>
-              <X size={13} />
-            </button>
-          </div>
-        ))}
       </section>
     </div>
   );

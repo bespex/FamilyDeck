@@ -1,17 +1,17 @@
-// The selection as a tile at the foot of the right side bar (T45): there while something is
-// filtered, one row per condition, and the tools to change it. Folded, the side bar keeps a strip
-// with the name of what is shown and the marks of the conditions.
+// The selection in the head of every view: a summary while something is filtered, the conditions
+// and the tools to change them behind a click. Folded, the right side bar keeps a strip with the
+// name of what is shown.
 //
-// Every kind of condition has one mark, the same wherever the kind appears: in the tile, in the
-// folded strip and in the menu "+ Condition". All marks share the accent; a turned-round condition
+// Every kind of condition has one mark, the same wherever the kind appears: in the head
+// and in the menu "+ Condition". All marks share the accent; a turned-round condition
 // ("not") is drawn hollow.
 
-import { Baby, BadgeCheck, Bookmark, Briefcase, CalendarRange, ChevronDown, ChevronRight, CircleDashed, Copy, GitFork, GitMerge, ListFilter, Locate, Map as MapIcon, MapPin, PanelRightOpen, Plus, RotateCcw, Route, SquareDashed, Tag, Type, Undo2, Users, X, type LucideIcon, MapPinned } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Baby, BadgeCheck, Bookmark, Briefcase, CalendarRange, ChevronDown, CircleDashed, Flag, Copy, GitFork, GitMerge, ListFilter, Locate, Map as MapIcon, MapPin, PanelRightOpen, Plus, RotateCcw, Route, SquareDashed, Tag, Type, Undo2, Users, X, type LucideIcon, MapPinned } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { data, setPlaceMode, setRegionLevel, type PlaceMode, type RegionLevel } from "../data";
-import { addFilter, atLevel, chips, dropCond, flipCond, keys, resting, LEVEL_NAME, life, nm, regionName, saveGroup, selected, setSel, STATUS, twice, undo } from "../select";
+import { addFilter, atLevel, chips, dropCond, flipCond, keys, resting, LEVEL_NAME, life, nm, regionName, saveGroup, selected, setSel, startPerson, STATUS, twice, undo } from "../select";
 import { fmt, keyLabel, t } from "../i18n";
-import { update, useApp, type Sel, type SelKey } from "../store";
+import { CANVAS_VIEWS, update, useApp, type Sel, type SelKey } from "../store";
 
 export const SEL_ICON: Record<SelKey, LucideIcon> = {
   range: CalendarRange,
@@ -111,88 +111,107 @@ export function Mark({ k, c, not, small }: { k: SelKey; c?: string; not?: boolea
 /** Rows shown before "+n more": most selections have one to three conditions. */
 const SHOWN = 3;
 
-export function SelPanel() {
+/** The selection in the head of every view: how many people it leaves and by which conditions, the
+ *  reset beside it, the conditions themselves behind a click. Without conditions only the way in. */
+export function SelBar() {
   const s = useApp();
+  const [open, setOpen] = useState(false);
   const [all, setAll] = useState(false);
   const [adding, setAdding] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    // A click anywhere else puts the conditions away again
+    const down = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("mousedown", down);
+    return () => document.removeEventListener("mousedown", down);
+  }, [open]);
   if (!s.people) return null;
   const list = chips(s.sel);
-  if (!list.length) return null;
   const n = selected().people.length;
   const of = data().P.length;
   const rows = all ? list : list.slice(0, SHOWN);
-  const fold = s.selFold;
   return (
-    <section className={`selp ${fold ? "fold" : ""}`}>
-      <div className="selp-h" onClick={() => update({ selFold: !fold })} title={fold ? t("Show the conditions") : t("Fold to one line")}>
-        <span className="cap">{t("Selection")}</span>
-        <b className="n">{fmt(n)}</b>
-        <span className="of">
-          {t("of")} {fmt(of)}
-        </span>
-        {fold && (
-          <span className="minis">
-            {list.map((c) => (
-              <Mark key={c.c ?? c.k} k={c.k} c={c.c} not={c.not} small />
-            ))}
-          </span>
-        )}
-        <span className="chev">{fold ? <ChevronRight size={15} /> : <ChevronDown size={15} />}</span>
-      </div>
-      {!fold && (
+    <div className="selbar" ref={box}>
+      {list.length ? (
         <>
-          <div className="selp-list">
-            {rows.map((c) => (
-              <div
-                className={`cond ${c.not ? "isnot" : ""} ${!c.c && resting(c.k) ? "rest" : ""}`}
-                key={c.c ?? c.k}
-                title={!c.c && resting(c.k) ? t("Rests while the places are shown as written: they have no regions") : c.c ? c.parts.filter(Boolean).join(": ") : `${t(KIND_NAME[c.k])}: ${c.parts.filter(Boolean).join(" ")}`}
-              >
-                <Mark k={c.k} c={c.c} not={c.not} />
-                <span className="v">
-                  {c.not && <i>{t("not")} </i>}
-                  {c.parts[1] ? (
-                    <>
-                      <span className="k">{c.parts[0]}</span> {c.parts[1]}
-                    </>
-                  ) : (
-                    c.parts[0]
-                  )}
-                </span>
-                <button className="neg" onClick={() => flipCond(c)} title={c.not ? t("Fit the condition again") : t("Everyone but these")}>
-                  {t("not")}
-                </button>
-                <button className="ib" onClick={() => dropCond(c)} title={t("Remove")}>
-                  <X size={14} />
-                </button>
-              </div>
-            ))}
-            {list.length > SHOWN && (
-              <button className="more" onClick={() => setAll(!all)}>
-                {all ? t("fewer") : t("+{n} more", { n: list.length - SHOWN })}
-              </button>
-            )}
-          </div>
-          {adding && <AddCondition sel={s.sel} done={() => setAdding(false)} />}
-          <div className="selp-tools">
-            <button className={`add ${adding ? "on" : ""}`} onClick={() => setAdding(!adding)}>
-              <Plus size={14} />
-              {t("Condition")}
-            </button>
-            <span className="sp" />
-            <button className="ib" onClick={undo} title={`${t("Back")} (${keyLabel("Ctrl+Z")})`}>
-              <Undo2 size={16} />
-            </button>
-            <button className="ib" onClick={saveGroup} title={t("Save as group")}>
-              <Bookmark size={16} />
-            </button>
-            <button className="ib" onClick={() => setSel({})} title={t("Reset: all people")}>
-              <RotateCcw size={16} />
-            </button>
-          </div>
+          <button className={`selsum ${open ? "on" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} title={list.map((c) => `${c.not ? `${t("not")} ` : ""}${c.parts.filter(Boolean).join(" ")}`).join("\n")}>
+            <span className="minis">
+              {list.map((c) => (
+                <Mark key={c.c ?? c.k} k={c.k} c={c.c} not={c.not} small />
+              ))}
+            </span>
+            <b>{fmt(n)}</b>
+            <span className="of">
+              {t("of")} {fmt(of)}
+            </span>
+            <ChevronDown size={14} />
+          </button>
+          <button className="ib" onClick={() => (setSel({}), setOpen(false))} title={t("Reset: all people")}>
+            <RotateCcw size={15} />
+          </button>
         </>
+      ) : (
+        <button className={`selsum none ${open ? "on" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} title={t("Narrow the people down by a condition")}>
+          <Plus size={14} />
+          {t("Filter")}
+        </button>
       )}
-    </section>
+      {open && (
+        <section className="selp pop">
+          {list.length > 0 && (
+            <div className="selp-list">
+              {rows.map((c) => (
+                <div
+                  className={`cond ${c.not ? "isnot" : ""} ${!c.c && resting(c.k) ? "rest" : ""}`}
+                  key={c.c ?? c.k}
+                  title={!c.c && resting(c.k) ? t("Rests while the places are shown as written: they have no regions") : c.c ? c.parts.filter(Boolean).join(": ") : `${t(KIND_NAME[c.k])}: ${c.parts.filter(Boolean).join(" ")}`}
+                >
+                  <Mark k={c.k} c={c.c} not={c.not} />
+                  <span className="v">
+                    {c.not && <i>{t("not")} </i>}
+                    {c.parts[1] ? (
+                      <>
+                        <span className="k">{c.parts[0]}</span> {c.parts[1]}
+                      </>
+                    ) : (
+                      c.parts[0]
+                    )}
+                  </span>
+                  <button className="neg" onClick={() => flipCond(c)} title={c.not ? t("Fit the condition again") : t("Everyone but these")}>
+                    {t("not")}
+                  </button>
+                  <button className="ib" onClick={() => dropCond(c)} title={t("Remove")}>
+                    <X size={14} />
+                  </button>
+                </div>
+              ))}
+              {list.length > SHOWN && (
+                <button className="more" onClick={() => setAll(!all)}>
+                  {all ? t("fewer") : t("+{n} more", { n: list.length - SHOWN })}
+                </button>
+              )}
+            </div>
+          )}
+          {(adding || !list.length) && <AddCondition sel={s.sel} done={() => setAdding(false)} />}
+          {list.length > 0 && (
+            <div className="selp-tools">
+              <button className={`add ${adding ? "on" : ""}`} onClick={() => setAdding(!adding)}>
+                <Plus size={14} />
+                {t("Condition")}
+              </button>
+              <span className="sp" />
+              <button className="ib" onClick={undo} title={`${t("Back")} (${keyLabel("Ctrl+Z")})`}>
+                <Undo2 size={16} />
+              </button>
+              <button className="ib" onClick={saveGroup} title={t("Save as group")}>
+                <Bookmark size={16} />
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+    </div>
   );
 }
 
@@ -339,7 +358,7 @@ function Values({ kind, add, back }: { kind: SelKey; add: (v: string) => void; b
 export function SideStrip() {
   const s = useApp();
   const { PI, PLACES } = data();
-  const list = s.people ? chips(s.sel) : [];
+  const start = s.people ? startPerson() : null;
   const shown =
     s.inspect?.type === "person" && PI[s.inspect.id]
       ? [nm(PI[s.inspect.id]), life(PI[s.inspect.id])]
@@ -351,10 +370,15 @@ export function SideStrip() {
             ? [t("Annotation"), ""]
             : null;
   return (
-    <div className="sstrip" onClick={() => update({ inspOpen: true })} title={t("Unfold the side bar")}>
+    <div className="sstrip" onClick={() => update(CANVAS_VIEWS.includes(s.view) ? { canvasInsp: true } : { inspOpen: true })} title={t("Unfold the side bar")}>
       <button className="ib" title={t("Unfold the side bar")}>
         <PanelRightOpen size={16} />
       </button>
+      {start && (
+        <span className="flag" title={t("Start of the project: {name}", { name: nm(PI[start.id]) })}>
+          <Flag size={16} />
+        </span>
+      )}
       <div className="name">
         {shown && (
           <>
@@ -363,14 +387,6 @@ export function SideStrip() {
           </>
         )}
       </div>
-      {list.length > 0 && (
-        <div className="marks" title={list.map((c) => `${c.not ? `${t("not")} ` : ""}${c.parts.filter(Boolean).join(" ")}`).join("\n")}>
-          {list.map((c) => (
-            <Mark key={c.c ?? c.k} k={c.k} c={c.c} not={c.not} />
-          ))}
-          <b>{fmt(selected().people.length)}</b>
-        </div>
-      )}
     </div>
   );
 }

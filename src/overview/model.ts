@@ -21,6 +21,8 @@ export type ModuleId = "who" | "when" | "where" | "kin" | "check" | "life" | "cm
 export type Target =
   | { view: View; sel?: Sel }
   | { person: string }
+  /** A place: its details in the side bar, from where its people and the map are one click away. */
+  | { place: string }
   /** The graph, drawn for this person. */
   | { graph: string }
   | { media: MediaTab }

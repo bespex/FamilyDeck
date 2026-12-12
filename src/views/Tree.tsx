@@ -11,13 +11,13 @@ import { criterion, field, holds, kinSteps } from "../criteria/model";
 import { partNames } from "../tree/parts";
 import { addCrit, addFilter, contextMenu, life, nm, openPerson, setStart, startPerson } from "../select";
 import { fmt, plural, t } from "../i18n";
-import { toast, update, useApp, type TreeParts, type Show } from "../store";
+import { get, toast, update, useApp, type TreeParts, type Show } from "../store";
 import { GEO, PLACE, type TreeModel } from "../tree/layout";
 import { treeModel } from "../tree/model";
 import { nameForms } from "../tree/name";
 import { css, mix } from "../canvas/color";
 import { useShow } from "../canvas/useShow";
-import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelTools, QGroup, QRow, Quick, SideTool, Tool } from "../canvas/frame";
+import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelTools, QGroup, QRow, Quick, Tool } from "../canvas/frame";
 import { TreeRenderer, type TreeText } from "../tree/render";
 import { ShowPanel } from "../canvas/Panel";
 
@@ -48,6 +48,12 @@ export function Tree() {
   const d = data();
   // The tree is laid out around the start person: its father's side left, its mother's side right
   const start = startPerson()?.id ?? null;
+  useEffect(() => {
+    // The tree opens with a person in hand: the one looked at last, else the start of the project
+    const now = get().inspect;
+    if (start && now?.type !== "person") update({ inspect: { type: "person", id: start } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `rev` counts every change of the data
   const model = useMemo<TreeModel>(() => treeModel(d, rev, start, s.treeTwice), [rev, start, s.treeTwice]);
   // Somebody may stand in the tree twice: what is known per person is spread over the places
@@ -324,7 +330,6 @@ export function Tree() {
     } catch {
       // A pointer that is already gone
     }
-    if (s.canvasSide) update({ canvasSide: false });
     drag.current = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, rect: e.button === 0 && (rectMode.current || e.shiftKey) };
     point(-1);
   };
@@ -518,7 +523,6 @@ export function Tree() {
       <canvas ref={cv} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => !drag.current && point(-1)} onDoubleClick={(e) => (R.current!.remember(), R.current!.wheelZoom(...local(e), e.shiftKey ? 0.4 : 2.5))} onContextMenu={menu} />
       <BareBack />
       <div className="tfloat tbar2">
-        <SideTool />
         <i />
         <Tool k="0" title="The whole tree" run={act.fit}>
           <Maximize size={16} />
@@ -576,7 +580,7 @@ export function Tree() {
         <i />
         <PanelTools />
       </div>
-      {s.canvasPanel && <ShowPanel shown={fixed} rests={partsInColour} refId={(s.inspect?.type === "person" ? s.inspect.id : null) ?? start} within={within} hitCount={hitCount} onPeek={setPeek} onLive={setLive} />}
+      {s.canvasPanel && <ShowPanel shown={fixed} rests={partsInColour} refId={(s.inspect?.type === "person" ? s.inspect.id : null) ?? start} within={within} onPeek={setPeek} onLive={setLive} />}
       <div className="tfloat tmini">
         <canvas ref={mini} style={{ width: MINI_W, height: MINI_H }} onPointerDown={(e) => (e.currentTarget.setPointerCapture(e.pointerId), miniGo(e))} onPointerMove={(e) => e.buttons && miniGo(e)} />
         <div ref={miniView} className="mv" />

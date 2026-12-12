@@ -1,6 +1,6 @@
 // What the canvases (tree, map) share around the drawing: the buttons of the floating bar, putting
 // the controls away, and which keys belong to the canvas at all.
-import { Check, Eye, EyeOff, Filter, PanelLeft, Settings2 } from "lucide-react";
+import { Check, Eye, EyeOff, Filter, Settings2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { data, setPlaceMode, setRegionLevel, type PlaceMode, type RegionLevel } from "../data";
 import { t } from "../i18n";
@@ -12,16 +12,6 @@ export function Tool({ k, title, on, run, children }: { k?: string; title: strin
     <button className={`ib ${on ? "on" : ""}`} onClick={run} title={k ? `${t(title)} (${k})` : t(title)}>
       {children}
     </button>
-  );
-}
-
-/** The first button of the bar: the program bar, which a canvas hides to have the room. */
-export function SideTool() {
-  const s = useApp();
-  return (
-    <Tool title="Program bar" on={s.canvasSide} run={() => update({ canvasSide: !s.canvasSide })}>
-      <PanelLeft size={16} />
-    </Tool>
   );
 }
 
@@ -64,11 +54,11 @@ export function keyIsFree(): boolean {
   return !/INPUT|TEXTAREA|SELECT/.test((document.activeElement as HTMLElement | null)?.tagName ?? "");
 }
 
-/** Escape takes back one thing at a time: the controls, the program bar, the details. */
+/** Escape takes back one thing at a time: the controls, the open details, the chosen person. */
 export function escapeCanvas() {
   const app = get();
   if (app.canvasBare) update({ canvasBare: false });
-  else if (app.canvasSide) update({ canvasSide: false });
+  else if (app.canvasInsp) update({ canvasInsp: false });
   else if (app.inspect) update({ inspect: null });
 }
 

@@ -16,14 +16,14 @@ zuerst in einer Probe mit erfundenen Daten erprobt (`.scratch/tree-canvas/`, nic
 ## 2. Platz im Rahmen
 
 - Eigener Bereich „Baum“ in der Programmleiste, nach „Graph“ und neben „Karte & Zeit“ (Karte Alt+7, Baum Alt+8; die zehnte Ansicht hat Alt+0); die beiden Leinwände stehen in der Programmleiste zwischen zwei feinen Trennlinien (`CANVAS_VIEWS` in `store.ts`, `.navsep`); danach folgen Prüfen, Konsolidieren (geplant) und Anmerkungen. Die
-  Leinwand füllt das Fenster.
-- Die Programmleiste links ist hier zugeklappt und geht schwebend über der Leinwand auf. Beim Wechsel in
-  eine andere Ansicht gilt wieder das feste Layout.
-- Rechte Seitenleiste und Zeitleiste gibt es hier nicht als feste Spalten. Stattdessen schwebende Tafeln:
-  Werkzeuge mit der Wahl der Farbe (oben links), Legende (darunter), Tooltip, kleine Karte mit dem
-  Ausschnitt (unten rechts, Klick und Ziehen springt dorthin).
-- Details und Auswahl sind die rechte Seitenleiste der App selbst, hier schwebend: Sie erscheint, sobald
-  eine Person gewählt oder die Auswahl eingegrenzt ist, und verschwindet mit dem Zuklappen.
+  Leinwand füllt den Inhaltsbereich.
+- Der Baum ist eine Ansicht wie die anderen, mit Kopfleiste, Navigation und rechter Leiste
+  (`docs/abschnitte.md` Abschnitt 5). Beide Leisten sind hier anfangs zugeklappt; ihr Zustand wird für
+  die Leinwände getrennt gemerkt. Die aufgeklappten Details liegen über dem rechten Rand der Leinwand,
+  statt sie schmaler zu machen.
+- Auf der Leinwand schweben: Werkzeuge (oben links), die Tafel „Einfärben und Filtern“ (darunter),
+  Tooltip, kleine Karte mit dem Ausschnitt (unten rechts, Klick und Ziehen springt dorthin). Die Auswahl
+  steht in der Kopfleiste.
 
 ## 3. Bedienung
 

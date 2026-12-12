@@ -45,7 +45,7 @@ export const where: Build<WherePic> = (d, s, c) => {
 
   const top = places[0];
   if (!top) return { id: "where", head: { key: "The file names no places" }, say: [], basis, pic };
-  const place: Part = { v: d.PLACES[top.id]?.name ?? "?", to: { view, sel: { place: top.id } } };
+  const place: Part = { v: d.PLACES[top.id]?.name ?? "?", to: { place: top.id } };
   const move = migrations(d, s.people)[0];
   if (!move || move.ids.length < MIN_MOVE) {
     const head: Sentence = { key: "Most frequent place: {place}", values: { place } };

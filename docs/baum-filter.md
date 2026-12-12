@@ -1,5 +1,8 @@
 # Zeigen und Filtern in der Baum-Leinwand
 
+Nachtrag 2026-12-12: Die Bedingungen von „Eingrenzen“ stehen nicht mehr in der Tafel, sondern in der Kopfleiste
+jeder Ansicht (`docs/abschnitte.md` Abschnitt 5); die Tafel färbt ein und fügt über den Trichter Bedingungen hinzu.
+
 Stand: 2026-12-12 (D28). Vorgabe für die Etappe E8; Grundlage ist die Sammlung in
 `docs/baum-leinwand.md` Abschnitt 7 und die Idee I11.
 

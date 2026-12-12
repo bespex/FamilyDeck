@@ -21,6 +21,7 @@ import {
   Users,
   type LucideIcon, Combine } from "lucide-react";
 import { go, openFolder } from "../actions";
+import { SelBar } from "./Selection";
 import { fmt, keyLabel, plural, t } from "../i18n";
 import { data, timeSpan } from "../data";
 import { reviewItems } from "../review";
@@ -83,6 +84,11 @@ function initials(name: string) {
     .join("");
 }
 
+/** The views in the groups of the navigation: the overview, looking at the people, the canvases,
+ *  working on the data. Each group has a colour of its own for its signs, open and folded. */
+const NAV_GROUPS: View[][] = [["dash"], ["people", "media", "stats", "compare", "graph"], CANVAS_VIEWS, ["review", "notes"]];
+const navGroup = (v: View) => NAV_GROUPS.findIndex((g) => g.includes(v)) + 1;
+
 export function Side() {
   const s = useApp();
   const p = s.project;
@@ -107,11 +113,47 @@ export function Side() {
   };
   // Views that show something now; the others are visible but marked as planned (AGENTS.md)
   const ready: View[] = s.demo ? VIEWS : s.people ? VIEWS.filter((v) => v !== "notes") : ["dash", "media"];
+  const canvas = CANVAS_VIEWS.includes(s.view);
+  const open = canvas ? s.canvasSide : s.sideOpen;
+  const fold = () => update(canvas ? { canvasSide: !open } : { sideOpen: !open });
+  // Folded: a strip with the signs of the views, so changing the view stays one click
+  if (!open)
+    return (
+      <aside id="side" className="sx-chrome">
+        <div className="shead">
+          <button className="logo mark" onClick={fold} title={t("Unfold the navigation")}>
+            <Mark size={22} />
+          </button>
+        </div>
+        <div className="sbody nstrip">
+          <button className="ib" onClick={() => update({ dialog: "palette" })} title={`${t("Search …")} (${keyLabel("Ctrl K")})`}>
+            <Search size={16} />
+          </button>
+          <hr className="navsep" />
+          {NAV_GROUPS.map((g, i) => [
+            i > 0 && <hr className="navsep" key={i} />,
+            ...g
+              .filter((v) => ready.includes(v))
+              .map((v) => {
+                const Icon = VIEW_ICON[v];
+                return (
+                  <button key={v} className={`ib ng${i + 1} ${s.view === v && p ? "on" : ""}`} disabled={!p} onClick={() => p && go(v)} title={`${t(VIEW_NAME[v])} (Alt+${(VIEWS.indexOf(v) + 1) % 10})`}>
+                    <Icon size={16} />
+                  </button>
+                );
+              }),
+          ])}
+        </div>
+      </aside>
+    );
   return (
     <aside id="side" className="sx-chrome">
       <div className="shead">
-        <button className="logo" onClick={() => go("dash")} title={t(VIEW_NAME.dash)}>
+        {/* The sign folds the bar, the name leads to the overview */}
+        <button className="logo mark" onClick={fold} title={t("Fold the navigation")}>
           <Mark size={22} />
+        </button>
+        <button className="logo" onClick={() => go("dash")} title={t(VIEW_NAME.dash)}>
           <span className="wordmark">
             <span className="fam">Family</span>
             <span className="deck">Deck</span>
@@ -156,7 +198,7 @@ export function Side() {
             return (
               <button
                 key={v}
-                className={`row ${s.view === v && p ? "on" : ""}`}
+                className={`row ng${navGroup(v)} ${s.view === v && p ? "on" : ""}`}
                 onClick={() => p && go(v)}
                 disabled={!p}
                 title={`${t(VIEW_NAME[v])} (Alt+${(i + 1) % 10})${planned ? " · " + t("planned") : ""}`}
@@ -169,25 +211,25 @@ export function Side() {
               </button>
             );
           };
-          const first = VIEWS.indexOf(CANVAS_VIEWS[0]), after = first + CANVAS_VIEWS.length;
           return (
             <>
-              {VIEWS.slice(0, first).map(row)}
-              {/* The canvases stand together, set off by a line: they take the whole window */}
-              <hr className="navsep" />
-              {CANVAS_VIEWS.map(row)}
-              <hr className="navsep" />
-              {/* Working on the data: what is wrong, putting it right, what one noted */}
-              {row("review")}
-              <button className="row" disabled title={`${t("Consolidate")} · ${t("planned")}`}>
-                <Combine size={16} />
-                <span className="l" style={{ color: "var(--sx-ink-2)" }}>
-                  {t("Consolidate")}
-                </span>
-              </button>
-              {VIEWS.slice(after)
-                .filter((v) => v !== "review")
-                .map(row)}
+              {NAV_GROUPS.map((g, i) => [
+                i > 0 && <hr className="navsep" key={i} />,
+                ...g.flatMap((v) =>
+                  // Working on the data: what is wrong, putting it right, what one noted
+                  v === "review"
+                    ? [
+                        row(v),
+                        <button key="consolidate" className="row ng4" disabled title={`${t("Consolidate")} · ${t("planned")}`}>
+                          <Combine size={16} />
+                          <span className="l" style={{ color: "var(--sx-ink-2)" }}>
+                            {t("Consolidate")}
+                          </span>
+                        </button>,
+                      ]
+                    : [row(v)],
+                ),
+              ])}
             </>
           );
         })()}
@@ -253,6 +295,8 @@ export function DeckHead({ tools }: { tools?: ReactNode }) {
         {t(VIEW_NAME[s.view])}
       </h1>
       <div id="dtools">{tools}</div>
+      <span className="sp" />
+      <SelBar />
       <span className="sp" />
       <span className="q">{t(VIEW_QUESTION[s.view])}</span>
     </div>

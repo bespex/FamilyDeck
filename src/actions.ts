@@ -29,7 +29,9 @@ async function loadPeople(): Promise<Partial<AppState>> {
     const groups = (await be.groups()).filter((g) => g.sel && typeof g.sel === "object").map((g) => ({ id: g.id, name: g.name, sel: g.sel as Sel }));
     const values = await be.projectValues();
     // The comparison starts against the region most people lived in
-    return { people: true, groups, start: values.start ?? null, overviewLayout: values.overviewLayout === "profile" ? "profile" : "compact", cmpB: d.regions[0] ? { region: ["region", d.regions[0]] } : {} };
+    // The person looked at last is open again, so the work goes on where it stopped
+    const last = values.lastPerson && d.PI[values.lastPerson] ? values.lastPerson : null;
+    return { people: true, groups, ...(last ? { inspect: { type: "person" as const, id: last } } : {}), start: values.start ?? null, overviewLayout: values.overviewLayout === "profile" ? "profile" : "compact", cmpB: d.regions[0] ? { region: ["region", d.regions[0]] } : {} };
   } catch (e) {
     setData(null);
     toast(tError(String(e)));

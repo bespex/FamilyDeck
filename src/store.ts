@@ -164,8 +164,6 @@ export interface AppState {
   placeMode: PlaceMode;
   /** The level the views ask regions on, for all of them at once (docs/orte.md section 5). */
   regionLevel: RegionLevel;
-  /** The selection tile folded to its head line (for the session). */
-  selFold: boolean;
   /** A medium shown large over the Deck (D10). */
   viewer: number | null;
   dialog: Dialog;
@@ -197,6 +195,11 @@ export interface AppState {
   /** The tree canvas (D25): the program bar floats there and is open; the colour of the shapes;
    *  the height of the tree fills the window far out; lines; men above, women below far out. */
   canvasSide: boolean;
+  /** Both side bars fold, and the canvases remember it apart from the other views: they start
+   *  folded, the others open. `sideOpen` and `inspOpen` are the other views', `canvasSide` and
+   *  `canvasInsp` the canvases'. On a canvas the open details lie over its edge instead of moving it. */
+  canvasInsp: boolean;
+  sideOpen: boolean;
   show: Show | null;
   treeParts: TreeParts;
   treeStretch: boolean;
@@ -242,7 +245,6 @@ let state: AppState = {
   inspOpen: true,
   regionLevel: "region",
   placeMode: "curated",
-  selFold: false,
   viewer: null,
   dialog: null,
   sheetPlace: null,
@@ -263,6 +265,8 @@ let state: AppState = {
   overviewAnchor: null,
   depth: 4,
   canvasSide: false,
+  canvasInsp: false,
+  sideOpen: true,
   show: { id: "surname" },
   treeParts: "soft",
   treeStretch: true,

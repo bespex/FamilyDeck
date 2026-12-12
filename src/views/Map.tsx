@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { PersonFind } from "../components/PersonFind";
 import { criterion, holds, kinOf } from "../criteria/model";
 import { data, dataRev } from "../data";
-import { addFilter, contextMenu, evName, mapServiceItems, narrows, openPerson, openPlace, selected } from "../select";
+import { addFilter, contextMenu, evName, mapServiceItems, openPerson, openPlace, selected } from "../select";
 import { fmt, t } from "../i18n";
 import { PLACE_FACTS, placeCtx, tonesOf } from "../map/facts";
 import { openTiles, TILES_CREDIT, type TileColors, type Tiles } from "../map/tiles";
@@ -19,7 +19,7 @@ import { MapRenderer, type World } from "../map/render";
 import { get, toast, update, useApp, type MapState } from "../store";
 import { css, mix } from "../canvas/color";
 import { useShow } from "../canvas/useShow";
-import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelTools, PlaceSettings, QGroup, QRow, SideTool, Tool } from "../canvas/frame";
+import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelTools, PlaceSettings, QGroup, QRow, Tool } from "../canvas/frame";
 import { ShowPanel } from "../canvas/Panel";
 
 // The outlines are read once, however often the view is opened
@@ -30,7 +30,7 @@ const KM = [10, 25, 50, 100];
 /** What the floating panels cover of the window: left, the margin, right. */
 function covered(): [number, number, number] {
   const st = get();
-  return [st.canvasPanel && !st.canvasBare ? 340 : 0, 70, st.inspOpen && (st.inspect || narrows(st.sel)) ? 350 : 0];
+  return [st.canvasPanel && !st.canvasBare ? 340 : 0, 70, st.canvasInsp ? 350 : 0];
 }
 
 export function MapCanvas() {
@@ -371,7 +371,6 @@ export function MapCanvas() {
       <canvas ref={cv} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => !drag.current && point(-1)} onDoubleClick={(e) => R.current!.zoom(...local(e), e.shiftKey ? 0.4 : 2.5)} onContextMenu={menu} />
       <BareBack />
       <div className="tfloat tbar2">
-        <SideTool />
         <i />
         <Tool k="0" title="Where the people lived" run={() => fit(true)}>
           <Maximize size={16} />
@@ -423,7 +422,7 @@ export function MapCanvas() {
         <i />
         <PanelTools />
       </div>
-      {s.canvasPanel && <ShowPanel lead="where" plain shown={fixed} rests={false} refId={(s.inspect?.type === "person" ? s.inspect.id : null) ?? s.start ?? null} within={within} hitCount={selected(s.sel).people.length} onPeek={setPeek} onLive={setLive} />}
+      {s.canvasPanel && <ShowPanel lead="where" plain shown={fixed} rests={false} refId={(s.inspect?.type === "person" ? s.inspect.id : null) ?? s.start ?? null} within={within} onPeek={setPeek} onLive={setLive} />}
       {fact && toned && (
         <div className="tfloat mfact">
           <b>{t(fact.name)}</b>

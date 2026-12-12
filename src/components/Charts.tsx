@@ -97,6 +97,8 @@ export interface HBar {
   f?: F;
   color?: string;
   tip?: string;
+  /** Opens the one thing the bar stands for (a place); then `f` does not apply. */
+  open?: () => void;
 }
 
 export function HBars({ items, max, to }: { items: HBar[]; max?: number; to?: View }) {
@@ -104,9 +106,10 @@ export function HBars({ items, max, to }: { items: HBar[]; max?: number; to?: Vi
   return (
     <div className="hb">
       {items.map((i) => {
-        const { tip, ...on } = gestures(i.f, to);
+        // A bar that stands for one thing opens it instead of narrowing the selection
+        const { tip, ...on } = i.open ? { tip: undefined, onClick: i.open } : gestures(i.f, to);
         return (
-        <div key={i.label} className="hbr" {...on} title={[i.tip, tip].filter(Boolean).join(" · ") || (i.f ? t("Click: narrow down · right click: more") : undefined)} style={i.f ? undefined : { cursor: "default" }}>
+        <div key={i.label} className="hbr" {...on} title={[i.tip, tip].filter(Boolean).join(" · ") || (i.f ? t("Click: narrow down · right click: more") : undefined)} style={i.f || i.open ? undefined : { cursor: "default" }}>
           <span className="hbl">{i.label}</span>
           <span className="hbt">
             <span style={{ width: `${Math.min(100, (i.n / m) * 100)}%`, background: i.color }} />

@@ -29,20 +29,19 @@ beiden.
 
 ### P2 Eine Auswahl für alles
 
-Sobald etwas eingegrenzt ist, steht die **Auswahl** als Kachel unten in der rechten Seitenleiste, unter
-den Details: oben die Zahl („416 von 1.925“), darunter je Bedingung eine Zeile (Region Westfalen · Name
-Schulte · lebte 1810–1869). Alle Ansichten zeigen dieselbe Auswahl: Wechselt man von der Statistik zur
-Karte, sieht man dieselben Menschen. Ohne Bedingung gibt es keine Kachel; die Ansichten zeigen alle.
+Die **Auswahl** steht in der Mitte der Kopfleiste jeder Ansicht: die Zeichen der Bedingungen und die Zahl
+(„416 von 1.925“), daneben Zurücksetzen. Ein Klick klappt die Bedingungen auf, je eine Zeile (Region
+Westfalen · Name Schulte · lebte 1810–1869). Alle Ansichten zeigen dieselbe Auswahl: Wechselt man von der
+Statistik zur Karte, sieht man dieselben Menschen. Ohne Bedingung steht dort nur „+ Filter“.
 
-- Jede Art von Bedingung hat ein **Zeichen** in der Akzentfarbe, überall dasselbe (Kachel, Streifen, Menü
+- Jede Art von Bedingung hat ein **Zeichen** in der Akzentfarbe, überall dasselbe (Kopfleiste, Menü
   „+ Bedingung“). Eine umgedrehte Bedingung („nicht“) ist hohl gezeichnet.
-- Je Zeile: „nicht“ dreht die Bedingung um, × entfernt sie. Ab der vierten steht „+n weitere“; ein Klick
-  auf den Kopf faltet die Kachel auf eine Zeile mit den Zeichen.
+- Je Zeile: „nicht“ dreht die Bedingung um, × entfernt sie. Ab der vierten steht „+n weitere“.
 - Werkzeuge: **+ Bedingung** (erst die Art, dann ihr Wert aus den vorhandenen, die häufigsten zuerst;
   Jahre als Spanne; Nachkommen über die Personenwahl), **Zurück** (Strg+Z nimmt die letzte Änderung
   zurück), als **Gruppe** speichern, **Zurücksetzen**. Rechtsklick auf einen Wert bietet „Ausschließen“.
 - **Zugeklappt** ist die Seitenleiste ein Streifen: oben Aufklappen, senkrecht und groß der Name dessen,
-  was die Details zeigen, unten die Zeichen der Bedingungen mit der Zahl. In schmalen Fenstern steht nur
+  was die Details zeigen, dazu ein Zeichen für die Ausgangsperson. In schmalen Fenstern steht nur
   der Streifen.
 - Bedingungen: Lebenszeit, geboren, Name, Region, Ort, Wanderung, Geschlecht, Beruf, Tag,
   Forschungsstand, Nachkommen von, Datenlücke; jede auch umgedreht. Später: Oder-Verknüpfung, eigene
@@ -151,7 +150,7 @@ mit Zähler, das Deck als ruhige, abgesetzte Bühne, Farbthemen und Stile aus de
 | Statistik | Wie haben sich Leben und Familien verändert? | Lebensspanne, Kindersterblichkeit, Heiratsalter (Mann/Frau), Kinder je Familie, Wanderungen zwischen Regionen, Berufe je Epoche, Vornamen-Moden; später Saisonalität, Generationenabstand, Wiederheirat, eigene Abfrage |
 | Karte & Zeit | Wo lebten sie, und wohin zogen sie? | Orte als Kreise nach Häufigkeit, Wanderungen als Bögen, Zeitfenster mit Abspielen, Filter nach Ereignisart; später Dichtekarte, historische Grenzen, Lebenswege einzeln |
 | Vergleich | Worin unterscheiden sich zwei Gruppen? | A = Auswahl, B = Region, gespeicherte Gruppe oder per Rechtsklick; Kennzahlen nebeneinander; später dritte Gruppe und Verlauf über die Zeit |
-| Baum | Was zeigt der ganze Baum? | Alle Personen auf einer Leinwand, stufenlos zoombar, bildschirmfüllend mit schwebenden Tafeln; die Auswahl hebt hervor, die Fläche ist färbbar. Bewusste Ausnahme von P1 (D25, `docs/baum-leinwand.md`) |
+| Baum | Was zeigt der ganze Baum? | Alle Personen auf einer Leinwand, stufenlos zoombar, mit schwebenden Tafeln; die Auswahl hebt hervor, die Fläche ist färbbar. Bewusste Ausnahme von P1 (D25, `docs/baum-leinwand.md`) |
 | Graph | Wie hängen diese Menschen zusammen? | Vorfahren mit wählbarer Tiefe, ohne gewählte Person von der Ausgangsperson aus (Abschnitt 6); später Nachkommen, Verwandtschaftspfad mit Bezeichnung („Cousin 2. Grades“), Netz der Auswahl |
 | Prüfen | Was muss ich nach dem Import klären? | unsichere Zuordnungen mit Kandidaten, Personen, die in der neuen Datei fehlen, Unplausibles (Tod vor Geburt, Mutter 52), Lücken, Orte ohne Koordinaten mit Vorschlägen |
 | Anmerkungen | Was habe ich mir notiert? | alle Anmerkungen mit Anker und Zusammenhang; Export als Markdown und als Vorlage für eine KI |

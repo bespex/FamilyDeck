@@ -4,7 +4,7 @@
 import { createElement, Fragment, type MouseEvent, type ReactNode } from "react";
 import { go } from "../actions";
 import { data } from "../data";
-import { jump, nm, one, person, selText, setSel, showAncestors, VIEW_NAME } from "../select";
+import { jump, nm, one, openPlace, person, selText, setSel, showAncestors, VIEW_NAME } from "../select";
 import { fmt, plural, t, T } from "../i18n";
 import { update, type MediaTab } from "../store";
 import type { Part, Sentence, Target } from "./model";
@@ -24,6 +24,7 @@ export function leap(to: Target): Gestures {
     if (to.sel && Object.keys(to.sel).length) return jump(to.view, to.sel);
     return { title: opens(to.view), onClick: () => go(to.view) };
   }
+  if ("place" in to) return { title: t("Details of {name}", { name: data().PLACES[to.place]?.name ?? "?" }), onClick: () => openPlace(to.place) };
   if ("person" in to) return { title: t("Details of {name}", { name: nm(data().PI[to.person]) }), ...person(to.person) };
   if ("graph" in to) return { title: opens("graph", nm(data().PI[to.graph])), onClick: () => showAncestors(to.graph) };
   if ("media" in to)

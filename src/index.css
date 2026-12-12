@@ -41,6 +41,12 @@ svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-widt
 /* ---------- Window ---------- */
 #app { display: grid; grid-template-columns: var(--kd-side) minmax(0, 1fr) var(--kd-insp); height: 100vh }
 #app.insp-closed { --kd-insp: 46px }
+/* The navigation folds to a strip with the signs of the views */
+#app.side-closed { --kd-side: 46px }
+.side-closed .shead { padding: 0; justify-content: center }
+.nstrip { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 }
+.nstrip .ib.on { background: var(--sx-selection) }
+.nstrip .navsep { width: 24px; margin: 4px 0 }
 
 /* Small-caps heading with a count, the same everywhere */
 .cap { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--sx-ink-3) }
@@ -77,6 +83,11 @@ kbd { font: 10.5px ui-monospace, monospace; border: 1px solid var(--kd-line); bo
 .shead { height: var(--kd-head); flex: none; display: flex; align-items: center; gap: 2px; padding: 0 8px 0 10px; border-bottom: 1px solid var(--kd-line) }
 .logo { display: flex; align-items: center; gap: 9px; border: 0; background: transparent; padding: 4px 6px; margin-left: -4px; border-radius: var(--sx-radius-m, 6px); font-weight: 650; font-size: 14px }
 .logo:hover .fam { color: #ff7a1a }
+/* The sign alone is a button of its own: it folds the bar */
+.logo.mark { padding: 4px; margin-left: -2px }
+.logo.mark + .logo { margin-left: -2px; padding-left: 4px }
+.logo:hover { background: var(--sx-hover) }
+.side-closed .logo.mark { margin: 0 }
 /* The name: "Family" in the be spex orange of the mark, "Deck" in the text colour. A fine contour in
    the theme's ink, drawn behind the orange letters, sets them off on every ground, light or dark. */
 .wordmark { letter-spacing: .01em }
@@ -95,6 +106,12 @@ kbd { font: 10.5px ui-monospace, monospace; border: 1px solid var(--kd-line); bo
 .row .s { display: block; font-size: 11.5px; color: var(--sx-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .row > svg { color: var(--sx-ink-3) }
 .row.on > svg { color: var(--sx-accent-ink) }
+/* The groups of the navigation carry a colour each, so the folded strip reads by colour too */
+.ng1 > svg, .row.on.ng1 > svg { color: var(--sx-accent) }
+.ng2 > svg, .row.on.ng2 > svg { color: var(--sx-series-1) }
+.ng3 > svg, .row.on.ng3 > svg { color: var(--sx-series-2) }
+.ng4 > svg, .row.on.ng4 > svg { color: var(--sx-series-3) }
+.row:disabled > svg, .ib:disabled > svg { opacity: .5 }
 .row .k { font-size: 11.5px; color: var(--sx-ink-3); font-variant-numeric: tabular-nums }
 .row .k.warn { color: var(--sx-warn); font-weight: 600 }
 .proj { margin: 2px 0 }
@@ -103,12 +120,31 @@ kbd { font: 10.5px ui-monospace, monospace; border: 1px solid var(--kd-line); bo
 
 /* ---------- The Deck (the stage) ---------- */
 #deckcol { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--sx-panel) }
-#deck { flex: 1; min-height: 0; margin: 6px 6px 0; display: flex; flex-direction: column; background: var(--sx-bg); border: 1px solid var(--kd-line); border-radius: var(--sx-radius-l, 10px); overflow: hidden }
-.dhead { height: var(--kd-head); flex: none; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 14px; border-bottom: 1px solid var(--kd-line) }
+/* No box around the content: three columns, each with a head of the same height */
+#deck { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--sx-bg); border-left: 1px solid var(--kd-line); overflow: hidden }
+.dhead { height: var(--kd-head); flex: none; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 14px; border-bottom: 1px solid var(--kd-line); background: var(--sx-panel); position: relative; z-index: 6 }
+.dhead > .sp { flex: 1 1 0 }
 .dhead h1 { margin: 0; font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 8px }
 .dhead h1 svg { color: var(--sx-ink-3) }
-.dhead .q { font-style: italic; color: var(--sx-ink-3); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.dhead .q { flex: 0 1 auto; min-width: 0; font-style: italic; color: var(--sx-ink-3); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 #dtools { display: flex; gap: 6px; align-items: center }
+/* The selection in the middle of the head: a summary with the reset beside it, the conditions behind a click */
+.selbar { position: relative; flex: none; display: flex; align-items: center; gap: 2px }
+.selsum { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 9px; border: 1px solid var(--sx-accent); border-radius: 999px; background: var(--sx-accent-soft); color: var(--sx-ink); font: inherit; font-size: 13px; cursor: pointer }
+.selsum .minis { display: inline-flex; gap: 4px }
+.selsum .of { color: var(--sx-ink-3); font-size: 12.5px }
+.selsum > svg { color: var(--sx-ink-3) }
+.selsum.none { border: 1px dashed var(--sx-line-strong); background: none; color: var(--sx-ink-3); font-size: 12.5px; gap: 4px }
+.selsum.none:hover, .selsum.none.on { border-color: var(--sx-accent); color: var(--sx-accent-ink) }
+.selp.pop { position: absolute; top: calc(100% + 9px); left: 50%; transform: translateX(-50%); width: 340px; max-height: 70vh; z-index: 40; border: 1px solid var(--sx-overlay-line, var(--kd-line)); border-radius: var(--sx-radius-l, 10px); background: var(--sx-overlay, var(--sx-raised)); box-shadow: var(--kd-shadow) }
+/* The start person in the head of the right column */
+.startp { display: inline-flex; align-items: center; gap: 2px; min-width: 0 }
+.startp .who { display: inline-flex; align-items: center; gap: 7px; min-width: 0; height: 28px; padding: 0 8px; margin-left: -8px; border: 0; border-radius: 6px; background: none; color: var(--sx-ink); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer }
+.startp .who:hover { background: var(--sx-hover) }
+.startp .who > svg { color: var(--sx-accent); flex: none }
+.startp .who > span { min-width: 0; max-width: 190px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.dhead .startp .who { margin-left: 0 }
+.sstrip .flag { color: var(--sx-accent); display: inline-grid }
 .chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 3px 1px 9px; border-radius: 999px; background: var(--sx-accent-soft); color: var(--sx-accent-ink); white-space: nowrap; font-size: 12.5px }
 .chip b { font-weight: 600 }
 .chip button { border: 0; background: transparent; border-radius: 50%; width: 18px; height: 18px; line-height: 16px; padding: 0; color: inherit }
@@ -128,17 +164,15 @@ main.full { padding: 0; overflow: hidden }
 #iside { display: flex; flex-direction: column; min-height: 0; background: var(--sx-panel); border-left: 1px solid var(--kd-line) }
 .ihead { height: var(--kd-head); flex: none; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--kd-line) }
 #insp { flex: 1; overflow: auto; padding: 14px 16px 30px }
-/* Folded, the side bar is a strip (T45): open it again, the name of what is shown, the selection */
+/* Folded, the side bar is a strip: open it again, the start person, the name of what is shown */
 .insp-closed .ihead, .insp-closed #insp, .insp-closed .selp { display: none }
 .sstrip { display: none; flex: 1; min-height: 0; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0 12px; box-sizing: border-box; cursor: pointer }
 .insp-closed .sstrip { display: flex }
 .sstrip .name { flex: 1; min-height: 0; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 20px; font-weight: 650; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--sx-ink); padding-top: 6px; display: flex; align-items: center; gap: 8px }
 .sstrip .name small { font-size: 12.5px; font-weight: 400; color: var(--sx-ink-3) }
 /* Room between the name and the marks below it */
-.sstrip .marks { display: flex; flex-direction: column; gap: 6px; align-items: center; margin-top: 18px; padding-top: 10px; border-top: 2px solid var(--sx-accent) }
-.sstrip .marks b { font-size: 12px; color: var(--sx-accent-ink) }
 
-/* The selection at the foot of the side bar, there while something is filtered (T45) */
+/* The conditions of the selection, opened from its summary in the head of the view */
 /* Filled with the kit's fill role, which comes with a matching ink (on-accent): the plain accent is
    meant for lines and text and gives too little contrast under a symbol in some themes */
 .smark { --c: var(--sx-accent); width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--sx-accent-fill); color: var(--sx-on-accent); flex: none }
@@ -686,13 +720,15 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 
 /* ---------- Tree canvas (D25, docs/baum-leinwand.md) ---------- */
 /* The canvas fills the window; program bar and details float above it. Other views keep the grid */
-#app.canvas { grid-template-columns: minmax(0, 1fr) }
-#app.canvas #deck { margin: 0; border: 0; border-radius: 0 }
-#app.canvas .dhead, #app.canvas .tbar, #app.canvas .sstrip { display: none }
-#app.canvas > #side, #app.canvas > #iside { display: none; position: fixed; z-index: 30; border: 1px solid var(--sx-overlay-line, var(--kd-line)); border-radius: var(--sx-radius-l, 10px); box-shadow: var(--kd-shadow); overflow: hidden }
-#app.canvas > #side { left: 10px; top: 54px; bottom: 10px; width: var(--kd-side) }
-#app.canvas > #iside { right: 10px; top: 10px; width: 330px; max-height: calc(100vh - 140px) }
-#app.canvas.side-open > #side, #app.canvas.has-insp > #iside { display: flex }
+/* A canvas is a view like the others: same head, same side bars. Two things differ. The time bar
+   is its own, and the open details lie over its right edge instead of making it narrower, so the
+   tree does not jump with every click on a person. */
+#app.canvas { grid-template-columns: var(--kd-side) minmax(0, 1fr) 46px }
+#app.canvas .tbar { display: none }
+#app.canvas:not(.insp-closed) > #iside { position: fixed; z-index: 30; right: 0; top: 0; bottom: 0; width: 350px; box-shadow: var(--kd-shadow) }
+/* "All controls away" takes the head and the side bars too */
+#app.canvas.bare { grid-template-columns: minmax(0, 1fr) }
+#app.canvas.bare > #side, #app.canvas.bare > #iside, #app.canvas.bare .dhead { display: none }
 .tree { position: absolute; inset: 0; overflow: hidden }
 .tree > canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none }
 .tfloat { position: absolute; z-index: 4; background: var(--sx-overlay, var(--sx-raised)); border: 1px solid var(--sx-overlay-line, var(--kd-line)); border-radius: var(--sx-radius-l, 10px); box-shadow: var(--kd-shadow) }

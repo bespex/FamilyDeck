@@ -390,6 +390,10 @@ export function PlaceDetails({ id }: { id: string }) {
           <BookOpen size={16} />
           {t("About this place …")}
         </button>
+        <button className="act" title={t("The people with an event here, as a list")} onClick={() => setSel({ place: id }, "people")}>
+          <Users size={16} />
+          {t("People")}
+        </button>
         <button className="act" onClick={() => addFilter("place", id)}>
           <MapPin size={16} />
           {t("As selection")}

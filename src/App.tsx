@@ -20,7 +20,6 @@ import { People, PeopleTools } from "./views/demo/People";
 import { Review, ReviewTools } from "./views/demo/Review";
 import { Stats, StatsTools } from "./views/demo/Stats";
 import type { ReactNode } from "react";
-import { narrows } from "./select";
 import { CANVAS_VIEWS, useApp } from "./store";
 
 export default function App() {
@@ -44,12 +43,12 @@ export default function App() {
   };
   const computed = s.people ? views[s.view] : undefined;
   const body = !s.project ? <Start /> : s.view === "media" ? <Media /> : computed ? computed[0] : s.view === "dash" ? <FileCards /> : <Planned />;
-  // The tree canvas fills the window; program bar and details float there (D25)
+  // A canvas fills its column; the side bars start folded there, and the details open over its edge
   const canvas = CANVAS_VIEWS.includes(s.view) && !!computed;
   const tools = !s.project ? null : s.view === "media" ? <MediaTools /> : computed ? computed[1] : null;
   return (
     <>
-      <div id="app" className={[s.inspOpen ? "" : "insp-closed", canvas ? "canvas" : "", canvas && s.canvasSide ? "side-open" : "", canvas && s.inspOpen && (s.inspect || narrows(s.sel)) ? "has-insp" : ""].join(" ")}>
+      <div id="app" className={[(canvas ? s.canvasInsp : s.inspOpen) ? "" : "insp-closed", (canvas ? s.canvasSide : s.sideOpen) ? "" : "side-closed", canvas ? "canvas" : "", canvas && s.canvasBare ? "bare" : ""].join(" ")}>
         <Side />
         <section id="deckcol">
           <div id="deck">

@@ -1,13 +1,14 @@
 // The side bar on the right: details of what was clicked, without leaving the view (P5). For now
 // media; people, places and annotations follow with E2 and E3.
 
-import { SelPanel, SideStrip } from "./Selection";
-import { ExternalLink, FolderInput, FolderOpen, Maximize2, NotebookPen, PanelRight } from "lucide-react";
-import { openExternal, reveal } from "../backend";
+import { SideStrip } from "./Selection";
+import { useEffect } from "react";
+import { ArrowLeftRight, ExternalLink, Flag, FolderInput, FolderOpen, Maximize2, NotebookPen, PanelRight } from "lucide-react";
+import { openExternal, reveal, setProjectValue } from "../backend";
 import { data } from "../data";
-import { nm, person } from "../select";
+import { nm, openPerson, person, startPerson } from "../select";
 import { t } from "../i18n";
-import { update, useApp } from "../store";
+import { CANVAS_VIEWS, update, useApp } from "../store";
 import { FOUND_LABEL, KIND_ICON, STATUS_LABEL, Thumb } from "../views/Media";
 import { NoteEditor, PersonDetails, PlaceDetails } from "./DemoInspector";
 import { size } from "./Viewer";
@@ -146,17 +147,41 @@ function MediaDetails({ id }: { id: number }) {
   );
 }
 
+/** The person the project starts from, where it is always in view: a click opens the details,
+ *  the button beside it names another one. */
+export function StartChip() {
+  const s = useApp();
+  const start = s.people ? startPerson() : null;
+  const p = start ? data().PI[start.id] : null;
+  if (!start || !p) return <span className="cap">{t("Details")}</span>;
+  return (
+    <span className="startp">
+      <button className="who" onClick={() => openPerson(start.id)} title={`${start.chosen ? t("Start of the project") : t("Start of the project: the centre of the tree, as none is named")} · ${t("Details of {name}", { name: nm(p) })}`}>
+        <Flag size={15} />
+        <span>{nm(p)}</span>
+      </button>
+      <button className="ib" onClick={() => update({ dialog: "pick-start" })} title={t("Start the project from another person: ancestor fan and graph")}>
+        <ArrowLeftRight size={15} />
+      </button>
+    </span>
+  );
+}
+
 export function Inspector() {
   const s = useApp();
-  const titles = { media: "Medium", person: "Person", place: "Place", note: "Annotation" };
-  const title = s.inspect ? t(titles[s.inspect.type]) : t("Details");
+  const canvas = CANVAS_VIEWS.includes(s.view);
+  const person = s.inspect?.type === "person" ? s.inspect.id : null;
+  useEffect(() => {
+    // The project remembers whose details were open last (a real one; the demo keeps nothing)
+    if (person && s.people && !s.demo) void setProjectValue("lastPerson", person).catch(() => {});
+  }, [person, s.people, s.demo]);
   return (
     <aside id="iside" className="sx-chrome">
       <SideStrip />
       <div className="ihead">
-        <span className="cap">{title}</span>
+        <StartChip />
         <span className="sp" />
-        <button className="ib" onClick={() => update({ inspOpen: !s.inspOpen })} title={t("Fold the side bar")}>
+        <button className="ib" onClick={() => update(canvas ? { canvasInsp: false } : { inspOpen: !s.inspOpen })} title={t("Fold the side bar")}>
           <PanelRight size={16} />
         </button>
       </div>
@@ -176,7 +201,6 @@ export function Inspector() {
           </div>
         )}
       </div>
-      <SelPanel />
     </aside>
   );
 }
