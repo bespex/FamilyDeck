@@ -246,7 +246,22 @@ Reichs); ein widersprechendes Land oder ein widersprechender Kreis macht ihn nur
 neu geschnitten wurden. Sicher ist ein Ort, wenn die besten Kandidaten auf einen Fleck fallen (unter
 10 km); dann ergänzt er fehlende Gegend, Land und Staat unter dem Namen des Ebenen-Verzeichnisses.
 Sonst nimmt FamilyDeck vorläufig den Kandidaten, der am nächsten an der Mitte der sicheren Orte liegt, und
-„Prüfen › Wo liegt der Ort?“ bietet die Kandidaten an (`usr_place.latitude/longitude`). Fehlt ein
+„Prüfen › Wo liegt der Ort?“ bietet die Kandidaten an (`usr_place.latitude/longitude`).
+
+Nachgeschärft nach Fehlern an echten Dateien (Regelstand 3, offene Projekte rechnen neu):
+
+- Ein Eintrag ohne bekanntes Land (das Mini-GOV außerhalb Europas) ist kein Kandidat, wenn der Text einen
+  Staat nennt: ein gleichnamiger Ort irgendwo auf der Welt belegt nichts.
+- Ein Kreis steht nur für die Stadt, nach der er heißt: nie für einen Weiler gleichen Namens und nie für
+  einen Ort, dem Land oder Staat des Textes widersprechen.
+- Ein Gebäude oder Hof, beschrieben über seinen Ort („… Kirche … in Ort“), liegt in diesem Ort; „Weiler-Ort“
+  ist der Weiler, wenn der Teil nach dem letzten Bindestrich selbst ein Ort ist.
+- Ein Name, der in einem anderen Staat höher steht (ein Kreis, der wie eine Provinz im Ausland heißt), gilt
+  auf seiner Ebene: zwei gleichnamige Orte in zwei Kreisen bleiben zwei Orte (`curate.rs`).
+
+Offen: Nennt ein Text ein Land, dem alle Kandidaten widersprechen (ein Ort in Illinois, den das Verzeichnis
+nur in anderen Bundesstaaten kennt), nimmt FamilyDeck weiter den nächsten schwachen Kandidaten als unsicher;
+und ein Bezirksname ohne eigenen Ort („County, State“) hat keine Lage. Fehlt ein
 Weiler im Auszug, liegt er beim Ort, den sein Text als nächsten nennt, oder bei der Stadt, nach der ein
 genannter Kreis heißt („bei …“). Auf den Beispieldateien liegen so 91 und 94 % der Ereignisse mit Ort
 auf der Karte; es fehlen vor allem Orte in den USA, die der Auszug nicht enthält. Die Ebenen eines

@@ -130,7 +130,16 @@ impl Gazetteer {
         let bare = plain.split_once(' ').filter(|(w, _)| word(w)).map_or(plain, |(_, rest)| rest);
         // A text without commas ("Village District Land"): its first word, if long enough to be a name
         let first = bare.split_whitespace().next().filter(|w| w.chars().count() >= 4 && *w != bare && !word(w)).unwrap_or(bare);
-        [name, plain, bare, first]
+        // A building or a farm described by where it stands ("Die Kirche St. Beispiel in Town")
+        let stands_in = name.rsplit_once(" in ").map_or(bare, |(_, town)| town.trim());
+        // A part of a place written with its place ("Hamlet-Village"): the hamlet, where what follows
+        // the last hyphen is a place of its own and the first is long enough to be a name, not a
+        // word like "Groß"
+        let head = bare
+            .rsplit_once('-')
+            .filter(|(h, t)| h.trim().chars().count() >= 6 && self.by_name.contains_key(&gkey(t.trim())))
+            .map_or(bare, |(h, _)| h.trim());
+        [name, plain, bare, first, stands_in, head]
             .into_iter()
             .find_map(|n| self.by_name.get(&gkey(n)).filter(|l| !l.is_empty()))
             .map(Vec::as_slice)
@@ -165,6 +174,12 @@ impl Gazetteer {
         let mut out: Vec<Candidate> = Vec::new();
         'spots: for &s in self.lookup(name) {
             let spot = &self.spots[s];
+            // The text names a state, and nothing is known about where the spot lies (a source
+            // without its country): a place of the same name anywhere in the world proves nothing
+            let state_named = levels.iter().any(|(l, n)| *l == Level::State && !n.is_empty());
+            if state_named && spot.country.is_none() && spot.units.is_empty() {
+                continue;
+            }
             let mut confirmed = 0;
             let mut weak = false;
             for (level, named) in levels.iter().filter(|(_, n)| !n.is_empty()) {
@@ -228,4 +243,21 @@ pub fn km(a: (f64, f64), b: (f64, f64)) -> f64 {
     let (la1, lo1, la2, lo2) = (a.0.to_radians(), a.1.to_radians(), b.0.to_radians(), b.1.to_radians());
     let h = ((la2 - la1) / 2.0).sin().powi(2) + la1.cos() * la2.cos() * ((lo2 - lo1) / 2.0).sin().powi(2);
     2.0 * 6371.0 * h.sqrt().asin()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_spot_of_unknown_country_is_no_candidate_where_the_text_names_a_state() {
+        let dir = Directory::shipped();
+        // A source that gives a place without its country (as the Mini-GOV does outside Europe)
+        let gaz = Gazetteer::parse("1\t-33.8\t150.8\tPPLX\t\t\tErfundenstadt\n", dir);
+        let state: Vec<usize> = dir.lookup("Deutschland").iter().copied().filter(|&e| dir.entries[e].levels.contains(&Level::State)).collect();
+        assert!(!state.is_empty());
+        assert!(gaz.candidates(dir, "Erfundenstadt", &[(Level::State, state)]).is_empty());
+        // Without a state in the text, the name is all there is to go by
+        assert_eq!(gaz.candidates(dir, "Erfundenstadt", &[]).len(), 1);
+    }
 }

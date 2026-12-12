@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 
 /// Raised when the curation itself changes, so projects compute their places again.
-const RULES: u32 = 2;
+const RULES: u32 = 3;
 
 /// What the curation is computed from: the rules, the directory, the last import and the user's
 /// decisions. The same input gives the same places, so nothing needs computing.
@@ -178,8 +178,14 @@ fn locate(
                 _ => false,
             };
             'parts: for part in parts.iter().skip(1).filter(|x| !x.text.is_empty()).filter(town) {
+                // A district stands for the town it is named after only: a place that the text's
+                // levels do not contradict, never some hamlet that happens to carry the name
+                let district = part.level == Some(Level::Region);
                 for g in sources {
                     let c = g.candidates(dir, &part.text, &levels);
+                    if c.first().is_some_and(|b| district && (b.weak || g.spots[b.spot].rank > 2)) {
+                        continue;
+                    }
                     if !c.is_empty() && (hit.is_none() || !c[0].weak) {
                         hit = Some((g, c));
                         near = Some(part.text.clone());
@@ -337,6 +343,41 @@ mod tests {
         refresh(&c).unwrap();
         let (lat, _, sure, options, _, _) = get("Neudorf");
         assert_eq!((lat, sure, options), (Some(50.0), true, None));
+    }
+
+    #[test]
+    fn what_a_text_says_about_where_decides_between_places_of_one_name() {
+        // (invented places beside real towns and districts of the shipped gazetteer)
+        let ged = "0 HEAD\n1 CHAR UTF-8\n\
+            0 @I1@ INDI\n1 BIRT\n2 PLAC Die Kirche St. Beispiel (Example Church) in Heidelberg, Baden-Württemberg, Deutschland\n\
+            1 DEAT\n2 PLAC Erfundenhof, Kreis Ammerland, Niedersachsen, Deutschland\n\
+            0 @I2@ INDI\n1 BIRT\n2 PLAC Neudorf, Friesland, Niedersachsen, Deutschland\n\
+            1 DEAT\n2 PLAC Neudorf, Leer, Niedersachsen, Deutschland\n\
+            0 @I3@ INDI\n1 BIRT\n2 PLAC Rastede-Heidelberg, Ammerland, Niedersachsen, Deutschland\n0 TRLR\n";
+        let mut c = db::memory().unwrap();
+        import::first(&mut c, ged.as_bytes(), "x.ged", None).unwrap();
+        refresh(&c).unwrap();
+        let at = |text: &str| -> (Option<f64>, Option<f64>) {
+            c.query_row(
+                "SELECT p.lat, p.lon FROM imp_place i JOIN geo_text t ON t.text = i.entity JOIN geo_place p ON p.id = t.place WHERE i.text LIKE ?1",
+                [format!("{text}%")],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap()
+        };
+        // A building described by the town it stands in lies in that town
+        let (lat, lon) = at("Die Kirche");
+        assert!((lat.unwrap() - 49.4).abs() < 0.2 && (lon.unwrap() - 8.7).abs() < 0.2, "{lat:?} {lon:?}");
+        // A district is no village: a hamlet the gazetteer lacks does not move to a village that
+        // carries the district's name in another land
+        let (lat, _) = at("Erfundenhof");
+        assert!(lat.is_none_or(|l| l > 52.0), "{lat:?}");
+        // A district that shares its name with a province abroad keeps two places of one name apart
+        let (a, b) = (at("Neudorf, Friesland"), at("Neudorf, Leer"));
+        assert!(a.1.unwrap() > 8.0 && b.1.unwrap() < 8.0, "{a:?} {b:?}");
+        // "Hamlet-Village": the hamlet, not nothing
+        let (lat, _) = at("Rastede-Heidelberg");
+        assert!((lat.unwrap() - 53.25).abs() < 0.2, "{lat:?}");
     }
 
     #[test]

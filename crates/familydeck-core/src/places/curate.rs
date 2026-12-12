@@ -112,14 +112,29 @@ pub fn curate<'a>(texts: impl IntoIterator<Item = (&'a str, &'a str)>, dir: &Dir
             };
             let name = first.map(|f| key(&f.text)).unwrap_or_default();
             // Shifted: something of that name stands higher and cannot stand at this level (the
-            // province Hannover as a district). A margraviate that is a land and a state is not.
+            // province Hannover as a district). A margraviate that is a land and a state is not. What
+            // stands higher in another country than the text names does not count (a district named
+            // like a province abroad): there the district is meant.
+            let states: Vec<usize> = parts
+                .iter()
+                .filter(|p| p.level == Some(Level::State))
+                .flat_map(|p| p.entries.iter().copied())
+                .collect();
+            let abroad = |e: &super::Entry| {
+                !states.is_empty()
+                    && !e.countries.is_empty()
+                    && !states.iter().any(|&s| {
+                        let s = &dir.entries[s];
+                        e.countries.iter().any(|c| *c == s.item || dir.lookup_item(c).iter().any(|&o| s.agrees(&dir.entries[o], Level::State)))
+                    })
+            };
             let firm = parts
                 .iter()
                 .map(|p| {
                     p.level.is_none_or(|l| {
-                        !dir.lookup(&p.text)
-                            .iter()
-                            .any(|&e| dir.entries[e].levels.iter().any(|&k| k > l) && !dir.entries[e].levels.contains(&l))
+                        !dir.lookup(&p.text).iter().map(|&e| &dir.entries[e]).any(|e| {
+                            e.levels.iter().any(|&k| k > l) && !e.levels.contains(&l) && !abroad(e)
+                        })
                     })
                 })
                 .collect();
@@ -233,6 +248,9 @@ mod tests {
         // The province where the district belongs, and the district of today: one place
         let c = run(&["Musterfehn, Hannover, Preußen, Deutschland", "Musterfehn, Aurich, Niedersachsen, Deutschland"]);
         assert!(same(&c, 0, 1), "{:#?}", c.places);
+        // A district that shares its name with a province abroad is that district: two places
+        let c = run(&["Musterfehn, Friesland, Niedersachsen, Deutschland", "Musterfehn, Leer, Niedersachsen, Deutschland"]);
+        assert!(!same(&c, 0, 1), "{:#?}", c.places);
         // Two districts of today stay two places
         let c = run(&["Musterfehn, Aurich, Niedersachsen", "Musterfehn, Hildesheim, Niedersachsen"]);
         assert!(!same(&c, 0, 1));

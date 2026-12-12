@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T70, I14. -->
+<!-- Nächste Kennungen: T74, I15. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -68,11 +68,6 @@
   - [ ] Zeitleiste „lebte in diesen Jahren“ mit Abspielen
   - Siehe: docs/baum-filter.md Abschnitte 2 D bis F
 
-- [~] T66 Windows-Build in GitHub Actions: Installer und Tests
-  - Warum: Pfadfehler unter Windows fallen nur auf, wenn dort gebaut und getestet wird.
-  - Fertig, wenn: der Job `windows` baut den NSIS-Installer als Artefakt, und `cargo test` und `vitest` sind dort grün.
-  - Gebaut: Job `windows` in `.github/workflows/release.yml` (hält die Linux-Version nie auf, Installer nur als Artefakt).
-  - [ ] Ersten Lauf auslösen (Actions → Release → Run workflow) und rote Tests beheben
 - [ ] T67 Auf echtem Windows prüfen und nachbessern
   - Warum: Was die CI nicht sieht: Fenster, Schriften, Skalierung, Dialoge, Medien über das eigene Protokoll, angezeigte Pfade (kanonische Pfade tragen unter Windows den Vorsatz `\\?\`).
   - Fertig, wenn: Projekt aus einer GEDCOM-Datei mit Medienordner anlegen, öffnen, alle Ansichten, Medienbetrachter, Mini-GOV einrichten; Befunde behoben.
@@ -80,6 +75,23 @@
   - Warum: Die meisten Genealogie-Nutzer arbeiten unter Windows.
   - Fertig, wenn: ein Tag legt den Installer mit Prüfsumme in die Release; die Release-Seite nennt die Installation unter Windows.
   - Siehe: T69 (Signatur)
+
+- [ ] T70 Konsolidieren: zählen, wie weit die Verzeichnisse die Zugehörigkeit zur Zeit tragen
+  - Warum: Die Vorgabe der Ortsregel (D31) hängt daran; Kreise haben in den mitgelieferten Daten lückenhafte Jahre.
+  - Fertig, wenn: für beide Beispieldateien steht fest, welcher Anteil der Ereignisse sich ohne Netz je Ebene zeitgerecht zuordnen lässt (nur Zahlen), und was das volle GOV dazu liefern würde.
+  - Siehe: docs/konsolidierung.md Abschnitt 7
+- [ ] T71 Konsolidieren: Fundament
+  - Warum: Ohne Berichtigungen als eigene Daten gibt es nichts, worauf die Werkbank arbeitet.
+  - Fertig, wenn: eine Berichtigung (Name, Ort eines Ereignisses) lässt sich von Hand setzen, mit Grund und Beleg; die dritte Lesart „Berichtigt“ gilt in allen Ansichten; berichtigte Werte sind gekennzeichnet; Protokoll mit Rücknahme.
+  - Siehe: docs/konsolidierung.md Abschnitte 1, 5 und 10
+- [ ] T72 Konsolidieren: Bereich und Ortsblatt
+  - Warum: Orte sind der größte und lohnendste Teil; die Fehler der Ortsauflösung lassen sich nur dort von Hand beheben.
+  - Fertig, wenn: Bereich „Konsolidieren“ mit Fällen je Ort; Ortsblatt mit Schreibweisen, Kandidaten und Lebenswegen auf der Karte, Lage von Hand, Zusammenlegen und Trennen, Stätte in einem Ort.
+  - Siehe: docs/konsolidierung.md Abschnitte 4.1 und 4.2
+- [ ] T73 Konsolidieren: Ortsregel, Standardform und Zeitstrahl der Zugehörigkeit
+  - Warum: Erst die Regel macht aus berichtigten Orten einheitliche, und die Zugehörigkeit zur Zeit ist die Vorgabe (D31).
+  - Fertig, wenn: Ortsregel je Projekt; Standardform als Vorschau je Ort; Zeitstrahl der Zugehörigkeit mit den Ereignissen; Befunde zur Zeit; Wissen und Verweise aus den Verzeichnissen.
+  - Siehe: docs/konsolidierung.md Abschnitte 4.3, 7 und 8
 
 ## Ideen
 <!-- Entwürfe. Nicht ohne ausdrückliche Freigabe umsetzen. -->

@@ -146,13 +146,29 @@ Ziel: FamilyDeck lässt sich unter Windows installieren und läuft dort wie unte
 Voraussetzung: T67 braucht einen Rechner mit Windows; T68 die Entscheidung zur Signatur (T69)
 
 - [x] T65 Ordner für Einstellungen, Zustand, Cache und Daten unter Windows
-- [~] T66 Windows-Build in GitHub Actions: Installer und Tests
+- [x] T66 Windows-Build in GitHub Actions: Installer und Tests
 - [ ] T67 Auf echtem Windows prüfen und nachbessern
 - [ ] T68 Windows-Installer veröffentlichen
 
 Prüfung: Der Installer aus der Release-Seite installiert ohne Handgriffe; ein Projekt mit Medien öffnet, alle Ansichten laufen; die Tests sind in der CI unter Windows grün.
 
+## E10: Konsolidieren: Fundament und Orte
+
+Status: offen
+
+Ziel: Berichtigungen liegen als eigene Daten neben der Datei, und Orte lassen sich an einer Werkbank berichtigen und vereinheitlichen.
+
+Voraussetzung: D31; Konzept in `docs/konsolidierung.md`
+
+- [ ] T70 Konsolidieren: zählen, wie weit die Verzeichnisse die Zugehörigkeit zur Zeit tragen
+- [ ] T71 Konsolidieren: Fundament
+- [ ] T72 Konsolidieren: Bereich und Ortsblatt
+- [ ] T73 Konsolidieren: Ortsregel, Standardform und Zeitstrahl der Zugehörigkeit
+
+Prüfung: Ein falsch gelegter Ort einer Beispieldatei lässt sich im Ortsblatt berichtigen; Karte, Statistik und Baum rechnen in der Lesart „Berichtigt“ damit; die GEDCOM-Datei ist unverändert.
+
 ## Später
 
+- Konsolidieren, weitere Schritte (`docs/konsolidierung.md` Abschnitt 10): Regeln und Stapel, Namen, Ausgabe (Arbeitsliste, konsolidierter Export, Einarbeiten in die Datei), Dubletten, Re-Import der Berichtigungen.
 - Weitere Dialekte und GEDCOM 7 (I5).
 - MCP-Server und Web-Betrachter (I1, I2).
