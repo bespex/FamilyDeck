@@ -3,7 +3,7 @@
 // the file and the directories name it, who was there, and where to read on. The later workbench
 // for correcting places is this sheet with handles.
 import { useEffect, useState } from "react";
-import { ExternalLink, Search } from "lucide-react";
+import { ExternalLink, MapPin, Search } from "lucide-react";
 import { openPlaceLink, placeInfo, type PlaceInfo, type PlaceLink, type PlaceSource, type PlaceUnit } from "../backend";
 import { data } from "../data";
 import { fmt, lang, t } from "../i18n";
@@ -80,129 +80,139 @@ export function PlaceSheet({ id }: { id: string }) {
   const levels = known?.levels ?? Object.entries(pl.levels ?? (pl.region ? { region: pl.region } : {})).map(([level, written]) => ({ level, written: written as string, unit: null, landscape: false, within: [] }));
   const close = () => update({ dialog: null });
   return (
-    <Dlg title={t("About {place}", { place: pl.name })} wide>
+    <Dlg
+      title={t("About {place}", { place: pl.name })}
+      wide
+      foot={<span className="info">{t("A link with an arrow opens a page that is known to exist. A search opens the service's search for the name; whether it finds the place is open. Only the name or the id goes out, and only when you click.")}</span>}
+    >
       <div className="psheet">
-        <h4 className="cap">{t("Where it lies")}</h4>
-        <div className="kv">
-          <span>{t("Position")}</span>
-          <span>
-            {at ? `${at[1].toFixed(4)}° N, ${at[0].toFixed(4)}° E` : t("unknown: no directory has this place")}
-            {at && (
-              <span className="unc">
-                {" "}
-                · {pl.unsure ? t("unsure: {n} places of this name fit", { n: pl.options?.length ?? 0 }) : pl.near ? t("as {place}, which its text names next", { place: pl.near }) : t("sure")}
-              </span>
-            )}
-          </span>
-          {at && (
-            <>
-              <span>{t("On a map")}</span>
-              <span className="olinks">
-                {mapServiceItems(at).map((x) => (
-                  <button key={x.label} className="olink" onClick={x.run}>
-                    <ExternalLink size={13} />
-                    {x.label}
-                  </button>
-                ))}
-              </span>
-            </>
-          )}
-        </div>
-
-        <h4 className="cap">{t("What it belongs to")}</h4>
-        {levels.length ? (
+        <div className="sec">
+          <h4 className="cap">{t("Where it lies")}</h4>
           <div className="kv">
-            {levels.map((l) => (
-              <span key={l.level} style={{ display: "contents" }}>
-                <span>{t(l.landscape ? "Landscape" : (LEVELS[l.level] ?? l.level))}</span>
-                <span>
-                  {l.unit ? <Unit u={l.unit} /> : l.written}
-                  {l.unit && l.unit.name !== l.written && <span className="unc"> · {t("written “{x}”", { x: l.written })}</span>}
-                  {l.within.length > 0 && (
-                    <span className="unc">
-                      {" "}
-                      · {t("lay in")}{" "}
-                      {l.within.map((w, i) => (
-                        <span key={i}>
-                          {i > 0 && ", "}
-                          <Unit u={w} />
-                        </span>
-                      ))}
-                    </span>
-                  )}{" "}
-                  {l.unit?.item && <Out service="wikipedia" out={l.unit.item} label="Wikipedia" />}
-                </span>
-              </span>
-            ))}
-          </div>
-        ) : (
-          <span className="unc">{t("The file names nothing this place lies in.")}</span>
-        )}
-        <p className="unc note">{t("These are the units the file names, with the years they existed. What the place belonged to at the time of an event is planned (consolidation).")}</p>
-
-        <h4 className="cap">{t("How it is named")}</h4>
-        <div className="kv">
-          <span>{t("In the file")}</span>
-          <span>
-            {texts.map(([x, n], i) => (
-              <span key={x} className="ptext">
-                {i > 0 && <br />}
-                {x} {n != null && <span className="unc">× {fmt(n)}</span>}
-              </span>
-            ))}
-          </span>
-          {known?.geonames && <SourceRows title="GeoNames" src={known.geonames} link="geonames" />}
-          {known?.gov && <SourceRows title="GOV" src={known.gov} link="gov" />}
-          {info === "wait" && (
-            <>
-              <span>{t("Directories")}</span>
-              <span className="unc">{t("reading …")}</span>
-            </>
-          )}
-          {info === null && !demo && (
-            <>
-              <span>{t("Directories")}</span>
-              <span className="unc">{t("no entry for this place")}</span>
-            </>
-          )}
-        </div>
-
-        <h4 className="cap">{t("In this project")}</h4>
-        {here.length ? (
-          <div className="kv">
-            <span>{t("Events")}</span>
+            <span>{t("Position")}</span>
             <span>
-              {fmt(here.length)} {ys.length > 0 && `(${Math.min(...ys)}–${Math.max(...ys)})`} · {fmt(people.size)} {t("people")}{" "}
-              <button className="olink" onClick={() => (addFilter("place", id), close())}>
-                {t("As selection")}
-              </button>
+              {at ? `${at[1].toFixed(4)}° N, ${at[0].toFixed(4)}° E` : t("unknown: no directory has this place")}
+              {at && (
+                <span className="unc">
+                  {" "}
+                  · {pl.unsure ? t("unsure: {n} places of this name fit", { n: pl.options?.length ?? 0 }) : pl.near ? t("as {place}, which its text names next", { place: pl.near }) : t("sure")}
+                </span>
+              )}
             </span>
-            {first && (
+            {at && (
               <>
-                <span>{t("First on record")}</span>
-                <span>
-                  {nm(first.p)} <span className="unc">{first.e.y}</span>
+                <span>{t("Map services")}</span>
+                <span className="olinks">
+                  {mapServiceItems(at).map((x) => (
+                    <button key={x.label} className="olink" onClick={x.run}>
+                      <ExternalLink size={13} />
+                      {x.label}
+                    </button>
+                  ))}
                 </span>
               </>
             )}
-            {top.length > 0 && (
+          </div>
+        </div>
+        <div className="sec">
+          <h4 className="cap">{t("What it belongs to")}</h4>
+          <p className="sec-note">{t("These are the units the file names, with the years they existed. What the place belonged to at the time of an event is planned (consolidation).")}</p>
+          {levels.length ? (
+            <div className="kv">
+              {levels.map((l) => (
+                <span key={l.level} className="kvp">
+                  <span>{t(l.landscape ? "Landscape" : (LEVELS[l.level] ?? l.level))}</span>
+                  <span>
+                    {l.unit ? <Unit u={l.unit} /> : l.written}
+                    {l.unit && l.unit.name !== l.written && <span className="unc"> · {t("written “{x}”", { x: l.written })}</span>}
+                    {l.within.length > 0 && (
+                      <span className="unc">
+                        {" "}
+                        · {t("lay in")}{" "}
+                        {l.within.map((w, i) => (
+                          <span key={i}>
+                            {i > 0 && ", "}
+                            <Unit u={w} />
+                          </span>
+                        ))}
+                      </span>
+                    )}{" "}
+                    {l.unit?.item && <Out service="wikipedia" out={l.unit.item} label="Wikipedia" />}
+                  </span>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <span className="unc">{t("The file names nothing this place lies in.")}</span>
+          )}
+        </div>
+        <div className="sec">
+          <h4 className="cap">{t("How it is named")}</h4>
+          <div className="kv">
+            <span>{t("In the file")}</span>
+            <span>
+              {texts.map(([x, n], i) => (
+                <span key={x} className="ptext">
+                  {i > 0 && <br />}
+                  {x} {n != null && <span className="unc">× {fmt(n)}</span>}
+                </span>
+              ))}
+            </span>
+            {known?.geonames && <SourceRows title="GeoNames" src={known.geonames} link="geonames" />}
+            {known?.gov && <SourceRows title="GOV" src={known.gov} link="gov" />}
+            {info === "wait" && (
               <>
-                <span>{t("Surnames")}</span>
-                <span>{top.map(([s, n]) => `${s} (${n})`).join(", ")}</span>
+                <span>{t("Directories")}</span>
+                <span className="unc">{t("reading …")}</span>
+              </>
+            )}
+            {info === null && !demo && (
+              <>
+                <span>{t("Directories")}</span>
+                <span className="unc">{t("no entry for this place")}</span>
               </>
             )}
           </div>
-        ) : (
-          <span className="unc">{t("No event names this place.")}</span>
-        )}
-
-        <h4 className="cap">{t("Read on")}</h4>
-        <div className="olinks">
-          <Out service="wikipedia-search" out={pl.name} label={t("Search Wikipedia")} search />
-          <Out service="genwiki-search" out={pl.name} label={t("Search GenWiki")} search />
-          <Out service="meyers-search" out={pl.name} label={t("Search Meyers Gazetteer (German Empire, 1912)")} search />
         </div>
-        <p className="unc note">{t("A link with an arrow opens a page that is known to exist. A search opens the service's search for the name; whether it finds the place is open. Only the name or the id goes out, and only when you click.")}</p>
+        <div className="sec">
+          <h4 className="cap">{t("In this project")}</h4>
+          {here.length ? (
+            <div className="kv">
+              <span>{t("Events")}</span>
+              <span>
+                {fmt(here.length)} {ys.length > 0 && `(${Math.min(...ys)}–${Math.max(...ys)})`} · {fmt(people.size)} {t("people")}{" "}
+                <button className="olink" onClick={() => (addFilter("place", id), close())}>
+                  <MapPin size={13} />
+                  {t("As selection")}
+                </button>
+              </span>
+              {first && (
+                <>
+                  <span>{t("First on record")}</span>
+                  <span>
+                    {nm(first.p)} <span className="unc">{first.e.y}</span>
+                  </span>
+                </>
+              )}
+              {top.length > 0 && (
+                <>
+                  <span>{t("Surnames")}</span>
+                  <span>{top.map(([s, n]) => `${s} (${n})`).join(", ")}</span>
+                </>
+              )}
+            </div>
+          ) : (
+            <span className="unc">{t("No event names this place.")}</span>
+          )}
+        </div>
+        <div className="sec">
+          <h4 className="cap">{t("Read on")}</h4>
+          <div className="olinks">
+            <Out service="wikipedia-search" out={pl.name} label={t("Search Wikipedia")} search />
+            <Out service="genwiki-search" out={pl.name} label={t("Search GenWiki")} search />
+            <Out service="meyers-search" out={pl.name} label={t("Search Meyers Gazetteer (German Empire, 1912)")} search />
+          </div>
+        </div>
       </div>
     </Dlg>
   );

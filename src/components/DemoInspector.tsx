@@ -3,7 +3,7 @@
 // their own coloured block (P7).
 
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, ExternalLink, Flag, Map, MapPin, Merge, Network, NotebookPen, Plus, Users } from "lucide-react";
+import { BookOpen, ExternalLink, Flag, Map, MapPin, Merge, Network, NotebookPen, Pencil, Plus, Users } from "lucide-react";
 import { decidePlace, go } from "../actions";
 import { data, THIS_YEAR, type Ev, type Person, type Place, type Status } from "../data";
 import { addFilter, annotate, contextMenu, evColor, evDate, evName, filter, later, life, mapServiceItems, nm, openPlace, person, selected, selText, setSel, setStart, showAncestors, STATUS } from "../select";
@@ -50,15 +50,13 @@ export function PersonDetails({ id }: { id: string }) {
   return (
     <>
       <div className="ih">
-        <span className="unc">
+        <div className="kind">
+          <b>{t("Person")}</b>
           {p.sex === "M" ? t("Man") : p.sex === "F" ? t("Woman") : t("Sex not given")}
           {age != null && age >= 0 ? ` · ${t("{n} years", { n: age })}${p.living ? ` · ${t("living")}` : ""}` : ""}
-        </span>
+        </div>
         <h2>{nm(p)}</h2>
         <div className="life">{life(p)}</div>
-        <div className="src">
-          {p.xref} · {t("from GEDCOM · read-only")}
-        </div>
       </div>
       <div className="acts">
         <button className="act" onClick={() => showAncestors(p.id)}>
@@ -93,10 +91,11 @@ export function PersonDetails({ id }: { id: string }) {
         <button className="act" data-plan={t("Path of kinship to a second person (E6)")}>
           {t("Path to …")}
         </button>
-        <button className="act" data-plan={planned && t("Annotations, kept in the project (E3)")} onClick={() => !planned && annotate({ kind: "Person", label: nm(p), ref: p.id })}>
-          <NotebookPen size={16} />
-          {t("Annotate")}
-        </button>
+        <span className="wr">
+          <button className="act ico" title={t("Annotate")} aria-label={t("Annotate")} data-plan={planned && t("Annotations, kept in the project (E3)")} onClick={() => !planned && annotate({ kind: "Person", label: nm(p), ref: p.id })}>
+            <NotebookPen size={16} />
+          </button>
+        </span>
       </div>
       <div className="sec">
         <h4 className="cap">
@@ -204,7 +203,8 @@ export function PersonDetails({ id }: { id: string }) {
         <div className="unc">{p.cites != null ? plural(p.cites, "citation", "citations") : t("{a} citations · {b} media · 1 web link", { a: ((p.by ?? 0) % 5) + 1, b: (p.by ?? 0) % 3 })}</div>
       </div>
       <div className="own">
-        <h4 className="cap">{t("Own data · kept on re-import")}</h4>
+        <h4 className="cap">{t("Own data")}</h4>
+        <p className="sec-note">{t("Kept on re-import.")}</p>
         <div className="line">
           {t("Status")}
           <select
@@ -246,6 +246,11 @@ export function PersonDetails({ id }: { id: string }) {
             {n.text}
           </div>
         ))}
+      </div>
+      <div className="ifoot">
+        <div className="src">
+          {p.xref} · {t("from GEDCOM · read-only")}
+        </div>
       </div>
     </>
   );
@@ -317,9 +322,8 @@ function MergePlace({ id }: { id: string }) {
   const me = PLACES[id];
   if (!open)
     return (
-      <button className="act" onClick={() => setOpen(true)} title={t("Another spelling of the same place, which FamilyDeck did not see")}>
+      <button className="act ico" onClick={() => setOpen(true)} aria-label={t("Merge …")} title={`${t("Merge …")} ${t("Another spelling of the same place, which FamilyDeck did not see")}`}>
         <Merge size={16} />
-        {t("Merge …")}
       </button>
     );
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -374,34 +378,12 @@ export function PlaceDetails({ id }: { id: string }) {
   return (
     <>
       <div className="ih">
-        <span className="unc">
-          {t("Place")} · {pl.region}
-        </span>
-        <h2>{pl.name}</h2>
-        <div className="src">
-          {demo && pl.lat != null && pl.lon != null
-            ? `${pl.lat.toFixed(2)}° N, ${Math.abs(pl.lon).toFixed(2)}° ${pl.lon < 0 ? "W" : t("E")} · ${t("coordinates of the demo")}`
-            : `${pl.full ?? pl.name} · ${t("from GEDCOM · read-only")}`}
+        <div className="kind">
+          <b>{t("Place")}</b>
+          {pl.region}
         </div>
-        {!demo && (
-          <div className="src">
-            {pl.lat == null || pl.lon == null
-              ? t("Not in the gazetteer: not on the map")
-              : `${pl.lat.toFixed(2)}° N, ${Math.abs(pl.lon).toFixed(2)}° ${pl.lon < 0 ? "W" : t("E")} · ${
-                  pl.near ? t("at {place}: the gazetteer lacks the place itself", { place: pl.near }) : pl.unsure ? t("one of several places of this name: see “Review”") : t("from GeoNames")
-                }`}
-          </div>
-        )}
-        {pl.vague && <div className="src">{t("Names only a region: no place of its own")}</div>}
-        {original && <AsWritten id={id} />}
-        {pl.texts && (
-          <details className="src">
-            <summary>{t("Written {n} ways in the file", { n: pl.texts.length })}</summary>
-            {pl.texts.map((x) => (
-              <div key={x}>{x}</div>
-            ))}
-          </details>
-        )}
+        <h2>{pl.name}</h2>
+        <div className="life">{pl.lat == null || pl.lon == null ? t("Not on the map") : `${pl.lat.toFixed(2)}° N, ${Math.abs(pl.lon).toFixed(2)}° ${pl.lon < 0 ? "W" : t("E")}`}</div>
       </div>
       <div className="acts">
         <button className="act" onClick={() => update({ dialog: "place", sheetPlace: id })}>
@@ -419,17 +401,47 @@ export function PlaceDetails({ id }: { id: string }) {
         {at && (
           <button className="act" title={t("Opens the browser; only the coordinates go out")} onClick={(e) => contextMenu(e, mapServiceItems(at))}>
             <ExternalLink size={16} />
-            {t("Look it up on a map …")}
+            {t("Map services …")}
           </button>
         )}
-        {!demo && !original && <MergePlace id={id} />}
-        <button className="act" data-plan={t("Correct coordinates, historic affiliation from GOV (E5)")}>
-          {t("Correct …")}
-        </button>
-        <button className="act" data-plan={demo ? undefined : t("Annotations, kept in the project (E3)")} onClick={() => demo && annotate({ kind: "Place", label: pl.name })}>
-          <NotebookPen size={16} />
-          {t("Annotate")}
-        </button>
+        <span className="wr">
+          {!demo && !original && <MergePlace id={id} />}
+          <button className="act ico" title={t("Correct …")} aria-label={t("Correct …")} data-plan={t("Correct coordinates, historic affiliation from GOV (E5)")}>
+            <Pencil size={16} />
+          </button>
+          <button className="act ico" title={t("Annotate")} aria-label={t("Annotate")} data-plan={demo ? undefined : t("Annotations, kept in the project (E3)")} onClick={() => demo && annotate({ kind: "Place", label: pl.name })}>
+            <NotebookPen size={16} />
+          </button>
+        </span>
+      </div>
+      <div className="sec">
+        <h4 className="cap">{t("In the file")}</h4>
+        <div className="kv">
+          <span>{t("Written")}</span>
+          <span>{pl.full ?? pl.name}</span>
+          <span>{t("Position")}</span>
+          <span>
+            {demo
+              ? t("coordinates of the demo")
+              : pl.lat == null || pl.lon == null
+                ? t("Not in the gazetteer: not on the map")
+                : pl.near
+                  ? t("at {place}: the gazetteer lacks the place itself", { place: pl.near })
+                  : pl.unsure
+                    ? t("one of several places of this name: see “Review”")
+                    : t("from GeoNames")}
+          </span>
+        </div>
+        {pl.vague && <p className="sec-note sec-after">{t("Names only a region: no place of its own")}</p>}
+        {original && <AsWritten id={id} />}
+        {pl.texts && (
+          <details className="fold">
+            <summary>{t("Written {n} ways in the file", { n: pl.texts.length })}</summary>
+            {pl.texts.map((x) => (
+              <div key={x}>{x}</div>
+            ))}
+          </details>
+        )}
       </div>
       <div className="sec">
         <h4 className="cap">{t("In the selection")}</h4>
@@ -439,7 +451,7 @@ export function PlaceDetails({ id }: { id: string }) {
             {here.length} {years.length ? `(${Math.min(...years)}–${Math.max(...years)})` : ""}
           </span>
           {Object.entries(kinds).map(([k, n]) => (
-            <span key={k} style={{ display: "contents" }}>
+            <span key={k} className="kvp">
               <span>{evName({ t: k })}</span>
               <span>{n}</span>
             </span>
@@ -500,7 +512,10 @@ export function NoteEditor({ draft }: { draft: NoteDraft }) {
   return (
     <>
       <div className="ih">
-        <span className="unc">{t("Annotation on: {kind}", { kind: t(NOTE_KIND[draft.kind]) })}</span>
+        <div className="kind">
+          <b>{t("Annotation")}</b>
+          {t(NOTE_KIND[draft.kind])}
+        </div>
         <h2>{draft.label}</h2>
         {draft.value && (
           <div className="life">

@@ -170,7 +170,7 @@ export function FileCards({ below = false }: { below?: boolean }) {
           {Object.entries(m.found ?? {}).some(([k, n]) => k !== "as-written" && n) && (
             <div className="kv" style={{ gridTemplateColumns: "1fr auto", marginTop: 10 }}>
               {Object.entries(m.found).filter(([k, n]) => k !== "as-written" && n).map(([k, n]) => (
-                <span key={k} style={{ display: "contents" }}>
+                <span key={k} className="kvp">
                   <span>{t("found {how}", { how: t(FOUND_LABEL[k] ?? k) })}</span>
                   <span>{fmt(n ?? 0)}</span>
                 </span>

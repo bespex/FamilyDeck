@@ -6,6 +6,10 @@
   --kd-line: var(--sx-divider, var(--sx-line));
   --kd-card: color-mix(in oklab, var(--sx-panel) 50%, var(--sx-bg));
   --kd-own: var(--sx-series-4);
+  /* Sections (docs/abschnitte.md): head and foot of a surface lift off its body by the same breath;
+     the line between two sections is a step stronger than the other lines */
+  --kd-band: color-mix(in srgb, var(--sx-ink-3) 13%, transparent);
+  --kd-sep: color-mix(in srgb, var(--kd-line) 55%, var(--sx-ink-3));
   --kd-head: 44px;
   --kd-side: 236px;
   --kd-insp: 330px;
@@ -176,12 +180,47 @@ main.full { padding: 0; overflow: hidden }
 .selp-vals button:hover { background: var(--sx-hover) }
 .selp-vals button span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .selp-vals small { color: var(--sx-ink-3); font-variant-numeric: tabular-nums }
+/* ---- Sections and headings (docs/abschnitte.md): one set of parts for details, sheets, dialogs, menus ---- */
+/* 1 Head: the kind of thing as a small tag, the name large, one line of what matters most */
+.ih { margin: -14px -16px 0; padding: 12px 16px; background: var(--kd-band); border-bottom: 1px solid var(--kd-sep) }
 .ih h2 { margin: 2px 0 2px; font-size: 17px; font-weight: 650 }
+.kind { display: flex; flex-wrap: wrap; gap: 3px 7px; align-items: center; margin-bottom: 3px; font-size: 12px; color: var(--sx-ink-3) }
+.kind > b { background: var(--sx-accent-soft); color: var(--sx-accent-ink); border-radius: 4px; padding: 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase }
 .ih .life { color: var(--sx-ink-2) }
 .src { font-size: 11.5px; color: var(--sx-ink-3); margin-top: 4px; font-family: ui-monospace, monospace }
-.acts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 14px 0 4px; padding: 0 7px }
-.sec { margin-top: 18px }
-.sec > .cap { margin-bottom: 6px }
+/* 2 Action bar: what can be done with the thing, a row of its own under the head, never among the facts */
+.acts { display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 0 -16px; padding: 6px 9px; border-bottom: 1px solid var(--kd-line) }
+.acts .act { margin: 0; padding: 3px 8px }
+/* What writes (merge, correct, annotate) stands apart at the end of the bar, as signs with a tooltip */
+.acts > .wr { display: flex; flex-wrap: wrap; margin-left: auto; padding-left: 4px; border-left: 1px solid var(--kd-sep) }
+/* The form to merge two places opens below the bar and takes its whole width */
+.acts > .wr:has(> .sec) { flex-basis: 100%; border-left: 0; padding-left: 0 }
+.acts .act.ico { padding: 3px 6px }
+.acts .sec { padding: 8px 7px 4px }
+.sec-note.sec-after { margin: 7px 0 0 }
+/* 3 Section: a name in plain words, a count in grey behind it, what it is about under it; one line
+   between two sections and nothing else around them */
+.sec, .own { padding: 15px 0 16px; margin: 0 }
+.sec + .sec, .sec + .own, .own + .sec, .own + .own { border-top: 1px solid var(--kd-sep) }
+.sec > .cap, .own > .cap, .dlg .db > .cap { margin: 0 0 7px; font-size: 13.5px; font-weight: 650; letter-spacing: 0; text-transform: none; color: var(--sx-ink) }
+.sec > .cap .n, .own > .cap .n { background: none; padding: 0; font-size: 12px; font-weight: 400; color: var(--sx-ink-3) }
+.sec > .cap > .act, .sec > .cap > .ib { margin-left: auto }
+/* A list that only some want to read: closed, opened by its own line */
+.fold { margin-top: 7px; font-size: 12.5px; color: var(--sx-ink-2) }
+.fold > summary { cursor: pointer; color: var(--sx-ink); border-radius: 5px; padding: 1px 6px; margin: 0 -6px 3px }
+.fold > summary:hover { background: var(--sx-hover) }
+.fold > summary::marker { color: var(--sx-accent-ink) }
+.sec-note { margin: -4px 0 8px; font-size: 11.5px; line-height: 1.45; color: var(--sx-ink-3) }
+/* 5 Links inside a section: quiet like the actions. A coloured sign says it leads on, the text stays
+   ink; the hover lies over the whole text, and padding with the same negative margin moves nothing */
+.sec .lnk, .own .lnk, .olink { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; font: inherit; color: var(--sx-ink); border-radius: 5px; padding: 1px 6px; margin: -1px -6px; cursor: pointer }
+.sec .lnk::before, .own .lnk::before { content: "›"; color: var(--sx-accent-ink); font-weight: 600 }
+.sec .lnk:hover, .own .lnk:hover, .olink:hover { background: var(--sx-hover); text-decoration: none }
+.olink > svg { color: var(--sx-accent-ink); flex: none }
+.olinks { display: flex; flex-wrap: wrap; gap: 4px 20px }
+/* 6 Foot: status and hints, set off like the head */
+.ifoot { margin: 0 -16px -30px; padding: 9px 16px; background: var(--kd-band); border-top: 1px solid var(--kd-sep); font-size: 11.5px; color: var(--sx-ink-3) }
+.ifoot .src { margin: 0 }
 .ev { display: grid; grid-template-columns: 44px 12px 1fr 22px; gap: 6px; align-items: start; padding: 3px 0; font-size: 13px; border-bottom: 1px solid color-mix(in srgb, var(--kd-line) 50%, transparent) }
 .ev .y { font-variant-numeric: tabular-nums; color: var(--sx-ink-2) }
 .ev .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px }
@@ -192,8 +231,8 @@ main.full { padding: 0; overflow: hidden }
 .lnk:hover { text-decoration: underline }
 .rel { display: flex; gap: 6px; align-items: center; padding: 2px 0; font-size: 13px }
 .rel .k { color: var(--sx-ink-3); width: 62px; flex: none }
-.own { border-left: 2px solid var(--kd-own); padding: 2px 0 4px 12px; margin-top: 20px }
-.own .cap { color: var(--kd-own) }
+.own { border-left: 2px solid var(--kd-own); padding-left: 12px; margin-left: -14px }
+.own > .cap { color: var(--kd-own) }
 .note { padding: 7px 0; font-size: 13px; border-bottom: 1px solid color-mix(in srgb, var(--kd-line) 60%, transparent) }
 .note .meta { font-size: 11.5px; color: var(--sx-ink-3); margin-bottom: 2px; display: flex; gap: 8px; flex-wrap: wrap }
 textarea { width: 100%; min-height: 110px; border: 1px solid var(--kd-line); background: var(--sx-field); border-radius: var(--sx-radius-m, 6px); padding: 8px; resize: vertical }
@@ -272,12 +311,13 @@ input[type=range] { width: 100% }
 .veil { position: fixed; inset: 0; background: color-mix(in oklab, #000 45%, transparent); z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding-top: 7vh }
 .dlg { background: var(--sx-overlay, var(--sx-raised)); border: 1px solid var(--sx-overlay-line, var(--kd-line)); border-radius: var(--sx-radius-l, 10px); box-shadow: var(--kd-shadow); width: min(580px, 94vw); max-height: 84vh; display: flex; flex-direction: column }
 .dlg.wide { width: min(760px, 94vw) }
-.dlg .dh { display: flex; align-items: center; gap: 10px; padding: 13px 14px 13px 18px; border-bottom: 1px solid var(--sx-overlay-line, var(--kd-line)) }
+.dlg .dh { display: flex; align-items: center; gap: 10px; padding: 13px 14px 13px 18px; background: var(--kd-band); border-bottom: 1px solid var(--kd-sep) }
 .dlg .dh h2 { margin: 0; font-size: 14.5px; font-weight: 600 }
 .dlg .db { padding: 16px 18px; overflow: auto }
-.dlg .db > .cap { margin: 18px 0 9px }
-.dlg .db > .cap:first-child { margin-top: 0 }
-.dlg .df { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 18px; border-top: 1px solid var(--sx-overlay-line, var(--kd-line)) }
+.dlg .db > .cap { margin: 16px 0 8px; padding-top: 15px; border-top: 1px solid var(--kd-sep) }
+.dlg .db > .cap:first-child { margin-top: 0; padding-top: 0; border-top: 0 }
+.dlg .df { display: flex; align-items: center; gap: 8px; justify-content: flex-end; padding: 10px 18px; background: var(--kd-band); border-top: 1px solid var(--kd-sep) }
+.dlg .df > .info { margin-right: auto; font-size: 11.5px; line-height: 1.4; color: var(--sx-ink-3) }
 sx-appearance::part(label) { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--sx-ink-3) }
 .steps { display: flex; gap: 18px; margin-bottom: 14px; font-size: 12.5px; color: var(--sx-ink-3) }
 .steps span.on { color: var(--sx-accent-ink); font-weight: 600 }
@@ -287,6 +327,10 @@ sx-appearance::part(label) { font-size: 11px; font-weight: 600; letter-spacing: 
 .tiles div { font-size: 12.5px; color: var(--sx-ink-3) }
 .kv { display: grid; grid-template-columns: 140px 1fr; gap: 5px 12px; font-size: 13px }
 .kv > span:nth-child(odd) { color: var(--sx-ink-3) }
+/* A pair that comes from a list: its two cells lie in the grid, label grey, value ink, whatever row it is */
+.kv > .kvp { display: contents }
+.kv > .kvp > :first-child { color: var(--sx-ink-3) }
+.kv > .kvp > :not(:first-child) { color: var(--sx-ink) }
 pre.exp { background: var(--sx-field); border: 1px solid var(--kd-line); border-radius: var(--sx-radius-m, 8px); padding: 10px; white-space: pre-wrap; font-size: 12px; max-height: 50vh; overflow: auto; margin: 0 }
 .pal { width: min(620px, 94vw) }
 .pal input { width: 100%; border: 0; border-bottom: 1px solid var(--sx-overlay-line, var(--kd-line)); background: transparent; padding: 14px 18px; font-size: 15px; outline: none }
@@ -616,7 +660,8 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 /* Settings: roomier sections, headings that stand out from the controls below them */
 .setc { display: flex; flex-direction: column; align-items: flex-start; gap: 10px }
 .setc > * { margin: 0 }
-.setc > .cap { align-self: stretch; margin-top: 18px; padding-bottom: 6px; border-bottom: 1px solid var(--sx-line); font-size: 12px; color: var(--sx-ink-2) }
+.setc > .cap { align-self: stretch; margin-top: 16px; padding-top: 15px; border-top: 1px solid var(--kd-sep); font-size: 13.5px; font-weight: 650; letter-spacing: 0; text-transform: none; color: var(--sx-ink) }
+.setc > .cap:first-child { padding-top: 0; border-top: 0 }
 .setc > .cap:first-child { margin-top: 0 }
 .setc > .chk { display: flex; align-items: center; gap: 8px; padding: 2px 0 }
 .setc > .line { gap: 10px; align-self: stretch }
@@ -692,11 +737,11 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .tsel select { border: 0; background: transparent; color: var(--sx-ink-2); font: inherit; font-size: 12.5px; padding: 3px 0; cursor: pointer; outline: 0 }
 .tsel select:hover { color: var(--sx-ink) }
 .tshow { top: 58px; left: 10px; width: 320px; max-height: calc(100% - 110px); overflow-y: auto; scrollbar-gutter: stable; display: flex; flex-direction: column; font-size: 12.5px }
-.tshow section { display: flex; flex-direction: column; padding: 8px 8px 10px; border-top: 1px solid var(--kd-line) }
+.tshow section { display: flex; flex-direction: column; padding: 10px 8px 12px; border-top: 1px solid var(--kd-sep) }
 .tshow section:first-child { border-top: 0 }
 .tshow h4 .ib { margin: -3px -2px -3px auto; width: 22px; height: 22px }
 .tshow h4 .ib svg { color: inherit }
-.tshow h4 { display: flex; align-items: center; gap: 7px; margin: 0 0 6px; padding: 0 4px; font-size: 12.5px; font-weight: 600; color: var(--sx-ink) }
+.tshow h4 { display: flex; align-items: center; gap: 7px; margin: 0 0 6px; padding: 0 4px; font-size: 13.5px; font-weight: 650; color: var(--sx-ink) }
 .tshow h4 svg { color: var(--sx-accent); flex: none }
 .tshow h4 span { margin-left: auto; font-weight: 400; font-size: 11.5px; color: var(--sx-ink-3) }
 .tshow .hint { margin: 0 4px; font-size: 11.5px; line-height: 1.4; color: var(--sx-ink-3) }
@@ -778,7 +823,7 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .qgroup { display: flex; flex-direction: column; gap: 1px; padding: 8px 0 }
 .qgroup:first-child { padding-top: 2px }
 .qgroup:last-child { padding-bottom: 2px }
-.qgroup + .qgroup { border-top: 1px solid var(--kd-line) }
+.qgroup + .qgroup { border-top: 1px solid var(--kd-sep) }
 .qmenu h4 { margin: 0 6px; font-size: 13.5px; font-weight: 650; color: var(--sx-ink) }
 .qmenu p { margin: 1px 6px 4px; font-size: 11.5px; line-height: 1.4; color: var(--sx-ink-3) }
 .qgroup > h4:last-of-type:not(:has(+ p)) { margin-bottom: 5px }
@@ -801,11 +846,4 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .tree.map > .mtiles { position: absolute; inset: 0; pointer-events: none }
 .tree.map > canvas { position: relative }
 /* The sheet about a place: sections of facts, and links out that look like what they are */
-.psheet { display: flex; flex-direction: column; gap: 8px }
-.psheet > .cap { margin-top: 12px }
-.psheet > .cap:first-child { margin-top: 0 }
 .psheet .kv { grid-template-columns: 170px 1fr }
-.psheet .note { margin: 0; font-size: 11.5px; line-height: 1.45 }
-.olinks { display: flex; flex-wrap: wrap; gap: 6px }
-.olink { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--kd-line); background: transparent; color: var(--sx-accent-ink); border-radius: 999px; padding: 1px 9px; font-size: 12px }
-.olink:hover { background: var(--sx-hover) }

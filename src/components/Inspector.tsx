@@ -40,7 +40,10 @@ function MediaDetails({ id }: { id: number }) {
         </div>
       )}
       <div className="ih">
-        <span className="unc">{t(KIND[item.kind])}</span>
+        <div className="kind">
+          <b>{t("Medium")}</b>
+          {t(KIND[item.kind])}
+        </div>
         <h2>{item.title || item.name || t("(no title)")}</h2>
         <span className={`tag st-${item.status}`}>{t(STATUS_LABEL[item.status])}</span>
       </div>
@@ -69,10 +72,11 @@ function MediaDetails({ id }: { id: number }) {
             {t("Take into the project …")}
           </button>
         )}
-        <button className="act" data-plan={t("Annotate a medium (E3)")}>
-          <NotebookPen size={16} />
-          {t("Annotate")}
-        </button>
+        <span className="wr">
+          <button className="act ico" title={t("Annotate")} aria-label={t("Annotate")} data-plan={t("Annotate a medium (E3)")}>
+            <NotebookPen size={16} />
+          </button>
+        </span>
       </div>
       <div className="sec">
         <h4 className="cap">

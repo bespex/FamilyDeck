@@ -436,7 +436,7 @@ function AskDlg() {
             {a.options
               .filter((o) => o.hint)
               .map((o) => (
-                <span key={o.label} style={{ display: "contents" }}>
+                <span key={o.label} className="kvp">
                   <span>{o.label}</span>
                   <span className="mono">{o.hint}</span>
                 </span>
@@ -472,7 +472,7 @@ function KeysDlg() {
     <Dlg title={t("Keyboard shortcuts")}>
       <div className="kv">
         {keys.map(([k, v]) => (
-          <span key={k} style={{ display: "contents" }}>
+          <span key={k} className="kvp">
             <span>
               <kbd>{keyLabel(t(k))}</kbd>
             </span>
