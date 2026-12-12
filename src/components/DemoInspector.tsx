@@ -3,7 +3,7 @@
 // their own coloured block (P7).
 
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, Flag, Map, MapPin, Merge, Network, NotebookPen, Plus, Users } from "lucide-react";
+import { BookOpen, ExternalLink, Flag, Map, MapPin, Merge, Network, NotebookPen, Plus, Users } from "lucide-react";
 import { decidePlace, go } from "../actions";
 import { data, THIS_YEAR, type Ev, type Person, type Place, type Status } from "../data";
 import { addFilter, annotate, contextMenu, evColor, evDate, evName, filter, later, life, mapServiceItems, nm, openPlace, person, selected, selText, setSel, setStart, showAncestors, STATUS } from "../select";
@@ -404,6 +404,10 @@ export function PlaceDetails({ id }: { id: string }) {
         )}
       </div>
       <div className="acts">
+        <button className="act" onClick={() => update({ dialog: "place", sheetPlace: id })}>
+          <BookOpen size={16} />
+          {t("About this place …")}
+        </button>
         <button className="act" onClick={() => addFilter("place", id)}>
           <MapPin size={16} />
           {t("As selection")}

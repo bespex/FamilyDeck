@@ -154,13 +154,13 @@ Prüfung: Der Installer aus der Release-Seite installiert ohne Handgriffe; ein P
 
 ## E10: Konsolidieren: Fundament und Orte
 
-Status: offen
+Status: in Arbeit
 
 Ziel: Berichtigungen liegen als eigene Daten neben der Datei, und Orte lassen sich an einer Werkbank berichtigen und vereinheitlichen.
 
 Voraussetzung: D31; Konzept in `docs/konsolidierung.md`
 
-- [~] T74 Ortsauskunft: alles über einen Ort auf einem Blatt, mit Verweisen
+- [x] T74 Ortsauskunft: alles über einen Ort auf einem Blatt, mit Verweisen
 - [ ] T70 Konsolidieren: zählen, wie weit die Verzeichnisse die Zugehörigkeit zur Zeit tragen
 - [ ] T71 Konsolidieren: Fundament
 - [ ] T72 Konsolidieren: Bereich und Ortsblatt

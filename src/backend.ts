@@ -357,6 +357,54 @@ export function govRemove(): Promise<void> {
   return Promise.resolve();
 }
 
+/** What the core knows about one place beyond the dataset (`places::info::PlaceInfo`). */
+export interface PlaceUnit {
+  item: string | null;
+  name: string;
+  from: number | null;
+  to: number | null;
+}
+export interface PlaceSource {
+  id: string;
+  kind: string;
+  names: string[];
+  lat: number;
+  lon: number;
+  units: string[];
+  zip: string | null;
+  chosen: boolean;
+}
+export interface PlaceInfo {
+  id: string;
+  name: string;
+  texts: [string, number][];
+  levels: { level: string; written: string; unit: PlaceUnit | null; landscape: boolean; within: PlaceUnit[] }[];
+  geonames: PlaceSource | null;
+  gov: PlaceSource | null;
+}
+/** `null` in the browser preview and for the demo: there is no project database to ask. */
+export function placeInfo(place: string): Promise<PlaceInfo | null> {
+  return inTauri ? invoke("place_info", { place }) : Promise.resolve(null);
+}
+
+export type PlaceLink = "geonames" | "gov" | "wikidata" | "wikipedia" | "wikipedia-search" | "genwiki-search" | "meyers-search";
+/** The page of a place at a service, or the service's search for its name. Only `key` goes out. */
+export function openPlaceLink(service: PlaceLink, key: string, lang: string): Promise<void> {
+  if (inTauri) return invoke("open_place_link", { service, key, lang });
+  const l = lang === "de" ? "de" : "en", q = encodeURIComponent(key);
+  const url: Record<PlaceLink, string> = {
+    geonames: `https://www.geonames.org/${q}`,
+    gov: `https://gov.genealogy.net/item/show/${q}`,
+    wikidata: `https://www.wikidata.org/wiki/${q}`,
+    wikipedia: `https://www.wikidata.org/wiki/Special:GoToLinkedPage/${l}wiki/${q}`,
+    "wikipedia-search": `https://${l}.wikipedia.org/w/index.php?search=${q}`,
+    "genwiki-search": `https://wiki.genealogy.net/index.php?search=${q}`,
+    "meyers-search": `https://www.meyersgaz.org/search?search=${q}`,
+  };
+  window.open(url[service], "_blank", "noopener");
+  return Promise.resolve();
+}
+
 export type MapService = "osm" | "google";
 /** A spot at a map service, in the browser. Only the coordinates go out. */
 export function openMap(service: MapService, lat: number, lon: number): Promise<void> {

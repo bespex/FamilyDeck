@@ -800,3 +800,12 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 /* More exact than MapLibre's own rule, which is loaded later and would make the layer `relative` and flat */
 .tree.map > .mtiles { position: absolute; inset: 0; pointer-events: none }
 .tree.map > canvas { position: relative }
+/* The sheet about a place: sections of facts, and links out that look like what they are */
+.psheet { display: flex; flex-direction: column; gap: 8px }
+.psheet > .cap { margin-top: 12px }
+.psheet > .cap:first-child { margin-top: 0 }
+.psheet .kv { grid-template-columns: 170px 1fr }
+.psheet .note { margin: 0; font-size: 11.5px; line-height: 1.45 }
+.olinks { display: flex; flex-wrap: wrap; gap: 6px }
+.olink { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--kd-line); background: transparent; color: var(--sx-accent-ink); border-radius: 999px; padding: 1px 9px; font-size: 12px }
+.olink:hover { background: var(--sx-hover) }

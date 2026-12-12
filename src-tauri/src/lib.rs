@@ -311,6 +311,39 @@ fn open_gov_page() -> Result<(), String> {
 
 const GOV_PAGE: &str = "http://www.genealogy.net/gov/minigov/";
 
+/// All the core knows about one place, for the sheet (off the main thread: the directories are read
+/// from their files for it).
+#[tauri::command(async)]
+fn place_info(app: State<'_, App>, place: String) -> Result<Option<familydeck_core::places::info::PlaceInfo>, String> {
+    familydeck_core::places::info::place_info(&database(&app)?, &place).map_err(err)
+}
+
+/// The page of a place at a service that knows it, or the service's search for its name, in the
+/// browser. Only the id or the name goes out, and only on that click. The address is built here from
+/// a checked key, so that the window cannot have any other page opened.
+#[tauri::command]
+fn open_place_link(service: String, key: String, lang: String) -> Result<(), String> {
+    let lang = if lang == "de" { "de" } else { "en" };
+    let digits = |k: &str| !k.is_empty() && k.len() <= 12 && k.chars().all(|c| c.is_ascii_digit());
+    let item = |k: &str| k.len() <= 12 && k.strip_prefix('Q').is_some_and(digits);
+    let gov = |k: &str| !k.is_empty() && k.len() <= 40 && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    let name = |k: &str| !k.is_empty() && k.len() <= 120 && !k.chars().any(char::is_control);
+    // Everything but letters, digits and four marks as %XX: a name cannot end the address early
+    let q: String = key.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
+    let url = match service.as_str() {
+        "geonames" if digits(&key) => format!("https://www.geonames.org/{key}"),
+        "gov" if gov(&key) => format!("https://gov.genealogy.net/item/show/{key}"),
+        "wikidata" if item(&key) => format!("https://www.wikidata.org/wiki/{key}"),
+        // Wikidata sends on to the article in that language, where there is one
+        "wikipedia" if item(&key) => format!("https://www.wikidata.org/wiki/Special:GoToLinkedPage/{lang}wiki/{key}"),
+        "wikipedia-search" if name(&key) => format!("https://{lang}.wikipedia.org/w/index.php?search={q}"),
+        "genwiki-search" if name(&key) => format!("https://wiki.genealogy.net/index.php?search={q}"),
+        "meyers-search" if name(&key) => format!("https://www.meyersgaz.org/search?search={q}"),
+        _ => return Err("unknown link".into()),
+    };
+    tauri_plugin_opener::open_url(url, None::<&str>).map_err(err)
+}
+
 /// A spot in the browser, at a map service the user picks. Only the coordinates go out, and only
 /// on that click. The address is built here from two numbers, so that the window cannot have any
 /// other page opened.
@@ -548,6 +581,8 @@ pub fn run() {
             gov_remove,
             open_gov_page,
             open_map,
+            place_info,
+            open_place_link,
             take_in_media,
             open_external,
             reveal,

@@ -17,8 +17,9 @@ import { update, useApp, VIEWS } from "../store";
 import { Mark, VIEW_NAME } from "./Frame";
 import { size } from "./Viewer";
 import { GovSetup } from "./GovSetup";
+import { PlaceSheet } from "./PlaceSheet";
 
-function Dlg({ title, wide, children, foot, onClose }: { title: string; wide?: boolean; children: React.ReactNode; foot?: React.ReactNode; onClose?: () => void }) {
+export function Dlg({ title, wide, children, foot, onClose }: { title: string; wide?: boolean; children: React.ReactNode; foot?: React.ReactNode; onClose?: () => void }) {
   const close = onClose ?? (() => update({ dialog: null, ask: null }));
   return (
     <div className="veil" onClick={close}>
@@ -902,6 +903,7 @@ export function Overlays() {
       {s.dialog === "settings" && <SettingsDlg />}
       {s.dialog === "new" && <NewDlg />}
       {s.dialog === "gov" && <GovDlg />}
+      {s.dialog === "place" && s.sheetPlace && <PlaceSheet id={s.sheetPlace} />}
       {s.dialog === "takein" && <TakeInDlg />}
       {s.dialog === "mediaroots" && <MediaRootsDlg />}
       {s.dialog === "keys" && <KeysDlg />}

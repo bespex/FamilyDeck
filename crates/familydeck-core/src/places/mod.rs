@@ -11,6 +11,7 @@ pub mod curate;
 pub mod gazetteer;
 pub mod geo;
 pub mod gov;
+pub mod info;
 
 use std::collections::HashMap;
 use std::sync::OnceLock;

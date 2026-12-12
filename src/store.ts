@@ -25,7 +25,7 @@ export interface Show {
 export type MapTiles = "off" | "back" | "clear";
 export type TreeParts = "off" | "soft" | "strong";
 
-export type Dialog = "settings" | "new" | "gov" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "pick-start" | "pick-graph" | "pick-branch" | "export-md" | "export-ai" | null;
+export type Dialog = "settings" | "new" | "gov" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "pick-start" | "pick-graph" | "pick-branch" | "export-md" | "export-ai" | "place" | null;
 export type Menu = { kind: "quick" | "app"; x: number; y: number } | null;
 /** What an annotation hangs on; `value` is the figure as it was, `ref` the person it belongs to. */
 export interface NoteDraft {
@@ -169,6 +169,8 @@ export interface AppState {
   /** A medium shown large over the Deck (D10). */
   viewer: number | null;
   dialog: Dialog;
+  /** The place the sheet "About this place" shows (dialog `place`). */
+  sheetPlace: string | null;
   ask: Ask | null;
   menu: Menu;
   toast: { text: string; n: number } | null;
@@ -243,6 +245,7 @@ let state: AppState = {
   selFold: false,
   viewer: null,
   dialog: null,
+  sheetPlace: null,
   ask: null,
   menu: null,
   toast: null,

@@ -131,8 +131,11 @@ Der Fall eines Ortes ist das Herz des Bereichs, weil Orte der größte und lohne
   Ereignis.
 - **Zusammenlegen und Trennen** mit anderen Orten.
 
-**Vorstufe: die Ortsauskunft.** Schon vor dem Bereich „Konsolidieren“ zeigt ein Blatt zu einem Ort alles,
-was FamilyDeck über ihn weiß, nur zum Ansehen (T74). Es öffnet sich aus den Ortsdetails und von der Karte:
+**Vorstufe: die Ortsauskunft (gebaut).** Schon vor dem Bereich „Konsolidieren“ zeigt ein Blatt zu einem Ort
+alles, was FamilyDeck über ihn weiß, nur zum Ansehen: „Über diesen Ort …“ in den Ortsdetails und im
+Rechtsklick-Menü der Karte (`src/components/PlaceSheet.tsx`, Kern `places/info.rs`). Der Kern liest die
+Einträge der Verzeichnisse auf Anfrage aus ihren Dateien (unter einer Sekunde je Ort), nichts davon liegt
+dauernd im Speicher. Es zeigt:
 
 - Lage, ob sie sicher ist, und welche anderen Orte dieses Namens in Frage kamen
 - Zugehörigkeit: Staat, Land, Kreis, Landschaft, mit den Namen in den vier Sprachen
@@ -319,6 +322,13 @@ zwei Arten von Verweisen, die sich im Bild unterscheiden:
 | Wikipedia | hängt an der Wikidata-Kennung; für Orte erst, wenn der Auszug sie mitliefert | Suche, später Seite |
 | GenWiki, Meyers | kein Verzeichnis bei FamilyDeck | Suche nach dem Namen |
 | OpenStreetMap, Google Maps | Lage des Ortes (gebaut, D32) | Seite |
+
+Gebaut sind (Befehl `open_place_link`, der die Adresse aus einer geprüften Kennung oder dem Namen baut):
+GeoNames und GOV als Seite über ihre Kennung, Wikipedia als Seite über die Wikidata-Kennung einer Ebene
+(`Special:GoToLinkedPage`), Wikipedia, GenWiki und Meyers als Suche nach dem Ortsnamen. Geprüft im Dezember
+2026: GeoNames, Wikidata und Wikipedia antworten wie erwartet; GOV und GenWiki weisen automatische Abrufe
+ab und Meyers lädt seine Treffer erst im Browser, diese drei Adressen sind also nur nach ihrem bekannten
+Muster gebaut und im Browser zu prüfen.
 
 Eine „Seite“ trifft sicher. Eine „Suche“ öffnet die Suche des Dienstes mit dem Ortsnamen und sagt das
 auch („bei Wikipedia suchen“), statt eine Seite zu versprechen, die es nicht geben muss. Der saubere Weg

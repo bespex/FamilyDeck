@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T75, I15. -->
+<!-- Nächste Kennungen: T76, I15. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -80,13 +80,10 @@
   - Warum: Die Vorgabe der Ortsregel (D31) hängt daran; Kreise haben in den mitgelieferten Daten lückenhafte Jahre.
   - Fertig, wenn: für beide Beispieldateien steht fest, welcher Anteil der Ereignisse sich ohne Netz je Ebene zeitgerecht zuordnen lässt (nur Zahlen), und was das volle GOV dazu liefern würde.
   - Siehe: docs/konsolidierung.md Abschnitt 7
-- [~] T74 Ortsauskunft: alles über einen Ort auf einem Blatt, mit Verweisen
-  - Warum: Was FamilyDeck über Lage, Zugehörigkeit und Namen eines Ortes weiß, ist heute nirgends zu sehen; Verweise auf GOV, Wikipedia und Co. fehlen.
-  - Fertig, wenn: Aus Ortsdetails und Karte öffnet sich ein Blatt mit Lage, Zugehörigkeit, Namen, Ereignissen des Projekts und Verweisen; sichere Seiten und Suchen sind unterscheidbar.
-  - [ ] GOV-Kennung, Art des Objekts und Namen aus dem Mini-GOV auslesen
-  - [ ] Andere Namen und Kennung aus GeoNames bis in die Oberfläche reichen
-  - [ ] Adressen und Bedingungen der Dienste prüfen, bevor ein Verweis gebaut wird
-  - Siehe: docs/konsolidierung.md Abschnitte 4.2 und 8
+- [ ] T75 Abschnitte und Überschriften vereinheitlichen
+  - Warum: Überschriften, Aktionen und Erläuterungen sehen je Fläche anders aus; die leisen Großbuchstaben gliedern schlecht.
+  - Fertig, wenn: Details, Blätter, Dialoge und Menüs nutzen dieselben Bauteile; die alten Klassen sind entfernt.
+  - Siehe: docs/abschnitte.md (Entwurf, vor dem Bau freigeben)
 - [ ] T71 Konsolidieren: Fundament
   - Vor Beginn: die offenen Punkte des Konzepts (Abschnitt 11, Nr. 4 bis 7) mit dem Nutzer ausführlich klären.
   - Warum: Ohne Berichtigungen als eigene Daten gibt es nichts, worauf die Werkbank arbeitet.

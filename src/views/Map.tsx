@@ -257,6 +257,7 @@ export function MapCanvas() {
     contextMenu(e, [
       { head: sp.name },
       { label: t("Details"), run: () => openPlace(sp.id) },
+      { label: t("About this place …"), run: () => update({ dialog: "place", sheetPlace: sp.id }) },
       { hr: true },
       { label: t("Filter: people with an event here"), run: () => addFilter("place", sp.id) },
       ...KM.map((km) => ({ label: t("Filter: within {km} km of here", { km }), run: () => addFilter("near", [sp.id, km]) })),

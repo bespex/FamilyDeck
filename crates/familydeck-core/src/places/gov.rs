@@ -21,7 +21,7 @@ const HEADER: &str = "id\ttype\ttype_id\tname\tname_de\tadm0\tadm1\tadm2\tadm3\t
 const INDEX: &str = "index.tsv.gz";
 const INFO: &str = "info.json";
 /// Ids of GOV places in the gazetteer format: above every GeoNames id, so options stay apart.
-const FIRST_ID: u32 = 2_000_000_000;
+pub(super) const FIRST_ID: u32 = 2_000_000_000;
 
 /// What is installed.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq)]
@@ -162,6 +162,44 @@ fn build(text: &str) -> (String, usize, usize) {
     (out, rows.len(), places)
 }
 
+/// A place of the Mini-GOV as the file itself has it: more than the index keeps (the GOV id for a
+/// link, the type, the zip code).
+pub struct Row {
+    pub id: String,
+    pub kind: String,
+    pub names: Vec<String>,
+    pub lat: f64,
+    pub lon: f64,
+    pub units: Vec<String>,
+    pub zip: Option<String>,
+}
+
+/// The row behind an id of the index, read from the file the user installed (a second or two: the
+/// whole file is unpacked for it, which a sheet opened now and then can wait for).
+pub fn row(index_id: u32) -> Option<Row> {
+    let dir = dir()?;
+    let text = text_of(&std::fs::read(dir.join(info(dir)?.file)).ok()?).ok()?;
+    row_in(&text, index_id)
+}
+
+fn row_in(text: &str, index_id: u32) -> Option<Row> {
+    // The same count as `build`: an id of the index is the row's number among the complete rows
+    let rows: Vec<Vec<&str>> = text.lines().skip(1).map(|l| l.split('\t').collect()).filter(|c: &Vec<&str>| c.len() >= 13).collect();
+    let c = rows.get(index_id.checked_sub(FIRST_ID)? as usize)?;
+    let name = |id: &str| rows.iter().find(|r| r[0] == id).map(|r| r[3].to_owned());
+    // Widest first: land, Regierungsbezirk, district, and what the file names below
+    let units = [c[6], c[7], c[8], c[9]].iter().filter(|u| !u.is_empty() && **u != c[0]).filter_map(|u| name(u)).collect();
+    Some(Row {
+        id: c[0].to_owned(),
+        kind: c[1].to_owned(),
+        names: [c[3], c[4]].into_iter().filter(|x| !x.is_empty()).map(str::to_owned).collect(),
+        lat: c[11].parse().ok()?,
+        lon: c[12].parse().ok()?,
+        units,
+        zip: Some(c[10].to_owned()).filter(|z| !z.is_empty()),
+    })
+}
+
 static DIR: OnceLock<PathBuf> = OnceLock::new();
 static LOADED: Mutex<Option<Arc<Gazetteer>>> = Mutex::new(None);
 
@@ -212,6 +250,10 @@ X3\tDorf\t55\tWymyślony\tMusterdorf\tPL\t\t\t\t\t\t54.0\t20.0
     fn places_with_coordinates_become_the_index() {
         let (index, entries, places) = build(SAMPLE);
         assert_eq!((entries, places), (5, 2));
+        // The row behind an id of the index, with what the index leaves out
+        let first: u32 = index.lines().nth(1).unwrap().split('\t').next().unwrap().parse().unwrap();
+        let row = row_in(SAMPLE, first).unwrap();
+        assert_eq!((row.id.as_str(), row.kind.as_str(), row.units), ("X1", "Weiler", vec!["Niedersachsen".to_owned(), "Hildesheim".to_owned()]));
         let gaz = Gazetteer::parse(&index, Directory::shipped());
         let s = &gaz.spots[gaz.lookup("Erfundenweiler")[0]];
         assert_eq!((s.lat, s.lon, s.rank), (52.2, 9.9, 3));
