@@ -770,3 +770,4 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .navpair .row:hover { background: var(--sx-selection) }
 /* A choice with long entries keeps the bar short enough to end before the floating details */
 .tsel.fit select { max-width: 132px; text-overflow: ellipsis }
+.mfact .ib { width: 20px; height: 20px; flex: none }

@@ -109,3 +109,13 @@ test("a fact about the places gives every place on the map one step of its legen
   const ce = placeCtx(d, d.P, early, [y0, y0 + 30], null);
   early.spots.forEach((_, i) => Number.isFinite(ce.last[i]) && expect(ce.last[i]).toBeLessThanOrEqual(y0 + 30));
 });
+
+test("a step of the legend is a condition: the people with an event at its places", () => {
+  const md = mapData(d, d.P, { kinds: null, window: null });
+  const fact = PLACE_FACTS.find((f) => f.id === "people")!;
+  const { tone, tones } = tonesOf(fact, placeCtx(d, d.P, md, null, null), { yes: "yes", no: "no", none: "none", other: "other" });
+  const ids = md.spots.filter((_, i) => tone[i] === 0).map((s) => s.id);
+  const here = d.P.filter((p) => ids.some((id) => p.places.has(id))).length;
+  expect(here).toBeGreaterThan(0);
+  expect(count({ spots: [fact.id, tones[0].label, ids] })).toBe(here);
+});

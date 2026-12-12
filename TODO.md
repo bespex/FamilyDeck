@@ -35,9 +35,8 @@
 - [~] T64 Regionale Prüfregeln und Eigenschaften je Ort
   - Warum: Die Karte fragt anders als der Baum; was am Ort hängt statt an der Person, zeigt kaum ein anderes Werkzeug.
   - Fertig, wenn: die Kreise sich nach Angaben über den Ort einfärben und danach filtern lassen und „Prüfen“ geographische Befunde nennt, die an den Beispieldateien wenig Fehlalarm geben.
-  - Gebaut: Register der Angaben je Ort (`src/map/facts.ts`, neun Angaben) mit Wahl in der Leiste, Legende und Tooltip; zwei Prüfregeln (Abstecher an einen fernen Ort, fern der Geschwister geboren).
-  - [ ] Klick auf eine Stufe der Legende grenzt auf die Orte dieser Stufe ein
-  - [ ] Befund „gleicher Ortsname an zwei Stellen“; Angabe „Anteil belegter Ereignisse“
+  - Gebaut: Register der Angaben je Ort (`src/map/facts.ts`, neun Angaben) mit Wahl in der Leiste, Legende mit Trichter je Stufe (Bedingung `spots`) und Tooltip, darunter „Name an einer zweiten Stelle“; zwei Prüfregeln (Abstecher an einen fernen Ort, fern der Geschwister geboren).
+  - [ ] Angabe „Anteil belegter Ereignisse“ (braucht Belege je Ereignis im Datensatz der Ansichten)
   - [ ] Schwellen (50 km, 300 km, 5 und 8 Jahre) an beiden Beispieldateien prüfen
   - Siehe: docs/karte.md Abschnitt 6
 - [ ] T48 Stationen nach Ereignisart wählen

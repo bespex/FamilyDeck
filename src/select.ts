@@ -7,6 +7,7 @@ import { fmt, LOCALE, t, tError } from "./i18n";
 import { get, toast, update, type CritCond, type CtxItem, type NoteDraft, type Sel, type SelKey, type View } from "./store";
 import * as be from "./backend";
 import { shownTwice } from "./tree/model";
+import { PLACE_FACTS } from "./map/facts";
 import { km, lonLat } from "./map/project";
 import { criterion, holds, kinOf } from "./criteria/model";
 import { data, dataRev, defaultStart, NO_REGION, regionAt, stations, THIS_YEAR, type Ev, type Family, type Person, type Quality, type RegionLevel } from "./data";
@@ -136,6 +137,7 @@ const TESTS: { [K in SelKey]-?: (p: Person, v: NonNullable<Sel[K]>) => boolean }
       return !!c && c[0] >= w && c[0] <= e && c[1] >= s && c[1] <= n;
     });
   },
+  spots: (p, [, , ids]) => ids.some((id) => p.places.has(id)),
   near: (p, [place, dist]) => {
     const { PLACES } = data(), o = lonLat(PLACES, place);
     return !!o && [...p.places].some((id) => {
@@ -256,6 +258,10 @@ export function chip<K extends SelKey>(k: K, v: NonNullable<Sel[K]>): [string, s
       const [w, s, e, n] = v as [number, number, number, number];
       // Whole degrees say where the box lies; nobody reads more from a chip
       return [t("Area of the map"), `${Math.round(s)}–${Math.round(n)}° N, ${Math.round(w)}–${Math.round(e)}° E`];
+    }
+    case "spots": {
+      const [fact, step, ids] = v as [string, string, string[]];
+      return [t(PLACE_FACTS.find((f) => f.id === fact)?.name ?? "Places"), `${step} · ${t("{n} places", { n: ids.length })}`];
     }
     case "near":
       return [t("Within {km} km of", { km: (v as [string, number])[1] }), PLACES[(v as [string, number])[0]]?.name ?? "?"];

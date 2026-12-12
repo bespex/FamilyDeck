@@ -6,7 +6,7 @@
 // folded strip and in the menu "+ Condition". All marks share the accent; a turned-round condition
 // ("not") is drawn hollow.
 
-import { Baby, BadgeCheck, Bookmark, Briefcase, CalendarRange, ChevronDown, ChevronRight, CircleDashed, Copy, GitFork, GitMerge, ListFilter, Locate, Map as MapIcon, MapPin, PanelRightOpen, Plus, RotateCcw, Route, SquareDashed, Tag, Type, Undo2, Users, X, type LucideIcon } from "lucide-react";
+import { Baby, BadgeCheck, Bookmark, Briefcase, CalendarRange, ChevronDown, ChevronRight, CircleDashed, Copy, GitFork, GitMerge, ListFilter, Locate, Map as MapIcon, MapPin, PanelRightOpen, Plus, RotateCcw, Route, SquareDashed, Tag, Type, Undo2, Users, X, type LucideIcon, MapPinned } from "lucide-react";
 import { useMemo, useState } from "react";
 import { data, setPlaceMode, setRegionLevel, type PlaceMode, type RegionLevel } from "../data";
 import { addFilter, atLevel, chips, dropCond, flipCond, keys, resting, LEVEL_NAME, life, nm, regionName, saveGroup, selected, setSel, STATUS, twice, undo } from "../select";
@@ -21,6 +21,7 @@ export const SEL_ICON: Record<SelKey, LucideIcon> = {
   area: SquareDashed,
   trip: Route,
   near: Locate,
+  spots: MapPinned,
   region: MapIcon,
   sex: Users,
   branch: GitFork,
@@ -48,6 +49,7 @@ const KIND_NAME: Record<SelKey, string> = {
   area: "Area of the map",
   trip: "Moved",
   near: "Near a place",
+  spots: "Places of the map",
   status: "Status",
   tag: "Tag",
   occ: "Occupation",

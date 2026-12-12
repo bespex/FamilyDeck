@@ -70,6 +70,9 @@ export interface Sel {
   area?: [number, number, number, number];
   /** Has an event within so many kilometres of a place. */
   near?: [string, number];
+  /** Has an event at one of these places: a step of the map's legend of a fact about the places
+   *  (its id and the step's text, for the chip), and the places it holds. */
+  spots?: [string, string, string[]];
   /** Conditions turned round: the people they do not fit. */
   not?: SelKey[];
   /** Conditions on criteria of the register (`src/criteria/`, docs/baum-filter.md), by their id. */

@@ -45,6 +45,14 @@ export const PLACE_FACTS: PlaceFact[] = [
       return Number.isFinite(near) ? Math.round(near) : null;
     },
   },
+  {
+    // The same name at two spots far apart: two places, or one of them resolved wrongly
+    id: "twin", name: "The name stands at a second spot", kind: "flag",
+    flag: (i, c) => {
+      const s = c.md.spots[i], name = c.d.PLACES[s.id]?.name;
+      return !!name && c.md.spots.some((o, k) => k !== i && c.d.PLACES[o.id]?.name === name && km([s.lon, s.lat], [o.lon, o.lat]) >= 30);
+    },
+  },
   { id: "unsure", name: "Where it lies is not settled", kind: "flag", flag: (i, c) => !!c.d.PLACES[c.md.spots[i].id]?.unsure || !!c.d.PLACES[c.md.spots[i].id]?.near },
 ];
 

@@ -113,6 +113,7 @@ Zeitfenster gelten mit.
 | Personen mit einem Ereignis hier, Nachnamen hier | Zahl |
 | Häufigster Nachname hier | Wert, die sechs häufigsten in Farbe |
 | Kilometer zum nächsten anderen Ort | Zahl; ein weit abseits liegender Ort ist ein Ziel oder ein Irrtum |
+| Der Name steht an einer zweiten Stelle (mindestens 30 km entfernt) | ja/nein; zwei Orte oder einer falsch aufgelöst |
 | Lage nicht gesichert | ja/nein |
 
 Eine neue Angabe ist ein Eintrag in `PLACE_FACTS` mit `num`, `cat` oder `flag`; Stufen, Farben und
@@ -127,5 +128,9 @@ mehreren Orten gleichen Namens, und schlagen nur an, wenn das Davor und Danach b
 - *Fern der Geschwister geboren:* dasselbe über die Geburtsorte der Kinder einer Familie in der Folge
   der Geburten, in acht Jahren; nur genaue Geburtsjahre zählen.
 
-Offen: Filtern über die Legende, „gleicher Ortsname an zwei Stellen“, die Schwellen an echten Dateien
-(T64).
+**Filtern über die Legende.** Der Trichter an einer Stufe grenzt auf die Personen ein, die an einem der
+Orte dieser Stufe ein Ereignis haben (Bedingung `spots` in `Sel`: Angabe, Text der Stufe, Orte). Die
+Bedingung hält die Orte fest, wie sie beim Klick waren; sie rechnet sich nicht neu, wenn sich die Auswahl
+danach ändert.
+
+Offen: die Schwellen der Prüfregeln an echten Dateien, „Anteil belegter Ereignisse“ (T64).

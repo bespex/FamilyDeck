@@ -3,7 +3,7 @@
 // tree: the same panel, the same properties. On top of that it filters by where: a place, a circle
 // of kilometres around one, a box drawn on the map.
 
-import { CircleDot, Layers, MapPinned, Maximize, Minus, Pause, Play, Plus, Route, SquareDashedMousePointer } from "lucide-react";
+import { CircleDot, Filter, Layers, MapPinned, Maximize, Minus, Pause, Play, Plus, Route, SquareDashedMousePointer } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PersonFind } from "../components/PersonFind";
 import { criterion, holds, kinOf } from "../criteria/model";
@@ -385,6 +385,13 @@ export function MapCanvas() {
               <i style={{ background: css(toned.pal[k]) }} />
               <span>{x.label}</span>
               <em>{fmt(x.n)}</em>
+              <button
+                className="ib"
+                title={t("Only people with an event at these places")}
+                onClick={() => addFilter("spots", [fact.id, x.label, md.spots.filter((_, i) => toned.tone[i] === k).map((sp) => sp.id)])}
+              >
+                <Filter size={13} />
+              </button>
             </div>
           ))}
           {!toned.tones.length && <span className="dim">{t("not given")}</span>}
