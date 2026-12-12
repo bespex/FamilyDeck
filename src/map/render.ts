@@ -9,9 +9,15 @@ export interface World {
   land: number[][];
   lakes: number[][];
   rivers: number[][];
+  /** The smaller rivers: drawn only from near. */
+  streams: number[][];
+  /** Steps per degree of the packed coordinates. */
+  k: number;
 }
 export interface MapColors {
   bg: RGB;
+  /** Sea and lakes: the ground with a breath of water in it. */
+  sea: RGB;
   land: RGB;
   shore: RGB;
   water: RGB;
@@ -28,13 +34,13 @@ interface Shape {
   x1: number;
   y1: number;
 }
-function unpack(packed: number[]): Shape {
+function unpack(packed: number[], k: number): Shape {
   const xy = new Float32Array(packed.length);
   let lon = 0, lat = 0, x0 = 1, y0 = 1, x1 = 0, y1 = 0;
   for (let i = 0; i < packed.length; i += 2) {
     lon += packed[i];
     lat += packed[i + 1];
-    const x = (xy[i] = wx(lon / 100)), y = (xy[i + 1] = wy(lat / 100));
+    const x = (xy[i] = wx(lon / k)), y = (xy[i + 1] = wy(lat / k));
     if (x < x0) x0 = x;
     if (x > x1) x1 = x;
     if (y < y0) y0 = y;
@@ -70,7 +76,15 @@ export class MapRenderer {
   private ctx: CanvasRenderingContext2D;
   private land: Shape[] = [];
   private lakes: Shape[] = [];
+  /** A layer of tiles lies under the canvas: it draws no ground of its own and stays clear. */
+  under = false;
+  /** Whether the places carry their names. Not where the ground below names them already; the
+   *  place under the pointer and the chosen one keep theirs. */
+  names = true;
+  /** Called with every picture, for what follows the camera (the layer of tiles). */
+  onDraw: (() => void) | null = null;
   private rivers: Shape[] = [];
+  private streams: Shape[] = [];
   private order: number[] = [];
   private max = 1;
   private maxArc = 1;
@@ -95,9 +109,11 @@ export class MapRenderer {
     this.requestRender();
   }
   setWorld(w: World) {
-    this.land = w.land.map(unpack);
-    this.lakes = w.lakes.map(unpack);
-    this.rivers = w.rivers.map(unpack);
+    const un = (p: number[]) => unpack(p, w.k);
+    this.land = w.land.map(un);
+    this.lakes = w.lakes.map(un);
+    this.rivers = w.rivers.map(un);
+    this.streams = w.streams.map(un);
     this.requestRender();
   }
   setData(spots: Spot[], arcs: Arc[]) {
@@ -207,12 +223,20 @@ export class MapRenderer {
     const { ctx, view: v, colors: C } = this;
     if (!C) return;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.fillStyle = css(C.bg);
-    ctx.fillRect(0, 0, v.w, v.h);
+    this.onDraw?.();
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
+    if (this.under) ctx.clearRect(0, 0, v.w, v.h);
+    else this.ground(C);
+    this.places(C);
+  }
 
-    // ---- The world: land with coast and borders, lakes, rivers from a size they help at ----
+  /** The world: land with coast and borders, lakes, rivers from a size they help at. */
+  private ground(C: MapColors) {
+    const { ctx, view: v } = this;
+    ctx.fillStyle = css(C.sea);
+    ctx.fillRect(0, 0, v.w, v.h);
+
     ctx.beginPath();
     this.trace(this.land, true, 1.5);
     ctx.fillStyle = css(C.land);
@@ -222,16 +246,29 @@ export class MapRenderer {
     ctx.stroke();
     ctx.beginPath();
     this.trace(this.lakes, true, 3);
-    ctx.fillStyle = css(C.bg);
+    ctx.fillStyle = css(C.sea);
     ctx.fill();
     ctx.stroke();
+    // The great rivers from a continent on, the smaller ones once a land fills the window: farther
+    // out they would be a web over everything
+    const near = v.cam.s > 14000;
     if (v.cam.s > 2500) {
       ctx.beginPath();
       this.trace(this.rivers, false, 12);
       ctx.strokeStyle = css(C.water);
-      ctx.lineWidth = v.cam.s > 12000 ? 1.4 : 1;
+      ctx.lineWidth = near ? 1.8 : 1.1;
       ctx.stroke();
     }
+    if (near) {
+      ctx.beginPath();
+      this.trace(this.streams, false, 16);
+      ctx.lineWidth = v.cam.s > 60000 ? 1.3 : 0.9;
+      ctx.stroke();
+    }
+  }
+
+  private places(C: MapColors) {
+    const { ctx, view: v } = this;
 
     const spots = this.spots, X = (i: number) => v.sx(spots[i].x), Y = (i: number) => v.sy(spots[i].y);
     // ---- Moves: a bow from station to station, wider with the number of people ----
@@ -332,7 +369,7 @@ export class MapRenderer {
         const w = ctx.measureText(s.name).width + 8, x0 = x - w / 2, y0 = y + r + 2;
         let free = true;
         for (let k = 0; k < taken.length && free; k += 4) free = x0 > taken[k + 2] || x0 + w < taken[k] || y0 > taken[k + 3] || y0 + 14 < taken[k + 1];
-        if (!free && i !== this.hover && i !== this.chosen) continue;
+        if ((!free || !this.names) && i !== this.hover && i !== this.chosen) continue;
         taken.push(x0, y0, x0 + w, y0 + 14);
         ctx.strokeText(s.name, x, y0);
         ctx.fillText(s.name, x, y0);

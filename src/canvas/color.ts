@@ -39,6 +39,7 @@ export interface Roles {
   ok: RGB;
   warn: RGB;
   danger: RGB;
+  info: RGB;
 }
 function readRoles(): Roles {
   return {
@@ -53,6 +54,7 @@ function readRoles(): Roles {
     ok: role("--sx-ok"),
     warn: role("--sx-warn"),
     danger: role("--sx-danger"),
+    info: role("--sx-info"),
   };
 }
 /** The roles of the theme as numbers, read anew when the appearance changes. */

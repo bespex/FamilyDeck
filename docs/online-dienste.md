@@ -1,6 +1,7 @@
 # Online-Dienste
 
-Stand 2026-12-11. Vorschlag, noch nicht bestätigt (`TODO.md`).
+Stand 2026-12-12. Die Grundkarte ist bestätigt und gebaut (D32); Nominatim und der GOV-Webservice sind
+Vorschlag, noch nicht bestätigt (`TODO.md`).
 
 Grundsatz: Personendaten verlassen den Rechner nie. Nach außen gehen nur Kartenausschnitte und, wenn der
 Nutzer einen Dienst einschaltet, Ortsnamen. Alles funktioniert auch ohne Netz, dann mit weniger Komfort.
@@ -9,7 +10,8 @@ Nutzer einen Dienst einschaltet, Ortsnamen. Alles funktioniert auch ohne Netz, d
 
 | Weg | Was | Warum |
 |---|---|---|
-| Standard | **OpenFreeMap**: Vektorkacheln, frei, ohne Schlüssel und Konto, Stile für MapLibre | keine Kosten, kein Tracking, gute Qualität; der Clickdummy nutzt sie schon |
+| auf Wunsch | **OpenFreeMap**: Vektorkacheln, frei, ohne Schlüssel und Konto, Stile für MapLibre | keine Kosten, kein Tracking, gute Qualität; der Clickdummy nutzt sie schon |
+| im Browser | ein Ort bei **OpenStreetMap** oder **Google Maps**, auf Klick | nachsehen, was um einen Ort liegt; hinaus geht nur die Koordinate |
 | offline | eine **PMTiles**-Datei (Protomaps) für eine Region, einmal geladen | Karte ohne Netz, z. B. auf Reisen ins Archiv |
 
 ## Ortsauflösung (Ort → Koordinaten)

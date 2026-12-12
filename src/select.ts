@@ -6,6 +6,7 @@ import type { MouseEvent } from "react";
 import { fmt, LOCALE, t, tError } from "./i18n";
 import { get, toast, update, type CritCond, type CtxItem, type NoteDraft, type Sel, type SelKey, type View } from "./store";
 import * as be from "./backend";
+import { openMap, type MapService } from "./backend";
 import { shownTwice } from "./tree/model";
 import { PLACE_FACTS } from "./map/facts";
 import { km, lonLat } from "./map/project";
@@ -619,3 +620,13 @@ export function byBucket(ps: Person[], step: number, fn: (group: Person[]) => nu
 export const lifeSpan = (group: Person[]) => avg(group.map(age).filter(known).filter((a) => a >= 5));
 
 export const fmtN = fmt;
+
+/** Menu entries that open a spot at a map service in the browser (`[lon, lat]`). Where a place
+ *  really lies and what is around it, the own map cannot say. */
+export function mapServiceItems(at: [number, number]) {
+  const open = (service: MapService) => () => void openMap(service, at[1], at[0]).catch((e) => toast(String(e)));
+  return [
+    { label: t("Open in OpenStreetMap"), run: open("osm") },
+    { label: t("Open in Google Maps"), run: open("google") },
+  ];
+}

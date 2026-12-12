@@ -20,6 +20,9 @@ export interface Show {
   ref2?: string;
 }
 /** How the family trees the tree falls into are set off: not, in quiet tones, each in a colour. */
+/** The ground of the map: own outlines, or tiles of a service kept in the background (the places
+ *  carry their names) or shown clearly (the tiles name the places). */
+export type MapTiles = "off" | "back" | "clear";
 export type TreeParts = "off" | "soft" | "strong";
 
 export type Dialog = "settings" | "new" | "gov" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "pick-start" | "pick-graph" | "pick-branch" | "export-md" | "export-ai" | null;
@@ -196,6 +199,9 @@ export interface AppState {
   treeParts: TreeParts;
   treeStretch: boolean;
   treeLines: boolean;
+  /** The layer of a tile service under the map. Off with every start: switching it on is what
+   *  lets parts of the map be asked from the service. */
+  mapTiles: MapTiles;
   /** How many steps of kinship from the chosen person the lines stand out for; 0 none, 99 all. */
   treeKin: number;
   /** The panel "Show and narrow" is open; and: every control of the tree canvas is put away. */
@@ -258,6 +264,7 @@ let state: AppState = {
   treeParts: "soft",
   treeStretch: true,
   treeLines: true,
+  mapTiles: "off",
   treeKin: 1,
   canvasPanel: true,
   canvasBare: false,

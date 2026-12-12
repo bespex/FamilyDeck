@@ -6,7 +6,7 @@
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
 - [ ] T69 Windows-Installer signieren?
   - Ohne Signatur warnt SmartScreen bei der Installation. Ein Zertifikat kostet Geld; für Testnutzer geht es ohne. Entscheidung vor T68.
-- [ ] T2 Online-Dienste bestätigen: OpenFreeMap, GeoNames offline, GOV und Nominatim auf Knopfdruck
+- [ ] T2 Online-Dienste bestätigen: GOV-Webservice und Nominatim auf Knopfdruck (OpenFreeMap ist bestätigt und gebaut, D32)
   - Siehe: docs/online-dienste.md
 - [ ] T3 Bleiben Ancestry-Personen-IDs (XREF) zwischen zwei Exporten desselben Baums gleich?
   - Warum: Davon hängt ab, wie sicher der Re-Import Personen wiedererkennt.
@@ -32,7 +32,7 @@
   - Fertig, wenn: Karte & Zeit zeigt Orte und Wanderungen eines echten Projekts; über 90 % der Ereignisse der Beispieldateien liegen auf der Karte.
   - Gebaut: Karte ohne Kacheln mit mitgelieferten Umrissen (D29), Orte, Wanderungen, Zeitfenster, Ereignisart, Einfärben und Filtern wie im Baum, Filter nach Ort, Umkreis, Gebiet und Wanderung (Klick auf einen Bogen), Lebensweg der gewählten Person, Schalter Kuratiert/Original und Gegend/Land.
   - [ ] Sichtprüfung und Abdeckung an beiden Beispieldateien in der App ablesen
-  - [ ] Kacheln (OpenFreeMap) als zuschaltbare Ebene, nach T2
+  - [ ] Kacheln und Kartenlinks in der App unter Linux und Windows ansehen (bisher nur im Browser geprüft)
   - Siehe: docs/karte.md
 - [~] T64 Regionale Prüfregeln und Eigenschaften je Ort
   - Warum: Die Karte fragt anders als der Baum; was am Ort hängt statt an der Person, zeigt kaum ein anderes Werkzeug.

@@ -126,7 +126,7 @@ export function QRow({ on, off, title, hint, k, run }: { on: boolean; off?: bool
 
 /** How places are read: which spellings are one place, and what counts as a region. Both hold
  *  for every view. */
-export function PlaceSettings() {
+export function PlaceSettings({ children }: { children?: ReactNode }) {
   const s = useApp();
   const original = !!data().original;
   const mode = (m: PlaceMode) => (update({ placeMode: m }), setPlaceMode(m), update({}));
@@ -141,6 +141,7 @@ export function PlaceSettings() {
       <QRow on={s.regionLevel === "region"} off={original} title="District or landscape" hint="The narrower level, such as a Landkreis" run={() => level("region")} />
       <QRow on={s.regionLevel === "land"} off={original} title="Land or province" hint="The wider level, such as Niedersachsen" run={() => level("land")} />
       </QGroup>
+      {children}
     </Quick>
   );
 }

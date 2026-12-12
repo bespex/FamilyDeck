@@ -3,10 +3,11 @@
 // their own coloured block (P7).
 
 import { useEffect, useRef, useState } from "react";
-import { Flag, Map, MapPin, Merge, Network, NotebookPen, Plus, Users } from "lucide-react";
+import { ExternalLink, Flag, Map, MapPin, Merge, Network, NotebookPen, Plus, Users } from "lucide-react";
 import { decidePlace, go } from "../actions";
 import { data, THIS_YEAR, type Ev, type Person, type Place, type Status } from "../data";
-import { addFilter, annotate, contextMenu, evColor, evDate, evName, filter, later, life, nm, openPlace, person, selected, selText, setSel, setStart, showAncestors, STATUS } from "../select";
+import { addFilter, annotate, contextMenu, evColor, evDate, evName, filter, later, life, mapServiceItems, nm, openPlace, person, selected, selText, setSel, setStart, showAncestors, STATUS } from "../select";
+import { lonLat } from "../map/project";
 import { plural, t } from "../i18n";
 import { get, toast, update, useApp, type NoteDraft } from "../store";
 import { Thumb } from "../views/Media";
@@ -362,6 +363,7 @@ export function PlaceDetails({ id }: { id: string }) {
   const { P, PLACES } = data();
   const pl: Place | undefined = PLACES[id];
   if (!pl) return null;
+  const at = lonLat(PLACES, id);
   const { ids } = selected();
   const here: { p: Person; e: Ev }[] = [];
   P.forEach((p) => ids.has(p.id) && p.ev.forEach((e) => e.pl === id && here.push({ p, e })));
@@ -410,6 +412,12 @@ export function PlaceDetails({ id }: { id: string }) {
           <Map size={16} />
           {t("On the map")}
         </button>
+        {at && (
+          <button className="act" title={t("Opens the browser; only the coordinates go out")} onClick={(e) => contextMenu(e, mapServiceItems(at))}>
+            <ExternalLink size={16} />
+            {t("Look it up on a map …")}
+          </button>
+        )}
         {!demo && !original && <MergePlace id={id} />}
         <button className="act" data-plan={t("Correct coordinates, historic affiliation from GOV (E5)")}>
           {t("Correct …")}

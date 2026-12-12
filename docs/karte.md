@@ -4,19 +4,33 @@ Stand: 2026-12-12 (D29). Erster Schritt von T46 ist gebaut; was fehlt, steht in 
 
 Frage der Ansicht (`docs/konzept.md`): Wo lebten sie, und wohin zogen sie?
 
-## 1. Grundkarte ohne Kacheln
+## 1. Grundkarte: eigene Umrisse, Kacheln auf Wunsch
 
 Die Karte zeichnet FamilyDeck selbst, auf einer Leinwand wie den Baum: Umrisse der Länder (Küsten und
-heutige Grenzen), Seen und Flüsse aus Natural Earth 1:50m (gemeinfrei). Die Daten liegen als
-`src/map/world.json` bei (etwa 770 KiB, gepackt 250 KiB, erst mit der Ansicht geladen); `tools/outlines.mjs`
-erzeugt sie neu. Damit verlässt nichts den Rechner, auch kein Kartenausschnitt, und die Karte geht ohne Netz.
+heutige Grenzen), Seen und Flüsse aus Natural Earth 1:10m (gemeinfrei), dazu die feineren Flüsse und Seen,
+die Natural Earth für Europa und Nordamerika führt. Die großen Flüsse stehen ab der Größe eines Kontinents,
+die kleineren, sobald ein Land das Fenster füllt. Wasser trägt die Rolle `--sx-info`. Die Daten liegen als
+`src/map/world.json` bei (etwa 6 MiB, gepackt 1,7 MiB, erst mit der Ansicht geladen; Koordinaten in
+Zweihundertstel Grad); `tools/outlines.mjs` erzeugt sie neu. Damit verlässt nichts den Rechner, auch kein
+Kartenausschnitt, und die Karte geht ohne Netz.
 
-Der Preis: keine Straßen, keine Ortsnamen außer den eigenen, keine Geländeform. Für die Frage „wo lebten
-sie“ reicht das bis etwa zur Größe eines Landkreises; darunter fehlt die Orientierung. Kacheln von
-OpenFreeMap als zuschaltbare Ebene bleiben vorgesehen, hängen aber an der offenen Bestätigung der
-Online-Dienste (T2, `docs/online-dienste.md`).
+Der Preis: keine Straßen, keine Ortsnamen außer den eigenen, keine Geländeform. Dafür gibt es zwei Wege
+nach außen, beide nur auf Wunsch (D32):
 
-Projektion ist Web-Mercator (`src/map/project.ts`), damit eine spätere Kachel-Ebene deckungsgleich liegt.
+- **Kacheln von OpenFreeMap** als Kartengrund, im Menü „Wie Orte gelesen werden“ unter „Kartengrund“
+  (`src/map/tiles.ts`). MapLibre zeichnet sie in einer Ebene unter der Leinwand und wird erst beim
+  Einschalten geladen; die Leinwand bleibt die eine Karte, nimmt alle Eingaben und zeichnet dann keinen
+  eigenen Grund. Die Ebene folgt der Kamera (`MapRenderer.onDraw`). Stil nach dem Thema: `dark` oder
+  `positron`, nach dem Laden umgefärbt mit den Rollen des Themas (Wasser, Straßen, Grenzen, Namen), weil
+  die Stile des Dienstes unter Kreisen zu blass sind. Zwei Stufen, Wechsel mit `M`: „Karte im Hintergrund“ (dezent,
+  die Kreise tragen die Namen) und „Karte deutlich“ (Straßen und Namen der Karte treten hervor, die Kreise
+  bleiben ohne Namen, außer dem unter dem Zeiger und dem gewählten). `M` schaltet die Kacheln nie ein. Hinaus gehen die betrachteten Kartenausschnitte, nichts über Personen. Die Wahl gilt bis
+  zum Ende der Sitzung. Quellennachweis steht in der Fußzeile.
+- **Ein Ort im Browser:** „In OpenStreetMap öffnen“ und „In Google Maps öffnen“ im Rechtsklick-Menü eines
+  Kreises und in den Details eines Ortes („Auf einer Karte nachsehen …“). Hinaus geht nur die Koordinate.
+  Die Adresse baut der Kern aus zwei Zahlen (`open_map`), das Fenster kann keine andere Seite öffnen lassen.
+
+Projektion ist Web-Mercator (`src/map/project.ts`), damit die Kachel-Ebene deckungsgleich liegt.
 
 ## 2. Was die Karte zeigt
 
@@ -81,7 +95,7 @@ Wanderungen, `P` abspielen, `F` Person suchen, `K` Tafel, `B` alle Bedienelement
 
 ## 5. Offen
 
-- Kacheln als zuschaltbare Ebene (nach T2), PMTiles für eine Region ohne Netz.
+- PMTiles für eine Region: Kacheln ohne Netz.
 - Jede Ereignisart einzeln an- und abwählbar statt einer Auswahl (T48).
 - Messung an den Beispieldateien: Anteil der Ereignisse auf der Karte (Ziel über 90 %). Von den
   kuratierten Orten haben in beiden rund 87 % eigene Koordinaten; der Anteil der Ereignisse ist in der

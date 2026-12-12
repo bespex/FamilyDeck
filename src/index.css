@@ -796,3 +796,7 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .qsel { display: flex; margin: 0 6px }
 .qsel select { flex: 1; min-width: 0 }
 .qmenu { max-height: calc(100vh - 80px); overflow-y: auto }
+/* Map tiles under the canvas: the canvas above takes every input and stays clear where the tiles show */
+/* More exact than MapLibre's own rule, which is loaded later and would make the layer `relative` and flat */
+.tree.map > .mtiles { position: absolute; inset: 0; pointer-events: none }
+.tree.map > canvas { position: relative }

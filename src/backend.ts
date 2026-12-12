@@ -357,6 +357,15 @@ export function govRemove(): Promise<void> {
   return Promise.resolve();
 }
 
+export type MapService = "osm" | "google";
+/** A spot at a map service, in the browser. Only the coordinates go out. */
+export function openMap(service: MapService, lat: number, lon: number): Promise<void> {
+  if (inTauri) return invoke("open_map", { service, lat, lon });
+  const at = `${lat.toFixed(5)}`, on = `${lon.toFixed(5)}`;
+  window.open(service === "osm" ? `https://www.openstreetmap.org/?mlat=${at}&mlon=${on}#map=13/${at}/${on}` : `https://www.google.com/maps/search/?api=1&query=${at}%2C${on}`, "_blank", "noopener");
+  return Promise.resolve();
+}
+
 export function openGovPage(): Promise<void> {
   if (inTauri) return invoke("open_gov_page");
   window.open("http://www.genealogy.net/gov/minigov/", "_blank", "noopener");

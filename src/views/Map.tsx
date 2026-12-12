@@ -8,17 +8,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { PersonFind } from "../components/PersonFind";
 import { criterion, holds, kinOf } from "../criteria/model";
 import { data, dataRev } from "../data";
-import { addFilter, contextMenu, evName, narrows, openPerson, openPlace, selected } from "../select";
+import { addFilter, contextMenu, evName, mapServiceItems, narrows, openPerson, openPlace, selected } from "../select";
 import { fmt, t } from "../i18n";
 import { PLACE_FACTS, placeCtx, tonesOf } from "../map/facts";
+import { openTiles, TILES_CREDIT, type TileColors, type Tiles } from "../map/tiles";
 import { reviewItems } from "../review";
 import { frame, mapData } from "../map/model";
 import { latOf, lonLat, lonOf, wx, wy } from "../map/project";
 import { MapRenderer, type World } from "../map/render";
-import { get, update, useApp, type MapState } from "../store";
+import { get, toast, update, useApp, type MapState } from "../store";
 import { css, mix } from "../canvas/color";
 import { useShow } from "../canvas/useShow";
-import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelTools, PlaceSettings, SideTool, Tool } from "../canvas/frame";
+import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelTools, PlaceSettings, QGroup, QRow, SideTool, Tool } from "../canvas/frame";
 import { ShowPanel } from "../canvas/Panel";
 
 // The outlines are read once, however often the view is opened
@@ -37,6 +38,7 @@ export function MapCanvas() {
   const d = data(), rev = dataRev(), m = s.map;
   const { roles, narrowed, within, shown, fixed, live, setPeek, setLive } = useShow();
   const cv = useRef<HTMLCanvasElement>(null), R = useRef<MapRenderer | null>(null), tip = useRef<HTMLDivElement>(null);
+  const tl = useRef<HTMLDivElement>(null), tiles = useRef<Tiles | null>(null);
   const [hover, setHover] = useState(-1);
   const [hoverArc, setHoverArc] = useState(-1);
   const [rect, setRect] = useState(false);
@@ -83,6 +85,7 @@ export function MapCanvas() {
     const kd = (window as { kd?: Record<string, unknown> }).kd;
     if (kd) kd.map = r;
     void loadWorld().then((w) => R.current === r && r.setWorld(w));
+    r.onDraw = () => tiles.current?.sync(r.view.cam);
     const ro = new ResizeObserver(() => r.resize());
     ro.observe(cv.current!);
     return () => {
@@ -93,7 +96,7 @@ export function MapCanvas() {
   }, []);
   useEffect(() => {
     const r = R.current!;
-    r.colors = { bg: roles.bg, land: mix(roles.bg, roles.ink3, 0.09), shore: mix(roles.bg, roles.ink3, 0.38), water: mix(roles.bg, roles.ink3, 0.26), ink: roles.ink, ink2: roles.ink2, accent: roles.accent, move: roles.series[1] };
+    r.colors = { bg: roles.bg, sea: mix(roles.bg, roles.info, 0.1), land: mix(roles.bg, roles.ink3, 0.09), shore: mix(roles.bg, roles.ink3, 0.38), water: mix(roles.bg, roles.info, 0.55), ink: roles.ink, ink2: roles.ink2, accent: roles.accent, move: roles.series[1] };
     r.requestRender();
   }, [roles]);
   useEffect(() => {
@@ -259,6 +262,8 @@ export function MapCanvas() {
       ...KM.map((km) => ({ label: t("Filter: within {km} km of here", { km }), run: () => addFilter("near", [sp.id, km]) })),
       { hr: true },
       { label: t("Bring this place to the middle"), run: () => r.flyTo({ cx: sp.x, cy: sp.y, s: Math.max(r.view.cam.s, 40000) }) },
+      { hr: true },
+      ...mapServiceItems([lonOf(sp.x), latOf(sp.y)]),
     ]);
   };
   const act = useMemo(
@@ -293,6 +298,8 @@ export function MapCanvas() {
       "/": () => findBox.current?.focus(),
       w: () => update((st) => ({ map: { ...st.map, moves: !st.map.moves } })),
       p: () => keyPlay.current(),
+      // Steps the tiles forward and back; never switches them on, that is the user's word in the menu
+      m: () => update((st) => (st.mapTiles === "off" ? {} : { mapTiles: st.mapTiles === "clear" ? "back" : "clear" })),
       ...CANVAS_KEYS,
     };
     const keydown = (e: KeyboardEvent) => {
@@ -310,11 +317,56 @@ export function MapCanvas() {
     return () => window.removeEventListener("keydown", keydown);
   }, [act]);
 
+  // The layer of tiles: loaded when switched on, in the look of the theme; the own outlines stay
+  // until its first picture stands and come back when it goes
+  const dark = roles.bg[0] + roles.bg[1] + roles.bg[2] < 384;
+  const tilesOn = s.mapTiles !== "off", clear = s.mapTiles === "clear";
+  // Kept back, the ground is quiet and the circles carry the names; shown clearly, roads, borders
+  // and names of the tiles stand out and the circles go without, or every town would be named twice
+  const tileColors = useMemo<TileColors>(() => {
+    const m = (a: number, to = roles.ink3) => css(mix(roles.bg, to, a)), k = clear ? 1 : 0.45;
+    return {
+      land: m(0.09), water: m(0.22, roles.info), river: m(clear ? 0.6 : 0.4, roles.info), green: css(mix(mix(roles.bg, roles.ink3, 0.09), roles.ok, clear ? 0.1 : 0.05)), built: m(clear ? 0.17 : 0.12),
+      road: m(0.36 * k), roadMajor: m(0.5 * k, roles.ink2), casing: m(0.26 * k), rail: m(0.4 * k), border: m(clear ? 0.75 : 0.45, roles.ink2),
+      name: clear ? css(roles.ink2) : m(0.55), nameStrong: clear ? css(roles.ink) : m(0.7), nameFaint: m(clear ? 1 : 0.4), nameWater: m(clear ? 0.85 : 0.5, roles.info), halo: css(roles.bg),
+    };
+  }, [roles, clear]);
+  const paint = useRef(tileColors);
+  paint.current = tileColors;
+  useEffect(() => {
+    const r = R.current, box = tl.current;
+    if (!tilesOn || !r || !box) return;
+    let gone = false;
+    void openTiles(box, dark, r.view.cam, paint.current).then(
+      (x) => {
+        if (gone) return x.remove();
+        x.paint(paint.current);
+        tiles.current = x;
+        r.under = true;
+        r.requestRender();
+      },
+      (e) => (gone || (update({ mapTiles: "off" }), toast(t("The map tiles could not be loaded: {why}", { why: String(e?.message ?? e) })))),
+    );
+    return () => {
+      gone = true;
+      tiles.current?.remove();
+      tiles.current = null;
+      r.under = false;
+      r.requestRender();
+    };
+  }, [tilesOn, dark]);
+  useEffect(() => {
+    tiles.current?.paint(tileColors);
+    const r = R.current;
+    if (r) (r.names = !clear), r.requestRender();
+  }, [tileColors, clear]);
+
   const hs = hover >= 0 && hover < md.spots.length ? md.spots[hover] : null;
   const ha = !hs && hoverArc >= 0 && hoverArc < md.arcs.length ? md.arcs[hoverArc] : null;
   const offTip = md.off.length ? `${t("Not on the map, because no coordinates are known:")}\n${md.off.slice(0, 12).map((o) => `${o.name} (${o.n})`).join("\n")}${md.off.length > 12 ? "\n…" : ""}` : undefined;
   return (
     <div className={`tree map ${s.canvasBare ? "bare" : ""} ${rect ? "banding" : ""}`}>
+      <div className="mtiles" ref={tl} />
       <canvas ref={cv} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => !drag.current && point(-1)} onDoubleClick={(e) => R.current!.zoom(...local(e), e.shiftKey ? 0.4 : 2.5)} onContextMenu={menu} />
       <BareBack />
       <div className="tfloat tbar2">
@@ -360,7 +412,13 @@ export function MapCanvas() {
         <i />
         <PersonFind onPick={(p) => openPerson(d.P[p].id)} box={findBox} />
         <i />
-        <PlaceSettings />
+        <PlaceSettings>
+          <QGroup title="Ground of the map" note="Tiles are loaded from OpenFreeMap for the parts of the map you look at. Nothing about people goes out. Off again with the next start.">
+            <QRow on={s.mapTiles === "off"} title="Own outlines" hint="Coasts, borders and rivers; works without a network" run={() => update({ mapTiles: "off" })} />
+            <QRow k="M" on={s.mapTiles === "back"} title="Tiles in the background" hint="A quiet map; the circles carry the names" run={() => update({ mapTiles: "back" })} />
+            <QRow k="M" on={clear} title="Tiles shown clearly" hint="Roads and names of the map stand out; the circles go without names" run={() => update({ mapTiles: "clear" })} />
+          </QGroup>
+        </PlaceSettings>
         <i />
         <PanelTools />
       </div>
@@ -407,6 +465,7 @@ export function MapCanvas() {
           {t("{e} events at {p} places · {m} moves", { e: fmt(md.onMap), p: fmt(md.spots.length), m: fmt(moved) })}
           {narrowed && ` · ${t("{n} of {all}", { n: fmt(people.length), all: fmt(d.P.length) })} ${t("people")}`}
         </span>
+        {tilesOn && <span>{t(TILES_CREDIT)}</span>}
         <span className="lnk" title={offTip}>
           {md.off.length ? t("{share} % of the events with a place are on the map · {n} places without coordinates", { share, n: fmt(md.off.length) }) : t("Every event with a place is on the map")}
         </span>

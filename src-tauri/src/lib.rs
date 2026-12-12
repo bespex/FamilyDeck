@@ -311,6 +311,22 @@ fn open_gov_page() -> Result<(), String> {
 
 const GOV_PAGE: &str = "http://www.genealogy.net/gov/minigov/";
 
+/// A spot in the browser, at a map service the user picks. Only the coordinates go out, and only
+/// on that click. The address is built here from two numbers, so that the window cannot have any
+/// other page opened.
+#[tauri::command]
+fn open_map(service: String, lat: f64, lon: f64) -> Result<(), String> {
+    if !(-90.0..=90.0).contains(&lat) || !(-180.0..=180.0).contains(&lon) {
+        return Err("coordinates out of range".into());
+    }
+    let url = match service.as_str() {
+        "osm" => format!("https://www.openstreetmap.org/?mlat={lat:.5}&mlon={lon:.5}#map=13/{lat:.5}/{lon:.5}"),
+        "google" => format!("https://www.google.com/maps/search/?api=1&query={lat:.5}%2C{lon:.5}"),
+        _ => return Err("unknown map service".into()),
+    };
+    tauri_plugin_opener::open_url(url, None::<&str>).map_err(err)
+}
+
 /// Two places made one: every spelling of `place` becomes one of `into`.
 #[tauri::command(async)]
 fn merge_places(app: State<'_, App>, place: String, into: String) -> Result<(), String> {
@@ -531,6 +547,7 @@ pub fn run() {
             gov_install,
             gov_remove,
             open_gov_page,
+            open_map,
             take_in_media,
             open_external,
             reveal,
