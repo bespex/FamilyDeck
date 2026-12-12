@@ -131,6 +131,19 @@ Der Fall eines Ortes ist das Herz des Bereichs, weil Orte der größte und lohne
   Ereignis.
 - **Zusammenlegen und Trennen** mit anderen Orten.
 
+**Vorstufe: die Ortsauskunft.** Schon vor dem Bereich „Konsolidieren“ zeigt ein Blatt zu einem Ort alles,
+was FamilyDeck über ihn weiß, nur zum Ansehen (T74). Es öffnet sich aus den Ortsdetails und von der Karte:
+
+- Lage, ob sie sicher ist, und welche anderen Orte dieses Namens in Frage kamen
+- Zugehörigkeit: Staat, Land, Kreis, Landschaft, mit den Namen in den vier Sprachen
+- Namen: die Schreibweisen der Datei mit Anzahl, die anderen Namen aus GeoNames (deutsch, polnisch …), aus
+  dem Mini-GOV Art des Objekts und Namen
+- aus dem Projekt: wer hier war, erstes und letztes Ereignis, Zuzug und Wegzug, Familiennamen
+- Verweise (Abschnitt 8)
+
+Die Zugehörigkeit zur Zeit des Ereignisses kommt mit T73 dazu. Das Ortsblatt der Werkbank ist später
+dasselbe Blatt mit den Handgriffen zum Berichtigen.
+
 ### 4.3 Die Ortsregel des Projekts
 
 Eine Entscheidung je Projekt, einmal getroffen, jederzeit änderbar; aus ihr entsteht die Standardform
@@ -294,6 +307,23 @@ hinaus, und nur beim Klick (`docs/online-dienste.md`):
 
 Welche Adressen stabil sind und was die Bedingungen erlauben, ist je Dienst vor dem Bau zu prüfen; die
 Liste ist ein Vorschlag, keine Zusage.
+
+**Ob es die Seite gibt**, weiß FamilyDeck nur, wo es die Kennung des Ortes schon hat. Danach richten sich
+zwei Arten von Verweisen, die sich im Bild unterscheiden:
+
+| Ziel | Woher die Seite bekannt ist | Art |
+|---|---|---|
+| GeoNames | Kennung bei jedem Ort des mitgelieferten Auszugs | Seite |
+| GOV | GOV-Kennung im Mini-GOV (wird bisher nicht ausgelesen) | Seite |
+| Wikidata | Kennung heute nur für Staaten, Länder, Kreise | Seite für Gebiete |
+| Wikipedia | hängt an der Wikidata-Kennung; für Orte erst, wenn der Auszug sie mitliefert | Suche, später Seite |
+| GenWiki, Meyers | kein Verzeichnis bei FamilyDeck | Suche nach dem Namen |
+| OpenStreetMap, Google Maps | Lage des Ortes (gebaut, D32) | Seite |
+
+Eine „Seite“ trifft sicher. Eine „Suche“ öffnet die Suche des Dienstes mit dem Ortsnamen und sagt das
+auch („bei Wikipedia suchen“), statt eine Seite zu versprechen, die es nicht geben muss. Der saubere Weg
+zu mehr sicheren Seiten: `tools/geonames.mjs` und `tools/place-levels.mjs` nehmen die Wikidata-Kennung
+der Orte mit.
 
 **Verweise zu Personen** (Suche nach einem Namen in einem Portal) schickten Personendaten hinaus und
 widersprechen der Regel „Personendaten verlassen den Rechner nie“. Sie sind hier nicht vorgesehen

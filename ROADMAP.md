@@ -160,6 +160,7 @@ Ziel: Berichtigungen liegen als eigene Daten neben der Datei, und Orte lassen si
 
 Voraussetzung: D31; Konzept in `docs/konsolidierung.md`
 
+- [~] T74 Ortsauskunft: alles über einen Ort auf einem Blatt, mit Verweisen
 - [ ] T70 Konsolidieren: zählen, wie weit die Verzeichnisse die Zugehörigkeit zur Zeit tragen
 - [ ] T71 Konsolidieren: Fundament
 - [ ] T72 Konsolidieren: Bereich und Ortsblatt
