@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import { setData } from "../data";
 import { get, update } from "../store";
 import { grown } from "../testdata/families";
-import { count, jump, match, regionPath, setSel, undo } from "./select";
+import { count, jump, match, regionPath, reviewOf, setSel, undo } from "./select";
 
 // The test families name their districts: ask regions there
 update({ regionLevel: "region" });
@@ -41,4 +41,38 @@ test("a step inside a view stays there on Back", () => {
   update({ view: "people" });
   undo();
   expect([get().view, get().sel]).toEqual(["people", {}]);
+});
+
+test("the review finds what cannot be, and only where the dates are exact", () => {
+  const x = grown();
+  const kinds = (id: string) => reviewOf(x).filter((r) => r.p === id).map((r) => r.kind);
+  const fam = x.F.find((f) => f.h && f.w && f.ch.length >= 2 && f.ch.every((c) => x.PI[c].by != null))!;
+  const [a, b] = fam.ch.map((c) => x.PI[c]), mother = x.PI[fam.w!], father = x.PI[fam.h!];
+  const before = reviewOf(x).length;
+  // A child born after the mother's death; "about" proves nothing
+  Object.assign(a, { bq: "exact" });
+  Object.assign(mother, { dy: a.by! - 2, dq: "exact" });
+  expect(kinds(a.id)).toContain("Born after a parent's death");
+  Object.assign(mother, { dq: "abt" });
+  expect(kinds(a.id)).not.toContain("Born after a parent's death");
+  // Two births four months apart; a day apart are twins
+  Object.assign(a, { by: 1850, bd: [1, 10] });
+  Object.assign(b, { by: 1850, bq: "exact", bd: [5, 10] });
+  expect(kinds(b.id)).toContain("Siblings too close");
+  Object.assign(b, { bd: [1, 11] });
+  expect(kinds(b.id)).not.toContain("Siblings too close");
+  // Husband and wife the wrong way round
+  Object.assign(father, { sex: "F" });
+  Object.assign(mother, { sex: "M" });
+  expect(kinds(father.id)).toContain("Sex does not fit the role");
+  Object.assign(father, { sex: "M" });
+  expect(kinds(father.id)).not.toContain("Sex does not fit the role");
+  Object.assign(mother, { sex: "F" });
+  // A loop: the father becomes the child of his own child
+  const own = x.F.find((f) => f.h === a.id || f.w === a.id) ?? { id: "loop", h: a.id, w: null, y: null, place: null, ch: [] as string[] };
+  if (!x.FI[own.id]) x.F.push(own), (x.FI[own.id] = own), a.fams.push(own.id);
+  own.ch.push(father.id);
+  father.famc = own.id;
+  expect(kinds(a.id)).toContain("Own ancestor");
+  expect(reviewOf(x).length).toBeGreaterThan(before);
 });

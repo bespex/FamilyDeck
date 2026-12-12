@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  Trees,
   Bookmark,
   ChartColumn,
   Columns2,
@@ -35,6 +36,7 @@ export const VIEW_ICON: Record<View, LucideIcon> = {
   map: Map,
   compare: Columns2,
   graph: Network,
+  tree: Trees,
   review: TriangleAlert,
   notes: NotebookPen,
 };
@@ -50,6 +52,7 @@ export const VIEW_QUESTION: Record<View, string> = {
   map: "Where did they live, and where did they move?",
   compare: "How do two groups differ?",
   graph: "How are these people connected?",
+  tree: "What does the whole tree show?",
   review: "What needs clarifying after the import?",
   notes: "What have I noted?",
 };
@@ -155,7 +158,7 @@ export function Side() {
               className={`row ${s.view === v && p ? "on" : ""}`}
               onClick={() => p && go(v)}
               disabled={!p}
-              title={`${t(VIEW_NAME[v])} (Alt+${i + 1})${planned ? " · " + t("planned") : ""}`}
+              title={`${t(VIEW_NAME[v])} (Alt+${(i + 1) % 10})${planned ? " · " + t("planned") : ""}`}
             >
               <Icon size={16} />
               <span className="l" style={planned ? { color: "var(--sx-ink-2)" } : undefined}>

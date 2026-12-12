@@ -643,3 +643,117 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .ldbox b { font-size: 14.5px }
 .ldbox span { color: var(--sx-ink-3); font-size: 12.5px }
 @keyframes kd-fade { from { opacity: 0 } }
+
+/* ---------- Tree canvas (D25, docs/baum-leinwand.md) ---------- */
+/* The canvas fills the window; program bar and details float above it. Other views keep the grid */
+#app.canvas { grid-template-columns: minmax(0, 1fr) }
+#app.canvas #deck { margin: 0; border: 0; border-radius: 0 }
+#app.canvas .dhead, #app.canvas .tbar, #app.canvas .sstrip { display: none }
+#app.canvas > #side, #app.canvas > #iside { display: none; position: fixed; z-index: 30; border: 1px solid var(--sx-overlay-line, var(--kd-line)); border-radius: var(--sx-radius-l, 10px); box-shadow: var(--kd-shadow); overflow: hidden }
+#app.canvas > #side { left: 10px; top: 54px; bottom: 10px; width: var(--kd-side) }
+#app.canvas > #iside { right: 10px; top: 10px; width: 330px; max-height: calc(100vh - 140px) }
+#app.canvas.side-open > #side, #app.canvas.has-insp > #iside { display: flex }
+.tree { position: absolute; inset: 0; overflow: hidden }
+.tree > canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none }
+.tfloat { position: absolute; z-index: 4; background: var(--sx-overlay, var(--sx-raised)); border: 1px solid var(--sx-overlay-line, var(--kd-line)); border-radius: var(--sx-radius-l, 10px); box-shadow: var(--kd-shadow) }
+.tbar2 { top: 10px; left: 10px; display: flex; align-items: center; gap: 2px; padding: 4px }
+.tbar2 > i { width: 1px; height: 18px; background: var(--kd-line); margin: 0 5px }
+.tbar2 .zoom { min-width: 44px; text-align: center; color: var(--sx-ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums }
+.tbar2 .ib.txt { width: auto; padding: 0 7px; font-size: 12.5px }
+.tbar2 .ib.on { background: var(--sx-accent-soft) }
+.tbar2 .field { padding: 3px 6px; font-size: 12.5px }
+.tbar2 .field.rest { opacity: .5 }
+.tfind { position: relative; display: flex; align-items: center; gap: 5px; padding-left: 4px; color: var(--sx-ink-3) }
+.tfind input { width: 150px }
+.tfound { top: calc(100% + 9px); left: 0; z-index: 6; min-width: 280px; max-width: 380px; padding: 5px; display: flex; flex-direction: column }
+.tfound .it { display: flex; gap: 12px; justify-content: space-between; padding: 3px 8px; border-radius: var(--sx-radius-m, 6px); font-size: 12.5px; color: var(--sx-ink); cursor: pointer; white-space: nowrap }
+.tfound .it span { overflow: hidden; text-overflow: ellipsis }
+.tfound .it b { font-weight: 400; color: var(--sx-ink-3); font-variant-numeric: tabular-nums }
+.tfound .it.on { background: var(--sx-accent-soft) }
+.tfound .none { padding: 3px 8px; font-size: 12.5px; color: var(--sx-ink-3) }
+.tlegend { top: 58px; left: 10px; padding: 5px; display: flex; flex-direction: column; min-width: 170px; max-width: 240px }
+.tlegend .lg { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; border-radius: var(--sx-radius-m, 6px); padding: 2px 7px; font-size: 12.5px; text-align: left }
+.tlegend .lg:not(:disabled):hover { background: var(--sx-hover) }
+.tlegend .lg:disabled { cursor: default }
+.tlegend .lg.on { background: var(--sx-accent-soft) }
+.tlegend .lg i { width: 11px; height: 11px; border-radius: 3px; flex: none }
+.tlegend .lg span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.tlegend .lg b { font-weight: 400; color: var(--sx-ink-3); font-variant-numeric: tabular-nums }
+.tmini { right: 10px; bottom: 30px; padding: 4px; line-height: 0; overflow: hidden }
+.tmini canvas { border-radius: 6px; cursor: crosshair; touch-action: none }
+.tmini .mv { position: absolute; left: 4px; top: 4px; box-sizing: border-box; border: 1.5px solid var(--sx-accent); border-radius: 2px; pointer-events: none }
+.tstatus { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 7px; display: flex; justify-content: space-between; gap: 16px; font-size: 12px; color: var(--sx-ink-3); pointer-events: none; text-shadow: 0 0 4px var(--sx-bg), 0 0 4px var(--sx-bg) }
+.tstatus .lnk { pointer-events: auto; font-variant-numeric: tabular-nums }
+.tstatus > .lnk { color: inherit }
+.ttip { white-space: normal; max-width: 300px; padding: 6px 9px; line-height: 1.4 }
+.ttip .dim { color: var(--sx-ink-3) }
+.tband { position: fixed; z-index: 5; border: 1.5px solid var(--sx-accent); background: var(--sx-accent-soft); opacity: .55; pointer-events: none }
+/* The panel "Show and narrow" of the tree canvas (docs/baum-filter.md). Nothing in it changes its
+   size under the pointer: rows are one line, hover only colours. */
+.tree.bare > .tfloat:not(.tback), .tree.bare > .tstatus { display: none }
+.tback { top: 10px; left: 10px; opacity: .45 }
+.tback:hover { opacity: 1 }
+.tsel { display: flex; align-items: center; gap: 3px; padding-left: 4px; color: var(--sx-ink-3) }
+.tsel select { border: 0; background: transparent; color: var(--sx-ink-2); font: inherit; font-size: 12.5px; padding: 3px 0; cursor: pointer; outline: 0 }
+.tsel select:hover { color: var(--sx-ink) }
+.tshow { top: 58px; left: 10px; width: 320px; max-height: calc(100% - 110px); overflow-y: auto; scrollbar-gutter: stable; display: flex; flex-direction: column; font-size: 12.5px }
+.tshow section { display: flex; flex-direction: column; padding: 8px 8px 10px; border-top: 1px solid var(--kd-line) }
+.tshow section:first-child { border-top: 0 }
+.tshow h4 .ib { margin: -3px -2px -3px auto; width: 22px; height: 22px }
+.tshow h4 .ib svg { color: inherit }
+.tshow h4 { display: flex; align-items: center; gap: 7px; margin: 0 0 6px; padding: 0 4px; font-size: 12.5px; font-weight: 600; color: var(--sx-ink) }
+.tshow h4 svg { color: var(--sx-accent); flex: none }
+.tshow h4 span { margin-left: auto; font-weight: 400; font-size: 11.5px; color: var(--sx-ink-3) }
+.tshow .hint { margin: 0 4px; font-size: 11.5px; line-height: 1.4; color: var(--sx-ink-3) }
+.tshow .find { display: flex; align-items: center; gap: 7px; height: 28px; box-sizing: border-box; margin-bottom: 4px; padding: 0 8px; border: 1px solid var(--kd-line); border-radius: var(--sx-radius-m, 6px); background: var(--sx-bg); color: var(--sx-ink-3) }
+.tshow .find:focus-within { border-color: var(--sx-accent) }
+.tshow .find input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--sx-ink); font: inherit }
+.tshow .row { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 2px 0 6px; border-radius: var(--sx-radius-m, 6px); color: var(--sx-ink) }
+.tshow .row .tx, .tshow .lg span, .tshow .grp > button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.tshow .row .ib, .tshow .lg .ib { width: 20px; height: 20px; flex: none }
+.tshow .row .ib:disabled, .tshow .lg .ib:disabled { visibility: hidden }
+.tshow .row .k { color: var(--sx-ink-2) }
+.tshow .row i { font-style: normal; color: var(--sx-accent) }
+.tshow .row.cur, .tshow .row.cond { background: var(--sx-accent-soft) }
+.tshow .row.cond { margin-bottom: 2px }
+.tshow .row .neg { border: 0; background: transparent; color: var(--sx-ink-3); font: inherit; border-radius: 4px; padding: 0 4px; cursor: pointer }
+.tshow .row.isnot .neg, .tshow .row .neg:hover { color: var(--sx-accent) }
+.tshow .row.crit { cursor: pointer }
+.tshow .row.crit > svg { color: var(--sx-ink-3); flex: none }
+.tshow .row.crit:not(.off):hover { background: var(--sx-hover) }
+.tshow .row.crit.off { opacity: .4; cursor: default }
+.tshow .row.crit.on { color: var(--sx-accent) }
+.tshow .row.crit.on > svg { color: var(--sx-accent) }
+.tshow .row.crit b, .tshow .lg b, .tshow .grp > button b { flex: none; font-weight: 400; color: var(--sx-ink-3); font-variant-numeric: tabular-nums }
+.tshow .lg { display: flex; align-items: center; gap: 8px; height: 22px; border: 0; background: transparent; border-radius: var(--sx-radius-m, 6px); padding: 0 2px 0 12px; font: inherit; color: var(--sx-ink); text-align: left }
+.tshow .lg:hover { background: var(--sx-hover) }
+.tshow button.lg { cursor: pointer; padding-right: 8px }
+.tshow .lg i { width: 11px; height: 11px; border-radius: 3px; flex: none }
+.tshow .sub { margin: -3px 4px 6px; font-size: 11.5px; line-height: 1.35; color: var(--sx-ink-3) }
+.tshow .row .ib.on { color: var(--sx-accent); background: var(--sx-accent-soft) }
+.tshow .picked { margin: 2px 0 4px; border: 1px solid var(--kd-line); border-radius: var(--sx-radius-m, 6px) }
+.tshow .vals { display: flex; flex-direction: column; max-height: 180px; overflow-y: auto; padding: 2px 0 }
+.tshow .vals .lg { padding-left: 25px; flex: none }
+.tshow .grp { display: flex; flex-direction: column }
+.tshow .grp > button { display: flex; align-items: center; gap: 5px; height: 26px; border: 0; background: transparent; border-radius: var(--sx-radius-m, 6px); padding: 0 8px 0 4px; font: inherit; color: var(--sx-ink-2); cursor: pointer; text-align: left }
+.tshow .grp > button:hover, .tshow .grp.on > button { color: var(--sx-ink) }
+.tshow .grp > button:hover { background: var(--sx-hover) }
+.tshow .grp.on > button { font-weight: 600 }
+.tshow .grp .in { display: flex; flex-direction: column; margin: 0 0 4px 10px; padding-left: 4px; border-left: 1px solid var(--kd-line) }
+.trange { margin: 6px 6px 2px 14px }
+.trange .bars { display: flex; align-items: flex-end; gap: 1px; height: 28px }
+.trange .bars i { flex: 1; min-height: 1px; background: var(--kd-line); border-radius: 1px 1px 0 0 }
+.trange .bars i.in { background: var(--sx-accent) }
+.trange .track { position: relative; height: 24px; margin: 0 6px; cursor: pointer; touch-action: none; outline: 0 }
+.trange .rail { position: absolute; left: -6px; right: -6px; top: 5px; height: 3px; border-radius: 2px; background: var(--kd-line) }
+.trange .span { position: absolute; top: 2px; height: 9px; border-radius: 3px; background: var(--sx-accent-soft); border-block: 3px solid var(--sx-accent); box-sizing: border-box; cursor: grab }
+.trange .track:focus-visible .span { outline: 1px solid var(--sx-accent); outline-offset: 2px }
+.trange .span .end { position: absolute; top: -5px; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: var(--sx-ink); border: 2px solid var(--sx-accent); cursor: ew-resize }
+.trange .span .end:first-child { left: -6px }
+.trange .span .end:last-child { right: -6px }
+.trange .span .grip { position: absolute; left: 50%; top: 9px; width: 18px; height: 7px; margin-left: -9px; border-radius: 0 0 4px 4px; background: var(--sx-accent); cursor: grab }
+.trange .ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--sx-ink-3); font-variant-numeric: tabular-nums }
+.trange .ends b { font-weight: 400; color: var(--sx-ink-2) }
+.trange .acts { display: flex; align-items: center; gap: 8px; margin-top: 3px; font-size: 11.5px; color: var(--sx-ink-3) }
+.trange .acts .lk { display: flex; align-items: center; gap: 4px; border: 0; background: transparent; padding: 0; font: inherit; color: var(--sx-accent); cursor: pointer }
+.trange .acts label { display: flex; align-items: center; gap: 4px; margin-left: auto; cursor: pointer }

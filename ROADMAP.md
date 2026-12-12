@@ -5,7 +5,7 @@
 Ziel: Eine Desktop-App für Linux, die Ancestry-GEDCOM-Dateien tolerant einliest, über Dashboard,
 Statistik, Karte und Graph auf Anforderung erschließt und Re-Importe ohne Verlust eigener Daten übersteht.
 
-Stand: 2026-12-11
+Stand: 2026-12-12
 
 ## E1: Oberflächen-Gerüst
 
@@ -98,6 +98,43 @@ Ziel: Vorfahren, Nachkommen und Verwandtschaftspfad auf Anforderung; Projekte un
 Voraussetzung: E3
 
 Prüfung: Ein exportiertes `.familydeck`-Archiv öffnet auf einem zweiten Rechner vollständig; der KI-Export trägt den Zusammenhang jeder Anmerkung.
+
+## E7: Baum-Leinwand
+
+Status: in Arbeit
+
+Ziel: Der ganze Baum eines echten Projekts ist in der App flüssig zu durchfahren: verschieben, stufenlos zoomen, Rechteck aufziehen, Personen wählen (D25).
+
+Voraussetzung: E2
+
+- [x] T49 Baum-Leinwand: Anordnung des ganzen Baums
+- [x] T50 Baum-Leinwand: Renderer mit Kamera und stetiger Darstellung
+- [x] T51 Baum-Leinwand: Ansicht im Rahmen mit schwebenden Tafeln
+- [x] T52 Baum-Leinwand: Auswahl als Hervorhebung, Färben nach Merkmal
+- [x] T54 Baum-Leinwand: eigenständige Stammbäume als Flächen, dreistufig umschaltbar
+- [x] T55 Baum-Leinwand: Personensuche, die wählt und hinfährt
+- [~] T53 Baum-Leinwand: Messung in der App mit den Beispieldateien
+
+Prüfung: Beide Beispieldateien lassen sich in der App ohne Ruckeln zoomen und verschieben; keine Linie läuft quer durch eine Zeile.
+
+## E8: Baum-Leinwand: Zeigen und Filtern
+
+Status: in Arbeit
+
+Ziel: Im Baum lässt sich jede Frage an die Personen stellen: eingrenzen, wen es betrifft, und zeigen, was man an ihnen sehen will (D28).
+
+Voraussetzung: E7
+
+- [x] T56 Kriterien-Register und Auswahl um Kriterien erweitert
+- [x] T57 Tafel „Zeigen“: Suche, Vorschau, Eingrenzen, Legende
+- [x] T58 Wertebereiche: Schieber, Verlauf, Abspielen
+- [x] T59 Verwandtschaft: Bezüge zu einer oder zwei Personen
+- [x] T60 Treffer: durchlaufen und je Stammbaum zählen
+- [x] T61 Struktur des Baums und Beziehungslinien
+- [x] T63 Verwandte der gewählten Person bis zu wählbarer Tiefe hervorheben
+- [ ] T62 Unstimmiges über „Prüfen“ und Kriterien, die der Kern liefern muss
+
+Prüfung: Die Fragen aus `docs/baum-filter.md` Abschnitt 2 lassen sich in beiden Beispieldateien stellen, ohne dass der Baum beim Ziehen eines Schiebers ruckelt.
 
 ## Später
 

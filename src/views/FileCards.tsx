@@ -82,7 +82,7 @@ export function FileCards({ below = false }: { below?: boolean }) {
             <T text="{b} searches" b={<b>{t("Ctrl+K")}</b>} />
           </span>
           <span>
-            <T text="{b} switches views" b={<b>Alt+1 … 9</b>} />
+            <T text="{b} switches views" b={<b>Alt+1 … 0</b>} />
           </span>
           <span>{t("Faded parts are planned and say when they come.")}</span>
           <button

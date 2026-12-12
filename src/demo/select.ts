@@ -4,11 +4,29 @@
 
 import type { MouseEvent } from "react";
 import { fmt, LOCALE, t, tError } from "../i18n";
-import { get, toast, update, type CtxItem, type NoteDraft, type Sel, type SelKey, type View } from "../store";
+import { get, toast, update, type CritCond, type CtxItem, type NoteDraft, type Sel, type SelKey, type View } from "../store";
 import * as be from "../backend";
+import { shownTwice } from "../tree/model";
+import { criterion, holds, kinOf } from "../criteria/model";
+import "../criteria/list";
 import { data, dataRev, defaultStart, NO_REGION, regionAt, stations, THIS_YEAR, type Data, type Ev, type Family, type Person, type Quality, type RegionLevel } from "../data";
 
 // ---- Matching ----
+
+let ancestors: Record<string, Set<string>> = {};
+let ancestorsOf = -1;
+/** A person and everybody it descends from. The person counts: in the tree the line then runs from it upwards. */
+function anc(id: string): Set<string> {
+  if (ancestorsOf !== dataRev()) [ancestors, ancestorsOf] = [{}, dataRev()];
+  if (ancestors[id]) return ancestors[id];
+  const { PI, FI } = data();
+  const s = new Set<string>([id]), todo = [id];
+  while (todo.length) {
+    const f = FI[PI[todo.pop()!]?.famc ?? ""];
+    for (const q of [f?.h, f?.w]) if (q && PI[q] && !s.has(q)) (s.add(q), todo.push(q));
+  }
+  return (ancestors[id] = s);
+}
 
 let descendants: Record<string, Set<string>> = {};
 let descendantsOf = -1;
@@ -88,11 +106,17 @@ const TESTS: { [K in SelKey]-?: (p: Person, v: NonNullable<Sel[K]>) => boolean }
   tag: (p, v) => p.tags.includes(v),
   status: (p, v) => p.status === v,
   branch: (p, v) => desc(v).has(p.id),
+  anc: (p, v) => anc(v).has(p.id),
   occ: (p, v) => p.occ === v,
   quality: (p, v) => (v === "nobirth" ? p.bq === "none" : !p.bp),
+  // A fact of the drawing, not of the file: who the tree shows at more than one place
+  tree: (p) => twice().has(p.id),
   born: (p, [a, b]) => p.by != null && p.bq !== "none" && p.by >= a && p.by <= b,
   move: (p, [a, b]) => regionPath(p).some((r, i, path) => i > 0 && path[i - 1] === a && r === b),
 };
+
+/** Who stands in the tree at more than one place: married into a distant branch, or a child of two families. */
+export const twice = () => shownTwice(data(), dataRev(), startPerson()?.id ?? null);
 
 /** Region conditions rest while the places are the texts as written: the texts have no regions
  *  (docs/orte.md section 10). They stay in the selection, greyed, and hold again in "Curated". */
@@ -104,11 +128,21 @@ export function match(p: Person, sel: Sel): boolean {
     const test = TESTS[k] as (p: Person, v: unknown) => boolean;
     if (test(p, sel[k]) === isNot(sel, k)) return false;
   }
+  if (sel.crit) {
+    const d = data(), i = kinOf(d).index.get(p.id);
+    for (const id in sel.crit) {
+      // A saved selection may name a criterion this version does not know: it narrows nothing
+      const c = criterion(id), cond = sel.crit[id];
+      if (c && i != null && holds(c, cond, d, i) === !!cond.not) return false;
+    }
+  }
   return true;
 }
+/** Whether a selection narrows at all. */
+export const narrows = (sel: Sel) => keys(sel).length > 0 || (!!sel.crit && Object.keys(sel.crit).length > 0);
 
 /** The conditions of a selection, without the list of those turned round. */
-export const keys = (sel: Sel) => (Object.keys(sel) as (keyof Sel)[]).filter((k): k is SelKey => k !== "not" && sel[k] != null);
+export const keys = (sel: Sel) => (Object.keys(sel) as (keyof Sel)[]).filter((k): k is SelKey => k !== "not" && k !== "crit" && sel[k] != null);
 export const isNot = (sel: Sel, k: SelKey) => !!sel.not?.includes(k);
 
 export interface Selected {
@@ -190,8 +224,12 @@ export function chip<K extends SelKey>(k: K, v: NonNullable<Sel[K]>): [string, s
     case "branch":
       // A saved selection may name someone a later import no longer has
       return [t("Descendants of"), PI[v as string] ? nm(PI[v as string]) : "?"];
+    case "anc":
+      return [t("Ancestors of"), PI[v as string] ? nm(PI[v as string]) : "?"];
     case "quality":
       return [v === "nobirth" ? t("without date of birth") : t("without place of birth"), ""];
+    case "tree":
+      return [t("twice in the tree"), ""];
     case "status":
       return [t("Status"), t(STATUS[v as string])];
     case "surname":
@@ -207,8 +245,54 @@ export function chip<K extends SelKey>(k: K, v: NonNullable<Sel[K]>): [string, s
   }
 }
 
-export const chips = (sel: Sel) => keys(sel).map((k) => ({ k, not: isNot(sel, k), parts: chip(k, sel[k] as never) }));
-const chipText = (c: ReturnType<typeof chips>[number]) => `${c.not ? `${t("not")} ` : ""}${c.parts.filter(Boolean).join(" ")}`;
+/** A condition on a criterion of the register as a chip reads it. */
+export function critChip(id: string, cond: CritCond): [string, string] {
+  const c = criterion(id), { PI } = data();
+  if (!c) return [id, ""];
+  const who = [cond.ref, cond.ref2].filter(Boolean).map((id) => (PI[id!] ? nm(PI[id!]) : "?")).join(" ↔ ");
+  const value = cond.v === true ? "" : Array.isArray(cond.v) ? `${cond.v[0]}–${cond.v[1]}${cond.blank ? ` ${t("or not given")}` : ""}` : c.label ? c.label(cond.v) : cond.v;
+  return [t(c.name), [value, who].filter(Boolean).join(" · ")];
+}
+/** One condition of a selection. `c`: it is on a criterion of the register, `k` then says nothing. */
+export interface Chip {
+  k: SelKey;
+  c?: string;
+  not: boolean;
+  parts: [string, string];
+}
+export const chips = (sel: Sel): Chip[] => [
+  ...keys(sel).map((k) => ({ k, not: isNot(sel, k), parts: chip(k, sel[k] as never) })),
+  ...Object.entries(sel.crit ?? {}).map(([c, cond]) => ({ k: "tag" as SelKey, c, not: !!cond.not, parts: critChip(c, cond) })),
+];
+/** Narrows by a criterion of the register: by the condition the other views know, where there is one. */
+export function addCrit(id: string, v: CritCond["v"], ref?: string, more?: Pick<CritCond, "ref2" | "blank">) {
+  // The conditions the other views know say nothing of a second person or of "not given"
+  const fixed = more?.ref2 || more?.blank ? null : criterion(id)?.fixed?.(v, ref);
+  if (fixed) {
+    const [k, value] = Object.entries(fixed)[0] as [SelKey, never];
+    return addFilter(k, value);
+  }
+  setSel({ ...get().sel, crit: { ...get().sel.crit, [id]: { v, ...(ref ? { ref } : {}), ...more } } });
+}
+export function removeCrit(id: string) {
+  const crit = { ...get().sel.crit };
+  delete crit[id];
+  const next: Sel = { ...get().sel, crit };
+  if (!Object.keys(crit).length) delete next.crit;
+  setSel(next);
+}
+export function toggleCritNot(id: string) {
+  const cond = get().sel.crit?.[id];
+  if (!cond) return;
+  const flipped: CritCond = { ...cond };
+  if (cond.not) delete flipped.not;
+  else flipped.not = true;
+  setSel({ ...get().sel, crit: { ...get().sel.crit, [id]: flipped } });
+}
+/** Takes a condition away, or turns it round, whichever kind it is. */
+export const dropCond = (c: Chip) => (c.c ? removeCrit(c.c) : removeFilter(c.k));
+export const flipCond = (c: Chip) => (c.c ? toggleCritNot(c.c) : toggleNot(c.k));
+const chipText = (c: Chip) => `${c.not ? `${t("not")} ` : ""}${c.parts.filter(Boolean).join(" ")}`;
 export const selText = (sel: Sel) => chips(sel).map(chipText).join(" · ") || t("All people");
 
 // ---- Changing the selection ----
@@ -357,7 +441,7 @@ export function filter<K extends SelKey>(k: K, v: NonNullable<Sel[K]>) {
 }
 
 /** The names of the views, as the side bar shows them. */
-export const VIEW_NAME: Record<View, string> = { dash: "Overview", people: "People", media: "Media", stats: "Statistics", map: "Map & time", compare: "Compare", graph: "Graph", review: "Review", notes: "Annotations" };
+export const VIEW_NAME: Record<View, string> = { dash: "Overview", people: "People", media: "Media", stats: "Statistics", map: "Map & time", compare: "Compare", graph: "Graph", tree: "Tree", review: "Review", notes: "Annotations" };
 
 /** What makes an element of the overview a jump: a click narrows the selection and opens the view
  *  the element belongs to, Back returns in one step. Several conditions narrow together. */
@@ -399,6 +483,7 @@ export function person(id: string) {
         { label: t("Details"), run: () => openPerson(id) },
         { label: t("Ancestors as a graph"), run: () => showAncestors(id) },
         { label: t("Descendants as selection"), run: () => addFilter("branch", id) },
+        { label: t("Ancestors as selection"), run: () => addFilter("anc", id) },
         get().start === id ? { label: t("No longer the start"), run: () => setStart(null) } : { label: t("As the start"), run: () => setStart(id) },
         { label: t("Path to …"), plan: "E6" },
         { hr: true },
@@ -496,7 +581,7 @@ export interface ReviewItem {
   values: Record<string, number>;
 }
 /** The kinds of review items, in the order the review lists them. */
-export const REVIEW_KINDS = ["Death before birth", "Born before the mother", "Age of the mother at the birth", "Older than 100 years"];
+export const REVIEW_KINDS = ["Death before birth", "Born before the mother", "Age of the mother at the birth", "Older than 100 years", "Born after a parent's death", "Siblings too close", "Sex does not fit the role", "Own ancestor", "Link without a source"];
 
 /** Everything in a project's data that looks wrong. */
 export function reviewOf(d: Data): ReviewItem[] {
@@ -518,6 +603,64 @@ export function reviewOf(d: Data): ReviewItem[] {
     const a = age(p);
     if (a != null && a > 100) out.push({ p: p.id, kind: REVIEW_KINDS[3], key: "Lived to the age of {a}", values: { a } });
   });
+  // The rules below speak only where the dates are exact: a year that is "about" proves nothing
+  const exact = (y: number | null | undefined, q: Quality | undefined) => (y != null && (q ?? "exact") === "exact" ? y : null);
+  // A day as a number to subtract, where month and day are given
+  const day = (p: Person) => (exact(p.by, p.bq) != null && p.bd && p.bd[0] > 0 && p.bd[1] > 0 ? Math.round(p.by! * 365.25 + (p.bd[0] - 1) * 30.44 + p.bd[1]) : null);
+  F.forEach((f) => {
+    const h = f.h != null ? PI[f.h] : undefined, w = f.w != null ? PI[f.w] : undefined;
+    const kids = f.ch.map((c) => PI[c]).filter(Boolean);
+    for (const c of kids) {
+      const born = exact(c.by, c.bq);
+      if (born == null) continue;
+      const md = w ? exact(w.dy, w.dq) : null, fd = h ? exact(h.dy, h.dq) : null;
+      if (md != null && born > md) out.push({ p: c.id, kind: REVIEW_KINDS[4], key: "Born {n} years after the mother's death", values: { n: born - md } });
+      // A father may die before the birth, but not more than a year before
+      else if (fd != null && born > fd + 1) out.push({ p: c.id, kind: REVIEW_KINDS[4], key: "Born {n} years after the father's death", values: { n: born - fd } });
+    }
+    // Two births of one mother need nine months between them; a day apart at most are twins
+    const dated = kids.map((c) => [c, day(c)] as const).filter((x): x is readonly [Person, number] => x[1] != null).sort((a, b) => a[1] - b[1]);
+    for (let i = 1; w && i < dated.length; i++) {
+      const gap = dated[i][1] - dated[i - 1][1];
+      if (gap > 2 && gap < 240) out.push({ p: dated[i][0].id, kind: REVIEW_KINDS[5], key: "Born {n} months after a sibling", values: { n: Math.max(1, Math.round(gap / 30.44)) } });
+    }
+    // Entered as the husband but a woman, as the wife but a man. Two of one sex are a couple, not a slip
+    if (h && w ? h.sex === "F" && w.sex === "M" : (h?.sex === "F" && !w) || (w?.sex === "M" && !h)) for (const q of [h, w]) if (q) out.push({ p: q.id, kind: REVIEW_KINDS[6], key: q === h ? "Entered as the husband, but female" : "Entered as the wife, but male", values: {} });
+  });
+  // Somebody among the own ancestors: a loop no family can have
+  const parents = (p: Person) => {
+    const f = p.famc ? d.FI[p.famc] : null;
+    return f ? [f.h, f.w].map((x) => (x ? PI[x] : undefined)).filter((x): x is Person => !!x) : [];
+  };
+  const clean = new Set<string>();
+  P.forEach((p) => {
+    const seen = new Set<string>(), todo = parents(p);
+    let loop = false;
+    while (todo.length && !loop) {
+      const q = todo.pop()!;
+      if (q === p) loop = true;
+      else if (!seen.has(q.id) && !clean.has(q.id)) seen.add(q.id), todo.push(...parents(q));
+    }
+    if (loop) out.push({ p: p.id, kind: REVIEW_KINDS[7], key: "Stands among the own ancestors", values: {} });
+    else clean.add(p.id);
+  });
+  // Whose parents are named without a single source, with many ancestors hanging on that: where
+  // checking pays most. Only in a file that cites at all, or everybody would be listed
+  const cited = P.filter((p) => (p.cites ?? 0) > 0).length;
+  if (cited * 5 >= P.length) {
+    const up = new Map<string, number>();
+    const count = (p: Person, depth: number): number => {
+      if (up.has(p.id)) return up.get(p.id)!;
+      up.set(p.id, 0);
+      const n = depth > 60 ? 0 : parents(p).reduce((a, q) => a + 1 + count(q, depth + 1), 0);
+      up.set(p.id, n);
+      return n;
+    };
+    P.forEach((p) => {
+      const n = p.cites === 0 && p.famc ? count(p, 0) : 0;
+      if (n >= 10) out.push({ p: p.id, kind: REVIEW_KINDS[8], key: "No source, and {n} ancestors hang on the link to the parents", values: { n } });
+    });
+  }
   return out;
 }
 

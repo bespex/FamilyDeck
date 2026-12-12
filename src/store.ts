@@ -6,8 +6,18 @@ import { useSyncExternalStore } from "react";
 import type { MediaList, ProjectInfo } from "./backend";
 import type { MediaSort } from "./views/mediaGroups";
 
-export type View = "dash" | "people" | "media" | "stats" | "map" | "compare" | "graph" | "review" | "notes";
-export const VIEWS: View[] = ["dash", "people", "media", "stats", "map", "compare", "graph", "review", "notes"];
+export type View = "dash" | "people" | "media" | "stats" | "map" | "compare" | "graph" | "tree" | "review" | "notes";
+export const VIEWS: View[] = ["dash", "people", "media", "stats", "map", "compare", "graph", "tree", "review", "notes"];
+/** What the tree canvas shows about the people: a criterion of the register (`src/criteria/`), and
+ *  for a relation the person it is read from (docs/baum-filter.md). */
+export interface TreeShow {
+  id: string;
+  ref?: string;
+  /** The second person of a relation between two. */
+  ref2?: string;
+}
+/** How the family trees the tree falls into are set off: not, in quiet tones, each in a colour. */
+export type TreeParts = "off" | "soft" | "strong";
 
 export type Dialog = "settings" | "new" | "gov" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "pick-start" | "pick-graph" | "pick-branch" | "export-md" | "export-ai" | null;
 export type Menu = { kind: "quick" | "app"; x: number; y: number } | null;
@@ -39,8 +49,13 @@ export interface Sel {
   status?: "documented" | "open" | "unclear";
   /** Descendants of this person. */
   branch?: string;
+  /** Ancestors of this person, and the person itself. */
+  anc?: string;
   occ?: string;
   quality?: "nobirth" | "noplace";
+  /** How somebody stands in the tree: at more than one place (married into a distant branch, or a
+   *  child of two families). */
+  tree?: "twice";
   /** Born in these years (while `range` asks who lived in them). */
   born?: [number, number];
   /** Moved from one region to another: stations in the first, then in the second (on the level the
@@ -48,9 +63,22 @@ export interface Sel {
   move?: [string, string];
   /** Conditions turned round: the people they do not fit. */
   not?: SelKey[];
+  /** Conditions on criteria of the register (`src/criteria/`, docs/baum-filter.md), by their id. */
+  crit?: Record<string, CritCond>;
+}
+/** What a criterion is narrowed to: a category, a range of a figure, or that it holds. `ref`: the
+ *  person a relation is read from; `not`: turned round. */
+export interface CritCond {
+  v: string | [number, number] | true;
+  ref?: string;
+  /** The second person of a relation between two (a path, common ancestors). */
+  ref2?: string;
+  /** A range that also takes those the figure is not given for. */
+  blank?: true;
+  not?: true;
 }
 /** A condition of the selection; `not` only says which of them are turned round. */
-export type SelKey = Exclude<keyof Sel, "not">;
+export type SelKey = Exclude<keyof Sel, "not" | "crit">;
 /** One step of the selection that Back takes back. `view`: the step also left this view (a jump
  *  from the overview), so Back returns there. */
 export interface Step {
@@ -146,6 +174,21 @@ export interface AppState {
   /** How the overview is laid out, kept per project (D17). */
   overviewLayout: "compact" | "profile";
   depth: number;
+  /** The tree canvas (D25): the program bar floats there and is open; the colour of the shapes;
+   *  the height of the tree fills the window far out; lines; men above, women below far out. */
+  treeSide: boolean;
+  treeShow: TreeShow | null;
+  treeParts: TreeParts;
+  treeStretch: boolean;
+  treeLines: boolean;
+  /** How many steps of kinship from the chosen person the lines stand out for; 0 none, 99 all. */
+  treeKin: number;
+  /** The panel "Show and narrow" is open; and: every control of the tree canvas is put away. */
+  treePanel: boolean;
+  treeBare: boolean;
+  treeBands: boolean;
+  /** Whoever married far from the own siblings gets a second place among them. */
+  treeTwice: boolean;
   /** The kind of item the review is narrowed to, or all. */
   reviewKind: string | null;
   /** Search within the people list. */
@@ -195,6 +238,16 @@ let state: AppState = {
   overviewLayout: "compact",
   overviewAnchor: null,
   depth: 4,
+  treeSide: false,
+  treeShow: { id: "surname" },
+  treeParts: "soft",
+  treeStretch: true,
+  treeLines: true,
+  treeKin: 1,
+  treePanel: true,
+  treeBare: false,
+  treeBands: true,
+  treeTwice: true,
   reviewKind: null,
   pq: "",
   sort: { k: "by", d: 1 },

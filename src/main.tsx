@@ -77,9 +77,10 @@ document.addEventListener("keydown", (e) => {
     else if (s.menu) update({ menu: null });
     else if (s.dialog || s.ask) update({ dialog: null, ask: null });
     else if (s.viewer != null) update({ viewer: null });
-  } else if (e.altKey && /^[1-9]$/.test(e.key) && s.project) {
+  } else if (e.altKey && /^[0-9]$/.test(e.key) && s.project) {
     e.preventDefault();
-    go(VIEWS[Number(e.key) - 1]);
+    // Alt+0 is the tenth view
+    go(VIEWS[(Number(e.key) + 9) % 10]);
   } else if (s.viewer != null && !s.dialog && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
     e.preventDefault();
     step(e.key === "ArrowRight" ? 1 : -1);

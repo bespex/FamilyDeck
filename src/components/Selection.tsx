@@ -7,6 +7,8 @@
 // ("not") is drawn hollow.
 
 import {
+  Copy,
+  GitMerge,
   Baby,
   BadgeCheck,
   Briefcase,
@@ -27,11 +29,10 @@ import {
   Undo2,
   Users,
   X,
-  type LucideIcon,
-} from "lucide-react";
+  type LucideIcon, ListFilter } from "lucide-react";
 import { useMemo, useState } from "react";
 import { data, setPlaceMode, setRegionLevel, type PlaceMode, type RegionLevel } from "../data";
-import { addFilter, atLevel, chips, keys, resting, LEVEL_NAME, life, nm, regionName, removeFilter, saveGroup, selected, setSel, STATUS, toggleNot, undo } from "../demo/select";
+import { addFilter, atLevel, chips, dropCond, flipCond, keys, resting, LEVEL_NAME, life, nm, regionName, saveGroup, selected, setSel, STATUS, twice, undo } from "../demo/select";
 import { fmt, keyLabel, t } from "../i18n";
 import { update, useApp, type Sel, type SelKey } from "../store";
 
@@ -43,8 +44,10 @@ export const SEL_ICON: Record<SelKey, LucideIcon> = {
   region: MapIcon,
   sex: Users,
   branch: GitFork,
+  anc: GitMerge,
   surname: Type,
   quality: CircleDashed,
+  tree: Copy,
   status: BadgeCheck,
   tag: Tag,
   occ: Briefcase,
@@ -58,8 +61,10 @@ const KIND_NAME: Record<SelKey, string> = {
   region: "Region",
   sex: "Sex",
   branch: "Descendants of",
+  anc: "Ancestors of",
   surname: "Surname",
   quality: "Gaps",
+  tree: "In the tree",
   status: "Status",
   tag: "Tag",
   occ: "Occupation",
@@ -108,8 +113,9 @@ export function PlaceModeSwitch() {
   );
 }
 
-export function Mark({ k, not, small }: { k: SelKey; not?: boolean; small?: boolean }) {
-  const Icon = SEL_ICON[k];
+/** `c`: the condition is on a criterion of the register; those share one sign. */
+export function Mark({ k, c, not, small }: { k: SelKey; c?: string; not?: boolean; small?: boolean }) {
+  const Icon = c ? ListFilter : SEL_ICON[k];
   return (
     <span className={`smark ${not ? "not" : ""} ${small ? "small" : ""}`}>
       <Icon size={small ? 12 : 13} strokeWidth={2.4} />
@@ -142,7 +148,7 @@ export function SelPanel() {
         {fold && (
           <span className="minis">
             {list.map((c) => (
-              <Mark key={c.k} k={c.k} not={c.not} small />
+              <Mark key={c.c ?? c.k} k={c.k} c={c.c} not={c.not} small />
             ))}
           </span>
         )}
@@ -153,11 +159,11 @@ export function SelPanel() {
           <div className="selp-list">
             {rows.map((c) => (
               <div
-                className={`cond ${c.not ? "isnot" : ""} ${resting(c.k) ? "rest" : ""}`}
-                key={c.k}
-                title={resting(c.k) ? t("Rests while the places are shown as written: they have no regions") : `${t(KIND_NAME[c.k])}: ${c.parts.filter(Boolean).join(" ")}`}
+                className={`cond ${c.not ? "isnot" : ""} ${!c.c && resting(c.k) ? "rest" : ""}`}
+                key={c.c ?? c.k}
+                title={!c.c && resting(c.k) ? t("Rests while the places are shown as written: they have no regions") : c.c ? c.parts.filter(Boolean).join(": ") : `${t(KIND_NAME[c.k])}: ${c.parts.filter(Boolean).join(" ")}`}
               >
-                <Mark k={c.k} not={c.not} />
+                <Mark k={c.k} c={c.c} not={c.not} />
                 <span className="v">
                   {c.not && <i>{t("not")} </i>}
                   {c.parts[1] ? (
@@ -168,10 +174,10 @@ export function SelPanel() {
                     c.parts[0]
                   )}
                 </span>
-                <button className="neg" onClick={() => toggleNot(c.k)} title={c.not ? t("Fit the condition again") : t("Everyone but these")}>
+                <button className="neg" onClick={() => flipCond(c)} title={c.not ? t("Fit the condition again") : t("Everyone but these")}>
                   {t("not")}
                 </button>
-                <button className="ib" onClick={() => removeFilter(c.k)} title={t("Remove")}>
+                <button className="ib" onClick={() => dropCond(c)} title={t("Remove")}>
                   <X size={14} />
                 </button>
               </div>
@@ -206,7 +212,7 @@ export function SelPanel() {
 }
 
 /** The kinds a condition can be added by here; a move comes from the migrations it is drawn in. */
-const ADDABLE: SelKey[] = ["surname", "born", "range", "place", "region", "sex", "branch", "occ", "tag", "status", "quality"];
+const ADDABLE: SelKey[] = ["surname", "born", "range", "place", "region", "sex", "branch", "occ", "tag", "status", "quality", "tree"];
 
 /** "+ Condition": first the kind, then its value; values are those the people have, most first. */
 function AddCondition({ sel, done }: { sel: Sel; done: () => void }) {
@@ -272,8 +278,10 @@ function valuesOf(kind: SelKey): [string, string, number][] {
   const { P, PLACES } = data();
   const count = new Map<string, number>();
   const bump = (v: string | null | undefined) => v && count.set(v, (count.get(v) ?? 0) + 1);
+  const two = kind === "tree" ? twice() : null;
   for (const p of P) {
     if (kind === "surname") bump(p.sur);
+    else if (two) two.has(p.id) && bump("twice");
     else if (kind === "occ") bump(p.occ);
     else if (kind === "status") bump(p.status);
     else if (kind === "sex") bump(p.sex === "M" || p.sex === "F" ? p.sex : null);
@@ -296,7 +304,9 @@ function valuesOf(kind: SelKey): [string, string, number][] {
           ? v === "M"
             ? t("Men")
             : t("Women")
-          : kind === "quality"
+          : kind === "tree"
+            ? t("twice in the tree")
+            : kind === "quality"
             ? v === "nobirth"
               ? t("without date of birth")
               : t("without place of birth")
@@ -371,7 +381,7 @@ export function SideStrip() {
       {list.length > 0 && (
         <div className="marks" title={list.map((c) => `${c.not ? `${t("not")} ` : ""}${c.parts.filter(Boolean).join(" ")}`).join("\n")}>
           {list.map((c) => (
-            <Mark key={c.k} k={c.k} not={c.not} />
+            <Mark key={c.c ?? c.k} k={c.k} c={c.c} not={c.not} />
           ))}
           <b>{fmt(selected().people.length)}</b>
         </div>

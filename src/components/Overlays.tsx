@@ -450,7 +450,7 @@ function AskDlg() {
 function KeysDlg() {
   const keys: [string, string][] = [
     ["Ctrl+K", "Search and commands"],
-    ["Alt+1 … 9", "Switch view"],
+    ["Alt+1 … 0", "Switch view"],
     ["Ctrl+,", "Settings"],
     ["F1", "Keyboard shortcuts"],
     ["Ctrl+Z", "Selection: take back the last step"],
@@ -461,6 +461,11 @@ function KeysDlg() {
     ["Shift+click", "narrow down and show the people"],
     ["Right click", "more: map, compare, annotate"],
     ["Double click on the time bar", "all years"],
+    ["Tree: + − 0 1", "larger, smaller, the whole tree, size to read"],
+    ["Tree: Z · Shift+drag", "draw a rectangle and zoom into it"],
+    ["Tree: ← ↑ ↓ →", "move; with Ctrl from the chosen person to parents, child, neighbours"],
+    ["Tree: Backspace", "previous view"],
+    ["Tree: H · L · G", "fill the height, lines, men above and women below"],
   ];
   return (
     <Dlg title={t("Keyboard shortcuts")}>

@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T49, I10. -->
+<!-- Nächste Kennungen: T64, I13. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -43,9 +43,25 @@
   - Warum: Zeigt, wie gut jede Zeit erfasst ist, statt es als Verlauf zu tarnen, und führt nach Prüfen.
   - Fertig, wenn: je Jahrzehnt gestapelte Anteile (Geburtsdatum, Sterbedatum, Eltern, Quelle), Klick wählt die Personen ohne das Merkmal; auch als Modul der Übersicht.
   - Siehe: docs/statistik.md#neue-karte-vollständigkeit-der-erfassung
+- [~] T53 Baum-Leinwand: Messung in der App mit den Beispieldateien
+  - Warum: Gemessen ist bisher das Demo-Projekt in WebKitGTK ohne Grafikkarte und ohne Skalierung.
+  - Fertig, wenn: Zeichenzeiten für beide Beispieldateien in der App stehen im Konzept (nur Zahlen), auch mit Bildschirmskalierung.
+  - [ ] In der App je Beispieldatei die Ansicht „Baum“ öffnen, unten rechts auf die Zeichenzeit klicken (oder Umschalt+M), Zahlen notieren
+  - Siehe: docs/baum-leinwand.md#5-zeichentechnik
+
+- [ ] T62 Unstimmiges über „Prüfen“ und Kriterien, die der Kern liefern muss
+  - Gebaut: fünf weitere Befunde (nach dem Tod eines Elternteils geboren, Geschwister zu dicht, Geschlecht passt nicht zur Rolle, eigener Vorfahr, Verbindung ohne Beleg). Offen: vermutlich doppelt erfasste Personen (mit Ausnahme nachbenannter Kinder), Vater zu jung oder zu alt, Heirat vor Geburt oder nach Tod, Ereignis nach dem Tod; Adoption, Entfernung Geburtsort–Sterbeort, neu seit dem letzten Import.
+  - [ ] Verwandtschaftsbezeichnung am Weg zwischen zwei Personen (über die Sprache, D4)
+  - [ ] Zeitleiste „lebte in diesen Jahren“ mit Abspielen
+  - Siehe: docs/baum-filter.md Abschnitte 2 D bis F
 
 ## Ideen
 <!-- Entwürfe. Nicht ohne ausdrückliche Freigabe umsetzen. -->
+- I12 Baum-Leinwand: eigenständige Stammbäume weiter ausbauen
+  - Die Flächen je Stammbaum stehen (D27). Mögliche nächste Schritte: mehr Abstand zwischen den Flächen
+    (macht den Baum breiter), Klick auf den Titel als Auswahl „dieser Stammbaum“, Fläche zuklappen,
+    Flächen in der kleinen Karte.
+  - Siehe: docs/baum-leinwand.md Abschnitt 6 „Eigenständige Stammbäume“
 - I9 Kreis von 1900 als Regionsebene
   - GOV bietet Gemeinden und Wohnplätze mit Zugehörigkeit von 1900 (Kreis, Regierungsbezirk, Provinz); daraus eine dritte Ebene „Kreis 1900“ neben Gegend und Land. Auf den Beispieldateien träfen die Dateien nur ein Viertel der Orte, deshalb zurückgestellt (`docs/orte.md` Abschnitt 9).
 - I1 MCP-Server
