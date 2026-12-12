@@ -5,6 +5,7 @@ import { dataRev, regionAt, THIS_YEAR, type Person } from "../data";
 import { regionName, reviewOf, startPerson, STATUS, twice } from "../demo/select";
 import { t } from "../i18n";
 import { get } from "../store";
+import { km, lonLat } from "../map/project";
 import { treeModel } from "../tree/model";
 import { partNames } from "../tree/parts";
 import { kinSteps, register, type Criterion, type Ctx } from "./model";
@@ -99,9 +100,32 @@ const LIST: Criterion[] = [
   { id: "surname", group: "who", name: "Surname", kind: "cat", cat: (p) => p.sur, fixed: (v) => ({ surname: v as string }) },
   { id: "given", group: "who", name: "Given name", kind: "cat", cat: (p) => p.given.split(" ")[0] },
   { id: "sex", group: "who", name: "Sex", kind: "cat", cat: (p) => p.sex, label: (v) => t(SEX[v] ?? v), fixed: (v) => (v === "M" || v === "F" ? { sex: v } : null) },
-  { id: "birth-region", group: "who", name: "Region of birth", kind: "cat", cat: (p, c) => (p.bp ? regionAt(c.d.PLACES[p.bp], get().regionLevel) : null), label: (v) => regionName(v) },
-  { id: "birth-place", group: "who", name: "Place of birth", kind: "cat", cat: (p, c) => (p.bp ? (c.d.PLACES[p.bp]?.name ?? null) : null) },
-  { id: "death-place", group: "who", name: "Place of death", kind: "cat", cat: (p, c) => c.d.PLACES[p.ev.find((e) => e.t === "DEAT")?.pl ?? ""]?.name ?? null },
+  { id: "birth-region", group: "where", name: "Region of birth", kind: "cat", cat: (p, c) => (p.bp ? regionAt(c.d.PLACES[p.bp], get().regionLevel) : null), label: (v) => regionName(v) },
+  { id: "birth-place", group: "where", name: "Place of birth", kind: "cat", cat: (p, c) => (p.bp ? (c.d.PLACES[p.bp]?.name ?? null) : null) },
+  { id: "death-place", group: "where", name: "Place of death", kind: "cat", cat: (p, c) => c.d.PLACES[p.ev.find((e) => e.t === "DEAT")?.pl ?? ""]?.name ?? null },
+  // ---- Where? Read from the coordinates of the places (docs/karte.md) ----
+  {
+    id: "birth-death-km", group: "where", name: "Kilometres between birth and death", kind: "num",
+    num: (p, c) => {
+      const a = lonLat(c.d.PLACES, p.bp), b = lonLat(c.d.PLACES, p.ev.find((e) => e.t === "DEAT")?.pl);
+      return a && b ? Math.round(km(a, b)) : null;
+    },
+  },
+  {
+    id: "farthest-km", group: "where", name: "Farthest station from the place of birth (km)", kind: "num",
+    num: (p, c) => {
+      const a = lonLat(c.d.PLACES, p.bp);
+      if (!a) return null;
+      let far = 0;
+      for (const id of p.places) {
+        const b = lonLat(c.d.PLACES, id);
+        if (b) far = Math.max(far, km(a, b));
+      }
+      return Math.round(far);
+    },
+  },
+  { id: "stations", group: "where", name: "Number of places in the life", kind: "num", num: (p) => p.places.size },
+  { id: "off-map", group: "where", name: "A place without coordinates", kind: "flag", flag: (p, c) => [...p.places].some((id) => !lonLat(c.d.PLACES, id)) },
   { id: "occupation", group: "who", name: "Occupation", kind: "cat", cat: (p) => p.occ, fixed: (v) => ({ occ: v as string }) },
   { id: "status", group: "who", name: "State of research", kind: "cat", cat: (p) => p.status, label: (v) => t(STATUS[v] ?? v), fixed: (v) => ({ status: v as "documented" | "open" | "unclear" }) },
   { id: "living", group: "who", name: "Living", kind: "flag", flag: (p) => !!p.living },

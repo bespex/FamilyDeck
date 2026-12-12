@@ -3,9 +3,10 @@
 // map float above it. Drawing is the renderer's (`src/tree/`); this file feeds it people, colours
 // and the shared selection and turns pointer and keys into movements.
 
-import { Copy, Eye, EyeOff, Filter, Layers, Maximize, Minus, PanelLeft, Plus, Rows2, Search, Spline, SquareDashedMousePointer, Undo2, UnfoldVertical, Users } from "lucide-react";
+import { Copy, Eye, EyeOff, Filter, Layers, Maximize, Minus, PanelLeft, Plus, Rows2, Spline, SquareDashedMousePointer, Undo2, UnfoldVertical, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { data, dataRev, type Data, type Person } from "../data";
+import { PersonFind } from "../components/PersonFind";
 import { criterion, field, holds, kinSteps } from "../criteria/model";
 import { partNames } from "../tree/parts";
 import { addCrit, addFilter, contextMenu, life, match, narrows, nm, openPerson, setStart, startPerson } from "../demo/select";
@@ -44,7 +45,7 @@ interface Roles extends TreeColors {
   warn: RGB;
   danger: RGB;
 }
-function readRoles(): Roles {
+export function readRoles(): Roles {
   const bg = role("--sx-bg"), ink3 = role("--sx-ink-3");
   return {
     bg, ink3,
@@ -141,22 +142,7 @@ export function Tree() {
   const [hoverPart, setHoverPart] = useState(-1);
   const [rect, setRect] = useState(false);
   // The search for one person: it chooses and drives there, it narrows nothing
-  const [find, setFind] = useState("");
-  const [findAt, setFindAt] = useState(0);
-  const [findOpen, setFindOpen] = useState(false);
   const findBox = useRef<HTMLInputElement>(null);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const found = useMemo(() => {
-    // Every word must be found in the name or the years: "anna 1871" finds the right Anna
-    const words = find.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return [];
-    const out: number[] = [];
-    for (let p = 0; p < d.P.length && out.length < 12; p++) {
-      const q = d.P[p], hay = `${nm(q)} ${q.by ?? ""} ${q.dy ?? ""}`.toLowerCase();
-      if (words.every((w) => hay.includes(w))) out.push(p);
-    }
-    return out;
-  }, [find, rev]);
   const rectMode = useRef(false);
   rectMode.current = rect;
 
@@ -634,40 +620,7 @@ export function Tree() {
           <Copy size={16} />
         </Tool>
         <i />
-        <span className="tfind">
-          <Search size={14} />
-          <input
-            ref={findBox}
-            className="field"
-            value={find}
-            placeholder={t("Find a person")}
-            title={`${t("Find a person: chooses it and drives there; narrows nothing")} (F)`}
-            onChange={(e) => (setFind(e.target.value), setFindAt(0), setFindOpen(true))}
-            onFocus={(e) => (setFindOpen(true), e.currentTarget.select())}
-            onBlur={() => setFindOpen(false)}
-            onKeyDown={(e) => {
-              const at = Math.min(findAt, Math.max(0, found.length - 1));
-              if (e.key === "ArrowDown") setFindAt(Math.min(at + 1, found.length - 1));
-              else if (e.key === "ArrowUp") setFindAt(Math.max(at - 1, 0));
-              else if (e.key === "Enter" && found[at] != null) (act.find(found[at]), setFindOpen(false));
-              else if (e.key === "Escape") e.currentTarget.blur();
-              else return;
-              e.preventDefault();
-            }}
-          />
-          {findOpen && find.trim() && (
-            <div className="tfloat tfound">
-              {found.map((p, i) => (
-                // Before the field loses the focus, or the list is gone before the click arrives
-                <div key={p} className={`it ${i === Math.min(findAt, found.length - 1) ? "on" : ""}`} onMouseEnter={() => setFindAt(i)} onPointerDown={(e) => (e.preventDefault(), act.find(p), setFindOpen(false), findBox.current?.blur())}>
-                  <span>{nm(d.P[p])}</span>
-                  <b>{life(d.P[p])}</b>
-                </div>
-              ))}
-              {!found.length && <div className="none">{t("Nobody found")}</div>}
-            </div>
-          )}
-        </span>
+        <PersonFind onPick={(p) => act.find(p)} box={findBox} />
         <i />
         <label className="tsel" title={t("Depth of kinship: how far the lines from the chosen person stand out. Depth 1 is parents, siblings, partners and children")}>
           <Users size={15} />

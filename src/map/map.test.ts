@@ -1,0 +1,89 @@
+import { beforeEach, expect, test } from "vitest";
+import { setData } from "../data";
+import { count } from "../demo/select";
+import { update } from "../store";
+import { grown } from "../testdata/families";
+import { frame, mapData } from "./model";
+import { km, latOf, lonLat, lonOf, MapView, wx, wy } from "./project";
+
+// The test family knows no coordinates: its places get invented ones, all but one, which stays off the map
+const d = grown();
+d.places.forEach((p, i) => i > 0 && Object.assign(p, { lon: 8 + (i % 7) * 0.4, lat: 52 + Math.floor(i / 7) * 0.3 }));
+beforeEach(() => {
+  setData(d);
+  update({ sel: {}, hist: [] });
+});
+
+test("the projection goes there and back, north is up, and distances are those of the globe", () => {
+  expect(lonOf(wx(13.4))).toBeCloseTo(13.4, 6);
+  expect(latOf(wy(52.5))).toBeCloseTo(52.5, 6);
+  expect(wy(60)).toBeLessThan(wy(50));
+  // Berlin to Hamburg, as the crow flies
+  expect(km([13.405, 52.52], [9.993, 53.551])).toBeGreaterThan(250);
+  expect(km([13.405, 52.52], [9.993, 53.551])).toBeLessThan(260);
+});
+
+test("zooming keeps the point under the pointer where it is", () => {
+  const v = new MapView();
+  (v.w = 800), (v.h = 600);
+  const x = v.worldX(200), y = v.worldY(150);
+  v.zoomAt(200, 150, 3);
+  expect(v.sx(x)).toBeCloseTo(200, 3);
+  expect(v.sy(y)).toBeCloseTo(150, 3);
+});
+
+test("the map counts every event with a place once, on the map or off it", () => {
+  const all = mapData(d, d.P, { kinds: null, window: null });
+  const events = d.P.reduce((n, p) => n + p.ev.filter((e) => e.pl && e.t !== "OCCU").length, 0);
+  expect(all.withPlace).toBe(events);
+  expect(all.spots.reduce((n, s) => n + s.n, 0)).toBe(all.onMap);
+  expect(all.onMap + all.off.reduce((n, o) => n + o.n, 0)).toBe(events);
+  expect(all.kinds.reduce((n, k) => n + k[1], 0)).toBe(events);
+  // One kind of event, a window of years: fewer, and only those
+  const births = mapData(d, d.P, { kinds: new Set(["BIRT"]), window: null });
+  expect(births.withPlace).toBe(d.P.reduce((n, p) => n + p.ev.filter((e) => e.pl && e.t === "BIRT").length, 0));
+  const [y0] = all.years!;
+  const early = mapData(d, d.P, { kinds: null, window: [y0, y0 + 30] });
+  expect(early.withPlace).toBeLessThan(all.withPlace);
+  expect(early.years![1]).toBeLessThanOrEqual(y0 + 30);
+  // Moves end at places the map shows
+  for (const a of all.arcs) expect(a.from !== a.to && all.spots[a.from] && all.spots[a.to]).toBeTruthy();
+});
+
+test("coloured by a property, the events of a place are shared out among its values", () => {
+  const cat = Uint8Array.from(d.P, (p) => (p.sex === "F" ? 1 : 0));
+  const m = mapData(d, d.P, { kinds: null, window: null, cat, cats: 2 });
+  for (const s of m.spots) expect(s.cats![0] + s.cats![1]).toBe(s.n);
+});
+
+test("the frame holds most of the events and leaves a far outlier aside", () => {
+  const all = mapData(d, d.P, { kinds: null, window: null });
+  const box = frame(all.spots)!;
+  const inside = all.spots.filter((s) => s.x >= box[0] && s.x <= box[2] && s.y >= box[1] && s.y <= box[3]).reduce((n, s) => n + s.n, 0);
+  expect(inside / all.onMap).toBeGreaterThanOrEqual(0.8);
+  const far = [...all.spots, { ...all.spots[0], id: "far", x: 0.01, y: 0.9, n: 1 }];
+  expect(frame(far)![0]).toBeGreaterThan(0.01);
+});
+
+test("a box and a circle on the map are conditions of the selection", () => {
+  const all = mapData(d, d.P, { kinds: null, window: null });
+  const big = [...all.spots].sort((a, b) => b.n - a.n)[0];
+  const here = count({ place: big.id });
+  expect(here).toBeGreaterThan(0);
+  const box = count({ area: [big.lon - 0.01, big.lat - 0.01, big.lon + 0.01, big.lat + 0.01] });
+  expect(box).toBeGreaterThanOrEqual(here);
+  const near = count({ near: [big.id, 1] }), wide = count({ near: [big.id, 20000] });
+  expect(near).toBeGreaterThanOrEqual(here);
+  expect(wide).toBe(d.P.filter((p) => [...p.places].some((id) => lonLat(d.PLACES, id))).length);
+  expect(count({ area: [-170, -80, -169, -79] })).toBe(0);
+});
+
+test("a move on the map is a condition: those who went from the one place to the other", () => {
+  const all = mapData(d, d.P, { kinds: null, window: null });
+  expect(all.arcs.length).toBeGreaterThan(0);
+  const a = [...all.arcs].sort((x, y) => y.n - x.n)[0], from = all.spots[a.from].id, to = all.spots[a.to].id;
+  const who = new Set(d.MOVES.filter((m) => m.from === from && m.to === to).map((m) => m.p));
+  expect(count({ trip: [from, to] })).toBe(who.size);
+  expect(who.size).toBeLessThanOrEqual(a.n);
+  expect(count({ trip: [to, "nowhere"] })).toBe(0);
+});

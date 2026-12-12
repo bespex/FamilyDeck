@@ -1,0 +1,444 @@
+// Map & time (docs/karte.md): the places of the people as circles, their moves as bows, on a map
+// that comes with FamilyDeck. The map shows the selection and can be coloured and filtered like the
+// tree: the same panel, the same properties. On top of that it filters by where: a place, a circle
+// of kilometres around one, a box drawn on the map.
+
+import { Eye, EyeOff, Filter, Layers, MapPinned, Maximize, Minus, PanelLeft, Pause, Play, Plus, Route, SquareDashedMousePointer } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { PersonFind } from "../components/PersonFind";
+import { criterion, holds, kinOf } from "../criteria/model";
+import { data, dataRev, setPlaceMode, setRegionLevel, type PlaceMode, type RegionLevel } from "../data";
+import { addFilter, contextMenu, evName, LEVEL_NAME, match, narrows, openPerson, openPlace, selected } from "../demo/select";
+import { fmt, t } from "../i18n";
+import { frame, mapData } from "../map/model";
+import { latOf, lonLat, lonOf, wx, wy } from "../map/project";
+import { MapRenderer, type World } from "../map/render";
+import { get, update, useApp, type MapState, type TreeShow } from "../store";
+import { useAppearance } from "../theme";
+import { mix } from "../tree/render";
+import { readRoles } from "./Tree";
+import { TreePanel, type Live } from "./TreePanel";
+import { shownOf } from "./treeShow";
+
+// The outlines are read once, however often the view is opened
+let world: Promise<World> | null = null;
+const loadWorld = () => (world ??= fetch(new URL("../map/world.json", import.meta.url)).then((r) => r.json() as Promise<World>));
+
+const KM = [10, 25, 50, 100];
+/** What the floating panels cover of the window: left, the margin, right. */
+function covered(): [number, number, number] {
+  const st = get();
+  return [st.treePanel && !st.treeBare ? 340 : 0, 70, st.inspOpen && (st.inspect || narrows(st.sel)) ? 350 : 0];
+}
+
+export function MapCanvas() {
+  const s = useApp();
+  const d = data(), rev = dataRev(), m = s.map;
+  const appearance = useAppearance();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the roles change with the theme
+  const roles = useMemo(readRoles, [appearance]);
+  const cv = useRef<HTMLCanvasElement>(null), R = useRef<MapRenderer | null>(null), tip = useRef<HTMLDivElement>(null);
+  const [peek, setPeek] = useState<TreeShow | null>(null);
+  const [live, setLive] = useState<Live | null>(null);
+  const [hover, setHover] = useState(-1);
+  const [hoverArc, setHoverArc] = useState(-1);
+  const [rect, setRect] = useState(false);
+  const rectMode = useRef(false);
+  const findBox = useRef<HTMLInputElement>(null);
+  rectMode.current = rect;
+  const set = (patch: Partial<MapState>) => update((st) => ({ map: { ...st.map, ...patch } }));
+
+  // ---- Who is shown: the selection, and while the pointer is on a value in the panel, those alone ----
+  const narrowed = narrows(s.sel);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const within = useMemo(() => (narrowed ? Uint8Array.from(d.P, (p) => (match(p, s.sel) ? 1 : 0)) : null), [rev, s.sel, s.regionLevel, s.rev]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const people = useMemo(() => {
+    const base = selected(s.sel).people, c = live && criterion(live.id);
+    if (!c) return base;
+    const index = kinOf(d).index;
+    return base.filter((p) => holds(c, live!, d, index.get(p.id)!));
+  }, [rev, s.sel, live, s.regionLevel, s.rev]);
+  const show = peek ?? s.treeShow;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const shown = useMemo(() => shownOf(show, d, roles, within), [rev, show?.id, show?.ref, show?.ref2, roles, within, s.regionLevel, s.rev]);
+  // The panel keeps what is set while the pointer previews another property
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const fixed = useMemo(() => (peek ? shownOf(s.treeShow, d, roles, within) : shown), [shown, peek, s.treeShow]);
+
+  // ---- What the map shows of them ----
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const all = useMemo(() => mapData(d, people, { kinds: null, window: null }), [rev, people]);
+  const span: [number, number] = all.years ?? [1800, 1900];
+  const y = Math.max(span[0], Math.min(m.y, Math.max(span[0], span[1] - m.span + 1)));
+  const win: [number, number] | null = m.whole ? null : [y, y + m.span - 1];
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const md = useMemo(() => mapData(d, people, { kinds: m.kind === "all" ? null : new Set([m.kind]), window: win, cat: shown.crit ? shown.cat : null, cats: shown.cats.length }), [rev, people, m.kind, m.whole, y, m.span, shown]);
+  const moved = md.arcs.reduce((a, b) => a + b.n, 0);
+  const share = md.withPlace ? Math.round((md.onMap / md.withPlace) * 100) : 100;
+
+  // ---- The canvas ----
+  useEffect(() => {
+    const r = new MapRenderer(cv.current!);
+    R.current = r;
+    // The preview only (see main.tsx): the renderer readable from outside, for test scripts
+    const kd = (window as { kd?: Record<string, unknown> }).kd;
+    if (kd) kd.map = r;
+    void loadWorld().then((w) => R.current === r && r.setWorld(w));
+    const ro = new ResizeObserver(() => r.resize());
+    ro.observe(cv.current!);
+    return () => {
+      ro.disconnect();
+      r.destroy();
+      R.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    const r = R.current!;
+    r.colors = { bg: roles.bg, land: mix(roles.bg, roles.ink3, 0.09), shore: mix(roles.bg, roles.ink3, 0.38), water: mix(roles.bg, roles.ink3, 0.26), ink: roles.ink, ink2: roles.ink2, accent: roles.accent, move: roles.series[1] };
+    r.requestRender();
+  }, [roles]);
+  useEffect(() => {
+    const r = R.current!;
+    r.pal = shown.cats.map((c) => c.rgb);
+    r.setData(md.spots, md.arcs);
+  }, [md, shown]);
+  useEffect(() => {
+    const r = R.current!;
+    r.showSpots = m.places;
+    r.showArcs = m.moves;
+    r.chosen = s.inspect?.type === "place" ? (md.at.get(s.inspect.id) ?? -1) : -1;
+    r.requestRender();
+  }, [m.places, m.moves, s.inspect, md]);
+  // ---- The way of the chosen person: its stations in the order it lived them ----
+  const chosen = s.inspect?.type === "person" ? d.PI[s.inspect.id] : undefined;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const way = useMemo(() => {
+    if (!chosen) return null;
+    const out: { x: number; y: number; label: string; id: string }[] = [];
+    for (const e of chosen.ev) {
+      const c = e.pl && e.t !== "OCCU" ? lonLat(d.PLACES, e.pl) : null;
+      if (!c) continue;
+      const last = out[out.length - 1], name = d.PLACES[e.pl!].name;
+      // Several events at one station are one stop: the years from the first to the last
+      if (last?.id === e.pl) last.label = e.y != null && !last.label.includes(`${e.y}`) ? `${last.label.split("–")[0]}–${e.y}` : last.label;
+      else out.push({ x: wx(c[0]), y: wy(c[1]), id: e.pl!, label: e.y != null ? `${name} ${e.y}` : name });
+    }
+    return out.length ? out : null;
+  }, [rev, chosen]);
+  useEffect(() => {
+    const r = R.current!;
+    r.path = way;
+    if (way) {
+      // The whole way into view, unless it is there already
+      const xs = way.map((p) => p.x), ys = way.map((p) => p.y), v = r.view;
+      const seen = way.every((p) => v.sx(p.x) > covered()[0] + 20 && v.sx(p.x) < v.w - covered()[2] - 40 && v.sy(p.y) > 60 && v.sy(p.y) < v.h - 80);
+      if (!seen) r.flyTo(v.fit(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), covered()[0], 110, covered()[2]));
+    }
+    r.requestRender();
+  }, [way]);
+  // A project opens on where its people lived
+  const fit = (fly: boolean) => {
+    const r = R.current!, box = frame(all.spots);
+    if (!box) return;
+    // The panel covers the left of the window: the places are fitted into what is free
+    const cam = r.view.fit(...box, ...covered());
+    if (fly) r.flyTo(cam);
+    else r.jump(cam);
+  };
+  // Once per project: switching between curated and original places reads the data anew, but the
+  // window should stay where it is
+  // A new filter is a new question: the map goes to where its people lived. Not for a look ahead
+  // from the panel, which would make the map jump under the pointer.
+  const asked = useRef(s.sel);
+  useEffect(() => {
+    if (asked.current === s.sel) return;
+    asked.current = s.sel;
+    if (all.spots.length) fit(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.sel, all]);
+  const fitted = useRef<unknown>(null);
+  useEffect(() => {
+    if (fitted.current === s.project || !all.spots.length) return;
+    fitted.current = s.project;
+    // After the first layout, when the canvas knows its size
+    requestAnimationFrame(() => R.current && (R.current.resize(), fit(false)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rev, all]);
+
+  // ---- Time: the window can run through the years ----
+  useEffect(() => {
+    if (!m.playing) return;
+    const by = Math.max(1, Math.round((span[1] - span[0]) / 90));
+    const timer = setInterval(() => {
+      const cur = get().map;
+      if (cur.y + cur.span > span[1]) update({ map: { ...cur, playing: false } });
+      else update({ map: { ...cur, y: cur.y + by } });
+    }, 160);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [m.playing, span[0], span[1]]);
+  // Leaving the view stops the film
+  useEffect(() => () => update((st) => ({ map: { ...st.map, playing: false } })), []);
+  const play = () => set(m.playing ? { playing: false } : { playing: true, whole: false, y: y + m.span > span[1] ? span[0] : y });
+
+  // ---- Pointer and keys ----
+  const local = (e: { clientX: number; clientY: number }): [number, number] => {
+    const b = cv.current!.getBoundingClientRect();
+    return [e.clientX - b.left, e.clientY - b.top];
+  };
+  const drag = useRef<{ x: number; y: number; moved: boolean; band: boolean } | null>(null);
+  const point = (i: number, e?: { clientX: number; clientY: number }) => {
+    const r = R.current!;
+    // A place wins over a move that passes under it
+    const arc = i < 0 && e && !rectMode.current ? r.pickArc(...local(e)) : -1;
+    if (r.hover !== i || r.hoverArc !== arc) (r.hover = i), (r.hoverArc = arc), r.requestRender(), setHover(i), setHoverArc(arc);
+    cv.current!.style.cursor = i >= 0 || arc >= 0 ? "pointer" : "";
+    if (e && tip.current) {
+      const [x, y0] = local(e);
+      tip.current.style.left = `${Math.min(x + 14, r.view.w - 310)}px`;
+      tip.current.style.top = `${y0 + 16}px`;
+    }
+  };
+  const down = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    const [x, y0] = local(e);
+    drag.current = { x, y: y0, moved: false, band: rectMode.current };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e: React.PointerEvent) => {
+    const r = R.current!, g = drag.current, [x, y0] = local(e);
+    if (!g) return point(r.pick(x, y0), e);
+    if (!g.moved && Math.hypot(x - g.x, y0 - g.y) < 4) return;
+    g.moved = true;
+    point(-1);
+    if (g.band) (r.band = [g.x, g.y, x, y0]), r.requestRender();
+    else r.pan(x - g.x, y0 - g.y), (g.x = x), (g.y = y0);
+  };
+  const up = (e: React.PointerEvent) => {
+    const r = R.current!, g = drag.current, [x, y0] = local(e);
+    drag.current = null;
+    if (!g) return;
+    if (g.band) {
+      r.band = null;
+      r.requestRender();
+      setRect(false);
+      // The people with an event inside the box, as a condition every view keeps
+      if (g.moved && Math.abs(x - g.x) > 6 && Math.abs(y0 - g.y) > 6) {
+        const v = r.view, lon = [lonOf(v.worldX(g.x)), lonOf(v.worldX(x))].sort((a, b) => a - b), lat = [latOf(v.worldY(g.y)), latOf(v.worldY(y0))].sort((a, b) => a - b);
+        addFilter("area", [lon[0], lat[0], lon[1], lat[1]].map((n) => Math.round(n * 1000) / 1000) as [number, number, number, number]);
+      }
+    } else if (!g.moved) {
+      const i = r.pick(x, y0);
+      if (i >= 0) openPlace(md.spots[i].id);
+      else if (r.pickArc(x, y0) >= 0) arcMenu(e, r.pickArc(x, y0));
+      else if (get().inspect?.type === "place") update({ inspect: null });
+    }
+  };
+  // A move asks who made it: the people who went from the one place to the other
+  const arcMenu = (e: React.MouseEvent, i: number) => {
+    const a = md.arcs[i], from = md.spots[a.from], to = md.spots[a.to];
+    contextMenu(e, [
+      { head: `${from.name} → ${to.name}` },
+      { label: t("Filter: the {n} who moved this way", { n: fmt(a.n) }), run: () => addFilter("trip", [from.id, to.id]) },
+      { label: t("Filter: people with an event in {place}", { place: from.name }), run: () => addFilter("place", from.id) },
+      { label: t("Filter: people with an event in {place}", { place: to.name }), run: () => addFilter("place", to.id) },
+    ]);
+  };
+  const menu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const r = R.current!, i = r.pick(...local(e));
+    if (i < 0 && r.pickArc(...local(e)) >= 0) return arcMenu(e, r.pickArc(...local(e)));
+    if (i < 0) return;
+    const sp = md.spots[i];
+    contextMenu(e, [
+      { head: sp.name },
+      { label: t("Details"), run: () => openPlace(sp.id) },
+      { hr: true },
+      { label: t("Filter: people with an event here"), run: () => addFilter("place", sp.id) },
+      ...KM.map((km) => ({ label: t("Filter: within {km} km of here", { km }), run: () => addFilter("near", [sp.id, km]) })),
+      { hr: true },
+      { label: t("Bring this place to the middle"), run: () => r.flyTo({ cx: sp.x, cy: sp.y, s: Math.max(r.view.cam.s, 40000) }) },
+    ]);
+  };
+  const act = useMemo(
+    () => ({
+      in: () => R.current!.zoom(R.current!.view.w / 2, R.current!.view.h / 2, 1.6),
+      out: () => R.current!.zoom(R.current!.view.w / 2, R.current!.view.h / 2, 1 / 1.6),
+    }),
+    [],
+  );
+  useEffect(() => {
+    const el = cv.current!;
+    // The wheel must be allowed to stop the page from scrolling: React listens passively
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const b = el.getBoundingClientRect();
+      R.current?.zoom(e.clientX - b.left, e.clientY - b.top, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)));
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, []);
+  const keyFit = useRef(fit);
+  keyFit.current = fit;
+  const keyPlay = useRef(play);
+  keyPlay.current = play;
+  useEffect(() => {
+    const KEYS: Record<string, () => void> = {
+      "+": act.in, "=": act.in, "-": act.out,
+      "0": () => keyFit.current(true),
+      Home: () => keyFit.current(true),
+      a: () => setRect((on) => !on),
+      f: () => findBox.current?.focus(),
+      "/": () => findBox.current?.focus(),
+      w: () => update((st) => ({ map: { ...st.map, moves: !st.map.moves } })),
+      p: () => keyPlay.current(),
+      k: () => update((st) => ({ treePanel: !st.treePanel })),
+      b: () => update((st) => ({ treeBare: !st.treeBare })),
+    };
+    const keydown = (e: KeyboardEvent) => {
+      const app = get();
+      if (!R.current || app.dialog || app.ask || app.menu || app.viewer != null) return;
+      if (/INPUT|TEXTAREA|SELECT/.test((document.activeElement as HTMLElement | null)?.tagName ?? "")) return;
+      if (e.key === "Escape") {
+        if (rectMode.current) setRect(false);
+        else if (app.treeBare) update({ treeBare: false });
+        else if (app.inspect) update({ inspect: null });
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const run = KEYS[e.key];
+      if (run) e.preventDefault(), run();
+    };
+    window.addEventListener("keydown", keydown);
+    return () => window.removeEventListener("keydown", keydown);
+  }, [act]);
+
+  const Tool = ({ k, title, on, run, children }: { k?: string; title: string; on?: boolean; run: () => void; children: ReactNode }) => (
+    <button className={`ib ${on ? "on" : ""}`} onClick={run} title={k ? `${t(title)} (${k})` : t(title)}>
+      {children}
+    </button>
+  );
+  const hs = hover >= 0 && hover < md.spots.length ? md.spots[hover] : null;
+  const ha = !hs && hoverArc >= 0 && hoverArc < md.arcs.length ? md.arcs[hoverArc] : null;
+  const offTip = md.off.length ? `${t("Not on the map, because no coordinates are known:")}\n${md.off.slice(0, 12).map((o) => `${o.name} (${o.n})`).join("\n")}${md.off.length > 12 ? "\n…" : ""}` : undefined;
+  return (
+    <div className={`tree map ${s.treeBare ? "bare" : ""} ${rect ? "banding" : ""}`}>
+      <canvas ref={cv} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => !drag.current && point(-1)} onDoubleClick={(e) => R.current!.zoom(...local(e), e.shiftKey ? 0.4 : 2.5)} onContextMenu={menu} />
+      {s.treeBare && (
+        <button className="tfloat tback ib" onClick={() => update({ treeBare: false })} title={`${t("Show the controls again")} (B)`}>
+          <Eye size={16} />
+        </button>
+      )}
+      <div className="tfloat tbar2">
+        <Tool title="Program bar" on={s.treeSide} run={() => update({ treeSide: !s.treeSide })}>
+          <PanelLeft size={16} />
+        </Tool>
+        <i />
+        <Tool k="0" title="Where the people lived" run={() => fit(true)}>
+          <Maximize size={16} />
+        </Tool>
+        <Tool k="-" title="Smaller" run={act.out}>
+          <Minus size={16} />
+        </Tool>
+        <Tool k="+" title="Larger" run={act.in}>
+          <Plus size={16} />
+        </Tool>
+        <i />
+        <Tool k="A" title="Draw an area: filter the people with an event inside" on={rect} run={() => setRect(!rect)}>
+          <SquareDashedMousePointer size={16} />
+        </Tool>
+        <Tool k="W" title="Moves between the places" on={m.moves} run={() => set({ moves: !m.moves })}>
+          <Route size={16} />
+        </Tool>
+        <label className="tsel" title={t("Which events the map shows")}>
+          <select value={m.kind} onChange={(e) => set({ kind: e.target.value })}>
+            <option value="all">{t("All events")}</option>
+            {all.kinds.map(([k, n]) => (
+              <option key={k} value={k}>
+                {evName({ t: k })} · {fmt(n)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <i />
+        <PersonFind onPick={(p) => openPerson(d.P[p].id)} box={findBox} />
+        <i />
+        <label className="tsel" title={s.demo ? t("The demo's places are invented: there is no file to show") : t("Places: as FamilyDeck merged them, or as the file writes them")}>
+          <MapPinned size={15} />
+          <select value={s.placeMode} disabled={s.demo} onChange={(e) => (update({ placeMode: e.target.value as PlaceMode }), setPlaceMode(e.target.value as PlaceMode), update({}))}>
+            <option value="curated">{t("Curated")}</option>
+            <option value="original">{t("Original")}</option>
+          </select>
+        </label>
+        <label className="tsel" title={d.original ? t("Places as written have no regions: switch to “Curated”") : t("Regions on this level, in every view")}>
+          <Layers size={15} />
+          <select value={s.regionLevel} disabled={!!d.original} onChange={(e) => (update({ regionLevel: e.target.value as RegionLevel }), setRegionLevel(e.target.value as RegionLevel), update({}))}>
+            <option value="region">{t(LEVEL_NAME.region)}</option>
+            <option value="land">{t(LEVEL_NAME.land)}</option>
+          </select>
+        </label>
+        <i />
+        <Tool k="K" title="Colour and filter" on={s.treePanel} run={() => update({ treePanel: !s.treePanel })}>
+          <Filter size={16} />
+        </Tool>
+        <Tool k="B" title="Put all controls away" run={() => update({ treeBare: true })}>
+          <EyeOff size={16} />
+        </Tool>
+      </div>
+      {s.treePanel && <TreePanel shown={fixed} rests={false} refId={(s.inspect?.type === "person" ? s.inspect.id : null) ?? s.start ?? null} within={within} hitCount={selected(s.sel).people.length} onPeek={setPeek} onLive={setLive} />}
+      <div className="tfloat mtime">
+        <button className="ib" onClick={play} title={`${m.playing ? t("Pause") : t("Play")} (P)`}>
+          {m.playing ? <Pause size={15} /> : <Play size={15} />}
+        </button>
+        <b>{win ? `${win[0]}–${win[1]}` : `${span[0]}–${span[1]}`}</b>
+        <input type="range" min={span[0]} max={Math.max(span[0], span[1] - m.span + 1)} value={y} disabled={m.whole} onChange={(e) => set({ y: Number(e.target.value), playing: false })} />
+        <select className="field" value={m.span} onChange={(e) => set({ span: Number(e.target.value) })} disabled={m.whole} title={t("Window")}>
+          {[5, 10, 25, 50].map((n) => (
+            <option key={n} value={n}>
+              {t("{n} years", { n })}
+            </option>
+          ))}
+        </select>
+        <label>
+          <input type="checkbox" checked={m.whole} onChange={(e) => set({ whole: e.target.checked, playing: false })} /> {t("whole time span")}
+        </label>
+      </div>
+      <div className="tstatus">
+        <span>
+          {t("{e} events at {p} places · {m} moves", { e: fmt(md.onMap), p: fmt(md.spots.length), m: fmt(moved) })}
+          {narrowed && ` · ${t("{n} of {all}", { n: fmt(people.length), all: fmt(d.P.length) })} ${t("people")}`}
+        </span>
+        <span className="lnk" title={offTip}>
+          {md.off.length ? t("{share} % of the events with a place are on the map · {n} places without coordinates", { share, n: fmt(md.off.length) }) : t("Every event with a place is on the map")}
+        </span>
+      </div>
+      <div ref={tip} className="tip ttip" hidden={!hs && !ha}>
+        {ha && (
+          <>
+            <b>
+              {md.spots[ha.from].name} → {md.spots[ha.to].name}
+            </b>
+            <br />
+            <span className="dim">{t("{n} moves · click: who moved this way", { n: fmt(ha.n) })}</span>
+          </>
+        )}
+        {hs && (
+          <>
+            <b>{hs.name}</b>
+            <br />
+            <span className="dim">{t("{e} events of {p} people", { e: fmt(hs.n), p: fmt(hs.people) })}</span>
+            {hs.cats && shown.crit && (
+              <>
+                <br />
+                <span className="dim">
+                  {shown.cats.map((c, k) => (hs.cats![k] ? `${c.label} ${fmt(hs.cats![k])}` : "")).filter(Boolean).slice(0, 6).join(" · ")}
+                </span>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

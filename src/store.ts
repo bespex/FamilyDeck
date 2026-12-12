@@ -61,6 +61,12 @@ export interface Sel {
   /** Moved from one region to another: stations in the first, then in the second (on the level the
    *  views ask when it is read). */
   move?: [string, string];
+  /** Moved from one place to the next: two stations of the life, one after the other. */
+  trip?: [string, string];
+  /** Has an event inside this box of the map: west, south, east, north in degrees. */
+  area?: [number, number, number, number];
+  /** Has an event within so many kilometres of a place. */
+  near?: [string, number];
   /** Conditions turned round: the people they do not fit. */
   not?: SelKey[];
   /** Conditions on criteria of the register (`src/criteria/`, docs/baum-filter.md), by their id. */
@@ -97,7 +103,8 @@ export interface MapState {
   span: number;
   moves: boolean;
   places: boolean;
-  kind: "all" | "BIRT" | "RESI" | "DEAT";
+  /** The kind of events shown, or "all". */
+  kind: string;
   playing: boolean;
 }
 /** An entry of a context menu; `plan` marks what is not built yet (stage). */

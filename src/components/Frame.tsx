@@ -106,7 +106,7 @@ export function Side() {
     return null;
   };
   // Views that show something now; the others are visible but marked as planned (AGENTS.md)
-  const ready: View[] = s.demo ? VIEWS : s.people ? VIEWS.filter((v) => v !== "map" && v !== "notes") : ["dash", "media"];
+  const ready: View[] = s.demo ? VIEWS : s.people ? VIEWS.filter((v) => v !== "notes") : ["dash", "media"];
   return (
     <aside id="side" className="sx-chrome">
       <div className="shead">

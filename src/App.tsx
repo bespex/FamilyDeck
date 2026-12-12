@@ -14,7 +14,7 @@ import { Start } from "./views/Start";
 import { Tree } from "./views/Tree";
 import { Compare, CompareTools } from "./views/demo/Compare";
 import { Graph, GraphTools } from "./views/demo/Graph";
-import { MapView } from "./views/demo/MapView";
+import { MapCanvas } from "./views/Map";
 import { Notes, NotesTools } from "./views/demo/Notes";
 import { People, PeopleTools } from "./views/demo/People";
 import { Review, ReviewTools } from "./views/demo/Review";
@@ -28,9 +28,9 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle("hide-plan", !s.showPlanned);
   }, [s.showPlanned]);
-  // Every view works on the people of the project (D15). A real project has no coordinates before
-  // E5 and keeps no annotations before E3, so map and annotations stay marked as planned there; and
-  // one whose import failed shows what the file says (overview, media)
+  // Every view works on the people of the project (D15). A real project keeps no annotations
+  // before E3, so they stay marked as planned there; and one whose import failed shows what the
+  // file says (overview, media)
   const views: Partial<Record<typeof s.view, [ReactNode, ReactNode]>> = {
     dash: [<Overview />, <OverviewTools />],
     people: [<People />, <PeopleTools />],
@@ -39,12 +39,13 @@ export default function App() {
     graph: [<Graph />, <GraphTools />],
     tree: [<Tree />, null],
     review: [<Review />, <ReviewTools />],
-    ...(s.demo ? { map: [<MapView />, null], notes: [<Notes />, <NotesTools />] } : {}),
+    map: [<MapCanvas />, null],
+    ...(s.demo ? { notes: [<Notes />, <NotesTools />] } : {}),
   };
   const computed = s.people ? views[s.view] : undefined;
   const body = !s.project ? <Start /> : s.view === "media" ? <Media /> : computed ? computed[0] : s.view === "dash" ? <FileCards /> : <Planned />;
   // The tree canvas fills the window; program bar and details float there (D25)
-  const canvas = s.view === "tree" && !!computed;
+  const canvas = (s.view === "tree" || s.view === "map") && !!computed;
   const tools = !s.project ? null : s.view === "media" ? <MediaTools /> : computed ? computed[1] : null;
   return (
     <>
@@ -53,7 +54,7 @@ export default function App() {
         <section id="deckcol">
           <div id="deck">
             <DeckHead tools={tools} />
-            <main className={canvas || (s.demo && s.view === "map") ? "full" : undefined}>{body}</main>
+            <main className={canvas ? "full" : undefined}>{body}</main>
             <Viewer />
           </div>
           <TimeBar />

@@ -6,30 +6,7 @@
 // folded strip and in the menu "+ Condition". All marks share the accent; a turned-round condition
 // ("not") is drawn hollow.
 
-import {
-  Copy,
-  GitMerge,
-  Baby,
-  BadgeCheck,
-  Briefcase,
-  CalendarRange,
-  ChevronDown,
-  ChevronRight,
-  CircleDashed,
-  GitFork,
-  Map as MapIcon,
-  MapPin,
-  PanelRightOpen,
-  Plus,
-  Bookmark,
-  Route,
-  RotateCcw,
-  Tag,
-  Type,
-  Undo2,
-  Users,
-  X,
-  type LucideIcon, ListFilter } from "lucide-react";
+import { Baby, BadgeCheck, Bookmark, Briefcase, CalendarRange, ChevronDown, ChevronRight, CircleDashed, Copy, GitFork, GitMerge, ListFilter, Locate, Map as MapIcon, MapPin, PanelRightOpen, Plus, RotateCcw, Route, SquareDashed, Tag, Type, Undo2, Users, X, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { data, setPlaceMode, setRegionLevel, type PlaceMode, type RegionLevel } from "../data";
 import { addFilter, atLevel, chips, dropCond, flipCond, keys, resting, LEVEL_NAME, life, nm, regionName, saveGroup, selected, setSel, STATUS, twice, undo } from "../demo/select";
@@ -41,6 +18,9 @@ export const SEL_ICON: Record<SelKey, LucideIcon> = {
   born: Baby,
   move: Route,
   place: MapPin,
+  area: SquareDashed,
+  trip: Route,
+  near: Locate,
   region: MapIcon,
   sex: Users,
   branch: GitFork,
@@ -65,6 +45,9 @@ const KIND_NAME: Record<SelKey, string> = {
   surname: "Surname",
   quality: "Gaps",
   tree: "In the tree",
+  area: "Area of the map",
+  trip: "Moved",
+  near: "Near a place",
   status: "Status",
   tag: "Tag",
   occ: "Occupation",

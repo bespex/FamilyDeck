@@ -7,6 +7,7 @@ import { fmt, LOCALE, t, tError } from "../i18n";
 import { get, toast, update, type CritCond, type CtxItem, type NoteDraft, type Sel, type SelKey, type View } from "../store";
 import * as be from "../backend";
 import { shownTwice } from "../tree/model";
+import { km, lonLat } from "../map/project";
 import { criterion, holds, kinOf } from "../criteria/model";
 import "../criteria/list";
 import { data, dataRev, defaultStart, NO_REGION, regionAt, stations, THIS_YEAR, type Data, type Ev, type Family, type Person, type Quality, type RegionLevel } from "../data";
@@ -85,6 +86,22 @@ export const regionCond = (v: Sel["region"] | string): [RegionLevel, string] => 
 const has = (ids: Set<string>, id: string | null) => id != null && ids.has(id);
 
 /** One test per condition; `match` turns those in `not` round. */
+// Who made which move, read once per project: asked for everybody at every change of the selection
+let tripsOf: { moves: unknown; out: Map<string, Set<string>> } | null = null;
+function trips() {
+  const { MOVES } = data();
+  if (tripsOf?.moves !== MOVES) {
+    const out = new Map<string, Set<string>>();
+    for (const m of MOVES) {
+      const key = `${m.from}>${m.to}`;
+      if (!out.has(key)) out.set(key, new Set());
+      out.get(key)!.add(m.p);
+    }
+    tripsOf = { moves: MOVES, out };
+  }
+  return tripsOf.out;
+}
+
 const TESTS: { [K in SelKey]-?: (p: Person, v: NonNullable<Sel[K]>) => boolean } = {
   range: (p, [a, b]) => {
     const lived = years(p);
@@ -112,6 +129,21 @@ const TESTS: { [K in SelKey]-?: (p: Person, v: NonNullable<Sel[K]>) => boolean }
   // A fact of the drawing, not of the file: who the tree shows at more than one place
   tree: (p) => twice().has(p.id),
   born: (p, [a, b]) => p.by != null && p.bq !== "none" && p.by >= a && p.by <= b,
+  trip: (p, [from, to]) => !!trips().get(`${from}>${to}`)?.has(p.id),
+  area: (p, [w, s, e, n]) => {
+    const { PLACES } = data();
+    return [...p.places].some((id) => {
+      const c = lonLat(PLACES, id);
+      return !!c && c[0] >= w && c[0] <= e && c[1] >= s && c[1] <= n;
+    });
+  },
+  near: (p, [place, dist]) => {
+    const { PLACES } = data(), o = lonLat(PLACES, place);
+    return !!o && [...p.places].some((id) => {
+      const c = lonLat(PLACES, id);
+      return !!c && km(o, c) <= dist;
+    });
+  },
   move: (p, [a, b]) => regionPath(p).some((r, i, path) => i > 0 && path[i - 1] === a && r === b),
 };
 
@@ -219,6 +251,15 @@ export function chip<K extends SelKey>(k: K, v: NonNullable<Sel[K]>): [string, s
       return [t("Moved"), (v as [string, string]).join(" → ")];
     case "place":
       return [t("Place"), PLACES[v as string]?.name ?? "?"];
+    case "trip":
+      return [t("Moved"), (v as [string, string]).map((id) => PLACES[id]?.name ?? "?").join(" → ")];
+    case "area": {
+      const [w, s, e, n] = v as [number, number, number, number];
+      // Whole degrees say where the box lies; nobody reads more from a chip
+      return [t("Area of the map"), `${Math.round(s)}–${Math.round(n)}° N, ${Math.round(w)}–${Math.round(e)}° E`];
+    }
+    case "near":
+      return [t("Within {km} km of", { km: (v as [string, number])[1] }), PLACES[(v as [string, number])[0]]?.name ?? "?"];
     case "sex":
       return [v === "M" ? t("Men") : v === "F" ? t("Women") : t("Sex not given"), ""];
     case "branch":

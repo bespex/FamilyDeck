@@ -83,7 +83,7 @@ Voraussetzung: E2; T2 erst für T46 (Grundkarte)
 - [x] T39 Region je Ebene und Wanderungen zwischen kuratierten Orten
 - [x] T40 Orte: Kuratiert und Original umschalten
 - [x] T41 Orte mit Koordinaten: GeoNames-Auszug mitliefern
-- [ ] T46 Karte mit echten Orten
+- [~] T46 Karte mit echten Orten
 - [ ] T48 Stationen nach Ereignisart wählen
 - [x] T47 Mini-GOV laden und lesen
 

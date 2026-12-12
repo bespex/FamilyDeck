@@ -6,10 +6,11 @@ import { dataRev, type Data, type Family, type Person } from "../data";
 import { get, type CritCond, type Sel } from "../store";
 
 /** The question a criterion answers; the panel lists them under it. */
-export type Group = "who" | "when" | "kin" | "life" | "gaps" | "wrong" | "build";
+export type Group = "who" | "when" | "where" | "kin" | "life" | "gaps" | "wrong" | "build";
 export const GROUPS: [Group, string][] = [
   ["who", "Who?"],
   ["when", "When and how many?"],
+  ["where", "Where?"],
   ["kin", "How related?"],
   ["life", "What is special?"],
   ["gaps", "What is missing?"],

@@ -24,7 +24,7 @@ Treffer zu Treffer (`N`, Umschalt+`N`), Treffer je Stammbaum in der Leiste unten
   denen die Zahl fehlt (`CritCond.blank`).
 
 **Aufbau der Tafel „Einfärben und Filtern“ (nach der ersten Benutzung umgestellt):** drei abgesetzte
-Abschnitte in der Reihenfolge der Bedienung. Oben „Eigenschaft wählen“ (Suchfeld und die sieben Fragen,
+Abschnitte in der Reihenfolge der Bedienung. Oben „Eigenschaft wählen“ (Suchfeld und die Fragen, seit der Karte acht mit „Wo?“,
 die Eigenschaften einer Frage klappen direkt unter ihr auf): Ein Klick auf eine Eigenschaft färbt den
 Baum danach ein, der Trichter an derselben Zeile filtert danach. Ein Ja/Nein filtert sofort, sonst
 klappen unter der Zeile die Werte auf (alle Werte mit Anzahl, bei Zahlen der Schieber), und der Klick auf

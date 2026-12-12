@@ -1,0 +1,97 @@
+# Karte & Zeit
+
+Stand: 2026-12-12 (D29). Erster Schritt von T46 ist gebaut; was fehlt, steht in Abschnitt 5 und in `TODO.md`.
+
+Frage der Ansicht (`docs/konzept.md`): Wo lebten sie, und wohin zogen sie?
+
+## 1. Grundkarte ohne Kacheln
+
+Die Karte zeichnet FamilyDeck selbst, auf einer Leinwand wie den Baum: Umrisse der Länder (Küsten und
+heutige Grenzen), Seen und Flüsse aus Natural Earth 1:50m (gemeinfrei). Die Daten liegen als
+`src/map/world.json` bei (etwa 770 KiB, gepackt 250 KiB, erst mit der Ansicht geladen); `tools/outlines.mjs`
+erzeugt sie neu. Damit verlässt nichts den Rechner, auch kein Kartenausschnitt, und die Karte geht ohne Netz.
+
+Der Preis: keine Straßen, keine Ortsnamen außer den eigenen, keine Geländeform. Für die Frage „wo lebten
+sie“ reicht das bis etwa zur Größe eines Landkreises; darunter fehlt die Orientierung. Kacheln von
+OpenFreeMap als zuschaltbare Ebene bleiben vorgesehen, hängen aber an der offenen Bestätigung der
+Online-Dienste (T2, `docs/online-dienste.md`).
+
+Projektion ist Web-Mercator (`src/map/project.ts`), damit eine spätere Kachel-Ebene deckungsgleich liegt.
+
+## 2. Was die Karte zeigt
+
+- **Orte als Kreise:** die Fläche wächst mit der Zahl der Ereignisse dort. Die Kreise behalten beim Zoomen
+  ihre Größe auf dem Bildschirm, nur die Karte wächst. Namen stehen bei den größten Orten zuerst, jeder dort,
+  wo noch kein anderer steht.
+- **Wanderungen als Bögen** von Station zu Station (`Data.MOVES`), breiter mit der Zahl der Personen, mit
+  einer kurzen Spitze am Ziel. Der Bogen neigt sich nach rechts, so liegen Hin- und Rückweg nicht
+  aufeinander. Es sind erfasste Stationen, nicht der Reiseweg.
+- **Die Auswahl:** Die Karte zeigt die Ereignisse der Personen der gemeinsamen Auswahl. Anders als im Baum
+  werden die anderen nicht grau, sondern fehlen: Ein Kreis ist eine Summe, kein Platz einer Person.
+- **Zeit:** ein Fenster von 5, 10, 25 oder 50 Jahren, das sich schieben und abspielen lässt, oder der ganze
+  Zeitraum. Es gilt nur für die Karte und ändert die Auswahl nicht.
+- **Ereignisart:** alle, oder eine der Arten, die in der Datei mit Ort vorkommen (mit Anzahl).
+- **Abdeckung:** Unten rechts steht, welcher Anteil der Ereignisse mit Ort auf der Karte liegt und wie viele
+  Orte keine Koordinaten haben (im Tooltip die häufigsten). Ein Ort ohne Koordinaten liegt dort, wo der Ort
+  liegt, den sein Text als nächsten nennt (`Place.near`).
+- **Ausschnitt beim Öffnen:** der Kasten um die Orte, ohne je ein Zwanzigstel der Ereignisse an jedem Rand;
+  ein einzelner Auswanderer zieht den Ausschnitt so nicht über den Atlantik.
+
+## 3. Einfärben und Filtern wie im Baum
+
+Dieselbe Tafel wie in der Baum-Leinwand (`TreePanel`, D28), dieselben Eigenschaften, derselbe Zustand:
+Was im Baum eingefärbt ist, ist es auch auf der Karte.
+
+- **Einfärben nach** einer Eigenschaft teilt jeden Kreis in Tortenstücke nach den Werten der Personen
+  seiner Ereignisse. Der Tooltip nennt die Zahlen.
+- **Vorschau:** Der Zeiger auf einer Eigenschaft färbt vorab; der Zeiger auf einem Wert der Legende zeigt
+  nur dessen Ereignisse.
+- **Filter** sind die Bedingungen der gemeinsamen Auswahl und gelten in allen Ansichten.
+
+Geographische Filter, die es nur gibt, weil die Orte Koordinaten haben:
+
+| Filter | Wie | Bedingung |
+|---|---|---|
+| Ort | Rechtsklick auf einen Kreis | `Sel.place` |
+| Umkreis | Rechtsklick: im Umkreis von 10, 25, 50, 100 km | `Sel.near` |
+| Gebiet | Werkzeug „Gebiet aufziehen“ (`A`), Rechteck auf der Karte | `Sel.area` |
+| Wanderung | Klick oder Rechtsklick auf einen Bogen: wer von dem einen Ort zum anderen zog | `Sel.trip` |
+
+Dazu die Frage „Wo?“ im Register der Eigenschaften: Geburtsregion, Geburtsort, Sterbeort, Kilometer
+zwischen Geburt und Tod, weiteste Station vom Geburtsort, Zahl der Orte im Leben, ein Ort ohne Koordinaten.
+
+**Lebensweg:** Ist eine Person gewählt (etwa aus den Details eines Ortes), zieht die Karte ihren Weg
+durch ihre Stationen in der Reihenfolge ihres Lebens, jede mit Ort und Jahr, mit Pfeil je Abschnitt; die
+Wanderungen aller treten dabei zurück, und die Karte fährt so, dass der ganze Weg zu sehen ist.
+
+**Kuratiert/Original und Gegend/Land** stehen in der Leiste als schmale Auswahlen, mit derselben Wirkung
+wie in der Statistik; der Ausschnitt bleibt beim Umschalten stehen.
+
+**Personensuche** wie im Baum (`F` oder `/`, gemeinsamer Baustein `components/PersonFind.tsx`): Sie wählt
+eine Person und zeigt damit ihren Lebensweg; sie filtert nichts.
+
+**Ein neuer Filter** lässt die Karte dorthin fahren, wo die gefilterten Personen lebten. Die Vorschau aus
+der Tafel bewegt die Karte nicht.
+
+## 4. Bedienung
+
+Ziehen verschiebt, Rad und Doppelklick zoomen auf die Stelle unter dem Zeiger. Klick auf einen Kreis
+öffnet die Details des Ortes. Tasten: `0` Ausschnitt der Orte, `+`/`-`, `A` Gebiet aufziehen, `W`
+Wanderungen, `P` abspielen, `F` Person suchen, `K` Tafel, `B` alle Bedienelemente.
+
+## 5. Offen
+
+- Kacheln als zuschaltbare Ebene (nach T2), PMTiles für eine Region ohne Netz.
+- Jede Ereignisart einzeln an- und abwählbar statt einer Auswahl (T48).
+- Messung an den Beispieldateien: Anteil der Ereignisse auf der Karte (Ziel über 90 %). Von den
+  kuratierten Orten haben in beiden rund 87 % eigene Koordinaten; der Anteil der Ereignisse ist in der
+  App abzulesen.
+- Ideen für weitere geographische Filter und Darstellungen, noch nicht gebaut:
+  - Freihand-Gebiet (Lasso) und Gebiet aus einer Region des Ortsverzeichnisses (Klick auf ein Land oder
+    einen Kreis statt Rechteck).
+  - Herkunft und Ziel: von einem Ort aus die Orte einfärben, aus denen Zuzug kam und wohin es ging.
+  - Einzugsgebiet einer Heirat: Entfernung zwischen den Geburtsorten der Partner als Eigenschaft.
+  - Lebenswege mehrerer Personen nacheinander abspielen (einer ist gebaut).
+  - Dichte statt Kreise, wenn viele Orte dicht liegen; Zusammenfassen naher Orte beim Herauszoomen.
+  - Schwerpunkt der Familie je Generation als wandernder Punkt.
+  - Historische Grenzen (I3).

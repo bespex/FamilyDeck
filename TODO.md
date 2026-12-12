@@ -25,9 +25,13 @@
   - Fertig, wenn: `docs/uebersicht.md` Abschnitt 7 erfüllt ist. Gebaut und geprüft: Demo-Projekt in beiden Darstellungen (Browser-Vorschau, 1280 × 760), die Datei mit wenigen Personen (Test), die Sätze auf beiden Beispieldateien (Rechnung, ohne Oberfläche).
   - [ ] Sichtprüfung durch den Nutzer in der App: beide Darstellungen mit den echten Projekten, Absprung und Zurück, Ausgangsperson benennen
   - Siehe: docs/uebersicht.md#7-fertig-wenn
-- [ ] T46 Karte mit echten Orten
-  - Warum: Die Karte zeigt bisher nur das Demo-Projekt.
-  - Fertig, wenn: Karte & Zeit zeigt Orte und Wanderungen eines echten Projekts auf einer Grundkarte (OpenFreeMap, nach T2), mit Schaltern Kuratiert/Original und Gegend/Land; über 90 % der Ereignisse der Beispieldateien liegen auf der Karte.
+- [~] T46 Karte mit echten Orten
+  - Warum: Die Karte zeigte bisher nur das Demo-Projekt.
+  - Fertig, wenn: Karte & Zeit zeigt Orte und Wanderungen eines echten Projekts; über 90 % der Ereignisse der Beispieldateien liegen auf der Karte.
+  - Gebaut: Karte ohne Kacheln mit mitgelieferten Umrissen (D29), Orte, Wanderungen, Zeitfenster, Ereignisart, Einfärben und Filtern wie im Baum, Filter nach Ort, Umkreis, Gebiet und Wanderung (Klick auf einen Bogen), Lebensweg der gewählten Person, Schalter Kuratiert/Original und Gegend/Land.
+  - [ ] Sichtprüfung und Abdeckung an beiden Beispieldateien in der App ablesen
+  - [ ] Kacheln (OpenFreeMap) als zuschaltbare Ebene, nach T2
+  - Siehe: docs/karte.md
 - [ ] T48 Stationen nach Ereignisart wählen
   - Warum: Der Heiratsort ist oft der Ort der Braut und macht aus einer Heirat eine scheinbare Wanderung (D19, `docs/orte.md` Abschnitt 7).
   - Fertig, wenn: jede Ereignisart, die in der Datei vorkommt, ist einzeln an- und abwählbar (Schalter mit Anzahl), auf der Karte direkt neben der Karte, in der Statistik der Wanderungen im Kopf; eine gemeinsame Wahl für beide, Vorgabe alle.
