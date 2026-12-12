@@ -1,7 +1,8 @@
 // What the canvases (tree, map) share around the drawing: the buttons of the floating bar, putting
 // the controls away, and which keys belong to the canvas at all.
-import { Eye, EyeOff, Filter, PanelLeft } from "lucide-react";
-import type { ReactNode } from "react";
+import { Check, Eye, EyeOff, Filter, PanelLeft, Settings2 } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { data, setPlaceMode, setRegionLevel, type PlaceMode, type RegionLevel } from "../data";
 import { t } from "../i18n";
 import { get, update, useApp } from "../store";
 
@@ -69,4 +70,77 @@ export function escapeCanvas() {
   if (app.canvasBare) update({ canvasBare: false });
   else if (app.canvasSide) update({ canvasSide: false });
   else if (app.inspect) update({ inspect: null });
+}
+
+/** Quick settings of a canvas: one button in the bar, under it a small menu. What is needed
+ *  seldom lives here, so the bar stays short and every choice has room to say what it does. */
+export function Quick({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && (e.stopPropagation(), setOpen(false));
+    window.addEventListener("mousedown", away);
+    window.addEventListener("keydown", esc, true);
+    return () => (window.removeEventListener("mousedown", away), window.removeEventListener("keydown", esc, true));
+  }, [open]);
+  return (
+    <span className="tquick" ref={box}>
+      <Tool title={title} on={open} run={() => setOpen(!open)}>
+        <Settings2 size={16} />
+      </Tool>
+      {open && <div className="tfloat qmenu">{children}</div>}
+    </span>
+  );
+}
+
+/** One category of the quick settings: its name, directly under it what it is about, then the
+ *  choices. A line parts it from the category before. */
+export function QGroup({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <section className="qgroup">
+      <h4>{t(title)}</h4>
+      {note && <p>{t(note)}</p>}
+      {children}
+    </section>
+  );
+}
+
+/** One choice of the quick settings: a tick, what it is called, and a line on what it does.
+ *  `k` is the key that switches it without the menu. */
+export function QRow({ on, off, title, hint, k, run }: { on: boolean; off?: boolean; title: string; hint: string; k?: string; run: () => void }) {
+  return (
+    <button className={`qrow ${on ? "on" : ""}`} disabled={off} onClick={run}>
+      <Check size={14} />
+      <span>
+        <b>
+          {t(title)}
+          {k && <kbd>{k}</kbd>}
+        </b>
+        {hint && <em>{t(hint)}</em>}
+      </span>
+    </button>
+  );
+}
+
+/** How places are read: which spellings are one place, and what counts as a region. Both hold
+ *  for every view. */
+export function PlaceSettings() {
+  const s = useApp();
+  const original = !!data().original;
+  const mode = (m: PlaceMode) => (update({ placeMode: m }), setPlaceMode(m), update({}));
+  const level = (l: RegionLevel) => (update({ regionLevel: l }), setRegionLevel(l), update({}));
+  return (
+    <Quick title="How places are read">
+      <QGroup title="Spellings of a place" note={s.demo ? "The demo's places are invented: there is no file to show" : undefined}>
+      <QRow on={s.placeMode === "curated"} off={s.demo} title="Merged into one place" hint="“Musterfehn” and “Musterfehn, Kr. Leer” are one circle" run={() => mode("curated")} />
+      <QRow on={s.placeMode === "original"} off={s.demo} title="As the file writes them" hint="Every spelling is a place of its own, without regions" run={() => mode("original")} />
+      </QGroup>
+      <QGroup title="What counts as a region" note="Regions are what “Region of birth”, the filter by region and the moves between regions count. Both choices hold in every view.">
+      <QRow on={s.regionLevel === "region"} off={original} title="District or landscape" hint="The narrower level, such as a Landkreis" run={() => level("region")} />
+      <QRow on={s.regionLevel === "land"} off={original} title="Land or province" hint="The wider level, such as Niedersachsen" run={() => level("land")} />
+      </QGroup>
+    </Quick>
+  );
 }

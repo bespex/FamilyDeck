@@ -15,6 +15,8 @@ export interface PlaceCtx {
   arrivals: number[];
   departures: number[];
   surnames: Map<string, number>[];
+  /** How many findings of the review doubt where the spot lies. */
+  doubts: number[];
 }
 export interface PlaceFact {
   id: string;
@@ -53,10 +55,12 @@ export const PLACE_FACTS: PlaceFact[] = [
       return !!name && c.md.spots.some((o, k) => k !== i && c.d.PLACES[o.id]?.name === name && km([s.lon, s.lat], [o.lon, o.lat]) >= 30);
     },
   },
+  { id: "doubted", name: "A finding of the review doubts the position", kind: "flag", flag: (i, c) => c.doubts[i] > 0 },
   { id: "unsure", name: "Where it lies is not settled", kind: "flag", flag: (i, c) => !!c.d.PLACES[c.md.spots[i].id]?.unsure || !!c.d.PLACES[c.md.spots[i].id]?.near },
 ];
 
-export function placeCtx(d: Data, people: Person[], md: MapData, window: [number, number] | null, kinds: Set<string> | null): PlaceCtx {
+/** `doubted`: the places the review's findings name (`ReviewItem.place`). */
+export function placeCtx(d: Data, people: Person[], md: MapData, window: [number, number] | null, kinds: Set<string> | null, doubted: (string | undefined)[] = []): PlaceCtx {
   const n = md.spots.length;
   const first = new Array<number>(n).fill(Infinity), last = new Array<number>(n).fill(-Infinity);
   const arrivals = new Array<number>(n).fill(0), departures = new Array<number>(n).fill(0);
@@ -72,7 +76,12 @@ export function placeCtx(d: Data, people: Person[], md: MapData, window: [number
     if (p.sur) for (const i of here) surnames[i].set(p.sur, (surnames[i].get(p.sur) ?? 0) + 1);
   }
   for (const a of md.arcs) (departures[a.from] += a.n), (arrivals[a.to] += a.n);
-  return { d, md, first, last, arrivals, departures, surnames };
+  const doubts = new Array<number>(n).fill(0);
+  for (const id of doubted) {
+    const i = id ? md.at.get(id) : undefined;
+    if (i != null) doubts[i]++;
+  }
+  return { d, md, first, last, arrivals, departures, surnames, doubts };
 }
 
 /** A step of the legend: its text, and how many places fall into it. */

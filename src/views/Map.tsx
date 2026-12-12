@@ -3,21 +3,22 @@
 // tree: the same panel, the same properties. On top of that it filters by where: a place, a circle
 // of kilometres around one, a box drawn on the map.
 
-import { CircleDot, Filter, Layers, MapPinned, Maximize, Minus, Pause, Play, Plus, Route, SquareDashedMousePointer } from "lucide-react";
+import { CircleDot, Filter, Maximize, Minus, Pause, Play, Plus, Route, SquareDashedMousePointer } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PersonFind } from "../components/PersonFind";
 import { criterion, holds, kinOf } from "../criteria/model";
-import { data, dataRev, setPlaceMode, setRegionLevel, type PlaceMode, type RegionLevel } from "../data";
-import { addFilter, contextMenu, evName, LEVEL_NAME, narrows, openPerson, openPlace, selected } from "../select";
+import { data, dataRev } from "../data";
+import { addFilter, contextMenu, evName, narrows, openPerson, openPlace, selected } from "../select";
 import { fmt, t } from "../i18n";
 import { PLACE_FACTS, placeCtx, tonesOf } from "../map/facts";
+import { reviewItems } from "../review";
 import { frame, mapData } from "../map/model";
 import { latOf, lonLat, lonOf, wx, wy } from "../map/project";
 import { MapRenderer, type World } from "../map/render";
 import { get, update, useApp, type MapState } from "../store";
 import { css, mix } from "../canvas/color";
 import { useShow } from "../canvas/useShow";
-import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelTools, SideTool, Tool } from "../canvas/frame";
+import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelTools, PlaceSettings, SideTool, Tool } from "../canvas/frame";
 import { ShowPanel } from "../canvas/Panel";
 
 // The outlines are read once, however often the view is opened
@@ -66,7 +67,7 @@ export function MapCanvas() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const toned = useMemo(() => {
     if (!fact) return null;
-    const out = tonesOf(fact, placeCtx(d, people, md, win, m.kind === "all" ? null : new Set([m.kind])), { yes: t("applies"), no: t("the others"), none: t("not given"), other: t("other values") });
+    const out = tonesOf(fact, placeCtx(d, people, md, win, m.kind === "all" ? null : new Set([m.kind]), reviewItems().map((r) => r.place)), { yes: t("applies"), no: t("the others"), none: t("not given"), other: t("other values") });
     const quiet = mix(roles.bg, roles.ink3, 0.55), base = roles.series[0];
     const pal = out.tones.map((x) => (x.at == null ? quiet : fact.kind === "cat" ? roles.series[x.at % roles.series.length] : fact.kind === "flag" ? roles.warn : fact.diverging ? (x.at === 0 ? mix(roles.bg, roles.ink3, 0.8) : mix(mix(roles.bg, x.at < 0 ? roles.warn : roles.ok, 0.45), x.at < 0 ? roles.warn : roles.ok, Math.abs(x.at))) : mix(mix(roles.bg, base, 0.42), base, x.at)));
     return { ...out, pal };
@@ -359,24 +360,11 @@ export function MapCanvas() {
         <i />
         <PersonFind onPick={(p) => openPerson(d.P[p].id)} box={findBox} />
         <i />
-        <label className="tsel" title={s.demo ? t("The demo's places are invented: there is no file to show") : t("Places: as FamilyDeck merged them, or as the file writes them")}>
-          <MapPinned size={15} />
-          <select value={s.placeMode} disabled={s.demo} onChange={(e) => (update({ placeMode: e.target.value as PlaceMode }), setPlaceMode(e.target.value as PlaceMode), update({}))}>
-            <option value="curated">{t("Curated")}</option>
-            <option value="original">{t("Original")}</option>
-          </select>
-        </label>
-        <label className="tsel" title={d.original ? t("Places as written have no regions: switch to “Curated”") : t("Regions on this level, in every view")}>
-          <Layers size={15} />
-          <select value={s.regionLevel} disabled={!!d.original} onChange={(e) => (update({ regionLevel: e.target.value as RegionLevel }), setRegionLevel(e.target.value as RegionLevel), update({}))}>
-            <option value="region">{t(LEVEL_NAME.region)}</option>
-            <option value="land">{t(LEVEL_NAME.land)}</option>
-          </select>
-        </label>
+        <PlaceSettings />
         <i />
         <PanelTools />
       </div>
-      {s.canvasPanel && <ShowPanel lead="where" shown={fixed} rests={false} refId={(s.inspect?.type === "person" ? s.inspect.id : null) ?? s.start ?? null} within={within} hitCount={selected(s.sel).people.length} onPeek={setPeek} onLive={setLive} />}
+      {s.canvasPanel && <ShowPanel lead="where" plain shown={fixed} rests={false} refId={(s.inspect?.type === "person" ? s.inspect.id : null) ?? s.start ?? null} within={within} hitCount={selected(s.sel).people.length} onPeek={setPeek} onLive={setLive} />}
       {fact && toned && (
         <div className="tfloat mfact">
           <b>{t(fact.name)}</b>

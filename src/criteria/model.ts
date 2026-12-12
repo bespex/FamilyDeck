@@ -53,6 +53,9 @@ export interface Criterion {
   none?: string;
   /** Between two people: asked from the menu of the second, the chosen one is the first. */
   two?: boolean;
+  /** A fact of how the tree is drawn (a second place, the part it stands in): only the tree
+   *  canvas offers it, on a map it says nothing. */
+  drawn?: boolean;
   /** A relation: the tree draws the lines between those it fits in the accent colour. */
   lines?: boolean;
   cat?: (p: Person, c: Ctx) => string | null;

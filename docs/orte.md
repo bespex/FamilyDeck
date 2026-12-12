@@ -259,9 +259,24 @@ Nachgeschärft nach Fehlern an echten Dateien (Regelstand 3, offene Projekte rec
 - Ein Name, der in einem anderen Staat höher steht (ein Kreis, der wie eine Provinz im Ausland heißt), gilt
   auf seiner Ebene: zwei gleichnamige Orte in zwei Kreisen bleiben zwei Orte (`curate.rs`).
 
-Offen: Nennt ein Text ein Land, dem alle Kandidaten widersprechen (ein Ort in Illinois, den das Verzeichnis
-nur in anderen Bundesstaaten kennt), nimmt FamilyDeck weiter den nächsten schwachen Kandidaten als unsicher;
-und ein Bezirksname ohne eigenen Ort („County, State“) hat keine Lage. Fehlt ein
+Regelstand 4:
+
+- **Bezirk ohne Ort:** Nennt ein Text einen Bezirk und keinen Ort darin („Example County, State“), liegt er
+  in der Mitte der Orte dieses Bezirks; ebenso ein Ort, dessen Bezirk die Verzeichnisse nur als Bezirk
+  kennen. Von mehreren Bezirken eines Namens in mehreren Ländern wird keiner gewählt, wenn der Text nichts
+  dazu sagt.
+- **Nur ein Kreis** („Stadt, Land“, wo der Kreis wie seine Stadt heißt): die Stadt, nach der er heißt,
+  sonst die Mitte seiner Orte. Ein Land oder eine Landschaft hat keine Lage, ein bloßer Name auch nicht.
+- **Die eigene Familie entscheidet** unter mehreren Orten eines Namens: Nah an den sicheren Orten derselben
+  Personen und ihrer Eltern, Partner und Kinder liegt der wahrscheinlichere, gleich auf welchem Kontinent.
+  Vorher zählte die Mitte aller Orte des Baums. Nennt der Text selbst einen eindeutigen Nachbarort
+  („Weiler, Dorf, …“), geht der vor. Der Ort bleibt unsicher, bis der Nutzer entscheidet.
+- Ein Eintrag ohne jede Angabe, wo er liegt, zählt nicht, sobald der Text Staat, Land oder Kreis nennt.
+
+Gemessen an den beiden Beispieldateien (nur Zahlen): 98 % und 95 % der Ereignisse mit Ort haben eine Lage.
+
+Offen: Nennt ein Text ein Land, dem alle Kandidaten widersprechen, nimmt FamilyDeck weiter den nächsten
+schwachen Kandidaten als unsicher; Staaten und Länder allein („Texas, USA“) haben keine Lage. Fehlt ein
 Weiler im Auszug, liegt er beim Ort, den sein Text als nächsten nennt, oder bei der Stadt, nach der ein
 genannter Kreis heißt („bei …“). Auf den Beispieldateien liegen so 91 und 94 % der Ereignisse mit Ort
 auf der Karte; es fehlen vor allem Orte in den USA, die der Auszug nicht enthält. Die Ebenen eines

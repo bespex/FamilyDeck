@@ -3,7 +3,7 @@
 // map float above it. Drawing is the renderer's (`src/tree/`); this file feeds it people, colours
 // and the shared selection and turns pointer and keys into movements.
 
-import { Copy, Layers, Maximize, Minus, Plus, Rows2, Spline, SquareDashedMousePointer, Undo2, UnfoldVertical, Users } from "lucide-react";
+import { Maximize, Minus, Plus, Spline, SquareDashedMousePointer, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { data, dataRev, type Data, type Person } from "../data";
 import { PersonFind } from "../components/PersonFind";
@@ -17,13 +17,18 @@ import { treeModel } from "../tree/model";
 import { nameForms } from "../tree/name";
 import { css, mix } from "../canvas/color";
 import { useShow } from "../canvas/useShow";
-import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelTools, SideTool, Tool } from "../canvas/frame";
+import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelTools, QGroup, QRow, Quick, SideTool, Tool } from "../canvas/frame";
 import { TreeRenderer, type TreeText } from "../tree/render";
 import { ShowPanel } from "../canvas/Panel";
 
 const { W, H, PITCH } = GEO;
 
-export const PARTS_NAME: Record<TreeParts, string> = { off: "off", soft: "quiet", strong: "in colour" };
+/** The ways to mark the family trees the tree falls into: name and what it does. */
+export const PARTS_NAME: Record<TreeParts, [string, string]> = {
+  off: ["Not marked", ""],
+  soft: ["Quiet", "A faint area behind each"],
+  strong: ["In colour", "A passing look, until you colour by something"],
+};
 
 function textOf(d: Data): TreeText {
   const kids = (p: Person) => p.fams.reduce((n, f) => n + (d.FI[f]?.ch.length ?? 0), 0);
@@ -535,43 +540,39 @@ export function Tree() {
           <Undo2 size={16} />
         </Tool>
         <i />
-        <Tool k="H" title="Far out the height of the tree fills the window" on={s.treeStretch} run={() => update({ treeStretch: !s.treeStretch })}>
-          <UnfoldVertical size={16} />
-        </Tool>
         <Tool k="L" title="Lines; far out they step back by themselves" on={s.treeLines} run={() => update({ treeLines: !s.treeLines })}>
           <Spline size={16} />
-        </Tool>
-        <Tool k="G" title="Far out men stand above, women below in the band of their generation" on={s.treeBands} run={() => update({ treeBands: !s.treeBands })}>
-          <Rows2 size={16} />
-        </Tool>
-        <Tool k="D" title="Who married into a distant branch also stands among the siblings" on={s.treeTwice} run={() => update({ treeTwice: !s.treeTwice })}>
-          <Copy size={16} />
         </Tool>
         <i />
         <PersonFind onPick={(p) => act.find(p)} box={findBox} />
         <i />
-        <label className="tsel" title={t("Depth of kinship: how far the lines from the chosen person stand out. Depth 1 is parents, siblings, partners and children")}>
-          <Users size={15} />
-          <select value={s.treeKin} onChange={(e) => update({ treeKin: +e.target.value })}>
-            {[0, 1, 2, 3, 4, 6, 99].map((n) => (
-              <option key={n} value={n}>
-                {n === 0 ? t("off") : n === 99 ? t("all") : t("Depth {n}", { n })}
-              </option>
-            ))}
-          </select>
-        </label>
-        {model.parts.n > 0 && (
-          <label className="tsel" title={t("With second places the tree falls into family trees of its own; who stands in two of them joins them")}>
-            <Layers size={15} />
-            <select value={s.treeParts} onChange={(e) => update({ treeParts: e.target.value as TreeParts })}>
+        <Quick title="How the tree is drawn">
+          <QGroup title="Lines of kinship" note="A click on a person makes the lines to its relatives stand out.">
+            <label className="qsel">
+              <select value={s.treeKin} onChange={(e) => update({ treeKin: +e.target.value })}>
+                {[0, 1, 2, 3, 4, 6, 99].map((n) => (
+                  <option key={n} value={n}>
+                    {n === 0 ? t("off") : n === 99 ? t("all relatives") : n === 1 ? t("1 step (parents, siblings, partners, children)") : t("{n} steps", { n })}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </QGroup>
+          <QGroup title="Married into another branch">
+            <QRow k="D" on={s.treeTwice} title="Show twice" hint="Beside the partner and among the own siblings" run={() => update({ treeTwice: !s.treeTwice })} />
+          </QGroup>
+          {model.parts.n > 0 && (
+            <QGroup title="Partial trees" note="People shown twice split the tree into family trees of their own.">
               {(Object.keys(PARTS_NAME) as TreeParts[]).map((k) => (
-                <option key={k} value={k}>
-                  {t(PARTS_NAME[k])}
-                </option>
+                <QRow key={k} on={s.treeParts === k} title={PARTS_NAME[k][0]} hint={PARTS_NAME[k][1]} run={() => update({ treeParts: k })} />
               ))}
-            </select>
-          </label>
-        )}
+            </QGroup>
+          )}
+          <QGroup title="Zoomed far out">
+            <QRow k="H" on={s.treeStretch} title="Fill the window's height" hint="Instead of a thin strip" run={() => update({ treeStretch: !s.treeStretch })} />
+            <QRow k="G" on={s.treeBands} title="Men above, women below" hint="One band per generation" run={() => update({ treeBands: !s.treeBands })} />
+          </QGroup>
+        </Quick>
         <i />
         <PanelTools />
       </div>

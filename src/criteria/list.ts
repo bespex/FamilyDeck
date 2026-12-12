@@ -126,6 +126,53 @@ const LIST: Criterion[] = [
     },
   },
   { id: "stations", group: "where", name: "Number of places in the life", kind: "num", num: (p) => p.places.size },
+  // ---- Questions a map asks: who stayed, who left, and which way ----
+  {
+    // Born and died within a walk of each other: the people who stayed
+    id: "stayed", group: "where", name: "Died where born (within 10 km)", kind: "flag",
+    flag: (p, c) => {
+      const a = lonLat(c.d.PLACES, p.bp), b = lonLat(c.d.PLACES, p.ev.find((e) => e.t === "DEAT")?.pl);
+      return !!a && !!b && km(a, b) <= 10;
+    },
+  },
+  {
+    id: "born-like-parent", group: "where", name: "Born where a parent was born (within 10 km)", kind: "flag",
+    flag: (p, c) => {
+      const a = lonLat(c.d.PLACES, p.bp);
+      return !!a && c.kin.parents(p).some((q) => {
+        const b = lonLat(c.d.PLACES, q.bp);
+        return !!b && km(a, b) <= 10;
+      });
+    },
+  },
+  {
+    // Where the life led, as the crow flies from the place of birth to the farthest station
+    id: "direction", group: "where", name: "Direction of the farthest station", kind: "cat", label: (v) => t(v),
+    cat: (p, c) => {
+      const a = lonLat(c.d.PLACES, p.bp);
+      if (!a) return null;
+      let far = 0, to: [number, number] | null = null;
+      for (const id of p.places) {
+        const b = lonLat(c.d.PLACES, id), d = b ? km(a, b) : 0;
+        if (b && d > far) (far = d), (to = b);
+      }
+      if (!to || far < 25) return "stayed within 25 km";
+      // East and west shrink with the latitude; without that every move in the north looks sideways
+      const dx = (to[0] - a[0]) * Math.cos((a[1] * Math.PI) / 180), dy = to[1] - a[1];
+      return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "to the east" : "to the west") : dy > 0 ? "to the north" : "to the south";
+    },
+  },
+  {
+    id: "states", group: "where", name: "States in the life", kind: "num",
+    num: (p, c) => {
+      const seen = new Set<string>();
+      for (const id of p.places) {
+        const s = c.d.PLACES[id]?.levels?.state;
+        if (s) seen.add(s);
+      }
+      return seen.size || null;
+    },
+  },
   { id: "off-map", group: "where", name: "A place without coordinates", kind: "flag", flag: (p, c) => [...p.places].some((id) => !lonLat(c.d.PLACES, id)) },
   { id: "occupation", group: "who", name: "Occupation", kind: "cat", cat: (p) => p.occ, fixed: (v) => ({ occ: v as string }) },
   { id: "status", group: "who", name: "State of research", kind: "cat", cat: (p) => p.status, label: (v) => t(STATUS[v] ?? v), fixed: (v) => ({ status: v as "documented" | "open" | "unclear" }) },
@@ -170,8 +217,8 @@ const LIST: Criterion[] = [
   { id: "kin-steps", group: "kin", name: "Steps of kinship to", kind: "num", ref: true, num: (p, c) => steps(c).get(p.id) ?? null },
   { id: "path", group: "kin", name: "Way between", kind: "flag", ref: true, two: true, lines: true, flag: (p, c) => path(c).has(p.id) },
   { id: "common-ancestors", group: "kin", name: "Common ancestors of", kind: "flag", ref: true, two: true, flag: (p, c) => !!c.ref && !!c.ref2 && p.id !== c.ref.id && p.id !== c.ref2.id && c.kin.ancestors(c.ref.id).has(p.id) && c.kin.ancestors(c.ref2.id).has(p.id) },
-  { id: "family-tree", group: "kin", name: "Family tree", kind: "cat", cat: (p, c) => (tree(c).part[c.kin.index.get(p.id)!] >= 0 ? treeNames(c)[tree(c).part[c.kin.index.get(p.id)!]] || null : null) },
-  { id: "generation", group: "kin", name: "Generation in the tree", kind: "num", num: (p, c) => tree(c).row[c.kin.index.get(p.id)!] + 1 },
+  { id: "family-tree", drawn: true, group: "kin", name: "Family tree", kind: "cat", cat: (p, c) => (tree(c).part[c.kin.index.get(p.id)!] >= 0 ? treeNames(c)[tree(c).part[c.kin.index.get(p.id)!]] || null : null) },
+  { id: "generation", drawn: true, group: "kin", name: "Generation in the tree", kind: "num", num: (p, c) => tree(c).row[c.kin.index.get(p.id)!] + 1 },
 
   // ---- What is special? ----
   { id: "emigrated", group: "life", name: "Emigrated", kind: "flag", flag: (p) => p.emig },
@@ -202,9 +249,9 @@ const LIST: Criterion[] = [
   { id: "review", group: "wrong", name: "Findings of the review", kind: "cat", cat: (p, c) => review(c).get(p.id) ?? null, label: (v) => t(v) },
 
   // ---- How is the tree built? ----
-  { id: "twice", group: "build", name: "Twice in the tree", kind: "flag", flag: (p) => twice().has(p.id), fixed: () => ({ tree: "twice" }) },
+  { id: "twice", drawn: true, group: "build", name: "Twice in the tree", kind: "flag", flag: (p) => twice().has(p.id), fixed: () => ({ tree: "twice" }) },
   {
-    id: "bridge", group: "build", name: "Joins two family trees", kind: "flag",
+    id: "bridge", drawn: true, group: "build", name: "Joins two family trees", kind: "flag",
     flag: (p, c) => {
       const m = tree(c), i = c.kin.index.get(p.id)!;
       for (let q = m.twin[i], k = 0; q >= 0 && q !== i && k < 8; q = m.twin[q], k++) if (m.part[q] !== m.part[i]) return true;

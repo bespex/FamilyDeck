@@ -42,7 +42,24 @@ pub struct Candidate {
 pub struct Gazetteer {
     pub spots: Vec<Spot>,
     by_name: HashMap<String, Vec<usize>>,
+    /// The spots of each unit, by the unit's name as the source writes it: a text that names a
+    /// district and no place ("Example County, State") lies in the middle of them
+    by_unit: HashMap<String, Vec<usize>>,
 }
+
+/// A unit's name as texts write it: without the word for its kind, "St" for "Saint".
+fn ukey(name: &str) -> String {
+    let k = gkey(name);
+    let k = k.strip_suffix(" county").or_else(|| k.strip_suffix(" co")).or_else(|| k.strip_suffix(" parish")).unwrap_or(&k);
+    let k = k.strip_prefix("landkreis ").or_else(|| k.strip_prefix("kreis ")).unwrap_or(k);
+    match k.strip_prefix("st. ").or_else(|| k.strip_prefix("st ")).or_else(|| k.strip_prefix("st.")) {
+        Some(rest) => format!("saint {}", rest.trim()),
+        None => k.trim().to_owned(),
+    }
+}
+
+/// Spots of one unit further apart than this are two units of one name.
+const AREA_KM: f64 = 150.0;
 
 fn rank(code: &str) -> u8 {
     match code {
@@ -73,6 +90,8 @@ impl Gazetteer {
         let mut units: HashMap<(&str, &str), Vec<usize>> = HashMap::new();
         let mut spots = Vec::new();
         let mut by_name: HashMap<String, Vec<usize>> = HashMap::new();
+        let mut by_unit: HashMap<String, Vec<usize>> = HashMap::new();
+        let mut unit_keys: HashMap<&str, String> = HashMap::new();
         for line in text.lines().filter(|l| !l.starts_with('#') && !l.is_empty()) {
             let col: Vec<&str> = line.split('\t').collect();
             if col.len() < 7 {
@@ -99,6 +118,12 @@ impl Gazetteer {
                 within.extend(found.iter().copied());
             }
             let i = spots.len();
+            // Units written by name (an item of the directory has its names there)
+            for u in col[5].split(',').filter(|u| !u.is_empty() && !by_item.contains_key(u)) {
+                // A few thousand units over a million places: the key of each is made once
+                let k = unit_keys.entry(u).or_insert_with(|| ukey(u));
+                by_unit.entry(k.clone()).or_default().push(i);
+            }
             let names: Vec<&str> = col[6].split('|').collect();
             for n in &names {
                 let list = by_name.entry(gkey(n)).or_default();
@@ -116,7 +141,7 @@ impl Gazetteer {
                 units: within,
             });
         }
-        Gazetteer { spots, by_name }
+        Gazetteer { spots, by_name, by_unit }
     }
 
     /// The places a name may mean, as written or in the forms records add to a name: what stands in
@@ -171,13 +196,42 @@ impl Gazetteer {
     /// candidate only: districts were cut anew many times, and the directory knows their years
     /// roughly. Best first: not weak, the most levels confirmed, the bigger place.
     pub fn candidates(&self, dir: &Directory, name: &str, levels: &[(Level, Vec<usize>)]) -> Vec<Candidate> {
+        self.judge(dir, self.lookup(name), levels)
+    }
+
+    /// Where a district of that name lies, for a text that names it and no place in it: the middle
+    /// of its places, and the one nearest to the middle (for the levels above). Only where the
+    /// text's levels contradict none of them and they lie together: of several districts of one
+    /// name in several lands, none is chosen.
+    pub fn area(&self, dir: &Directory, name: &str, levels: &[(Level, Vec<usize>)]) -> Option<((f64, f64), usize)> {
+        let cands = self.judge(dir, self.by_unit.get(&ukey(name)).map_or(&[][..], Vec::as_slice), levels);
+        let best = *cands.first().filter(|c| !c.weak)?;
+        let top: Vec<usize> = cands.iter().filter(|c| !c.weak && c.confirmed == best.confirmed).map(|c| c.spot).collect();
+        let median = |f: fn(&Spot) -> f64| {
+            let mut v: Vec<f64> = top.iter().map(|&s| f(&self.spots[s])).collect();
+            v.sort_by(f64::total_cmp);
+            v[v.len() / 2]
+        };
+        let mid = (median(|s| s.lat), median(|s| s.lon));
+        let far = top.iter().filter(|&&s| km((self.spots[s].lat, self.spots[s].lon), mid) > AREA_KM).count();
+        if far * 10 > top.len() {
+            return None;
+        }
+        let near = top.iter().copied().min_by(|&a, &b| {
+            km((self.spots[a].lat, self.spots[a].lon), mid).total_cmp(&km((self.spots[b].lat, self.spots[b].lon), mid))
+        })?;
+        Some((mid, near))
+    }
+
+    fn judge(&self, dir: &Directory, spots: &[usize], levels: &[(Level, Vec<usize>)]) -> Vec<Candidate> {
         let mut out: Vec<Candidate> = Vec::new();
-        'spots: for &s in self.lookup(name) {
+        'spots: for &s in spots {
             let spot = &self.spots[s];
-            // The text names a state, and nothing is known about where the spot lies (a source
-            // without its country): a place of the same name anywhere in the world proves nothing
-            let state_named = levels.iter().any(|(l, n)| *l == Level::State && !n.is_empty());
-            if state_named && spot.country.is_none() && spot.units.is_empty() {
+            // The text says where the place lies (a state, a land, a district the directory knows),
+            // and nothing is known about where the spot lies (a source without its country): a
+            // place of the same name anywhere in the world proves nothing
+            let named = levels.iter().any(|(_, n)| !n.is_empty());
+            if named && spot.country.is_none() && spot.units.is_empty() {
                 continue;
             }
             let mut confirmed = 0;
@@ -257,7 +311,23 @@ mod tests {
         let state: Vec<usize> = dir.lookup("Deutschland").iter().copied().filter(|&e| dir.entries[e].levels.contains(&Level::State)).collect();
         assert!(!state.is_empty());
         assert!(gaz.candidates(dir, "Erfundenstadt", &[(Level::State, state)]).is_empty());
-        // Without a state in the text, the name is all there is to go by
+        // Without a word in the text about where, the name is all there is to go by
         assert_eq!(gaz.candidates(dir, "Erfundenstadt", &[]).len(), 1);
+    }
+
+    #[test]
+    fn a_district_named_without_a_place_lies_in_the_middle_of_its_places() {
+        let dir = Directory::shipped();
+        let one = "1\t40.0\t-90.0\tPPL\t\tErfunden County\tAdorf\n2\t40.2\t-90.1\tPPL\t\tErfunden County\tBedorf\n3\t40.1\t-90.3\tPPL\t\tErfunden County\tCedorf\n";
+        let gaz = Gazetteer::parse(one, dir);
+        // As texts write it: with or without the word, "St" for "Saint" alike
+        for name in ["Erfunden County", "Erfunden", "erfunden county"] {
+            let (mid, _) = gaz.area(dir, name, &[]).unwrap();
+            assert!((mid.0 - 40.1).abs() < 0.11 && (mid.1 + 90.1).abs() < 0.21, "{name}: {mid:?}");
+        }
+        assert_eq!(ukey("St. Beispiel County"), ukey("Saint Beispiel"));
+        // Two districts of one name, far apart, and nothing in the text to tell them: none
+        let two = format!("{one}4\t30.0\t-80.0\tPPL\t\tErfunden County\tDedorf\n5\t30.1\t-80.1\tPPL\t\tErfunden County\tEdorf\n");
+        assert!(Gazetteer::parse(&two, dir).area(dir, "Erfunden County", &[]).is_none());
     }
 }

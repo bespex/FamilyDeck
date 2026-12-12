@@ -97,3 +97,30 @@ test("the review finds a place far off the way of a life, and leaves a real move
   p.ev = [ev(1850, home.id), ev(1870, far.id), ev(1890, next.id)];
   expect(kinds()).not.toContain("Detour to a far place");
 });
+
+test("the review finds a child born far from where its parents stayed, and a life that leaps back and forth", () => {
+  const x = grown();
+  const [home, next, far] = x.places;
+  Object.assign(home, { lon: 8.0, lat: 52.0 });
+  Object.assign(next, { lon: 8.2, lat: 52.1 });
+  Object.assign(far, { lon: 20.0, lat: 54.0 });
+  const fam = x.F.find((f) => f.w && f.ch.length >= 1)!;
+  const mother = x.PI[fam.w!], child = x.PI[fam.ch[0]];
+  const ev = (y: number, pl: string) => ({ ...x.P.find((q) => q.ev.length > 0)!.ev[0], t: "RESI", y, pl });
+  const kinds = (id: string) => reviewOf(x).filter((r) => r.p === id).map((r) => r.kind);
+  // The mother stayed at home; the only child is on record as born hundreds of kilometres away
+  if (fam.h) x.PI[fam.h].ev = [];
+  for (const c of fam.ch.slice(1)) Object.assign(x.PI[c], { bp: null });
+  mother.ev = [ev(1848, home.id), ev(1853, next.id)];
+  Object.assign(child, { by: 1850, bq: "exact", bp: far.id });
+  expect(kinds(child.id)).toContain("Born far from the parents");
+  expect(reviewOf(x).find((r) => r.p === child.id && r.kind === "Born far from the parents")!.place).toBe(far.id);
+  // The mother is on record there in those years: she was there, and it is a journey or a move
+  mother.ev = [ev(1848, home.id), ev(1850, far.id), ev(1853, next.id)];
+  expect(kinds(child.id)).not.toContain("Born far from the parents");
+  // There, back, there, back: more leaps than a life has
+  mother.ev = [ev(1840, home.id), ev(1845, far.id), ev(1850, next.id), ev(1860, far.id)];
+  expect(kinds(mother.id)).toContain("Back and forth over long distances");
+  mother.ev = [ev(1840, home.id), ev(1845, far.id), ev(1860, far.id)];
+  expect(kinds(mother.id)).not.toContain("Back and forth over long distances");
+});

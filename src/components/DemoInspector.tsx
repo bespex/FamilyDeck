@@ -367,7 +367,7 @@ export function PlaceDetails({ id }: { id: string }) {
   P.forEach((p) => ids.has(p.id) && p.ev.forEach((e) => e.pl === id && here.push({ p, e })));
   const kinds: Record<string, number> = {};
   here.forEach((x) => (kinds[x.e.t] = (kinds[x.e.t] ?? 0) + 1));
-  const born = here.filter((x) => x.e.t === "BIRT").slice(0, 12);
+  const shown = [...here].sort((a, b) => (a.e.y ?? 9999) - (b.e.y ?? 9999)).slice(0, 40);
   const years = here.map((x) => x.e.y).filter((y): y is number => y != null);
   return (
     <>
@@ -436,17 +436,26 @@ export function PlaceDetails({ id }: { id: string }) {
       </div>
       <div className="sec">
         <h4 className="cap">
-          {t("Born here")} <span className="n">{born.length}</span>
+          {t("Who was here")} <span className="n">{here.length}</span>
         </h4>
-        {born.length ? (
-          born.map((x) => (
-            <div className="rel" key={x.p.id}>
+        {/* Every event at the place with its person: on a map the first question about a circle
+            is whose it is. A long list is cut; the selection shows all of them */}
+        {shown.length ? (
+          shown.map((x, k) => (
+            <div className="rel" key={k}>
               <Name id={x.p.id} />
-              <span className="unc">{x.p.by ?? "?"}</span>
+              <span className="unc">
+                {evName(x.e)} {x.e.y ?? "?"}
+              </span>
             </div>
           ))
         ) : (
           <span className="unc">{t("nobody in the selection")}</span>
+        )}
+        {here.length > shown.length && (
+          <button className="act" onClick={() => addFilter("place", id)}>
+            {t("{n} more: take the place as selection", { n: here.length - shown.length })}
+          </button>
         )}
       </div>
       <div className="own" data-plan={t("Merge the spellings of a place and correct it (E5)")}>

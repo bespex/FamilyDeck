@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 
 /// Raised when the curation itself changes, so projects compute their places again.
-const RULES: u32 = 3;
+const RULES: u32 = 4;
 
 /// What the curation is computed from: the rules, the directory, the last import and the user's
 /// decisions. The same input gives the same places, so nothing needs computing.
@@ -55,7 +55,8 @@ pub fn refresh(conn: &Connection) -> Result<bool> {
     let gov = super::gov::gazetteer();
     let mut sources = vec![Gazetteer::shipped()];
     sources.extend(gov.as_deref());
-    let found = locate(&mut c.places, &written, Directory::shipped(), &sources, &user_at);
+    let company = company(conn, &c)?;
+    let found = locate(&mut c.places, &written, Directory::shipped(), &sources, &user_at, &company);
 
     // The user's word goes first: a text the user called another spelling of a place joins that
     // place, whatever the directory says
@@ -110,6 +111,51 @@ pub fn refresh(conn: &Connection) -> Result<bool> {
     Ok(true)
 }
 
+/// Per curated place, the places it keeps company with: those of the same people and of the people
+/// they share a family with (parents, partners, children). Of several places of one name, the one
+/// near where the family lived is the likelier one, wherever in the world that was.
+fn company(conn: &Connection, c: &super::curate::Curation) -> Result<Vec<Vec<usize>>> {
+    let index: HashMap<&str, usize> = c.places.iter().enumerate().map(|(i, p)| (p.id.as_str(), i)).collect();
+    let of = |text: &str| c.of_text.get(text).and_then(|id| index.get(id.as_str())).copied();
+    let mut of_person: HashMap<i64, Vec<usize>> = HashMap::new();
+    let mut families: HashMap<i64, Vec<i64>> = HashMap::new();
+    for row in conn.prepare("SELECT family, person FROM imp_member WHERE person IS NOT NULL")?.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))? {
+        let (family, person): (i64, i64) = row?;
+        families.entry(family).or_default().push(person);
+    }
+    // An event of a family (a marriage) is an event of its partners
+    let mut stmt = conn.prepare(
+        "SELECT e.person, e.family, pl.entity FROM imp_event e JOIN imp_place pl ON pl.id = e.place WHERE e.place IS NOT NULL",
+    )?;
+    for row in stmt.query_map([], |r| Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, Option<i64>>(1)?, r.get::<_, String>(2)?)))? {
+        let (person, family, text) = row?;
+        let Some(place) = of(&text) else { continue };
+        for p in person.into_iter().chain(family.and_then(|f| families.get(&f)).into_iter().flatten().copied()) {
+            of_person.entry(p).or_default().push(place);
+        }
+    }
+    let mut out: Vec<Vec<usize>> = vec![Vec::new(); c.places.len()];
+    let mut add = |a: &[usize], b: &[usize]| {
+        for &x in a {
+            out[x].extend(b.iter().copied().filter(|&y| y != x));
+        }
+    };
+    for places in of_person.values() {
+        add(places, places);
+    }
+    for members in families.values() {
+        for (i, a) in members.iter().enumerate() {
+            for b in &members[i + 1..] {
+                if let (Some(pa), Some(pb)) = (of_person.get(a), of_person.get(b)) {
+                    add(pa, pb);
+                    add(pb, pa);
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// Where a curated place lies, from the gazetteer or the user (docs/orte.md section 10, stage 3).
 #[derive(Debug, Clone, Default)]
 struct Found {
@@ -146,15 +192,43 @@ fn locate(
     dir: &Directory,
     sources: &[&Gazetteer],
     user: &HashMap<String, (f64, f64)>,
+    company: &[Vec<usize>],
 ) -> Vec<Found> {
     let mut found = vec![Found::default(); places.len()];
-    let mut open: Vec<(usize, &Gazetteer, Vec<usize>)> = Vec::new();
+    let mut open: Vec<(usize, &Gazetteer, Vec<usize>, Option<(f64, f64)>)> = Vec::new();
     for (i, p) in places.iter_mut().enumerate() {
         if let Some(&at) = user.get(&p.id) {
             found[i] = Found { at: Some(at), sure: true, ..Default::default() };
             continue;
         }
         if p.kind != Kind::Place {
+            // A text that names a district only ("Town, Land" where the district is named after
+            // its town): the town it is named after, a seat no level contradicts; or the middle of
+            // the district's places. A landscape or a land has no such spot.
+            let levels: Vec<(Level, Vec<usize>)> = p
+                .levels
+                .iter()
+                .filter(|(l, _)| **l > Level::Region)
+                .map(|(l, n)| (*l, dir.lookup(n).iter().copied().filter(|&e| dir.entries[e].levels.contains(l)).collect()))
+                .collect();
+            // Only where the text says what it lies in: a bare name may be a town anywhere
+            if levels.iter().all(|(_, n)| n.is_empty()) {
+                continue;
+            }
+            // The middle of its places only for a district: a land has no such spot (a city that
+            // is a land has its seat)
+            let district = dir.lookup(&p.name).iter().any(|&e| dir.entries[e].levels.contains(&Level::Region) && !dir.entries[e].landscape);
+            let seat = sources.iter().find_map(|g| {
+                let c: Vec<_> = g.candidates(dir, &p.name, &levels).into_iter().filter(|c| !c.weak && g.spots[c.spot].rank <= 1).collect();
+                let b = *c.first()?;
+                let at = |s: usize| (g.spots[s].lat, g.spots[s].lon);
+                c.iter().filter(|x| x.confirmed == b.confirmed).all(|x| km(at(x.spot), at(b.spot)) <= SAME_KM).then(|| (at(b.spot), g.spots[b.spot].id))
+            });
+            if let Some((at, gn)) = seat {
+                found[i] = Found { at: Some(at), gn: Some(gn), sure: true, options: vec![], near: None };
+            } else if let Some((at, _)) = sources.iter().filter(|_| district).find_map(|g| g.area(dir, &p.name, &levels)) {
+                found[i] = Found { at: Some(at), gn: None, sure: true, options: vec![], near: None };
+            }
             continue;
         }
         let levels: Vec<(Level, Vec<usize>)> = p
@@ -169,6 +243,14 @@ fn locate(
         let mut hit = sources.iter().map(|g| (*g, g.candidates(dir, &p.name, &levels))).find(|(_, c)| !c.is_empty());
         // Only places whose land or district contradicts the text: the neighbour it names may fit better
         if hit.as_ref().is_none_or(|(_, c)| c[0].weak) {
+            // The text names a district and no place in it ("Example County, State"): the middle
+            // of the district's places
+            if let Some((g, (at, s))) = sources.iter().find_map(|g| g.area(dir, &p.name, &levels).map(|a| (*g, a))) {
+                found[i] = Found { at: Some(at), gn: None, sure: true, options: vec![], near: None };
+                fill(p, dir, g, s);
+                continue;
+            }
+            let mut area = None;
             // A hamlet the gazetteer lacks: the village its text names after it; or the town a
             // district is named after ("Hamlet, Kreis Town"), never a landscape or a land
             let parts = written.get(p.id.as_str()).map(|t| super::split(t, dir)).unwrap_or_default();
@@ -186,12 +268,23 @@ fn locate(
                     if c.first().is_some_and(|b| district && (b.weak || g.spots[b.spot].rank > 2)) {
                         continue;
                     }
+                    // A place in a district the sources know as a district: better than a place of
+                    // the district's name that the text's levels contradict
+                    if c.first().is_none_or(|b| b.weak) && let Some(a) = g.area(dir, &part.text, &levels) {
+                        area = Some((*g, a, part.text.clone()));
+                        break 'parts;
+                    }
                     if !c.is_empty() && (hit.is_none() || !c[0].weak) {
                         hit = Some((g, c));
                         near = Some(part.text.clone());
                         break 'parts;
                     }
                 }
+            }
+            if let Some((g, (at, s), name)) = area {
+                found[i] = Found { at: Some(at), gn: None, sure: true, options: vec![], near: Some(name) };
+                fill(p, dir, g, s);
+                continue;
             }
         }
         let Some((gaz, cands)) = hit else { continue };
@@ -205,7 +298,19 @@ fn locate(
             fill(p, dir, gaz, first);
         } else {
             found[i].near = near;
-            open.push((i, gaz, top));
+            // What the texts name after the place ("Hamlet, Village, …"), where that is one place
+            // for sure: of several hamlets of the name, the one beside that village is meant
+            let beside = p.texts.iter().filter_map(|t| written.get(t.as_str())).find_map(|text| {
+                super::split(text, dir).iter().skip(1).filter(|x| !x.text.is_empty() && super::key(&x.text) != super::key(&p.name) && matches!(x.level, None | Some(Level::Part | Level::Place))).find_map(|part| {
+                    sources.iter().find_map(|g| {
+                        let c = g.candidates(dir, &part.text, &levels);
+                        let b = *c.first().filter(|b| !b.weak)?;
+                        let at = |s: usize| (g.spots[s].lat, g.spots[s].lon);
+                        c.iter().filter(|x| !x.weak && x.confirmed == b.confirmed).all(|x| km(at(x.spot), at(b.spot)) <= SAME_KM).then(|| at(b.spot))
+                    })
+                })
+            });
+            open.push((i, gaz, top, beside));
         }
     }
     // Where the family lived: the middle of the places found for sure. Of several places of one name,
@@ -215,8 +320,26 @@ fn locate(
     lats.sort_by(f64::total_cmp);
     lons.sort_by(f64::total_cmp);
     let home = (lats.get(lats.len() / 2).copied().unwrap_or(51.0), lons.get(lons.len() / 2).copied().unwrap_or(10.0));
-    for (i, gaz, mut top) in open {
-        top.sort_by(|&a, &b| km((gaz.spots[a].lat, gaz.spots[a].lon), home).total_cmp(&km((gaz.spots[b].lat, gaz.spots[b].lon), home)));
+    for (i, gaz, mut top, beside) in open {
+        // The family's own places first: where the people of this place, their parents, partners
+        // and children were for sure. Each as often as it is named, so the place of ten events
+        // outweighs the one of a single journey. Without any, the middle of all places.
+        let around: Vec<(f64, f64)> = company.get(i).into_iter().flatten().filter(|&&j| found[j].sure).filter_map(|&j| found[j].at).collect();
+        let far = |s: usize| {
+            let at = (gaz.spots[s].lat, gaz.spots[s].lon);
+            if let Some(b) = beside {
+                return km(at, b);
+            }
+            if around.is_empty() {
+                return km(at, home);
+            }
+            let mut d: Vec<f64> = around.iter().map(|&o| km(at, o)).collect();
+            d.sort_by(f64::total_cmp);
+            // The nearer quarter: a family that emigrated has places on two continents, and the
+            // place is near one of the two groups, not between them
+            d[d.len() / 4]
+        };
+        top.sort_by(|&a, &b| far(a).total_cmp(&far(b)));
         // One option per place: the gazetteer may hold a place twice (a town and its seat)
         let mut kept: Vec<usize> = Vec::new();
         for s in top {
@@ -378,6 +501,28 @@ mod tests {
         // "Hamlet-Village": the hamlet, not nothing
         let (lat, _) = at("Rastede-Heidelberg");
         assert!((lat.unwrap() - 53.25).abs() < 0.2, "{lat:?}");
+    }
+
+    #[test]
+    fn of_places_of_one_name_the_one_near_the_family_is_taken() {
+        // Most of the tree lived in the north; one couple in the south, and their child was born in
+        // a "Neudorf" (there are hundreds). It is the one near the parents, not near the many.
+        let north = ["Rastede", "Varel", "Jever", "Aurich", "Leer", "Emden", "Norden"];
+        let mut ged = String::from("0 HEAD\n1 CHAR UTF-8\n");
+        for (i, town) in north.iter().enumerate() {
+            ged += &format!("0 @N{i}@ INDI\n1 BIRT\n2 PLAC {town}, Niedersachsen, Deutschland\n");
+        }
+        ged += "0 @I1@ INDI\n1 BIRT\n2 PLAC Heidelberg, Baden-Württemberg, Deutschland\n1 FAMS @F1@\n\
+            0 @I2@ INDI\n1 BIRT\n2 PLAC Mannheim, Baden-Württemberg, Deutschland\n1 FAMS @F1@\n\
+            0 @I3@ INDI\n1 BIRT\n2 PLAC Neudorf\n1 FAMC @F1@\n\
+            0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CHIL @I3@\n0 TRLR\n";
+        let mut c = db::memory().unwrap();
+        import::first(&mut c, ged.as_bytes(), "x.ged", None).unwrap();
+        refresh(&c).unwrap();
+        let (lat, lon, sure): (f64, f64, bool) =
+            c.query_row("SELECT lat, lon, sure FROM geo_place WHERE name = 'Neudorf'", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap();
+        assert!(!sure, "still for the user to settle");
+        assert!(km((lat, lon), (49.41, 8.69)) < 100.0, "{lat} {lon}");
     }
 
     #[test]

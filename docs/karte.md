@@ -127,6 +127,23 @@ mehreren Orten gleichen Namens, und schlagen nur an, wenn das Davor und Danach b
   Wer wegzieht und bleibt, ist umgezogen und kein Befund.
 - *Fern der Geschwister geboren:* dasselbe über die Geburtsorte der Kinder einer Familie in der Folge
   der Geburten, in acht Jahren; nur genaue Geburtsjahre zählen.
+- *Fern der Eltern geboren:* Ein Elternteil ist kurz vor und kurz nach der Geburt am selben Ort belegt
+  (höchstens zehn Jahre auseinander, 50 km), das Kind aber mindestens 300 km entfernt geboren, und kein
+  Elternteil ist in diesen Jahren dort belegt.
+- *Hin und her über große Entfernungen:* drei oder mehr Sprünge von über 300 km in einem Leben. Wer
+  auswandert, springt einmal, wer zurückkehrt, zweimal.
+
+Die ersten drei nennen den bezweifelten Ort (`ReviewItem.place`); die Angabe „Ein Befund der Prüfung
+bezweifelt die Lage“ färbt diese Orte auf der Karte.
+
+**Wie Orte gelesen werden.** Statt zweier Schalter in der Leiste ein kleines Menü (`PlaceSettings` in
+`src/canvas/frame.tsx`, gebaut aus `Quick` und `QRow`, die auch der Baum nutzt): Schreibweisen zusammengeführt oder wie die Datei sie schreibt; als Region zählt
+Kreis/Landschaft oder Land/Provinz. Jede Wahl trägt eine Zeile, die sagt, was sie bewirkt.
+
+**Eigenschaften der Personen auf der Karte.** Die Tafel lässt aus, was nur die Zeichnung des Baums
+beschreibt (zweiter Platz, Stammbaum, Generation, Verbindung zweier Stammbäume; `Criterion.drawn`). Unter
+„Wo?“ stehen dafür Fragen der Karte: gestorben, wo geboren; geboren, wo ein Elternteil geboren wurde;
+Richtung der weitesten Station; Staaten im Leben.
 
 **Filtern über die Legende.** Der Trichter an einer Stufe grenzt auf die Personen ein, die an einem der
 Orte dieser Stufe ein Ereignis haben (Bedingung `spots` in `Sel`: Angabe, Text der Stufe, Orte). Die

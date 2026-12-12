@@ -15,7 +15,7 @@ zuerst in einer Probe mit erfundenen Daten erprobt (`.scratch/tree-canvas/`, nic
 
 ## 2. Platz im Rahmen
 
-- Eigener Bereich „Baum“ in der Programmleiste, nach „Graph“ und neben „Karte & Zeit“ (Karte Alt+7, Baum Alt+8; die zehnte Ansicht hat Alt+0); die beiden Leinwände stehen in der Programmleiste als Paar leicht abgesetzt (`CANVAS_VIEWS` in `store.ts`, `.navpair`). Die
+- Eigener Bereich „Baum“ in der Programmleiste, nach „Graph“ und neben „Karte & Zeit“ (Karte Alt+7, Baum Alt+8; die zehnte Ansicht hat Alt+0); die beiden Leinwände stehen in der Programmleiste zwischen zwei feinen Trennlinien (`CANVAS_VIEWS` in `store.ts`, `.navsep`); danach folgen Prüfen, Konsolidieren (geplant) und Anmerkungen. Die
   Leinwand füllt das Fenster.
 - Die Programmleiste links ist hier zugeklappt und geht schwebend über der Leinwand auf. Beim Wechsel in
   eine andere Ansicht gilt wieder das feste Layout.
@@ -42,6 +42,11 @@ zuerst in einer Probe mit erfundenen Daten erprobt (`.scratch/tree-canvas/`, nic
 | `X` | zum anderen Platz einer Person, die mehrfach im Baum steht |
 | `D` | zweite Plätze bei den Geschwistern an und aus |
 | `/`, `F` | Person suchen |
+
+Selten Gebrauchtes steht nicht in der Leiste, sondern im Menü „Darstellung des Baums“ (`Quick`, `QGroup`,
+`QRow` in `src/canvas/frame.tsx`): Tiefe der hervorgehobenen Linien, Markierung der Stammbäume, die
+Eingeheiratete doppelt zeigen und die Schalter für die Ferne (Höhe füllen, Männer oben, Frauen unten).
+Die Tasten H, G und D schalten sie weiter ohne Menü. In der Leiste bleibt davon nur „Linien“.
 
 Die Suche in der Leiste ist kein Filter: Sie wählt eine Person und fährt den Ausschnitt in der Größe, die
 er gerade hat, zu ihr; die Auswahl bleibt, wie sie ist. Jedes Wort muss im Namen oder in den Lebensjahren

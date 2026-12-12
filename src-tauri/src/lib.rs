@@ -155,7 +155,7 @@ fn inspect_path(path: PathBuf) -> Inspection {
 }
 
 /// Opens a project folder; a folder with a GEDCOM file becomes one first (D9, way 1).
-#[tauri::command]
+#[tauri::command(async)]
 fn open_project(app: State<'_, App>, dir: PathBuf, gedcom: Option<String>) -> Result<ProjectInfo, String> {
     let p = match gedcom {
         Some(g) if !project::is_project(&dir) => Project::init(&dir, &g).map_err(err)?,
@@ -165,7 +165,7 @@ fn open_project(app: State<'_, App>, dir: PathBuf, gedcom: Option<String>) -> Re
 }
 
 /// Copies a single GEDCOM file into a new project folder (D9, way 2).
-#[tauri::command]
+#[tauri::command(async)]
 fn create_project(app: State<'_, App>, file: PathBuf, dir: PathBuf) -> Result<ProjectInfo, String> {
     let p = Project::create_from_file(&file, &dir).map_err(err)?;
     load(&app, p)
@@ -249,7 +249,9 @@ fn database(app: &State<'_, App>) -> Result<db::Connection, String> {
 }
 
 /// The people, families and places the views work on (D15).
-#[tauri::command]
+/// Like every command that may compute the places anew, it runs off the main thread
+/// (`command(async)`): that takes seconds, and the window must go on drawing its loading screen.
+#[tauri::command(async)]
 fn dataset(app: State<'_, App>) -> Result<query::Dataset, String> {
     query::dataset(&database(&app)?).map_err(err)
 }
@@ -270,13 +272,13 @@ fn delete_group(app: State<'_, App>, id: String) -> Result<(), String> {
 }
 
 /// The user's word on a place text: another spelling of `same_as`, kept apart (its own id), or none.
-#[tauri::command]
+#[tauri::command(async)]
 fn set_place_same_as(app: State<'_, App>, text: String, same_as: Option<String>) -> Result<(), String> {
     familydeck_core::places::geo::set_same_as(&database(&app)?, &text, same_as.as_deref()).map_err(err)
 }
 
 /// Where a place lies, chosen by the user among the gazetteer's options; `None` leaves it to FamilyDeck.
-#[tauri::command]
+#[tauri::command(async)]
 fn set_place_location(app: State<'_, App>, place: String, at: Option<(f64, f64)>) -> Result<(), String> {
     familydeck_core::places::geo::set_location(&database(&app)?, &place, at).map_err(err)
 }
@@ -310,7 +312,7 @@ fn open_gov_page() -> Result<(), String> {
 const GOV_PAGE: &str = "http://www.genealogy.net/gov/minigov/";
 
 /// Two places made one: every spelling of `place` becomes one of `into`.
-#[tauri::command]
+#[tauri::command(async)]
 fn merge_places(app: State<'_, App>, place: String, into: String) -> Result<(), String> {
     familydeck_core::places::geo::merge(&database(&app)?, &place, &into).map_err(err)
 }

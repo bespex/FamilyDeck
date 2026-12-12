@@ -19,8 +19,7 @@ import {
   Menu as MenuIcon,
   TriangleAlert,
   Users,
-  type LucideIcon,
-} from "lucide-react";
+  type LucideIcon, Combine } from "lucide-react";
 import { go, openFolder } from "../actions";
 import { fmt, keyLabel, plural, t } from "../i18n";
 import { data, timeSpan } from "../data";
@@ -174,11 +173,21 @@ export function Side() {
           return (
             <>
               {VIEWS.slice(0, first).map(row)}
-              {/* The canvases stand together and a little apart: they take the whole window */}
-              <div className="navpair" title={t("These views fill the window; the controls float")}>
-                {CANVAS_VIEWS.map(row)}
-              </div>
-              {VIEWS.slice(after).map(row)}
+              {/* The canvases stand together, set off by a line: they take the whole window */}
+              <hr className="navsep" />
+              {CANVAS_VIEWS.map(row)}
+              <hr className="navsep" />
+              {/* Working on the data: what is wrong, putting it right, what one noted */}
+              {row("review")}
+              <button className="row" disabled title={`${t("Consolidate")} · ${t("planned")}`}>
+                <Combine size={16} />
+                <span className="l" style={{ color: "var(--sx-ink-2)" }}>
+                  {t("Consolidate")}
+                </span>
+              </button>
+              {VIEWS.slice(after)
+                .filter((v) => v !== "review")
+                .map(row)}
             </>
           );
         })()}

@@ -139,7 +139,7 @@ function Range({ lo, hi, hist, blanks, onLive, onSet }: { lo: number; hi: number
 }
 
 /** `lead`: the question this view asks first (the map: "Where?"); it stands on top and open. */
-export function ShowPanel({ shown, rests, refId, within, hitCount, lead, onPeek, onLive }: { shown: Shown; rests: boolean; refId: string | null; within: Uint8Array | null; hitCount: number; lead?: Group; onPeek: (s: Show | null) => void; onLive: (l: Live | null) => void }) {
+export function ShowPanel({ shown, rests, refId, within, hitCount, lead, plain, onPeek, onLive }: { shown: Shown; rests: boolean; refId: string | null; within: Uint8Array | null; hitCount: number; lead?: Group; plain?: boolean; onPeek: (s: Show | null) => void; onLive: (l: Live | null) => void }) {
   const s = useApp();
   const d = data();
   const [q, setQ] = useState("");
@@ -147,7 +147,8 @@ export function ShowPanel({ shown, rests, refId, within, hitCount, lead, onPeek,
   const groups = lead ? [...GROUPS.filter(([g]) => g === lead), ...GROUPS.filter(([g]) => g !== lead)] : GROUPS;
   // The property whose values stand open to filter by
   const [pick, setPick] = useState<string | null>(null);
-  const all = criteria();
+  // `plain`: not the tree; what only says how the tree is drawn is left out
+  const all = plain ? criteria().filter((c) => !c.drawn) : criteria();
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const found = words.length ? all.filter((c) => words.every((w) => t(c.name).toLowerCase().includes(w))) : [];
   const refName = refId && d.PI[refId] ? nm(d.PI[refId]) : "";
