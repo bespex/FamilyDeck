@@ -40,6 +40,7 @@ export const VIEW_ICON: Record<View, LucideIcon> = {
   graph: Network,
   tree: Trees,
   review: TriangleAlert,
+  consolidate: Combine,
   notes: NotebookPen,
 };
 
@@ -57,6 +58,7 @@ export const VIEW_QUESTION: Record<View, string> = {
   graph: "How are these people connected?",
   tree: "What does the whole tree show?",
   review: "What needs clarifying after the import?",
+  consolidate: "What should be put right, and where does it go?",
   notes: "What have I noted?",
 };
 
@@ -88,8 +90,8 @@ function initials(name: string) {
 
 /** The views in the groups of the navigation: the overview, looking at the people, the canvases,
  *  working on the data. Each group has a colour of its own for its signs, open and folded. */
-const NAV_GROUPS: View[][] = [["dash", "trend"], ["people", "media", "stats", "compare", "graph"], CANVAS_VIEWS, ["review", "notes"]];
-// Alt+1 … Alt+0 reach the first ten views; the eleventh (annotations, demo only) has no key
+const NAV_GROUPS: View[][] = [["dash", "trend"], ["people", "media", "stats", "compare", "graph"], CANVAS_VIEWS, ["review", "consolidate", "notes"]];
+// Alt+1 … Alt+0 reach the first ten views; consolidating and the annotations (demo only) have no key
 const keyOf = (v: View) => {
   const i = VIEWS.indexOf(v);
   return i < 10 ? ` (Alt+${(i + 1) % 10})` : "";
@@ -224,20 +226,7 @@ export function Side() {
             <>
               {NAV_GROUPS.map((g, i) => [
                 i > 0 && <hr className="navsep" key={i} />,
-                ...g.flatMap((v) =>
-                  // Working on the data: what is wrong, putting it right, what one noted
-                  v === "review"
-                    ? [
-                        row(v),
-                        <button key="consolidate" className="row ng4" disabled data-plan={t("Consolidate: correct and unify the data, without changing the file (E10)")} title={`${t("Consolidate")} · ${t("planned")}`}>
-                          <Combine size={16} />
-                          <span className="l" style={{ color: "var(--sx-ink-2)" }}>
-                            {t("Consolidate")}
-                          </span>
-                        </button>,
-                      ]
-                    : [row(v)],
-                ),
+                ...g.map((v) => row(v)),
               ])}
             </>
           );

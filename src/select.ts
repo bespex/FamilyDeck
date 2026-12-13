@@ -92,7 +92,8 @@ const has = (ids: Set<string>, id: string | null) => id != null && ids.has(id);
 // Who made which move, read once per project: asked for everybody at every change of the selection
 let tripsOf: { moves: unknown; out: Map<string, Set<string>> } | null = null;
 function trips() {
-  const { MOVES } = data();
+  // The arcs the map draws now: the moves of the generations, or the stations of a life
+  const MOVES = get().map.stations ? data().TRIPS : data().MOVES;
   if (tripsOf?.moves !== MOVES) {
     const out = new Map<string, Set<string>>();
     for (const m of MOVES) {
@@ -157,7 +158,7 @@ const TESTS: { [K in SelKey]-?: (p: Person, v: NonNullable<Sel[K]>) => boolean }
       const f = farMove(p, data());
       return !!f && f.kind === kind && (kind === "abroad" ? f.to === b : kind === "in" ? f.from === a : f.from === a && f.to === b);
     }
-    const r = relocation(p, data().PLACES);
+    const r = relocation(p, data());
     return r?.from === a && r.to === b;
   },
 };
@@ -509,7 +510,7 @@ export function filter<K extends SelKey>(k: K, v: NonNullable<Sel[K]>) {
 }
 
 /** The names of the views, as the side bar shows them. */
-export const VIEW_NAME: Record<View, string> = { dash: "Overview", trend: "Over time", people: "People", media: "Media", stats: "Statistics", map: "Map & time", compare: "Compare", graph: "Graph", tree: "Tree", review: "Review", notes: "Annotations" };
+export const VIEW_NAME: Record<View, string> = { dash: "Overview", trend: "Over time", people: "People", media: "Media", stats: "Statistics", map: "Map & time", compare: "Compare", graph: "Graph", tree: "Tree", review: "Review", consolidate: "Consolidate", notes: "Annotations" };
 
 /** What makes an element of the overview a jump: a click narrows the selection and opens the view
  *  the element belongs to, Back returns in one step. Several conditions narrow together. */

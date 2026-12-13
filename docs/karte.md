@@ -37,7 +37,10 @@ Projektion ist Web-Mercator (`src/map/project.ts`), damit die Kachel-Ebene decku
 - **Orte als Kreise:** die Fläche wächst mit der Zahl der Ereignisse dort. Die Kreise behalten beim Zoomen
   ihre Größe auf dem Bildschirm, nur die Karte wächst. Namen stehen bei den größten Orten zuerst, jeder dort,
   wo noch kein anderer steht.
-- **Wanderungen als Bögen** von Station zu Station (`Data.MOVES`), mit einer kurzen Spitze am Ziel. Die
+- **Wanderungen als Bögen** der Generationen (D44, `Data.MOVES`): vom Lebensmittelpunkt der Eltern zum
+  eigenen (`docs/orte.md` Abschnitt 5); eine Heirat anderswo macht keinen Bogen. Im Knopf „Wanderungen“
+  lässt sich auf **Stationen eines Lebens** umschalten (`Data.TRIPS`, `MapState.stations`): jeder
+  Ortswechsel zwischen zwei datierten Ereignissen, Heiraten eingeschlossen. Die Bögen tragen eine kurze Spitze am Ziel. Die
   Stärke hat vier Stufen nach der Zahl der Personen, die diesen Weg zogen (`arcStep` in `map/model.ts`):
   schwach für eine Person (ein Einzelfall), dünn für zwei bis vier, mittel ab fünf (ab da zählt die
   Statistik eine Wanderung als Aussage, `MIN_MOVE`), dick die stärksten zehn Prozent dieser Wege; gleiche
@@ -49,7 +52,7 @@ Projektion ist Web-Mercator (`src/map/project.ts`), damit die Kachel-Ebene decku
   und dabei werden die stärkeren kräftiger und dunkler (`arcLook`): Allein sind die stärksten Wege zart,
   im ganzen Netz heben sie sich ab. `W` schaltet aus und zurück auf die zuletzt gewählte Stufe. Die
   Fußzeile nennt die gezeigten Stufen. Der Bogen neigt sich nach rechts, so liegen Hin- und Rückweg nicht
-  aufeinander. Es sind erfasste Stationen, nicht der Reiseweg.
+  aufeinander. Es sind erfasste Orte, nicht der Reiseweg.
 - **Die Auswahl:** Die Karte zeigt die Ereignisse der Personen der gemeinsamen Auswahl. Anders als im Baum
   werden die anderen nicht grau, sondern fehlen: Ein Kreis ist eine Summe, kein Platz einer Person.
 - **Zeit:** ein Fenster von 5, 10, 25 oder 50 Jahren, das sich schieben und abspielen lässt, oder der ganze

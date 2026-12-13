@@ -275,6 +275,8 @@ pub struct Scan {
     /// Lines over 255 characters and bytes without meaning: noticed, not a problem of the structure.
     pub long_lines: usize,
     pub undecodable: usize,
+    /// Characters lost before the file came here (U+FFFD in the file itself).
+    pub lost: usize,
     /// False if the file has neither a header nor a single record with an id.
     pub is_gedcom: bool,
 }
@@ -321,6 +323,7 @@ pub fn of(doc: &Document) -> Scan {
         problem_kinds,
         long_lines: doc.report.long_lines,
         undecodable: doc.report.undecodable,
+        lost: doc.report.lost,
         is_gedcom: doc.is_gedcom(),
     };
     let mut custom: HashMap<&str, usize> = HashMap::new();

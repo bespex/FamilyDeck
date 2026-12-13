@@ -1,5 +1,25 @@
 # Changelog
 
+## Unveröffentlicht
+
+- **Verlorene Umlaute:** Schreibt eine Datei selbst „�“, weil ein Programm Umlaute und Akzente vorher
+  verloren hat, sagt der Einlesebericht das. Ortsnamen werden aus den Ortsverzeichnissen ergänzt
+  („M�nchen“ wird München), die Datei bleibt unverändert.
+- **Orte ohne weitere Angaben:** Ein bloßer Name wie „Essex“ oder „Herefordshire“ landet nicht mehr in
+  Amerika, nur weil das Mini-GOV dort einen Ort dieses Namens kennt: Liegt er weit weg von der Familie,
+  bleibt er ohne Lage und wartet in „Prüfen“.
+- **Wanderungen der Generationen:** Die Bögen der Karte führen vom Lebensmittelpunkt der Eltern zum
+  eigenen. Lebensmittelpunkt ist, wo die Kinder geboren wurden, sonst wo jemand wohnte oder starb. Eine
+  Heirat in einem anderen Ort ist keine Wanderung mehr; sie verortet nur noch, wer sonst keinen Ort hat.
+  Übersicht, Verlauf und der Filter „Umzug“ zählen nach denselben Regeln. Die Stationen eines Lebens
+  lassen sich auf der Karte zuschalten.
+- **Konsolidieren:** ein eigener Bereich neben „Prüfen“. Die Bereiche für Orte, Namen, Daten und Dubletten
+  sind angedeutet (E10); „Ausgabe“ schreibt schon eine Kopie der GEDCOM-Datei mit den ergänzten
+  Ortsnamen. Unter dem Knopf steht genau, was die Kopie ändert und was sie lässt.
+- **Güte:** Der Ladebildschirm zeigt laufend, wie viele Orte sicher, offen und ohne Lage sind. Nach dem
+  Import einer neuen Datei fasst ein Dialog zusammen, wie gut Zeichen, Aufbau, Daten, Orte und Medien sind;
+  dieselbe Bewertung steht im Steckbrief unter „Güte“.
+
 ## 0.3.1 (2026-12-13)
 
 - **Laden:** Der Ladebildschirm sagt, was gerade geschieht, beim Verorten mit „n von m“ und Balken; dazu

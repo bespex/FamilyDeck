@@ -11,6 +11,7 @@ import { closeProject, go, importFile, openDemo, openFolder, openRecent, recompu
 import { data } from "../data";
 import { addFilter, life, nm, openPerson, openPlace, setSel as setSelection, setStart, startPerson } from "../select";
 import { exportText } from "../views/demo/Notes";
+import { assessed, QualityList } from "../views/FileCards";
 import { choice, fmt, keyLabel, lang, LOCALE, plural, setLang, t, tError, type LangChoice } from "../i18n";
 import { AXES_USED, setAppearance, useAppearance } from "../theme";
 import { update, useApp, VIEWS } from "../store";
@@ -828,7 +829,31 @@ function RecentMenu({ close }: { close: () => void }) {
 
 /** Over the whole window while a project loads: a large file takes some seconds. */
 /** What loads and the step under way; a countable step shows how far it is, as a number and a bar. */
-function LoadingVeil({ name, step, fun, n, of }: { name: string; step: string; fun?: string; n?: number; of?: number }) {
+/** How well loading goes so far, from the tally of the core: the places found, and letters the file
+ *  lost before it came here. Nothing while nothing is counted. */
+function LoadTally({ tally }: { tally: [string, number][] }) {
+  const v = Object.fromEntries(tally);
+  const placed = (v.sure ?? 0) + (v.open ?? 0) + (v.none ?? 0);
+  const share = placed ? Math.round((100 * (v.sure ?? 0)) / placed) : 0;
+  return (
+    <>
+      {placed > 0 && (
+        <span className="ldtally">
+          {t("Places: {sure} sure ({share} %) · {open} to decide · {none} without location", {
+            sure: fmt(v.sure ?? 0),
+            share,
+            open: fmt(v.open ?? 0),
+            none: fmt(v.none ?? 0),
+          })}
+        </span>
+      )}
+      {(v.lost ?? 0) > 0 && <span className="ldtally warn">{t("{n} characters were lost in the file before it came here", { n: fmt(v.lost) })}</span>}
+      {(v.undecodable ?? 0) > 0 && <span className="ldtally warn">{t("{n} bytes could not be read", { n: fmt(v.undecodable) })}</span>}
+    </>
+  );
+}
+
+function LoadingVeil({ name, step, fun, n, of, tally }: { name: string; step: string; fun?: string; n?: number; of?: number; tally?: [string, number][] }) {
   const counted = n != null && of != null && of > 0;
   const count = counted ? ` ${t("{n} of {of}", { n: fmt(n), of: fmt(of) })}` : "";
   return (
@@ -844,9 +869,41 @@ function LoadingVeil({ name, step, fun, n, of }: { name: string; step: string; f
               <i style={{ width: `${Math.round((100 * n) / of)}%` }} />
             </span>
           )}
+          {tally && <LoadTally tally={tally} />}
         </div>
       </div>
     </div>
+  );
+}
+
+/** After the import of a new file: what was read and how good it is for the views (`quality.ts`). */
+function QualityDlg() {
+  const p = useApp().project;
+  const a = assessed();
+  if (!p || !a) return null;
+  const c = p.import!.counts;
+  return (
+    <Dlg
+      title={t("{name} is read", { name: p.name })}
+      foot={
+        <button className="btn pri" autoFocus onClick={() => update({ dialog: null })}>
+          {t("Close")}
+        </button>
+      }
+    >
+      <p className="unc" style={{ marginTop: 0 }}>
+        {t("{people} people, {families} families, {places} place names, {media} media references.", {
+          people: fmt(c.people),
+          families: fmt(c.families),
+          places: fmt(c.places),
+          media: fmt(c.media),
+        })}
+      </p>
+      <QualityList a={a} onGo={() => update({ dialog: null })} />
+      <p className="unc" style={{ marginBottom: 0 }}>
+        {t("The file stays as it is. The summary stays in the profile under “Quality”.")}
+      </p>
+    </Dlg>
   );
 }
 
@@ -942,6 +999,7 @@ export function Overlays() {
   const s = useApp();
   return (
     <>
+      {s.dialog === "quality" && <QualityDlg />}
       {s.dialog === "settings" && <SettingsDlg />}
       {s.dialog === "new" && <NewDlg />}
       {s.dialog === "gov" && <GovDlg />}
@@ -956,7 +1014,7 @@ export function Overlays() {
       {s.dialog === "pick-branch" && <PersonPicker purpose="branch" />}
       {(s.dialog === "export-md" || s.dialog === "export-ai") && <ExportDlg forAi={s.dialog === "export-ai"} />}
       {s.ask && <AskDlg />}
-      {s.loading && <LoadingVeil name={s.loading.name} step={s.loading.step} fun={s.loading.fun} n={s.loading.n} of={s.loading.of} />}
+      {s.loading && <LoadingVeil name={s.loading.name} step={s.loading.step} fun={s.loading.fun} n={s.loading.n} of={s.loading.of} tally={s.loading.tally} />}
       <Menus />
       <ContextMenu />
       <div id="toast" className={s.toast ? "show" : ""}>

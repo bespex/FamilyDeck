@@ -201,7 +201,7 @@ test("cmp: one region or too few people: the hint, not a sentence", () => {
 
 // ---- where ----
 
-test("where: the most frequent move, from where a life began to where it ended", () => {
+test("where: the most frequent move, from the parents' centre of life to the own", () => {
   const c = ask(where, large);
   expect(c.head.key).toBe("Most frequent move: {from} → {to}");
   expect([value(c.head.values!.from), value(c.head.values!.to)]).toEqual(["Altland", "Neuland"]);
@@ -226,10 +226,12 @@ test("where: a wedding in another region with a return home is no move", () => {
   const p = b.P.find((x) => x.ev.some((e) => e.t === "BIRT") && x.ev.some((e) => e.t === "DEAT"))!;
   const home = p.ev.find((e) => e.t === "BIRT")!.pl!;
   const away = Object.keys(b.PLACES).find((id) => b.PLACES[id].region !== b.PLACES[home].region)!;
+  // On the person's own: no parents and no children tell another centre (src/centre.test.ts does)
+  [p.famc, p.fams] = [null, []];
   p.ev = [{ t: "BIRT", y: 1800, pl: home }, { t: "MARR", y: 1825, pl: away }, { t: "DEAT", y: 1870, pl: home }];
-  expect(relocation(p, b.PLACES)).toBeNull();
+  expect(relocation(p, b)).toBeNull();
   p.ev = [{ t: "BIRT", y: 1800, pl: home }, { t: "RESI", y: 1830, pl: away }, { t: "DEAT", y: 1870, pl: away }];
-  expect(relocation(p, b.PLACES)).toMatchObject({ from: b.PLACES[home].region, to: b.PLACES[away].region, y: 1830 });
+  expect(relocation(p, b)).toMatchObject({ from: b.PLACES[home].region, to: b.PLACES[away].region, y: 1830 });
 });
 
 test("where: fewer than five who moved give the most frequent place instead", () => {

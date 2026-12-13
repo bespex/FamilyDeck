@@ -72,6 +72,8 @@ struct ProjectInfo {
     problem_kinds: Vec<(&'static str, usize)>,
     long_lines: usize,
     undecodable: usize,
+    /// Characters lost before the file came here (U+FFFD written in the file).
+    lost: usize,
 }
 
 #[derive(Serialize)]
@@ -118,12 +120,7 @@ fn set_ui_state(app: State<'_, App>, key: String, value: Value) -> Result<(), St
 
 /// Where new projects go unless the user chose otherwise: ~/FamilyDeck.
 fn projects_root(app: &App) -> PathBuf {
-    app.config
-        .all()
-        .get("projectsRoot")
-        .and_then(Value::as_str)
-        .map(PathBuf::from)
-        .unwrap_or_else(|| settings::home().join("FamilyDeck"))
+    app.config.all().get("projectsRoot").and_then(Value::as_str).map(PathBuf::from).unwrap_or_else(|| settings::home().join("FamilyDeck"))
 }
 
 #[tauri::command]
@@ -227,6 +224,7 @@ fn info(l: &Loaded) -> ProjectInfo {
         problem_kinds: s.problem_kinds.clone(),
         long_lines: s.long_lines,
         undecodable: s.undecodable,
+        lost: s.lost,
     }
 }
 
@@ -254,6 +252,30 @@ fn database(app: &State<'_, App>) -> Result<db::Connection, String> {
 #[tauri::command(async)]
 fn dataset(app: State<'_, App>) -> Result<query::Dataset, String> {
     query::dataset(&database(&app)?).map_err(err)
+}
+
+/// The project's GEDCOM file: where it lies and its bytes, for the export.
+fn gedcom_file(app: &State<'_, App>) -> Result<(PathBuf, Vec<u8>), String> {
+    let path = {
+        let open = app.open.lock().unwrap_or_else(|e| e.into_inner());
+        open.as_ref().ok_or("No project open")?.project.gedcom_path()
+    };
+    let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+    Ok((path, bytes))
+}
+
+/// What a corrected copy of the GEDCOM file would change (docs/konsolidierung.md section 6).
+#[tauri::command(async)]
+fn export_plan(app: State<'_, App>) -> Result<familydeck_core::export::Plan, String> {
+    let (_, bytes) = gedcom_file(&app)?;
+    familydeck_core::export::plan(&database(&app)?, &bytes).map_err(err)
+}
+
+/// Writes the corrected copy where the user chose; never over the project's own file.
+#[tauri::command(async)]
+fn export_write(app: State<'_, App>, dest: PathBuf) -> Result<familydeck_core::export::Plan, String> {
+    let (path, bytes) = gedcom_file(&app)?;
+    familydeck_core::export::write(&database(&app)?, &bytes, &path, &dest).map_err(err)
 }
 
 #[tauri::command]
@@ -329,7 +351,10 @@ fn open_place_link(service: String, key: String, lang: String) -> Result<(), Str
     let gov = |k: &str| !k.is_empty() && k.len() <= 40 && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
     let name = |k: &str| !k.is_empty() && k.len() <= 120 && !k.chars().any(char::is_control);
     // Everything but letters, digits and four marks as %XX: a name cannot end the address early
-    let q: String = key.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
+    let q: String = key
+        .bytes()
+        .map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") })
+        .collect();
     let url = match service.as_str() {
         "geonames" if digits(&key) => format!("https://www.geonames.org/{key}"),
         "gov" if gov(&key) => format!("https://gov.genealogy.net/item/show/{key}"),
@@ -547,8 +572,9 @@ pub fn run() {
         // The steps of long work go to the window, which shows them while a project loads
         .setup(|app| {
             let h = app.handle().clone();
-            familydeck_core::progress::listen(Box::new(move |step, at| {
-                let _ = h.emit("progress", serde_json::json!({ "step": step, "n": at.map(|a| a.0), "of": at.map(|a| a.1) }));
+            familydeck_core::progress::listen(Box::new(move |step, at, tally| {
+                let _ =
+                    h.emit("progress", serde_json::json!({ "step": step, "n": at.map(|a| a.0), "of": at.map(|a| a.1), "tally": tally }));
             }));
             Ok(())
         })
@@ -582,6 +608,8 @@ pub fn run() {
             add_media_root,
             delete_media_root,
             dataset,
+            export_plan,
+            export_write,
             groups,
             save_group,
             delete_group,

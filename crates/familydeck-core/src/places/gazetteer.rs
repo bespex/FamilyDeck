@@ -45,15 +45,45 @@ pub struct Gazetteer {
     /// The spots of each unit, by the unit's name as the source writes it: a text that names a
     /// district and no place ("Example County, State") lies in the middle of them
     by_unit: HashMap<String, Vec<usize>>,
+    /// The words of its names with a letter beyond ASCII, as written: what a character lost before the
+    /// file came here is found again by (`super::mend`)
+    pub marked: Vec<(String, u32)>,
 }
 
 /// A unit's name as texts write it: without the word for its kind, "St" for "Saint".
 /// Words that say what kind of unit a name is, in the languages of the gazetteer and the records:
 /// a unit is compared without them ("Kreis Example", "Example County", "Examplský kraj").
 const UNIT_WORDS: &[&str] = &[
-    "county", "co", "parish", "township", "twp", "district", "province", "region", "municipality", "landkreis", "kreis",
-    "politischer", "bezirk", "amt", "gemeinde", "samtgemeinde", "stadt", "kraj", "okres", "obec", "provincie",
-    "gemeente", "kommune", "kommun", "lan", "powiat", "gmina", "wojewodztwo", "oblast", "departement",
+    "county",
+    "co",
+    "parish",
+    "township",
+    "twp",
+    "district",
+    "province",
+    "region",
+    "municipality",
+    "landkreis",
+    "kreis",
+    "politischer",
+    "bezirk",
+    "amt",
+    "gemeinde",
+    "samtgemeinde",
+    "stadt",
+    "kraj",
+    "okres",
+    "obec",
+    "provincie",
+    "gemeente",
+    "kommune",
+    "kommun",
+    "lan",
+    "powiat",
+    "gmina",
+    "wojewodztwo",
+    "oblast",
+    "departement",
 ];
 
 fn ukey(name: &str) -> String {
@@ -107,6 +137,7 @@ impl Gazetteer {
         let mut by_name: HashMap<String, Vec<usize>> = HashMap::new();
         let mut by_unit: HashMap<String, Vec<usize>> = HashMap::new();
         let mut unit_keys: HashMap<&str, String> = HashMap::new();
+        let mut marked = HashMap::new();
         for line in text.lines().filter(|l| !l.starts_with('#') && !l.is_empty()) {
             let col: Vec<&str> = line.split('\t').collect();
             if col.len() < 7 {
@@ -135,11 +166,17 @@ impl Gazetteer {
             let i = spots.len();
             // Units written by name (an item of the directory has its names there)
             for u in col[5].split(',').filter(|u| !u.is_empty() && !by_item.contains_key(u)) {
+                if !u.is_ascii() {
+                    super::mend::words_of(u, &mut marked);
+                }
                 // A few thousand units over a million places: the key of each is made once
                 let k = unit_keys.entry(u).or_insert_with(|| ukey(u));
                 by_unit.entry(k.clone()).or_default().push(i);
             }
             let names: Vec<&str> = col[6].split('|').collect();
+            for n in names.iter().filter(|n| !n.is_ascii()) {
+                super::mend::words_of(n, &mut marked);
+            }
             for n in &names {
                 let list = by_name.entry(gkey(n)).or_default();
                 if list.last() != Some(&i) {
@@ -156,7 +193,7 @@ impl Gazetteer {
                 units: within,
             });
         }
-        Gazetteer { spots, by_name, by_unit }
+        Gazetteer { spots, by_name, by_unit, marked: marked.into_iter().collect() }
     }
 
     /// The places a name may mean, as written or in the forms records add to a name: what stands in
@@ -251,9 +288,10 @@ impl Gazetteer {
         if far * 10 > top.len() {
             return None;
         }
-        let near = top.iter().copied().min_by(|&a, &b| {
-            km((self.spots[a].lat, self.spots[a].lon), mid).total_cmp(&km((self.spots[b].lat, self.spots[b].lon), mid))
-        })?;
+        let near = top
+            .iter()
+            .copied()
+            .min_by(|&a, &b| km((self.spots[a].lat, self.spots[a].lon), mid).total_cmp(&km((self.spots[b].lat, self.spots[b].lon), mid)))?;
         Some((mid, near))
     }
 
@@ -342,7 +380,8 @@ mod tests {
         let dir = Directory::shipped();
         // A source that gives a place without its country (as the Mini-GOV does outside Europe)
         let gaz = Gazetteer::parse("1\t-33.8\t150.8\tPPLX\t\t\tErfundenstadt\n", dir);
-        let state: Vec<usize> = dir.lookup("Deutschland").iter().copied().filter(|&e| dir.entries[e].levels.contains(&Level::State)).collect();
+        let state: Vec<usize> =
+            dir.lookup("Deutschland").iter().copied().filter(|&e| dir.entries[e].levels.contains(&Level::State)).collect();
         assert!(!state.is_empty());
         assert!(gaz.candidates(dir, "Erfundenstadt", &[(Level::State, state)]).is_empty());
         // Without a word in the text about where, the name is all there is to go by

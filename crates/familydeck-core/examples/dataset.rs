@@ -9,7 +9,8 @@ use familydeck_core::{db, import, query};
 
 fn main() {
     let mut args = std::env::args().skip(1);
-    let (file, out) = (args.next().expect("usage: dataset <file.ged> <out.json>"), args.next().expect("usage: dataset <file.ged> <out.json>"));
+    let (file, out) =
+        (args.next().expect("usage: dataset <file.ged> <out.json>"), args.next().expect("usage: dataset <file.ged> <out.json>"));
     if let Some(gov) = std::env::var_os("FAMILYDECK_GOV") {
         familydeck_core::places::gov::use_dir(gov.into());
     }

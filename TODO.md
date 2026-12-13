@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T90, I19. -->
+<!-- Nächste Kennungen: T93, I20. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -23,6 +23,14 @@
   - Teilbefund: RootsMagic übernimmt dieselben IDs als `_AMTID`; das spricht für Stabilität.
 
 ## Aufgaben
+- [ ] T90 Britische Inseln in die Ortsverzeichnisse
+  - Warum: England, Wales, Schottland, Irland und ihre Grafschaften fehlen im Ebenen-Verzeichnis, britische
+    Orte im GeoNames-Auszug; bloße Namen wie „Essex“ bleiben deshalb ohne Lage (D42).
+  - Fertig, wenn: „Essex“ eine Grafschaft in England ist und britische Orte sicher auf der Karte liegen.
+  - [ ] `tools/place-levels.mjs`: GB und IE in `NEAR`, Länder und Grafschaften (historische und heutige)
+  - [ ] `tools/geonames.mjs`: GB und IE in den Auszug, Größe prüfen
+  - [ ] mit `examples/places_quality.rs` an einer britischen Datei messen
+  - Siehe: docs/orte.md#regelsatz-regelstand-11
 - [~] T84 Aufräumen: Hinweise „geplant“, toter Code, Übersetzungen, Durchgang durch alle Ansichten
   - Warum: Eine fertige Fassung verspricht nichts, was es schon gibt, und zeigt keine Reste.
   - Fertig, wenn: jeder Hinweis „geplant“ stimmt (oder zeigt die echte Funktion), „Geplantes zeigen“ ist

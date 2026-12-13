@@ -94,6 +94,8 @@ export interface Dataset {
   placeTexts?: { id: string; text: string; parts: string[]; place: string }[];
   /** 1: merged by text only, 2: with the shipped directory (docs/orte.md section 10). */
   placeStage?: number;
+  /** Place texts whose lost letters were found again in the place directories. */
+  placeMended?: number;
   rooms?: RoomState;
 }
 /** How large a room may grow (docs/raeume.md section 3). */
@@ -149,6 +151,8 @@ export interface ProjectInfo {
   longLines: number;
   /** Bytes without a meaning in the file's character set. */
   undecodable: number;
+  /** Characters lost before the file came here: "�" written in the file itself. */
+  lost: number;
 }
 
 export interface MediaItem {
@@ -567,12 +571,17 @@ export async function storePreview(id: number, png: Uint8Array): Promise<void> {
   await raw("store_preview", png, { headers: { "familydeck-id": String(id), "familydeck-generation": String(generation) } });
 }
 
+/** A count of how well a step goes, by an English key: "sure", "open", "none" places, "lost" letters. */
+export type Tally = [string, number][];
+
 /** The steps of long work in the core (crates/familydeck-core/src/progress.rs): an English key for
- *  `t()` and, where countable, how far. Returns the way to stop listening. */
-export async function onProgress(hear: (step: string, n: number | null, of: number | null) => void): Promise<() => void> {
+ *  `t()`, where countable how far, and how well it goes. Returns the way to stop listening. */
+export async function onProgress(hear: (step: string, n: number | null, of: number | null, tally: Tally) => void): Promise<() => void> {
   if (!inTauri) return () => undefined;
   const { listen } = await import("@tauri-apps/api/event");
-  return listen<{ step: string; n: number | null; of: number | null }>("progress", (e) => hear(e.payload.step, e.payload.n, e.payload.of));
+  return listen<{ step: string; n: number | null; of: number | null; tally?: Tally }>("progress", (e) =>
+    hear(e.payload.step, e.payload.n, e.payload.of, e.payload.tally ?? []),
+  );
 }
 
 /** The folder a GEDCOM file or folder was last chosen in: the pickers open there next time. Kept in
@@ -600,6 +609,38 @@ export async function pickFolder(title: string, gedcom = false): Promise<string 
   if (typeof r !== "string") return null;
   if (gedcom) rememberGedcomDir(parentOf(r));
   return r;
+}
+
+/** What a corrected copy of the GEDCOM file changes (crates/familydeck-core/src/export.rs). */
+export interface ExportPlan {
+  /** Place texts written otherwise, most lines first. */
+  changes: { from: string; to: string; lines: number }[];
+  /** Lines changed for them. */
+  lines: number;
+  /** `CHAR` in the header as the file has it, where the copy writes UTF-8. */
+  charsetFrom: string | null;
+  /** How the file was read; the copy is UTF-8. */
+  encoding: string;
+  placesLeft: number;
+  otherLeft: number;
+  totalLines: number;
+}
+
+export async function exportPlan(): Promise<ExportPlan | null> {
+  if (!core()) return null;
+  return invoke<ExportPlan>("export_plan");
+}
+
+export async function exportWrite(dest: string): Promise<ExportPlan> {
+  return invoke<ExportPlan>("export_write", { dest });
+}
+
+/** Where to save a new GEDCOM file; starts beside the project's own. */
+export async function pickSaveGedcom(title: string, defaultPath: string): Promise<string | null> {
+  if (!inTauri) return null;
+  const { save } = await import("@tauri-apps/plugin-dialog");
+  const r = await save({ title, defaultPath, filters: [{ name: "GEDCOM", extensions: ["ged"] }] });
+  return typeof r === "string" ? r : null;
 }
 
 export async function pickGedcom(title: string): Promise<string | null> {
@@ -702,6 +743,7 @@ const mock = (() => {
     problemKinds: [["Line without level or tag skipped", 1]],
     longLines: 61,
     undecodable: 0,
+    lost: 0,
   };
   return { items, names: { ...Object.fromEntries(people), "@S1@": "Kirchenbuch Beispielstadt", "@S2@": "Adressbuch 1900" }, info };
 })();

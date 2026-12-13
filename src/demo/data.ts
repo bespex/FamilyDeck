@@ -2,6 +2,8 @@
 // seed. No real person. It lets every view work before the full import exists (D5, T7); real projects
 // never see it. Names, places, occupations and tags are data and stay as they are in every language.
 
+import { genMoves, type GenMove } from "../centre";
+
 export type Sex = "M" | "F";
 /** How sure a date is: exact, "about" or not given. */
 export type Quality = "exact" | "abt" | "none";
@@ -84,7 +86,9 @@ export interface Demo {
   PLACES: Record<string, Place>;
   places: Place[];
   regions: string[];
-  MOVES: Move[];
+  MOVES: GenMove[];
+  MOVE_OF: Record<string, GenMove>;
+  TRIPS: Move[];
   /** Mistakes put in on purpose, as real trees have them. */
   anomalies: { p: string; died: number; born: number }[];
 }
@@ -314,17 +318,20 @@ function build(): Demo {
     anomalies.push({ p: p.id, died: wrong, born: p.by });
   });
 
-  const MOVES: Move[] = [];
+  const TRIPS: Move[] = [];
   P.forEach((p) => {
     let prev: Ev | null = null;
     p.ev.forEach((e) => {
       if (!e.pl) return;
-      if (prev && prev.pl !== e.pl && e.y >= prev.y) MOVES.push({ p: p.id, from: prev.pl!, to: e.pl, y: e.y });
+      if (prev && prev.pl !== e.pl && e.y >= prev.y) TRIPS.push({ p: p.id, from: prev.pl!, to: e.pl, y: e.y });
       prev = e;
     });
   });
+  // The moves of the generations, by the same rules as a real project (src/centre.ts)
+  const MOVES = genMoves(P, PI, FI, PLACES);
+  const MOVE_OF = Object.fromEntries(MOVES.map((m) => [m.p, m]));
 
-  return { P, F, PI, FI, PLACES, places: Object.values(PLACES), regions: [...new Set(PL.map((p) => p[2]))], MOVES, anomalies };
+  return { P, F, PI, FI, PLACES, places: Object.values(PLACES), regions: [...new Set(PL.map((p) => p[2]))], MOVES, MOVE_OF, TRIPS, anomalies };
 }
 
 let made: Demo | null = null;

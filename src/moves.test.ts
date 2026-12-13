@@ -23,16 +23,16 @@ function border() {
 test("rooms: a move across a district border inside one room is no move", () => {
   update({ regionLevel: "region", roomFine: "mid" });
   let d = border().data();
-  expect(d.P.map((p) => relocation(p, d.PLACES)?.to ?? null)).toEqual(["Neukreis", "Fernkreis"]);
+  expect(d.P.map((p) => relocation(p, d)?.to ?? null)).toEqual(["Neukreis", "Fernkreis"]);
   update({ regionLevel: "room" });
   d = border().data();
   // Named after the main place of the room; the border village belongs to the room of the other
   expect(d.PLACES.e.levels?.room).toBe(d.PLACES.w.levels?.room);
-  expect(d.P.map((p) => relocation(p, d.PLACES)?.to ?? null)).toEqual([null, d.PLACES.f.levels?.room]);
+  expect(d.P.map((p) => relocation(p, d)?.to ?? null)).toEqual([null, d.PLACES.f.levels?.room]);
   // A tight room cuts the two villages apart again
   update({ roomFine: "tight" });
   d = border().data();
-  expect(relocation(d.P[0], d.PLACES)).not.toBeNull();
+  expect(relocation(d.P[0], d)).not.toBeNull();
   update({ regionLevel: "region", roomFine: "mid" });
 });
 

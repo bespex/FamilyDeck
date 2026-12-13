@@ -253,7 +253,10 @@ X3\tDorf\t55\tWymyślony\tMusterdorf\tPL\t\t\t\t\t\t54.0\t20.0
         // The row behind an id of the index, with what the index leaves out
         let first: u32 = index.lines().nth(1).unwrap().split('\t').next().unwrap().parse().unwrap();
         let row = row_in(SAMPLE, first).unwrap();
-        assert_eq!((row.id.as_str(), row.kind.as_str(), row.units), ("X1", "Weiler", vec!["Niedersachsen".to_owned(), "Hildesheim".to_owned()]));
+        assert_eq!(
+            (row.id.as_str(), row.kind.as_str(), row.units),
+            ("X1", "Weiler", vec!["Niedersachsen".to_owned(), "Hildesheim".to_owned()])
+        );
         let gaz = Gazetteer::parse(&index, Directory::shipped());
         let s = &gaz.spots[gaz.lookup("Erfundenweiler")[0]];
         assert_eq!((s.lat, s.lon, s.rank), (52.2, 9.9, 3));

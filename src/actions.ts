@@ -116,6 +116,7 @@ const STEPS: Record<string, [() => string, () => string[]]> = {
   "Merging the spellings of places …": [() => t("Merging the spellings of places …"), () => [t("Forgiving the parish clerks their spelling …"), t("Reconciling Müller, Möller and Mueller …"), t("Talking the sexton out of his abbreviations …")]],
   "Loading the place directories …": [() => t("Loading the place directories …"), () => [t("Taking the atlas down from the shelf …"), t("Unfolding the old maps …"), t("Asking the postman the way …")]],
   "Locating places": [() => t("Locating places"), () => [t("Putting places in their place"), t("Asking the way from village to village"), t("Looking for hamlets behind the hills")]],
+  "Finding lost letters in place names …": [() => t("Finding lost letters in place names …"), () => [t("Filling in the faded letters …"), t("Guessing the smudged umlauts …"), t("Holding the page against the light …")]],
   "Writing the places …": [() => t("Writing the places …"), () => [t("Pushing pins into the map …"), t("Marking every village on the map …"), t("Drawing the parish boundaries …")]],
   "Grouping places into rooms …": [() => t("Grouping places into rooms …"), () => [t("Seating neighbouring villages at one table …"), t("Walking to the next church tower …"), t("Gathering the hamlets round their village …")]],
   "Reading people and places …": [() => t("Reading people and places …"), () => [t("Rounding up the relatives …"), t("Calling the family to the table …"), t("Counting the aunts and uncles …")]],
@@ -139,15 +140,22 @@ function loading(dir: string, key: string) {
 
 // The core tells its steps while it works (reading the file, places …): they replace the step shown,
 // as long as something is loading
-void be.onProgress((step, n, of) => {
+// The tally of a step joins what earlier steps told (letters lost in the file stay in view while
+// the places are located)
+void be.onProgress((step, n, of, tally) => {
   const l = get().loading;
-  if (l) update({ loading: { name: l.name, ...wordsOf(step), n: n ?? undefined, of: of ?? undefined } });
+  if (!l) return;
+  const joined = new Map(l.tally ?? []);
+  for (const [k, v] of tally) joined.set(k, v);
+  update({ loading: { name: l.name, ...wordsOf(step), n: n ?? undefined, of: of ?? undefined, tally: [...joined] } });
 });
 
 async function loaded(info: be.ProjectInfo) {
   if (info.import) loading(info.dir, "Reading people and places …");
   const people = info.import ? await loadPeople() : (setData(null), {});
-  update({ ...FRESH, ...people, project: info, busy: false, loading: null, error: null, view: "dash", ask: null });
+  // A file imported just now: the summary of what was read and how good it is (quality.ts)
+  const fresh = !!info.import?.fresh && !!info.import.counts.people;
+  update({ ...FRESH, ...people, project: info, busy: false, loading: null, error: null, view: "dash", ask: null, ...(fresh ? { dialog: "quality" as const } : {}) });
   await loadMedia();
   if (info.changed) toast(t("The GEDCOM file has changed since the last import."));
 }

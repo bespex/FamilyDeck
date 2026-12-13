@@ -115,7 +115,8 @@ pub fn first(conn: &mut Connection, bytes: &[u8], file: &str, source_dir: Option
     if !doc.is_gedcom() {
         return Err(if project::is_web_page(bytes) { Error::WebPage } else { Error::NotGedcom });
     }
-    crate::progress::step("Understanding the records …");
+    // Letters lost before the file came here are worth knowing at once: names and places lack them
+    crate::progress::step_with("Understanding the records …", &[("lost", doc.report.lost), ("undecodable", doc.report.undecodable)]);
     let tree = gedcom::interpret(&doc);
     let head = doc.head();
     let at = now();
@@ -154,6 +155,7 @@ pub fn first(conn: &mut Connection, bytes: &[u8], file: &str, source_dir: Option
         "longLines": doc.report.long_lines,
         "emptyLines": doc.report.empty_lines,
         "undecodable": doc.report.undecodable,
+        "lost": doc.report.lost,
         "dates": dates,
         "kept": tree.reading.kept,
         "unknown": tree.reading.unknown,

@@ -7,10 +7,10 @@ import { useSyncExternalStore } from "react";
 import type { MediaList, ProjectInfo } from "./backend";
 import type { MediaSort } from "./views/mediaGroups";
 
-export type View = "dash" | "trend" | "people" | "media" | "stats" | "map" | "compare" | "graph" | "tree" | "review" | "notes";
+export type View = "dash" | "trend" | "people" | "media" | "stats" | "map" | "compare" | "graph" | "tree" | "review" | "consolidate" | "notes";
 // Map and tree stand next to each other: both fill the window as a canvas with floating controls
 // Over time stands next to the overview: what changed is the first thing worth seeing (T77)
-export const VIEWS: View[] = ["dash", "trend", "people", "media", "stats", "compare", "graph", "map", "tree", "review", "notes"];
+export const VIEWS: View[] = ["dash", "trend", "people", "media", "stats", "compare", "graph", "map", "tree", "review", "consolidate", "notes"];
 /** The views that are canvases (D25, D29). */
 export const CANVAS_VIEWS: View[] = ["map", "tree"];
 /** What the tree canvas shows about the people: a criterion of the register (`src/criteria/`), and
@@ -27,7 +27,7 @@ export interface Show {
 export type MapTiles = "off" | "back" | "clear";
 export type TreeParts = "off" | "soft" | "strong";
 
-export type Dialog = "settings" | "new" | "gov" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "pick-start" | "pick-graph" | "pick-branch" | "export-md" | "export-ai" | "place" | null;
+export type Dialog = "quality" | "settings" | "new" | "gov" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "pick-start" | "pick-graph" | "pick-branch" | "export-md" | "export-ai" | "place" | null;
 export type Menu = { kind: "quick" | "app"; x: number; y: number } | null;
 /** What an annotation hangs on; `value` is the figure as it was, `ref` the person it belongs to. */
 export interface NoteDraft {
@@ -118,6 +118,9 @@ export interface MapState {
   arcs: 0 | 1 | 2 | 3 | 4;
   /** The level W switches back on to. */
   arcsLast: 1 | 2 | 3 | 4;
+  /** The arcs follow every station of a life, weddings included, instead of the moves of the
+   *  generations (src/centre.ts, D44). */
+  stations?: boolean;
   places: boolean;
   /** The kind of events shown, or "all". */
   kind: string;
@@ -152,7 +155,8 @@ export interface AppState {
   busy: boolean;
   /** While busy: which project and the step under way, shown over the window. */
   /** `fun`: the step in the manner of the subject, shown above the plain one. */
-  loading: { name: string; step: string; fun?: string; n?: number; of?: number } | null;
+  /** What is loading; `tally` says how well it goes so far (be.Tally). */
+  loading: { name: string; step: string; fun?: string; n?: number; of?: number; tally?: [string, number][] } | null;
   error: string | null;
   view: View;
   media: MediaList | null;

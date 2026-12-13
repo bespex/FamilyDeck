@@ -23,6 +23,8 @@ pub struct Dataset {
     pub place_texts: Vec<PlaceText>,
     /// How far the places are curated: 1 by text only, 2 with the shipped directory (section 10)
     pub place_stage: u8,
+    /// Place texts whose letters lost before the file came here were found again (`places::mend`)
+    pub place_mended: usize,
     /// Whether the rooms are computed and the places changed since (docs/raeume.md)
     pub rooms: crate::places::rooms::State,
 }
@@ -173,10 +175,16 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
     // of a village are one place in every view
     crate::places::geo::refresh(conn)?;
     crate::progress::step("Reading people and places …");
+    // Letters lost before the file came here and found again (places::mend): the views show the
+    // mended texts and parts; the file's own text stays in imp_place
+    let (learnt, mended) = crate::places::mend::learnt(conn)?;
+    out.place_mended = mended;
+    let mend = |t: String| crate::places::mend::apply(&t, &learnt);
     let mut place_ids: HashMap<i64, String> = HashMap::new();
     let mut at: HashMap<String, usize> = HashMap::new();
     let mut stmt = conn.prepare(
-        "SELECT g.id, g.kind, g.levels, i.text, i.parts, g.approx, g.lat, g.lon, g.sure, g.options, g.near, g.name, g.why FROM geo_place g JOIN imp_place i ON i.entity = g.id ORDER BY i.id",
+        "SELECT g.id, g.kind, g.levels, coalesce(t.mended, i.text), i.parts, g.approx, g.lat, g.lon, g.sure, g.options, g.near, g.name, g.why
+         FROM geo_place g JOIN imp_place i ON i.entity = g.id LEFT JOIN geo_text t ON t.text = i.entity ORDER BY i.id",
     )?;
     let rows = stmt.query_map([], |r| {
         Ok((
@@ -201,7 +209,7 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
         let (id, kind, levels, name, parts, approx, (lat, lon, sure, options, near, curated, why)) = row?;
         let options = options.and_then(|o| serde_json::from_str(&o).ok());
         at.insert(id.clone(), out.places.len());
-        let mut parts: Vec<String> = serde_json::from_str(&parts).unwrap_or_default();
+        let mut parts: Vec<String> = serde_json::from_str::<Vec<String>>(&parts).unwrap_or_default().into_iter().map(mend).collect();
         // What stands before the curated name is no place (a congregation, a church): the views
         // name the place by its first part
         let key = crate::places::key(&curated);
@@ -242,15 +250,12 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
     })?;
     for row in rows {
         let (id, text, place, entity, parts) = row?;
+        let text = mend(text);
+        let parts: Vec<String> = serde_json::from_str::<Vec<String>>(&parts).unwrap_or_default().into_iter().map(mend).collect();
         if let Some(&k) = at.get(&place) {
             out.places[k].texts.push(text.clone());
         }
-        out.place_texts.push(PlaceText {
-            id: entity.clone(),
-            text,
-            parts: serde_json::from_str(&parts).unwrap_or_default(),
-            place: place.clone(),
-        });
+        out.place_texts.push(PlaceText { id: entity.clone(), text, parts, place: place.clone() });
         place_ids.insert(id, place);
         text_ids.insert(id, entity);
     }
@@ -326,9 +331,18 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
     // A child of several families: the one by birth comes first, so that views that show one
     // pair of parents show those (adoptive and step-parents follow in the order of the file)
     let mut by_birth = vec![0usize; out.people.len()];
-    let mut stmt = conn.prepare("SELECT family, person, role, to_father, to_mother, pedigree FROM imp_member WHERE person IS NOT NULL ORDER BY family, seq")?;
+    let mut stmt = conn.prepare(
+        "SELECT family, person, role, to_father, to_mother, pedigree FROM imp_member WHERE person IS NOT NULL ORDER BY family, seq",
+    )?;
     let plain = |v: &Option<String>| v.as_deref().is_none_or(|t| t.is_empty() || t.eq_ignore_ascii_case("birth"));
-    for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, String>(2)?, [r.get::<_, Option<String>>(3)?, r.get::<_, Option<String>>(4)?, r.get::<_, Option<String>>(5)?])))? {
+    for row in stmt.query_map([], |r| {
+        Ok((
+            r.get::<_, i64>(0)?,
+            r.get::<_, i64>(1)?,
+            r.get::<_, String>(2)?,
+            [r.get::<_, Option<String>>(3)?, r.get::<_, Option<String>>(4)?, r.get::<_, Option<String>>(5)?],
+        ))
+    })? {
         let (family, person, role, how) = row?;
         let (Some(&f), Some(&p)) = (family_at.get(&family), person_at.get(&person)) else { continue };
         let (fid, pid) = (out.families[f].id.clone(), out.people[p].id.clone());

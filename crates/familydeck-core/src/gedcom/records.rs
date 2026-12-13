@@ -86,6 +86,8 @@ pub struct Report {
     pub long_lines: usize,
     /// Bytes that mean nothing in the file's character set; they became U+FFFD.
     pub undecodable: usize,
+    /// Characters lost before the file came here: U+FFFD written in the file itself.
+    pub lost: usize,
 }
 
 /// At most this many problems are kept with their line; the rest are only counted.
@@ -130,8 +132,8 @@ struct Open {
 }
 
 pub fn read(bytes: &[u8]) -> Document {
-    let Text { text, encoding, undecodable } = decode(bytes);
-    let mut report = Report { undecodable, ..Report::default() };
+    let Text { text, encoding, undecodable, lost } = decode(bytes);
+    let mut report = Report { undecodable, lost, ..Report::default() };
     let mut records: Vec<Node> = Vec::new();
     // The lines from the open record down to the current one
     let mut open: Vec<Open> = Vec::new();

@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 /// Raised with every change of the schema. `imp_*` can be rebuilt from the file at any time; a change
 /// to identity or `usr_*` needs a migration that keeps what is there.
-pub const SCHEMA: i32 = 5;
+pub const SCHEMA: i32 = 6;
 
 pub fn path(dir: &Path) -> PathBuf {
     dir.join(project::DIR).join("project.db")
@@ -59,12 +59,21 @@ fn prepare(mut conn: Connection) -> Result<Connection> {
             let tx = conn.transaction()?;
             tx.execute_batch(ROOMS)?;
             tx.execute_batch("ALTER TABLE geo_place ADD COLUMN why TEXT;")?;
+            tx.execute_batch(MENDED)?;
             tx.pragma_update(None, "user_version", SCHEMA)?;
             tx.commit()?;
         }
         4 => {
             let tx = conn.transaction()?;
             tx.execute_batch("ALTER TABLE geo_place ADD COLUMN why TEXT;")?;
+            tx.execute_batch(MENDED)?;
+            tx.pragma_update(None, "user_version", SCHEMA)?;
+            tx.commit()?;
+        }
+        5 => {
+            // 6: the place texts with the characters lost before the file came here, found again
+            let tx = conn.transaction()?;
+            tx.execute_batch(MENDED)?;
             tx.pragma_update(None, "user_version", SCHEMA)?;
             tx.commit()?;
         }
@@ -335,6 +344,9 @@ CREATE TABLE usr_view (
 /// `geo_*`: the curated places (docs/orte.md sections 4 and 10). A layer over the import data,
 /// computed again whenever the import, the shipped directory or `usr_place` change; nothing of the
 /// user's own lives here (D2).
+/// Schema 6 on an older project: computed on the next read, as the input of the places changes.
+const MENDED: &str = "ALTER TABLE geo_text ADD COLUMN mended TEXT; DELETE FROM geo_state WHERE key = 'input';";
+
 const GEO: &str = r#"
 CREATE TABLE geo_place (
   id TEXT PRIMARY KEY,              -- the identity of its fullest place text
@@ -352,7 +364,8 @@ CREATE TABLE geo_place (
 CREATE TABLE geo_text (
   text TEXT PRIMARY KEY,            -- identity of a place text (imp_place.entity)
   place TEXT NOT NULL REFERENCES geo_place(id) ON DELETE CASCADE,
-  via TEXT NOT NULL                 -- text, directory, user: what put it there
+  via TEXT NOT NULL,                -- text, directory, user: what put it there
+  mended TEXT                       -- the text with characters lost before the file came here (U+FFFD) found again
 );
 CREATE TABLE geo_doubt (
   text TEXT PRIMARY KEY,            -- a text that fits several places: it stays a place of its own

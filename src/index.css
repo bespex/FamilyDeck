@@ -720,8 +720,18 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .grid.filebelow { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) }
 .grid.filebelow .f-file { grid-column: 1; grid-row: 1 }
 .grid.filebelow .f-media { grid-column: 1; grid-row: 2 }
-.grid.filebelow .f-read { grid-column: 2; grid-row: 1 / span 2 }
-@media (max-width: 1100px) { .grid.filebelow { grid-template-columns: minmax(0, 1fr) } .grid.filebelow .f-read { grid-column: 1; grid-row: 3 } }
+.grid.filebelow .f-read { grid-column: 2; grid-row: 1 / span 3 }
+.grid.filebelow .f-qual { grid-column: 1; grid-row: 3 }
+@media (max-width: 1100px) { .grid.filebelow { grid-template-columns: minmax(0, 1fr) } .grid.filebelow .f-read { grid-column: 1; grid-row: 4 } }
+/* Quality of a file (quality.ts): the verdict, then each part with its grade */
+.qual { display: flex; flex-direction: column; gap: 10px }
+.qual .qv { font-weight: 600 }
+.qual .qa { display: flex; gap: 9px; align-items: flex-start; line-height: 1.45 }
+.qual .qa > svg { flex: none; margin-top: 2px }
+.qual .qg { margin-left: 8px; font-size: 11.5px; color: var(--sx-ink-3) }
+.qual .q-good > svg, .qual .qv.q-good { color: var(--sx-ok) }
+.qual .q-fair > svg, .qual .qv.q-fair { color: var(--sx-warn) }
+.qual .q-poor > svg, .qual .qv.q-poor { color: var(--sx-danger) }
 /* Mini-GOV setup (GovSetup.tsx): numbered steps of the download */
 .gov .steps { margin: 6px 0; padding-left: 20px; display: grid; gap: 6px }
 /* Settings in sections (Overlays.tsx): a list of sections on the left, the section on the right */
@@ -772,6 +782,8 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .ldbox div { display: flex; flex-direction: column; gap: 3px }
 .ldbox b { font-size: 14.5px }
 .ldbox span { color: var(--sx-ink-3); font-size: 12.5px }
+.ldbox .ldtally { font-variant-numeric: tabular-nums; color: var(--sx-ink-2) }
+.ldbox .ldtally.warn { color: var(--sx-warn) }
 @keyframes kd-fade { from { opacity: 0 } }
 
 /* ---------- Tree canvas (D25, docs/baum-leinwand.md) ---------- */
@@ -1036,3 +1048,22 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 /* How far a countable loading step is */
 .ldbar { display: block; width: 240px; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--kd-line); overflow: hidden }
 .ldbar i { display: block; height: 100%; background: var(--sx-accent); transition: width .2s ease-out }
+
+/* Consolidate (views/Consolidate.tsx): areas on the left, the output with its ways on the right */
+.grid.consolidate { grid-template-columns: minmax(170px, 230px) minmax(0, 1fr); align-items: start }
+.grid.consolidate > .card { grid-column: auto }
+.consolidate .cons-areas { display: flex; flex-direction: column; gap: 2px }
+.consolidate .cons-areas .row { padding: 6px 8px; border-radius: var(--sx-radius-s, 6px) }
+.consolidate .cons-areas .row.on { background: var(--sx-accent-soft); color: var(--sx-accent-ink); font-weight: 600 }
+.consolidate .cons-way { padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--kd-line) 60%, transparent) }
+.consolidate .cons-way:last-of-type { border-bottom: 0 }
+.consolidate .cons-way p { margin: 4px 0 8px }
+.consolidate .btn:disabled { opacity: .45; cursor: default }
+.consolidate .cons-contents h4 { margin: 8px 0 6px; font-size: 12.5px; font-weight: 600; color: var(--sx-ink-2) }
+.consolidate .cons-item { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; line-height: 1.45 }
+.consolidate .cons-item > svg { flex: none; margin-top: 3px; color: var(--sx-ok) }
+.consolidate .cons-item.off > svg, .consolidate .cons-item[data-plan] > svg { color: var(--sx-ink-3) }
+.consolidate .cons-item.warn > svg { color: var(--sx-warn) }
+.consolidate .cons-list { margin-top: 6px; max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px }
+.consolidate .cons-list .kvp { display: flex; justify-content: space-between; gap: 12px }
+.consolidate .cons-list .n { color: var(--sx-ink-3); font-variant-numeric: tabular-nums }

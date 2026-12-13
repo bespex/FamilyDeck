@@ -3,6 +3,7 @@
 // sentence counted.
 import type { Data, Person, Place } from "./data";
 import { NO_REGION, stations } from "./data";
+import { wayOf } from "./centre";
 import { km, lonLat } from "./map/project";
 import { get } from "./store";
 import type { RoomFine } from "./backend";
@@ -10,30 +11,29 @@ import type { RoomFine } from "./backend";
 /** The radius of a room by its size, as the core groups them (places/rooms.rs). */
 export const ROOM_KM: Record<RoomFine, number> = { tight: 6, mid: 10, wide: 18 };
 
-/** Where a life began and where it ended up: the kinds of events that tell either. */
-const START = new Set(["BIRT", "baptism"]);
-const END = new Set(["DEAT", "burial", "cremation", "RESI"]);
 /** From here on a move is far: it is told by province (or country), not by the room it went to. */
 export const FAR_KM = 50;
 
-/** Where a life began and where it ended up, on no level yet: the first station with a birth or
- *  baptism, the last with a death, burial or residence. */
+/** What the moves read of a project: people, families and places. */
+type Kin = Pick<Data, "PI" | "FI" | "PLACES">;
+
+/** Where a generation started and where it arrived (src/centre.ts, D44): from the centre of the
+ *  parents' life, or the person's own birth, to the centre of the person's own life. A wedding
+ *  elsewhere makes no move. */
 interface Journey {
   start: { pl: string; y: number | null };
   end: { pl: string; y: number | null };
   km: number | null;
 }
-function journey(p: Person, PLACES: Record<string, Place>): Journey | null {
-  const st = stations(p, PLACES);
-  const start = st.find((e) => START.has(e.t)) ?? null;
-  const end = [...st].reverse().find((e) => END.has(e.t)) ?? null;
-  if (!start || !end || start === end || start.pl === end.pl) return null;
-  const [ca, cb] = [lonLat(PLACES, start.pl), lonLat(PLACES, end.pl)];
-  return { start: { pl: start.pl!, y: start.y }, end: { pl: end.pl!, y: end.y }, km: ca && cb ? km(ca, cb) : null };
+function journey(p: Person, d: Kin): Journey | null {
+  const w = wayOf(p, d.PI, d.FI, d.PLACES);
+  if (!w) return null;
+  const [ca, cb] = [lonLat(d.PLACES, w.from.pl), lonLat(d.PLACES, w.to.pl)];
+  return { start: w.from, end: { pl: w.to.pl, y: w.to.y }, km: ca && cb ? km(ca, cb) : null };
 }
 
-/** A person who changed the centre of their life: born or baptised in one region, died, buried or
- *  last living in another. A wedding in the next parish with a return home is no move. */
+/** A person who lived in another region than the parents did (or, without parents, than the one
+ *  of the person's birth). A wedding in the next parish with a return home is no move. */
 export interface Relocation {
   p: string;
   from: string;
@@ -49,8 +49,9 @@ export interface Relocation {
   states: [string | undefined, string | undefined];
 }
 
-export function relocation(p: Person, PLACES: Record<string, Place>): Relocation | null {
-  const j = journey(p, PLACES);
+export function relocation(p: Person, d: Kin): Relocation | null {
+  const { PLACES } = d;
+  const j = journey(p, d);
   if (!j) return null;
   const [a, b] = [PLACES[j.start.pl], PLACES[j.end.pl]];
   const [from, to] = [a?.region, b?.region];
@@ -59,6 +60,7 @@ export function relocation(p: Person, PLACES: Record<string, Place>): Relocation
   // door, not a move (docs/raeume.md section 6)
   const s = get();
   if (s.regionLevel === "room" && j.km != null && j.km < ROOM_KM[s.roomFine]) return null;
+  // The first station in the new region; the start's year is the parents' at times, so any later
   const arrived = stations(p, PLACES).find((e) => e.y != null && e.y >= (j.start.y ?? -Infinity) && PLACES[e.pl!]?.region === to);
   return { p: p.id, from, to, a: j.start.pl, b: j.end.pl, km: j.km, y: arrived?.y ?? j.end.y ?? null, states: [a.levels?.state, b.levels?.state] };
 }
@@ -91,7 +93,7 @@ export function homeState(d: Data): string | undefined {
 export type FarKind = "abroad" | "in" | "far";
 export function farMove(p: Person, d: Data): (Relocation & { kind: FarKind }) | null {
   const { PLACES } = d;
-  const j = journey(p, PLACES);
+  const j = journey(p, d);
   if (!j) return null;
   const [a, b] = [PLACES[j.start.pl], PLACES[j.end.pl]];
   const [sa, sb] = [countryOf(a), countryOf(b)];
@@ -115,7 +117,7 @@ export interface Flow {
 export function flows(d: Data, people: Person[]): Flow[] {
   const by: Record<string, Relocation[]> = {};
   people.forEach((p) => {
-    const r = relocation(p, d.PLACES);
+    const r = relocation(p, d);
     if (r) (by[`${r.from}\t${r.to}`] ??= []).push(r);
   });
   return Object.values(by).map((moves) => {

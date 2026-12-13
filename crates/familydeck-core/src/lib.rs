@@ -3,6 +3,7 @@
 //! points to. The Tauri side only translates between this crate and the interface.
 
 pub mod db;
+pub mod export;
 pub mod gedcom;
 pub mod import;
 pub mod media;
@@ -22,7 +23,9 @@ pub enum Error {
     NoGedcom,
     #[error("Not a GEDCOM file")]
     NotGedcom,
-    #[error("This file is a web page, not a GEDCOM file. The download saved the page instead of the file. On GitHub choose “Raw” or “Download raw file”, elsewhere the download link of the file itself.")]
+    #[error(
+        "This file is a web page, not a GEDCOM file. The download saved the page instead of the file. On GitHub choose “Raw” or “Download raw file”, elsewhere the download link of the file itself."
+    )]
     WebPage,
     #[error("Not a FamilyDeck project")]
     NoProject,
@@ -44,6 +47,8 @@ pub enum Error {
     Damaged(&'static str),
     #[error("Not a Mini-GOV file: {0}")]
     NotMiniGov(&'static str),
+    #[error("The copy must not replace the project's own GEDCOM file")]
+    Original,
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

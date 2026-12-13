@@ -344,6 +344,8 @@ const WHY: [PlaceWhy, string][] = [
   ["contradicted", "The land or district the text names fits no place of this name: the text may name the wrong one."],
   ["landscape", "Far from the other places naming the same landscape: one spelling may name a district elsewhere."],
   ["unknown_district", "Found only a place whose district is unknown, while the text names one."],
+  ["far", "The text names nothing the directories know, and the places of its name lie far from the family: no location until you choose one."],
+  ["bare", "The text names nothing the directories know, and only a hamlet carries the name: perhaps a region or a town the directories lack."],
   ["beside", "Missing in the place directories: lies at the place its text names next."],
   ["district", "Missing in the place directories: lies in the middle or the town of its district."],
 ];

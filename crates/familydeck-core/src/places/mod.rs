@@ -12,6 +12,7 @@ pub mod gazetteer;
 pub mod geo;
 pub mod gov;
 pub mod info;
+pub mod mend;
 pub mod rooms;
 
 use std::collections::HashMap;
@@ -108,6 +109,8 @@ pub struct Directory {
     /// Names of states and lands, for the near matches of section 3 (typing errors, additions).
     wide: Vec<(String, usize)>,
     by_item: HashMap<String, Vec<usize>>,
+    /// The words of its names with a letter beyond ASCII, as written (`mend`)
+    pub marked: Vec<(String, u32)>,
 }
 
 /// What a part of a text was found as in the directory.
@@ -163,6 +166,7 @@ impl Directory {
         let mut by_abbr: HashMap<String, Vec<usize>> = HashMap::new();
         let mut wide = Vec::new();
         let mut by_item: HashMap<String, Vec<usize>> = HashMap::new();
+        let mut marked = HashMap::new();
         for line in text.lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()) {
             let col: Vec<&str> = line.split('\t').collect();
             if col.len() < 5 {
@@ -191,6 +195,9 @@ impl Directory {
                 })
                 .collect();
             let names: Vec<&str> = col[4].split('|').collect();
+            for n in names.iter().filter(|n| !n.is_ascii()) {
+                mend::words_of(n, &mut marked);
+            }
             let i = entries.len();
             for n in &names {
                 let k = key(n);
@@ -215,7 +222,7 @@ impl Directory {
                 within,
             });
         }
-        Directory { entries, by_name, by_abbr, wide, by_item }
+        Directory { entries, by_name, by_abbr, wide, by_item, marked: marked.into_iter().collect() }
     }
 
     /// The entry of a Wikidata item.
@@ -394,13 +401,60 @@ pub fn bare_key(name: &str) -> String {
 /// Words that name a congregation or a building, not where it stands ("Evangelisch, Village, …"):
 /// a part made of them alone is no place. The text itself stays in the import.
 const NOT_PLACE_WORDS: &[&str] = &[
-    "evangelisch", "evangelische", "evangelischer", "ev", "evang", "luth", "lutherisch", "lutherische", "katholisch",
-    "katholische", "kath", "roem", "rk", "reformiert", "reformierte", "ref", "kirche", "kirchengemeinde", "church",
-    "friedhof", "cemetery", "kapelle", "chapel", "krankenhaus", "hospital", "und", "st", "sankt",
+    "evangelisch",
+    "evangelische",
+    "evangelischer",
+    "ev",
+    "evang",
+    "luth",
+    "lutherisch",
+    "lutherische",
+    "katholisch",
+    "katholische",
+    "kath",
+    "roem",
+    "rk",
+    "reformiert",
+    "reformierte",
+    "ref",
+    "kirche",
+    "kirchengemeinde",
+    "church",
+    "friedhof",
+    "cemetery",
+    "kapelle",
+    "chapel",
+    "krankenhaus",
+    "hospital",
+    "und",
+    "st",
+    "sankt",
     // The same in the other languages of the records
-    "evangelical", "lutheran", "catholic", "reformed", "protestant", "methodist", "baptist", "presbyterian", "episcopal",
-    "kerk", "kirke", "kyrka", "eglise", "chiesa", "iglesia", "kerkhof", "begraafplaats", "kirkegard", "kyrkogard",
-    "graveyard", "burial", "ground", "and", "of", "the",
+    "evangelical",
+    "lutheran",
+    "catholic",
+    "reformed",
+    "protestant",
+    "methodist",
+    "baptist",
+    "presbyterian",
+    "episcopal",
+    "kerk",
+    "kirke",
+    "kyrka",
+    "eglise",
+    "chiesa",
+    "iglesia",
+    "kerkhof",
+    "begraafplaats",
+    "kirkegard",
+    "kyrkogard",
+    "graveyard",
+    "burial",
+    "ground",
+    "and",
+    "of",
+    "the",
 ];
 
 /// Whether a part names only a congregation or a building.
@@ -449,7 +503,12 @@ pub fn split(text: &str, dir: &Directory) -> Vec<Part> {
         // A name of several meanings ("Friesland": a Dutch province, a German district, a
         // landscape) means those in the state the text names, where there are any
         if !states.is_empty() {
-            let inside: Vec<usize> = found.entries.iter().copied().filter(|&e| dir.entries[e].levels.contains(&Level::State) || in_states(dir, &dir.entries[e], &states)).collect();
+            let inside: Vec<usize> = found
+                .entries
+                .iter()
+                .copied()
+                .filter(|&e| dir.entries[e].levels.contains(&Level::State) || in_states(dir, &dir.entries[e], &states))
+                .collect();
             if !inside.is_empty() {
                 found.entries = inside;
             }
@@ -468,7 +527,8 @@ pub fn split(text: &str, dir: &Directory) -> Vec<Part> {
         let known = dir.levels_of(&found.entries);
         // A landscape beside a district: the two are separate orders ("Ostfriesland, Hannover, …"
         // read with Hannover as a district), so the landscape may stand at the district's level
-        let landscape = ceiling == Some(Level::Region) && !found.entries.is_empty() && found.entries.iter().all(|&e| dir.entries[e].landscape);
+        let landscape =
+            ceiling == Some(Level::Region) && !found.entries.is_empty() && found.entries.iter().all(|&e| dir.entries[e].landscape);
         let fitting = known.iter().copied().find(|&l| below(l, ceiling) || (landscape && l == Level::Region));
         let entries = |l: Level| found.entries.iter().copied().filter(|&e| dir.entries[e].levels.contains(&l)).collect::<Vec<_>>();
         let mut part = Part { text: (*t).into(), level: None, entries: vec![], could_be: None, approx: false };
@@ -523,7 +583,8 @@ fn in_states(dir: &Directory, e: &Entry, states: &[usize]) -> bool {
 /// name that exists today. A historical state counts where the text names it so, or where what it
 /// names lay in it ("Brünn, Mähren, Österreich").
 fn narrow_states(dir: &Directory, parts: &mut [Part]) {
-    let below: Vec<usize> = parts.iter().filter(|p| matches!(p.level, Some(Level::Land | Level::Region))).flat_map(|p| p.entries.iter().copied()).collect();
+    let below: Vec<usize> =
+        parts.iter().filter(|p| matches!(p.level, Some(Level::Land | Level::Region))).flat_map(|p| p.entries.iter().copied()).collect();
     for p in parts.iter_mut().filter(|p| p.level == Some(Level::State) && p.entries.len() > 1) {
         let holds = |s: usize, e: usize| {
             let (s, e) = (&dir.entries[s].item, &dir.entries[e]);
@@ -545,13 +606,20 @@ mod tests {
         let dir = Directory::shipped();
         let state = |text: &str| -> Vec<String> {
             let parts = split(text, dir);
-            parts.iter().find(|p| p.level == Some(Level::State)).map(|p| p.entries.iter().map(|&e| dir.entries[e].item.clone()).collect()).unwrap_or_default()
+            parts
+                .iter()
+                .find(|p| p.level == Some(Level::State))
+                .map(|p| p.entries.iter().map(|&e| dir.entries[e].item.clone()).collect())
+                .unwrap_or_default()
         };
         // Today's republic where nothing else is said, so it contradicts Germany
         assert_eq!(state("Erfundenhof, Österreich"), vec!["Q40".to_string()]);
         // A name of several meanings below a state: the one in that state
         let friesland = &split("Erfundenhof, Friesland, Germany", dir)[1];
-        assert!(friesland.entries.iter().all(|&e| dir.entries[e].countries.iter().any(|c| c == "Q183") || dir.entries[e].countries.is_empty()), "{friesland:?}");
+        assert!(
+            friesland.entries.iter().all(|&e| dir.entries[e].countries.iter().any(|c| c == "Q183") || dir.entries[e].countries.is_empty()),
+            "{friesland:?}"
+        );
     }
 
     #[test]

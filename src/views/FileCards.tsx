@@ -2,14 +2,15 @@
 // whose import gave no people; otherwise it is the last chapter of the profile (`below`).
 
 import { Fragment, type ReactNode } from "react";
-import { FileText, Images, Info, X, FolderSearch } from "lucide-react";
+import { CircleCheck, CircleX, FileText, FolderSearch, Gauge, Images, Info, TriangleAlert, X } from "lucide-react";
 import { LOCALE, T, t, tError } from "../i18n";
-import { update, useApp, type MediaTab } from "../store";
+import { get, update, useApp, type MediaTab } from "../store";
 import { FOUND_LABEL } from "./Media";
 import { data } from "../data";
 import { go } from "../actions";
 import { fmt } from "../components/Frame";
 import { setSetting } from "../backend";
+import { ASPECT, assess, VERDICT, type Assessment, type Grade } from "../quality";
 
 /** How far the places are curated (docs/orte.md section 10). */
 const STAGE: Record<number, string> = { 1: "merged by text", 2: "curated with the directory", 3: "{n} on the map" };
@@ -60,6 +61,52 @@ const ENCODING: Record<string, string> = { utf8: "read as UTF-8", "utf8-bom": "r
 const ENDS: Record<string, string> = { crlf: "Windows line ends", lf: "Unix line ends", mixed: "mixed line ends", cr: "old Mac line ends", none: "one line" };
 
 const DIALECT: Record<string, string> = { ancestry: "Ancestry", "roots-magic": "RootsMagic", standard: "Standard" };
+
+const GRADE_ICON: Record<Grade, typeof CircleCheck> = { good: CircleCheck, fair: TriangleAlert, poor: CircleX };
+const GRADE_LABEL: Record<Grade, string> = { good: "good", fair: "with gaps", poor: "weak" };
+
+/** How good the file's data are (`quality.ts`), of the project open now. */
+export function assessed(): Assessment | null {
+  const p = get().project;
+  if (!p?.import) return null;
+  const d = data();
+  return assess(p, { places: d.places, placeTexts: d.placeTexts, placeMended: d.placeMended });
+}
+
+/** The parts of the assessment, each with its grade and sentences; a click goes where to look closer. */
+export function QualityList({ a, onGo }: { a: Assessment; onGo?: () => void }) {
+  return (
+    <div className="qual">
+      <div className={`qv q-${a.grade}`}>{t(VERDICT[a.grade])}</div>
+      {a.aspects.map((x) => {
+        const Icon = GRADE_ICON[x.grade];
+        const target = x.go;
+        return (
+          <div key={x.key} className={`qa q-${x.grade}`}>
+            <Icon size={16} />
+            <div>
+              <b
+                className={target ? "lnk" : undefined}
+                onClick={target ? () => { onGo?.(); go(target); } : undefined}
+              >
+                {t(ASPECT[x.key])}
+              </b>
+              <span className="qg">{t(GRADE_LABEL[x.grade])}</span>
+              <div>{t(x.say, fmtVars(x.vars))}</div>
+              {x.more.map((m) => (
+                <div key={m.say} className="unc">
+                  {t(m.say, fmtVars(m.vars))}
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const fmtVars = (v: Record<string, number>) => Object.fromEntries(Object.entries(v).map(([k, n]) => [k, fmt(n)]));
 
 /** `below`: in the profile of a project whose people are read; the chapters above say the rest. */
 export function FileCards({ below = false }: { below?: boolean }) {
@@ -145,6 +192,15 @@ export function FileCards({ below = false }: { below?: boolean }) {
           </div>
         </Card>
 
+        {p.import && (() => {
+          const a = assessed();
+          return a ? (
+            <Card title={t("Quality")} icon={<Gauge size={16} />} span={below ? "f-qual" : "s4"}>
+              <QualityList a={a} />
+            </Card>
+          ) : null;
+        })()}
+
         <Card title={t("Media")} icon={<Images size={16} />} span={below ? "f-media" : "s4"} foot={
             m.missing + m.ambiguous > 0 && p.import ? (
               <button className="act" onClick={() => update({ dialog: "mediaroots" })}>
@@ -197,6 +253,12 @@ export function FileCards({ below = false }: { below?: boolean }) {
               <>
                 <span>{t("Unreadable characters")}</span>
                 <span className="warn">{fmt(p.undecodable)}</span>
+              </>
+            )}
+            {p.lost > 0 && (
+              <>
+                <span title={t("The file itself writes � where a program lost umlauts and accents before. Place names are mended from the place directories where one word fits.")}>{t("Characters lost in the file")}</span>
+                <span className="warn">{fmt(p.lost)}</span>
               </>
             )}
           </div>

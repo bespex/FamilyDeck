@@ -37,20 +37,31 @@ fn main() {
                 by.entry(m.as_str()).or_default().push(p.id.as_str());
             }
         }
-        let inroom: usize = data.places.iter().filter(|p| p.rooms.contains_key(fine.key())).map(|p| events.get(p.id.as_str()).copied().unwrap_or(0)).sum();
+        let inroom: usize =
+            data.places.iter().filter(|p| p.rooms.contains_key(fine.key())).map(|p| events.get(p.id.as_str()).copied().unwrap_or(0)).sum();
         let mut sizes: Vec<usize> = by.values().map(|v| v.len()).collect();
         sizes.sort();
         let mut weights: Vec<usize> = by.values().map(|v| v.iter().map(|p| events.get(p).copied().unwrap_or(0)).sum()).collect();
         weights.sort();
-        let reach: Vec<f64> = by.iter().flat_map(|(m, v)| v.iter().filter_map(|p| Some(km(*at.get(p)?, *at.get(m)?))).collect::<Vec<_>>()).collect();
+        let reach: Vec<f64> =
+            by.iter().flat_map(|(m, v)| v.iter().filter_map(|p| Some(km(*at.get(p)?, *at.get(m)?))).collect::<Vec<_>>()).collect();
         let far = reach.iter().cloned().fold(0.0, f64::max);
         let q = |v: &Vec<usize>, f: f64| v.get(((v.len() as f64 - 1.0) * f) as usize).copied().unwrap_or(0);
         let big = weights.iter().rev().take(10).sum::<usize>();
         println!(
             "{:>5}: rooms {:>4} | places per room median {} p90 {} max {} | events per room median {} p90 {} max {} | rooms with >= 20 events {} | top 10 rooms hold {:.0}% | farthest place from main {:.1} km | events in a room {:.0}%",
-            fine.key(), sizes.len(), q(&sizes, 0.5), q(&sizes, 0.9), sizes.last().unwrap_or(&0),
-            q(&weights, 0.5), q(&weights, 0.9), weights.last().unwrap_or(&0),
-            weights.iter().filter(|&&w| w >= 20).count(), 100.0 * big as f64 / all.max(1) as f64, far, 100.0 * inroom as f64 / all.max(1) as f64
+            fine.key(),
+            sizes.len(),
+            q(&sizes, 0.5),
+            q(&sizes, 0.9),
+            sizes.last().unwrap_or(&0),
+            q(&weights, 0.5),
+            q(&weights, 0.9),
+            weights.last().unwrap_or(&0),
+            weights.iter().filter(|&&w| w >= 20).count(),
+            100.0 * big as f64 / all.max(1) as f64,
+            far,
+            100.0 * inroom as f64 / all.max(1) as f64
         );
     }
 }

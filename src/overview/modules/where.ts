@@ -70,7 +70,7 @@ export const where: Build<WherePic> = (d, s, c) => {
   const pic: WherePic = { places: places.slice(0, c.coords ? 60 : 8), arcs, epochs: regionSequence(s.people, d), coords: c.coords };
 
   const basis: Sentence[] = [{ key: "{events} with a place, at {places}.", values: { events: counted(places.reduce((n, x) => n + x.n, 0), "event"), places: counted(places.length, "place") } }];
-  basis.push({ key: "A move: born or baptised in one region, died, buried or last living in another, at least {n} people. Far: more than {km} km, told by province, from {f} people; abroad from one. The head names the most telling: most people times kilometres.", values: { n: MIN_MOVE, km: FAR_KM, f: MIN_FAR } });
+  basis.push({ key: "A move: the centre of a life lies in another region than that of the parents (or, without parents, than the birthplace), at least {n} people. The centre is where the children were born, else where the person lived, died or was buried; a wedding elsewhere makes no move. Far: more than {km} km, told by province, from {f} people; abroad from one. The head names the most telling: most people times kilometres.", values: { n: MIN_MOVE, km: FAR_KM, f: MIN_FAR } });
   basis.push({ key: "The band shows the most frequent region of each generation ({g} years).", values: { g: 30 } });
   if (!c.coords) basis.push({ key: "Events per place. A map needs places with coordinates." });
 

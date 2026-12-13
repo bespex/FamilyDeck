@@ -106,8 +106,21 @@ fn geonames(dir: &Directory, own: Option<u32>, name: &str, at: Option<(f64, f64)
         return None;
     }
     // A unit is a Wikidata item where GeoNames knows it, otherwise a name
-    let units = col[5].split(',').filter(|u| !u.is_empty()).map(|u| dir.lookup_item(u).first().map(|&e| dir.entries[e].name.clone()).unwrap_or_else(|| u.to_owned())).collect();
-    Some(Source { id: id.to_string(), kind: col[3].clone(), names: col[6].split('|').map(str::to_owned).collect(), lat: col[1].parse().ok()?, lon: col[2].parse().ok()?, units, zip: None, chosen })
+    let units = col[5]
+        .split(',')
+        .filter(|u| !u.is_empty())
+        .map(|u| dir.lookup_item(u).first().map(|&e| dir.entries[e].name.clone()).unwrap_or_else(|| u.to_owned()))
+        .collect();
+    Some(Source {
+        id: id.to_string(),
+        kind: col[3].clone(),
+        names: col[6].split('|').map(str::to_owned).collect(),
+        lat: col[1].parse().ok()?,
+        lon: col[2].parse().ok()?,
+        units,
+        zip: None,
+        chosen,
+    })
 }
 
 fn gov(own: Option<u32>, name: &str, at: Option<(f64, f64)>) -> Option<Source> {
@@ -120,7 +133,13 @@ fn gov(own: Option<u32>, name: &str, at: Option<(f64, f64)>) -> Option<Source> {
 pub fn place_info(conn: &Connection, place: &str) -> Result<Option<PlaceInfo>> {
     let Some((name, levels, lat, lon, gn)) = conn
         .query_row("SELECT name, levels, lat, lon, gn FROM geo_place WHERE id = ?1", [place], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<f64>>(2)?, r.get::<_, Option<f64>>(3)?, r.get::<_, Option<u32>>(4)?))
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, Option<f64>>(2)?,
+                r.get::<_, Option<f64>>(3)?,
+                r.get::<_, Option<u32>>(4)?,
+            ))
         })
         .optional()?
     else {
@@ -146,15 +165,35 @@ pub fn place_info(conn: &Connection, place: &str) -> Result<Option<PlaceInfo>> {
                     dir.entries[e]
                         .within
                         .iter()
-                        .filter_map(|x| dir.lookup_item(&x.item).first().map(|&o| Unit { item: Some(x.item.clone()), name: dir.entries[o].name.clone(), from: x.from, to: x.to }))
+                        .filter_map(|x| {
+                            dir.lookup_item(&x.item).first().map(|&o| Unit {
+                                item: Some(x.item.clone()),
+                                name: dir.entries[o].name.clone(),
+                                from: x.from,
+                                to: x.to,
+                            })
+                        })
                         .collect()
                 })
                 .unwrap_or_default();
-            Some(LevelInfo { level: k.to_owned(), written: w, unit: e.map(|e| unit(dir, e)), landscape: e.is_some_and(|e| dir.entries[e].landscape), within })
+            Some(LevelInfo {
+                level: k.to_owned(),
+                written: w,
+                unit: e.map(|e| unit(dir, e)),
+                landscape: e.is_some_and(|e| dir.entries[e].landscape),
+                within,
+            })
         })
         .collect();
     let at = lat.zip(lon);
-    Ok(Some(PlaceInfo { id: place.to_owned(), geonames: geonames(dir, gn.filter(|&g| g < gov::FIRST_ID), &name, at), gov: gov(gn.filter(|&g| g >= gov::FIRST_ID), &name, at), name, texts, levels }))
+    Ok(Some(PlaceInfo {
+        id: place.to_owned(),
+        geonames: geonames(dir, gn.filter(|&g| g < gov::FIRST_ID), &name, at),
+        gov: gov(gn.filter(|&g| g >= gov::FIRST_ID), &name, at),
+        name,
+        texts,
+        levels,
+    }))
 }
 
 #[cfg(test)]

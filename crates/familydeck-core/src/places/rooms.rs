@@ -179,7 +179,8 @@ fn spots(conn: &Connection) -> Result<Vec<Spot>> {
         .prepare("SELECT id, lat, lon, near FROM geo_place WHERE kind = 'place' ORDER BY id")?
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
         .collect::<rusqlite::Result<_>>()?;
-    let own: HashMap<&str, (f64, f64)> = rows.iter().filter_map(|(id, la, lo, _)| Some((id.as_str(), (la.as_ref().copied()?, lo.as_ref().copied()?)))).collect();
+    let own: HashMap<&str, (f64, f64)> =
+        rows.iter().filter_map(|(id, la, lo, _)| Some((id.as_str(), (la.as_ref().copied()?, lo.as_ref().copied()?)))).collect();
     Ok(rows
         .iter()
         .filter_map(|(id, _, _, near)| {
@@ -206,7 +207,10 @@ pub fn compute(conn: &Connection) -> Result<State> {
     }
     let input: Option<String> = tx.query_row("SELECT value FROM geo_state WHERE key = 'input'", [], |r| r.get(0)).ok();
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
-    tx.execute("INSERT OR REPLACE INTO geo_state (key, value) VALUES ('rooms', ?1), ('rooms_at', ?2)", params![input.unwrap_or_default(), now.to_string()])?;
+    tx.execute(
+        "INSERT OR REPLACE INTO geo_state (key, value) VALUES ('rooms', ?1), ('rooms_at', ?2)",
+        params![input.unwrap_or_default(), now.to_string()],
+    )?;
     tx.commit()?;
     state(conn)
 }
@@ -282,7 +286,9 @@ mod tests {
 
     #[test]
     fn the_same_places_give_the_same_rooms_in_any_order() {
-        let s: Vec<Spot> = (0..40).map(|i| spot(&format!("p{i:02}"), 53.0 + (i * 7 % 13) as f64 * 0.05, 7.0 + (i * 5 % 11) as f64 * 0.07, 1 + (i % 5) as u32)).collect();
+        let s: Vec<Spot> = (0..40)
+            .map(|i| spot(&format!("p{i:02}"), 53.0 + (i * 7 % 13) as f64 * 0.05, 7.0 + (i * 5 % 11) as f64 * 0.07, 1 + (i % 5) as u32))
+            .collect();
         let mut r = s.clone();
         r.reverse();
         assert_eq!(group(&s, Fine::Mid), group(&r, Fine::Mid));

@@ -135,7 +135,7 @@ export function trend(d: Data, people: Person[]): Trend {
     }),
   );
 
-  const moves = people.map((p) => relocation(p, d.PLACES)).filter((r) => r?.y != null);
+  const moves = people.map((p) => relocation(p, d)).filter((r) => r?.y != null);
   const abroad = counts(decs, moves.filter((r) => r!.states[0] && r!.states[1] && r!.states[0] !== r!.states[1]).map((r) => r!.y!)).n;
 
   const life: [number, number][] = [];

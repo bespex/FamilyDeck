@@ -9,6 +9,7 @@ import { Overlays } from "./components/Overlays";
 import { Viewer } from "./components/Viewer";
 import { Media, MediaTools } from "./views/Media";
 import { FileCards } from "./views/FileCards";
+import { Consolidate } from "./views/Consolidate";
 import { Overview, OverviewTools } from "./views/Overview";
 import { Planned } from "./views/Planned";
 import { Start } from "./views/Start";
@@ -40,6 +41,7 @@ export default function App() {
     graph: [<Graph />, <GraphTools />],
     tree: [<Tree />, null],
     review: [<Review />, <ReviewTools />],
+    consolidate: [<Consolidate />, null],
     map: [<MapCanvas />, null],
     ...(s.demo ? { notes: [<Notes />, <NotesTools />] } : {}),
   };

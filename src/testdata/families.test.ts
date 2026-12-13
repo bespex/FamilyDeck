@@ -87,8 +87,8 @@ test("curated or original: two spellings are one place or two, and a place condi
   const curated = fromCore(raw, "region", "curated");
   const original = fromCore(raw, "region", "original");
   expect([curated.places.length, original.places.length]).toEqual([1, 2]);
-  // One place: no move; two texts: the file writes two
-  expect([curated.MOVES.length, original.MOVES.length]).toEqual([0, 1]);
+  // One place: no station change; two texts: the file writes two
+  expect([curated.TRIPS.length, original.TRIPS.length]).toEqual([0, 1]);
   expect(original.regions).toEqual([]);
   setData(original);
   expect(match(original.P[0], { place: "t1" })).toBe(true);

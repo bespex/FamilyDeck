@@ -25,7 +25,9 @@ Alle fünf Schichten stehen (`gedcom::decode`, `parse_line`, `records::read`, `m
   UTF-8 wird als UTF-8 gelesen, auch wenn `CHAR ANSEL` dasteht. Nur wenn die Bytes kein UTF-8 sind, zählt
   `CHAR`: `ANSEL` wird als ANSEL gelesen (Zeichen vor dem Buchstaben, zu einem Zeichen zusammengesetzt),
   `UTF-8` mit Ersatz der kaputten Bytes, alles andere als Windows-1252. Bytes ohne Bedeutung werden zu
-  `U+FFFD` und gezählt.
+  `U+FFFD` und gezählt. Steht `U+FFFD` schon in der Datei („�“, Umlaute vor dem Export verloren, oft mit
+  `CHAR ANSI` und gültigem UTF-8), wird es getrennt gezählt (`lost`): Die Bytes geben die Buchstaben nicht
+  zurück. Ortsnamen ergänzt die Ortsbestimmung aus den Verzeichnissen (D41, `places/mend.rs`).
 - **Zeilen:** Zeilenenden in jeder Mischung, Leerzeilen, Einrückung und Tabulatoren statt Leerzeichen
   stören nicht. Zeilen über 255 Zeichen werden gelesen und gezählt. Eine Zeile ohne Stufe oder Tag wird
   übersprungen und gemeldet.

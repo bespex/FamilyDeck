@@ -7,6 +7,7 @@ import type { Dataset, DatasetEvent, PlaceOption, RoomState } from "./backend";
 import { t } from "./i18n";
 import { get } from "./store";
 import { demo, THIS_YEAR, type Status } from "./demo/data";
+import { genMoves, type GenMove } from "./centre";
 
 export { FLIGHT, THIS_YEAR, type Status } from "./demo/data";
 
@@ -18,8 +19,9 @@ export type EventType = string;
 
 /** Why a place lies where it lies, where its texts and the directories leave it open: at the
  *  neighbour its text names, in the middle or town of its district, land or district fitting no
- *  place of its name, far from the places naming its landscape, of unknown district. */
-export type PlaceWhy = "beside" | "district" | "contradicted" | "landscape" | "unknown_district";
+ *  place of its name, far from the places naming its landscape, of unknown district, a bare name
+ *  fitting only places far from the family (no location), a bare name only a hamlet carries. */
+export type PlaceWhy = "beside" | "district" | "contradicted" | "landscape" | "unknown_district" | "far" | "bare";
 
 export interface Place {
   id: string;
@@ -122,7 +124,14 @@ export interface Data {
   PLACES: Record<string, Place>;
   places: Place[];
   regions: string[];
-  MOVES: Move[];
+  /** The moves of the generations (src/centre.ts, D44): from the parents' centre of life to the
+   *  person's own, one per person at most. The map's arcs, the overview, trend and filter read them. */
+  MOVES: GenMove[];
+  /** The same by person. */
+  MOVE_OF: Record<string, GenMove>;
+  /** Every change of place between two stations of a life, weddings included: the map's arcs when
+   *  "stations" are asked for. */
+  TRIPS: Move[];
   /** Deaths before birth: mistakes real trees have (the demo puts some in on purpose). */
   anomalies: { p: string; died: number; born: number }[];
   /** Places whose text fits several others (docs/orte.md section 4), with the places it could be. */
@@ -135,6 +144,8 @@ export interface Data {
   placeTexts?: { id: string; text: string; place: string; name: string }[];
   /** How far the places are curated (docs/orte.md section 10). */
   placeStage?: number;
+  /** Place texts whose lost letters were found again in the place directories. */
+  placeMended?: number;
   /** Whether the rooms are computed and the places changed since (docs/raeume.md). */
   rooms?: RoomState;
 }
@@ -376,7 +387,7 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
     return f;
   });
 
-  const MOVES: Move[] = [];
+  const TRIPS: Move[] = [];
   const anomalies: Data["anomalies"] = [];
   P.forEach((p) => {
     p.ev = inOrder(p.ev);
@@ -408,15 +419,17 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
 
     let prev: Ev | null = null;
     stations(p, PLACES).forEach((e) => {
-      if (prev && prev.pl !== e.pl) MOVES.push({ p: p.id, from: prev.pl!, to: e.pl!, y: e.y! });
+      if (prev && prev.pl !== e.pl) TRIPS.push({ p: p.id, from: prev.pl!, to: e.pl!, y: e.y! });
       prev = e;
     });
   });
+  const MOVES = genMoves(P, PI, FI, PLACES);
+  const MOVE_OF = Object.fromEntries(MOVES.map((m) => [m.p, m]));
 
   const count: Record<string, number> = {};
   // The named regions; places without one on this level count as "without", but are no region
   P.forEach((p) => p.regions.forEach((r) => r !== NO_REGION && (count[r] = (count[r] ?? 0) + 1)));
   const regions = Object.keys(count).sort((a, b) => count[b] - count[a]);
   const placeTexts = (raw.placeTexts ?? []).map((x) => ({ id: x.id, text: x.text, place: x.place, name: curatedName[x.place] ?? "?" }));
-  return { P, F, PI, FI, PLACES, places: Object.values(PLACES), regions, MOVES, anomalies, placeDoubts: raw.placeDoubts ?? [], original, curatedOf, placeTexts, placeStage: raw.placeStage, rooms: raw.rooms };
+  return { P, F, PI, FI, PLACES, places: Object.values(PLACES), regions, MOVES, MOVE_OF, TRIPS, anomalies, placeDoubts: raw.placeDoubts ?? [], original, curatedOf, placeTexts, placeStage: raw.placeStage, placeMended: raw.placeMended, rooms: raw.rooms };
 }

@@ -37,6 +37,9 @@ pub struct Text {
     pub encoding: Encoding,
     /// Bytes without a meaning in that encoding; each became U+FFFD.
     pub undecodable: usize,
+    /// U+FFFD written in the file itself: characters a program lost before the file came here
+    /// (a file converted to UTF-8 as if it were ASCII). Nothing can bring them back from the bytes.
+    pub lost: usize,
 }
 
 /// `HEAD.CHAR` as the bytes say it, read before the encoding is known. The header is ASCII in every
@@ -54,13 +57,19 @@ fn declared_charset(bytes: &[u8]) -> String {
 /// The bytes decide; `CHAR` in the header is a hint, used only where the bytes leave a choice.
 pub fn decode(bytes: &[u8]) -> Text {
     let replaced = |text: &str| text.chars().filter(|c| *c == '\u{FFFD}').count();
+    // U+FFFD as UTF-8 bytes in the file: lost before, not by this reading
+    let written = |bytes: &[u8]| bytes.windows(3).filter(|w| *w == [0xEF, 0xBF, 0xBD]).count();
     let lossy = |bytes: &[u8], encoding| {
         let text = String::from_utf8_lossy(bytes).into_owned();
-        Text { undecodable: replaced(&text), text, encoding }
+        let lost = written(bytes);
+        Text { undecodable: replaced(&text) - lost, text, encoding, lost }
     };
     let wide = |enc: &'static encoding_rs::Encoding| {
-        let text = enc.decode_with_bom_removal(bytes).0.into_owned();
-        Text { undecodable: replaced(&text), text, encoding: Encoding::Utf16 }
+        let (text, broken) = enc.decode_with_bom_removal(bytes);
+        let text = text.into_owned();
+        // Without errors every U+FFFD stood in the file; with errors they cannot be told apart
+        let (undecodable, lost) = if broken { (replaced(&text), 0) } else { (0, replaced(&text)) };
+        Text { undecodable, text, encoding: Encoding::Utf16, lost }
     };
     if let Some(rest) = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]) {
         return lossy(rest, Encoding::Utf8Bom);
@@ -75,17 +84,17 @@ pub fn decode(bytes: &[u8]) -> Text {
         _ => {}
     }
     if let Ok(text) = std::str::from_utf8(bytes) {
-        return Text { text: text.to_owned(), encoding: Encoding::Utf8, undecodable: 0 };
+        return Text { lost: replaced(text), text: text.to_owned(), encoding: Encoding::Utf8, undecodable: 0 };
     }
     let declared = declared_charset(bytes);
     if declared.contains("ANSEL") {
         let (text, undecodable) = ansel::decode(bytes);
-        Text { text, encoding: Encoding::Ansel, undecodable }
+        Text { text, encoding: Encoding::Ansel, undecodable, lost: 0 }
     } else if declared.contains("UTF") {
         // Says UTF-8 and nearly is: a few broken bytes are better replaced than the whole file misread
         lossy(bytes, Encoding::Utf8)
     } else {
-        Text { text: WINDOWS_1252.decode(bytes).0.into_owned(), encoding: Encoding::Windows1252, undecodable: 0 }
+        Text { text: WINDOWS_1252.decode(bytes).0.into_owned(), encoding: Encoding::Windows1252, undecodable: 0, lost: 0 }
     }
 }
 
@@ -184,6 +193,9 @@ mod tests {
         // Says UTF-8, one byte is broken: replaced and counted, the rest stays right
         let t = decode(b"0 HEAD\n1 CHAR UTF-8\n0 NOTE M\xC3\xBCller \xFF");
         assert_eq!((t.encoding, t.undecodable, t.text.contains("Müller")), (Encoding::Utf8, 1, true));
+        // Valid UTF-8 that carries U+FFFD itself: lost before, nothing undecodable
+        let t = decode("0 HEAD\n1 CHAR ANSI\n0 NOTE M\u{FFFD}ller".as_bytes());
+        assert_eq!((t.encoding, t.undecodable, t.lost), (Encoding::Utf8, 0, 1));
     }
 
     #[test]

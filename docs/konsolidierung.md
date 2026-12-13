@@ -262,6 +262,14 @@ Der Nutzer wählt, je Projekt und jederzeit neu (D31). Die ersten drei Wege sind
    Tabelle. Je Zeile: wo, was steht dort, was soll dort stehen, warum. Der nächste Re-Import hakt ab, was
    erledigt ist.
 
+**Vorstufe: Rahmen und Kopie mit ergänzten Buchstaben (gebaut, D43).** Der Bereich „Konsolidieren“ steht
+als eigene Ansicht neben „Prüfen“: links die Bereiche (Orte, Namen, Daten, Dubletten, Regeln, Protokoll
+als geplant), rechts „Ausgabe“ mit den vier Wegen. Weg 2 arbeitet: Die Kopie entsteht aus den Zeilen des
+Originals (`export.rs`); ersetzt werden nur `PLAC`-Werte mit ergänzten Buchstaben (D41), dazu `CHAR` im
+Kopf, weil die Kopie UTF-8 ist. Unter dem Knopf steht vor dem Schreiben genau, was die Kopie enthält: jede
+ersetzte Ortsangabe mit Zeilenzahl, der Zeichensatz, die unveränderten Zeilen, was beschädigt bleibt,
+und als geplant, was spätere Kopien tragen. Das Original wird nie überschrieben.
+
 Die Wege 2 und 3 schreiben dieselbe Datei; sie unterscheiden sich nur darin, wohin. Was eingearbeitet
 wird, ist wählbar: alle Berichtigungen, nur belegte, nur ein Bereich, nur die gemeinsame Auswahl.
 
@@ -390,6 +398,6 @@ Noch offen:
 
 4. **Überlieferte Form in der berichtigten Datei:** als Notiz, als zweite Form, oder weglassen?
 5. **Verweise zu Personen** in Portalen: bleibt es beim Nein?
-6. **Wie „Prüfen“ und „Konsolidieren“ zueinander stehen:** zwei Bereiche (Vorschlag) oder einer mit zwei
+6. **Entschieden (D43):** „Prüfen“ und „Konsolidieren“ sind zwei Bereiche. Früher offen: zwei Bereiche (Vorschlag) oder einer mit zwei
    Reitern?
 7. **Welche Online-Dienste** überhaupt (hängt an T2).

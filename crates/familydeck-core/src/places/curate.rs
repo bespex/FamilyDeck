@@ -115,26 +115,26 @@ pub fn curate<'a>(texts: impl IntoIterator<Item = (&'a str, &'a str)>, dir: &Dir
             // province Hannover as a district). A margraviate that is a land and a state is not. What
             // stands higher in another country than the text names does not count (a district named
             // like a province abroad): there the district is meant.
-            let states: Vec<usize> = parts
-                .iter()
-                .filter(|p| p.level == Some(Level::State))
-                .flat_map(|p| p.entries.iter().copied())
-                .collect();
+            let states: Vec<usize> =
+                parts.iter().filter(|p| p.level == Some(Level::State)).flat_map(|p| p.entries.iter().copied()).collect();
             let abroad = |e: &super::Entry| {
                 !states.is_empty()
                     && !e.countries.is_empty()
                     && !states.iter().any(|&s| {
                         let s = &dir.entries[s];
-                        e.countries.iter().any(|c| *c == s.item || dir.lookup_item(c).iter().any(|&o| s.agrees(&dir.entries[o], Level::State)))
+                        e.countries
+                            .iter()
+                            .any(|c| *c == s.item || dir.lookup_item(c).iter().any(|&o| s.agrees(&dir.entries[o], Level::State)))
                     })
             };
             let firm = parts
                 .iter()
                 .map(|p| {
                     p.level.is_none_or(|l| {
-                        !dir.lookup(&p.text).iter().map(|&e| &dir.entries[e]).any(|e| {
-                            e.levels.iter().any(|&k| k > l) && !e.levels.contains(&l) && !abroad(e)
-                        })
+                        !dir.lookup(&p.text)
+                            .iter()
+                            .map(|&e| &dir.entries[e])
+                            .any(|e| e.levels.iter().any(|&k| k > l) && !e.levels.contains(&l) && !abroad(e))
                     })
                 })
                 .collect();

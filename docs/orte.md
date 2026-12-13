@@ -146,15 +146,27 @@ mit den meisten erkannten Ebenen). Die Ansichten fragen nach der Region **auf ei
 5. Mit Koordinaten (E5) kommt ein Abstand dazu: Wechsel unter etwa 10 km heißen „Umzug in der Nähe“ und
    lassen sich ausblenden.
 
-**Umzug** (D36) ist, was die Übersicht und der Filter „Wanderung“ zählen: der Wechsel des
-Lebensmittelpunkts. Der Anfang ist die erste Station mit Geburt oder Taufe, das Ende die letzte mit Tod,
-Begräbnis, Einäscherung oder Wohnort; liegen beide in verschiedenen Regionen, ist es ein Umzug von der
-einen in die andere. Eine Heirat im Nachbarkreis mit Rückkehr zählt so nicht, Grenzgemeinden zählen nur
-einmal. Je Paar von Regionen gilt die mittlere Entfernung der Personen zwischen ihrem Ort des Anfangs und
-dem des Endes. Auf der Ebene „Raum“ ist ein Umzug unter dem Radius eines Raums keiner (Nachbarn über
-eine Raumgrenze). Die Arten der Umzüge und wie die Übersicht den prägnantesten wählt, stehen in
-`docs/raeume.md` Abschnitt 6a (D40). Umgesetzt in `src/moves.ts`. Die Stationen und Wechsel unten bleiben
-für die Karte (Bögen) und die Prüfregeln.
+**Lebensmittelpunkt** (D44) ist, wo eine Person als Erwachsene lebte, nach Stärke der Hinweise: die
+Geburtsorte der eigenen Kinder, sonst die Wohnorte, sonst Tod, Begräbnis oder Einäscherung, sonst die
+Heirat. Je Stufe gilt der Ort, den die meisten Hinweise nennen (bei Gleichstand der frühere); Orte, die nur
+eine Region sind, zählen nur, wenn es nichts Schärferes gibt. Die **Herkunft** ist der Geburtsort, sonst der
+Taufort. Umgesetzt in `src/centre.ts`.
+
+**Umzug** (D36, seit D44 nach Generationen) ist, was Karte, Übersicht, Verlauf und der Filter „Umzug“
+zählen: vom Lebensmittelpunkt der Eltern (des Vaters, sonst der Mutter) zum eigenen; ohne Eltern in der
+Datei von der eigenen Herkunft. Die Bögen zeigen so, wohin sich eine Familie über die Generationen
+verlagert hat, nicht, wo eine Person einmal war. Eine Heirat verortet eine Person, die sonst nichts hat,
+macht aber für sich allein **keinen Umzug**: Ein Lebensmittelpunkt allein aus der Heirat beginnt und endet
+keinen. Heiratet ein Mann im Dorf der Frau und kommen die Kinder in seinem zur Welt, ist das für ihn kein
+Umzug; für sie einer vom Ort ihrer Eltern in seinen. Liegen Anfang und Ende in verschiedenen Regionen der
+gewählten Ebene, ist es ein Umzug von der einen in die andere; je Paar von Regionen gilt die mittlere
+Entfernung. Auf der Ebene „Raum“ ist ein Umzug unter dem Radius eines Raums keiner (Nachbarn über eine
+Raumgrenze). Die Arten der Umzüge und wie die Übersicht den prägnantesten wählt, stehen in
+`docs/raeume.md` Abschnitt 6a (D40). Umgesetzt in `src/moves.ts`. Die Stationen und Wechsel oben bleiben
+für die Karte (Darstellung „Stationen eines Lebens“, `Data.TRIPS`) und die Prüfregeln.
+
+Gemessen an einer echten Datei mit rund 1.400 Personen: 976 Bögen von Station zu Station, 566 nach
+Generationen; bei 375 Personen berührte ein Stationsbogen den Ort einer Heirat.
 
 **Umgesetzt (T39)** in `src/data.ts` (`regionAt`, `stations`) und `src/select.ts` (`regionPath`):
 
@@ -303,7 +315,7 @@ auf der Karte; es fehlen vor allem Orte in den USA, die der Auszug nicht enthäl
 kuratierten Orts tragen seitdem den Namen des Verzeichnisses, wenn der Teil einen Eintrag eindeutig
 meint („Westerwald“, „Kreis Westerwald“ und „LK Westerwald“ sind eine Gegend).
 
-### Regelsatz (Regelstand 10)
+### Regelsatz (Regelstand 11)
 
 Ab Regelstand 9 folgt die Lage eines Orts einem Regelsatz in fester Reihenfolge statt Regeln für einzelne
 Formen. Er gilt in jedem Land gleich; Einzelfälle aus echten Dateien prüfen ihn, sie bekommen keine
@@ -335,6 +347,25 @@ eigenen Regeln. Umgesetzt in `places/geo.rs` (`locate`).
 
 Bei „X Y“ ohne Komma entscheidet das Wort, das einen Ort eindeutig meint: ist X genau ein Ort, gilt X
 („Stadt Fährhaus“); sonst Y, wenn Y genau ein Ort ist („Oldendorf Stadt“, eines von vielen Oldendorf).
+
+**Bloßer Name (Regelstand 11, D42):** Nennt ein Text nichts, was die Verzeichnisse kennen („Essex“,
+„Worcester, Cathedral“, „Powys, Montgomeryshire, Wales“), beweist ein Ort gleichen Namens irgendwo wenig.
+Trägt nur ein Weiler oder Ortsteil den Namen, ist er nicht sicher (Befund `bare`). Liegt der gewählte Ort
+weiter als 2000 km von der Familie, bleibt der Text ohne Lage, die Orte des Namens bleiben zur Auswahl
+(Befund `far`). Die Familie messen dabei nur ihre sicheren Orte mit bekannten Ebenen, damit sich
+falsche Namensvettern nicht gegenseitig bestätigen; nächstgelegener zählt, so bleibt ein Auswanderer bei
+seinen Orten. Ohne solche Orte wird nicht geprüft. Grund: Das Mini-GOV kennt rund 200.000 Orte in den USA
+und kaum britische; britische Grafschaften fehlen auch im Ebenen-Verzeichnis (T90).
+
+**Verlorene Buchstaben (D41):** Vor dem Zusammenführen werden Ortstexte mit „�“ ergänzt
+(`places/mend.rs`). Jedes Wort mit „�“ wird mit den Wörtern der Verzeichnisse verglichen, die einen
+Buchstaben jenseits von ASCII tragen (Namen und Einheiten, mit ihrer Häufigkeit): „�“ steht für genau
+einen solchen Buchstaben, die übrigen müssen gleich sein. Übernommen wird das einzige passende Wort oder
+eines, das mindestens fünfmal so häufig ist wie das nächste („Tübingen“ gegen „Täbingen“); sonst bleibt
+das Wort. Zusammengesetzte Wörter werden in zwei Teile zerlegt („Südmähren“). Wörter unter vier Zeichen
+bleiben, wie sie sind. Gespeichert wird der ergänzte Text in `geo_text.mended`; die Ansichten zeigen ihn,
+`imp_place` behält den Text der Datei. Gemessen an einer Datei mit 2.642 beschädigten Ortstexten: 2.285
+ergänzt, übrig bleiben vor allem fremdsprachige Namen.
 
 **Landschaft:** Eine Landschaft erkennt man an den Orten, die sie nennen. Liegt ein sicher gefundener Ort
 weiter als 40 km von allen (mindestens drei) sicheren Orten, die dieselbe Landschaft nennen, und liegt ein

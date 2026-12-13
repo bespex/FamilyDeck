@@ -62,7 +62,7 @@ export function MapCanvas() {
   const y = Math.max(span[0], Math.min(m.y, Math.max(span[0], span[1] - m.span + 1)));
   const win: [number, number] | null = m.whole ? null : [y, y + m.span - 1];
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const md = useMemo(() => mapData(d, people, { kinds: m.kind === "all" ? null : new Set([m.kind]), window: win, cat: shown.crit ? shown.cat : null, cats: shown.cats.length }), [rev, people, m.kind, m.whole, y, m.span, shown]);
+  const md = useMemo(() => mapData(d, people, { kinds: m.kind === "all" ? null : new Set([m.kind]), window: win, cat: shown.crit ? shown.cat : null, cats: shown.cats.length, stations: m.stations }), [rev, people, m.kind, m.whole, y, m.span, shown, m.stations]);
   // ---- A fact about the places instead of a property of the people: the whole circle in one colour ----
   const fact = PLACE_FACTS.find((f) => f.id === m.fact);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -419,6 +419,10 @@ export function MapCanvas() {
                 ))}
               </div>
             </div>
+          </QGroup>
+          <QGroup title="Which moves" note="Generations: from where the parents lived to where the person lived; a wedding elsewhere is no move. Stations: every change of place in a life, weddings included.">
+            <QRow on={!m.stations} title="Moves of the generations" hint="From the parents' centre of life to the person's own" run={() => set({ stations: false })} />
+            <QRow on={!!m.stations} title="Stations of a life" hint="Every change of place between two events, weddings included" run={() => set({ stations: true })} />
           </QGroup>
         </Quick>
         <label className="tsel" title={t("Which events the map shows")}>
