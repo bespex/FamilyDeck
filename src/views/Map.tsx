@@ -112,6 +112,16 @@ export function MapCanvas() {
     r.chosen = s.inspect?.type === "place" ? (md.at.get(s.inspect.id) ?? -1) : -1;
     r.requestRender();
   }, [m.places, m.moves, s.inspect, md]);
+  // A place chosen elsewhere ("On the map"): bring it into view if it is not
+  useEffect(() => {
+    const r = R.current!;
+    const i = s.inspect?.type === "place" ? md.at.get(s.inspect.id) : undefined;
+    if (i == null) return;
+    const sp = md.spots[i], v = r.view;
+    const inView = v.sx(sp.x) > covered()[0] + 20 && v.sx(sp.x) < v.w - covered()[2] - 40 && v.sy(sp.y) > 60 && v.sy(sp.y) < v.h - 80;
+    if (!inView) r.flyTo({ cx: sp.x, cy: sp.y, s: Math.max(v.cam.s, 40000) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.inspect]);
   // ---- The way of the chosen person: its stations in the order it lived them ----
   const chosen = s.inspect?.type === "person" ? d.PI[s.inspect.id] : undefined;
   // eslint-disable-next-line react-hooks/exhaustive-deps

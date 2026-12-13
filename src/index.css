@@ -541,6 +541,13 @@ svg.ped path { stroke: var(--sx-line-strong); fill: none }
     "where where where where where kin kin kin kin check check check"
     "where where where where where life life life life cmp cmp cmp"
     "media media media media media media media media media media media media" }
+/* Narrow (side bars open on a small screen): two columns that scroll, as three would squeeze the
+   figures into each other */
+*:has(> .comp) { container-type: inline-size }
+@container (max-width: 860px) {
+  .comp { height: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 190px 380px 230px 230px 84px;
+    grid-template-areas: "who when" "where where" "kin check" "life cmp" "media media" }
+}
 .m { background: var(--kd-card); border: 1px solid color-mix(in srgb, var(--kd-line) 75%, transparent); border-radius: var(--sx-radius-l, 10px); padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 5px; min-width: 0; min-height: 0; overflow: hidden; container-type: inline-size }
 /* A narrow module: the arrow alone leads into the view, the heading keeps the room */
 @container (max-width: 190px) { .m > header .open { font-size: 0 } .m > header .open::after { font-size: 13px } .m > header .q { display: none } .m > header .cap { flex: 1 } }

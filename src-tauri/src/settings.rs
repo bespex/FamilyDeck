@@ -16,7 +16,7 @@ use std::sync::Mutex;
 pub fn home() -> PathBuf {
     ["HOME", "USERPROFILE"]
         .iter()
-        .filter_map(|v| std::env::var_os(v))
+        .filter_map(std::env::var_os)
         .map(PathBuf::from)
         .find(|p| p.is_absolute())
         .unwrap_or_else(std::env::temp_dir)

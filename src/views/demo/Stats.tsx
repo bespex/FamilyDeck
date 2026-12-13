@@ -16,7 +16,7 @@ export function StatsTools() {
     <LevelSwitch />
     <span className="seg">
       <button className="on">{t("per 50 years")}</button>
-      <button data-plan={t("Steps of 25 years or per generation (E4)")}>{t("per generation")}</button>
+      <button data-plan={t("Steps of 25 years or per generation (later)")}>{t("per generation")}</button>
     </span>
     </>
   );
@@ -140,9 +140,9 @@ export function Stats() {
           ))}
         </div>
       </Card>
-      <section className="card add s6" data-plan={t("More figures: seasons of baptisms and weddings, generation gap, age gap of partners, remarriage, own query (E4)")}>
+      <section className="card add s6" data-plan={t("More figures: seasons of baptisms and weddings, generation gap, age gap of partners, remarriage, own query (later)")}>
         <span>
-          <Plus size={14} /> {t("More figures")} <span className="pb">E4</span>
+          <Plus size={14} /> {t("More figures")} <span className="pb">{t("later")}</span>
         </span>
       </section>
     </div>

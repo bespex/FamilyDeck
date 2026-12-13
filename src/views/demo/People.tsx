@@ -14,7 +14,7 @@ export function PeopleTools() {
   return (
     <>
       <input className="field" placeholder={t("Search in the filtered people …")} value={s.pq} onChange={(e) => update({ pq: e.target.value })} style={{ width: 230 }} />
-      <button className="act" data-plan={t("Choose columns (E2)")}>
+      <button className="act" data-plan={t("Choose columns (later)")}>
         {t("Columns")}
       </button>
       <button className="act" data-plan={t("Export as CSV (E6)")}>

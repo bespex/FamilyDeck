@@ -165,3 +165,10 @@ Bedingung hält die Orte fest, wie sie beim Klick waren; sie rechnet sich nicht 
 danach ändert.
 
 Offen: die Schwellen der Prüfregeln an echten Dateien, „Anteil belegter Ereignisse“ (T64).
+
+## Abdeckung (T46, gemessen)
+
+An den Beispieldateien liegen 90,2 bis 90,3 % der Ereignisse mit Ort auf der Karte (gemessen 2026-12-13,
+nur Zahlen). Ohne Koordinaten bleiben 50 bis 85 Orte mit 100 bis 280 Ereignissen; etwa die Hälfte davon
+liegt in einem anderen Staat als dem Heimatstaat, der Rest ohne erkannten Staat oder in Orten, die das
+mitgelieferte Verzeichnis nicht kennt. Mehr bringen die Ortssuche online (T2) und das Ortsblatt (E10).

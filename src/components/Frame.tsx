@@ -208,6 +208,8 @@ export function Side() {
                 className={`row ng${navGroup(v)} ${s.view === v && p ? "on" : ""}`}
                 onClick={() => p && go(v)}
                 disabled={!p}
+                // A view still to come in a project with people (annotations): hidden with the planned
+                data-plan={planned && s.people ? `${t(VIEW_NAME[v])} · ${t("planned")}` : undefined}
                 title={`${t(VIEW_NAME[v])}${keyOf(v)}${planned ? " · " + t("planned") : ""}`}
               >
                 <Icon size={16} />
@@ -227,7 +229,7 @@ export function Side() {
                   v === "review"
                     ? [
                         row(v),
-                        <button key="consolidate" className="row ng4" disabled title={`${t("Consolidate")} · ${t("planned")}`}>
+                        <button key="consolidate" className="row ng4" disabled data-plan={t("Consolidate: correct and unify the data, without changing the file (E10)")} title={`${t("Consolidate")} · ${t("planned")}`}>
                           <Combine size={16} />
                           <span className="l" style={{ color: "var(--sx-ink-2)" }}>
                             {t("Consolidate")}
@@ -263,17 +265,7 @@ export function Side() {
               <span className="l">{t("Save filter …")}</span>
             </button>
           </>
-        ) : (
-          <>
-            <h2 className="cap">
-              {t("Groups")} <span className="pb">E2</span>
-            </h2>
-            <button className="row muted" data-plan={t("Saved filters as groups, once people are read (E2); the demo project shows them")}>
-              <Plus size={16} />
-              <span className="l">{t("Save filter …")}</span>
-            </button>
-          </>
-        )}
+        ) : null /* a file without people has nothing to group */}
       </div>
     </aside>
   );
@@ -499,7 +491,7 @@ function MediaTimeChart() {
   );
 }
 
-/** The time bar under the Deck. A real project gets it once dates are read (E2). */
+/** The time bar under the Deck; a file without people has none to show. */
 export function TimeBar() {
   const s = useApp();
   if (s.view === "media" && s.media)
@@ -521,9 +513,7 @@ export function TimeBar() {
         <b>{t("all years")}</b>
         <span>{t("Drag · double-click: all")}</span>
       </div>
-      <div id="tbplan" data-plan={t("Time bar from the dates of birth and death (E2)")}>
-        {s.project ? t("The time bar appears once dates are read (E2).") : ""}
-      </div>
+      <div id="tbplan">{s.project ? t("No people with dates in this file.") : ""}</div>
     </footer>
   );
 }

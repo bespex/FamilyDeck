@@ -270,21 +270,6 @@ function Stack({ steps, series, w, h }: { steps: StackStep[]; series: Series[]; 
   );
 }
 
-/** A share as a ring with the percentage in its middle. */
-export function Ring({ share, size = 56, color = "var(--sx-ok)" }: { share: number; size?: number; color?: string }) {
-  const r = 15.9155; // circumference 100: the dash length is the percentage
-  const pct = Math.round(share * 100);
-  return (
-    <svg className="ring" width={size} height={size} viewBox="0 0 40 40">
-      <circle cx={20} cy={20} r={r} fill="none" stroke="var(--sx-field)" strokeWidth={4.5} />
-      <circle cx={20} cy={20} r={r} fill="none" stroke={color} strokeWidth={4.5} strokeDasharray={`${pct} ${100 - pct}`} strokeDashoffset={25} strokeLinecap="butt" />
-      <text x={20} y={24} textAnchor="middle">
-        {pct} %
-      </text>
-    </svg>
-  );
-}
-
 /** A card of the dashboard. `note` names the figure for an annotation; moving and enlarging come with E4. */
 /** `fixed`: a card of a view with a set layout (over time): it is neither moved nor opened large. */
 export function Card({ id, title, icon, span = "s4", note, own, plan, foot, children, flush, fixed }: { id?: string; title: string; icon?: ReactNode; span?: string; note?: string; own?: boolean; plan?: string; foot?: ReactNode; children: ReactNode; flush?: boolean; fixed?: boolean }) {
@@ -304,10 +289,10 @@ export function Card({ id, title, icon, span = "s4", note, own, plan, foot, chil
           {/* A card of a set layout stays in it: its charts share one axis and one cursor */}
           {!fixed && (
             <>
-              <button className="ib" data-plan={t("Open a card large (E4)")} title={t("Open large")}>
+              <button className="ib" data-plan={t("Open a card large (later)")} title={t("Open large")}>
                 <Maximize2 size={14} />
               </button>
-              <button className="ib" data-plan={t("Arrange cards, show and hide them (E4)")} title={t("Move")}>
+              <button className="ib" data-plan={t("Arrange cards, show and hide them (later)")} title={t("Move")}>
                 <GripVertical size={14} />
               </button>
             </>

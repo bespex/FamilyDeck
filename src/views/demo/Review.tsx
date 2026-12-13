@@ -6,6 +6,7 @@ import { MapPin, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Card, HBars, NoteButton } from "../../components/Charts";
 import { data } from "../../data";
+import { lonLat } from "../../map/project";
 import { REVIEW_HELP, REVIEW_KINDS, reviewItems } from "../../review";
 import { life, nm, person } from "../../select";
 import { t } from "../../i18n";
@@ -187,7 +188,8 @@ export function Review() {
   // The demo shows what a re-import will ask; a real project has had one import only
   const candidates = demo ? [P[120], P[640], P[1210]].filter(Boolean) : [];
   const gone = demo ? P[333] : undefined;
-  const noPlace = data().places.length;
+  // Places people lived at that the map cannot show, by how many events name them
+  const off = demo ? [] : unplaced();
   // Invented spellings, as place names in real files look
   const places: [string, string][] = [
     ["Kirchspiel Wiewel, Kr. Warendorf", t("Proposal of GOV: {p}", { p: "Kirchspiel Vorhelm (92 %)" })],
@@ -304,7 +306,19 @@ export function Review() {
       {!demo && <WhereItLies />}
       {!demo && <TextsAndPlaces />}
       <Card title={t("Places without coordinates")} span="s3" own>
-        {!demo && <div className="unc" data-plan={t("Coordinates and proposals for places from GOV and Nominatim (E5)")}>{t("{n} places, none with coordinates yet.", { n: noPlace })} <span className="pb">E5</span></div>}
+        {!demo && (
+          <>
+            <div className="unc">{off.length ? t("{n} places with {e} events are missing on the map.", { n: off.length, e: off.reduce((a, x) => a + x.n, 0) }) : t("Every place has coordinates.")}</div>
+            {off.slice(0, 8).map((x) => (
+              <div className="rrow" key={x.id}>
+                <span className="grow lnk" onClick={() => update({ inspect: { type: "place", id: x.id }, inspOpen: true })}>
+                  {x.name}
+                </span>
+                <span className="n">{x.n}</span>
+              </div>
+            ))}
+          </>
+        )}
         {(demo ? places : []).map(([name, proposal]) => (
           <div className="rrow" key={name}>
             <span className="grow">
@@ -312,7 +326,7 @@ export function Review() {
               <br />
               <span className="unc">{proposal}</span>
             </span>
-            <button className="ib" data-plan={t("Confirm a place or set it on the map (E5)")}>
+            <button className="ib" data-plan={t("Confirm a place or set it on the map (E10)")}>
               <MapPin size={14} />
             </button>
           </div>
@@ -320,4 +334,11 @@ export function Review() {
       </Card>
     </div>
   );
+}
+
+/** Places named by events that have no coordinates, most events first. */
+function unplaced(): { id: string; name: string; n: number }[] {
+  const d = data(), n = new Map<string, number>();
+  d.P.forEach((p) => p.ev.forEach((e) => e.pl && e.t !== "OCCU" && !lonLat(d.PLACES, e.pl) && n.set(e.pl, (n.get(e.pl) ?? 0) + 1)));
+  return [...n].map(([id, k]) => ({ id, name: d.PLACES[id]?.name ?? id, n: k })).sort((a, b) => b.n - a.n);
 }

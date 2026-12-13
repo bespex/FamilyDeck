@@ -121,7 +121,6 @@ export function Profile({ contents, hero }: { contents: Partial<Record<ModuleId,
         const c = contents[m.id];
         if (!c) return null;
         const Figure = REGISTRY[m.id].Figure;
-        const later: string | undefined = undefined;
         return (
           <section key={m.id} className="chap" id={`ch-${m.id}`}>
             <div>
@@ -136,7 +135,7 @@ export function Profile({ contents, hero }: { contents: Partial<Record<ModuleId,
                   <Says list={c.say} />
                 </p>
               )}
-              <span className="open" data-plan={later ? t("{view} follows ({stage})", { view: t(VIEW_NAME[m.view]), stage: later }) : undefined} onClick={later ? undefined : () => go(m.view)}>
+              <span className="open" onClick={() => go(m.view)}>
                 {t("To {view}", { view: t(VIEW_NAME[m.view]) })}
               </span>
             </div>

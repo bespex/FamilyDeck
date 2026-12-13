@@ -16,7 +16,6 @@ export function Compact({ contents, readOn }: { contents: Partial<Record<ModuleI
         const c = contents[m.id];
         if (!c) return null;
         const Figure = REGISTRY[m.id].Figure;
-        const later: string | undefined = undefined;
         return (
           <section key={m.id} className={`m m-${m.id}`} style={{ gridArea: m.id }}>
             <header>
@@ -25,7 +24,7 @@ export function Compact({ contents, readOn }: { contents: Partial<Record<ModuleI
               <button className="ib" title={t("Read on in the profile")} onClick={() => readOn(m.id)}>
                 <BookOpenText size={14} />
               </button>
-              <span className="open" data-plan={later ? t("{view} follows ({stage})", { view: t(VIEW_NAME[m.view]), stage: later }) : undefined} onClick={later ? undefined : () => go(m.view)}>
+              <span className="open" onClick={() => go(m.view)}>
                 {t(VIEW_NAME[m.view])}
               </span>
             </header>

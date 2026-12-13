@@ -77,13 +77,9 @@ export function PersonDetails({ id }: { id: string }) {
         </button>
         <button
           className="act"
-          data-plan={s.demo ? undefined : t("The path of a person's life on the map (E5)")}
-          onClick={() => {
-            if (!s.demo) return;
-            // Until the map draws one person's path: their places as the selection's region
-            setSel({ ...get().sel, surname: p.sur }, "map");
-            toast(t("In the demo: the surname as an approximation. The app will show the path of exactly this person (E5)."));
-          }}
+          title={t("Shows the stations of this person's life on the map")}
+          // The map draws the way of the person in the side bar
+          onClick={() => go("map")}
         >
           <Map size={16} />
           {t("Life path")}
@@ -178,9 +174,9 @@ export function PersonDetails({ id }: { id: string }) {
         })}
       </div>
       {s.demo ? (
-        <div className="sec" data-plan={t("Media of a person from the file's references, with preview (E2)")}>
+        <div className="sec">
           <h4 className="cap">
-            {t("Media")} <span className="n">{media}</span> <span className="pb">E2</span>
+            {t("Media")} <span className="n">{media}</span>
           </h4>
           <div className="thumbs">
             {["JPG", "PDF", "JPG", "PNG"].slice(0, media).map((k, i) => (
@@ -193,9 +189,9 @@ export function PersonDetails({ id }: { id: string }) {
       ) : (
         <PersonMedia xref={p.xref} />
       )}
-      <div className="sec" data-plan={t("Sources and citations from the GEDCOM file, Ancestry references as links (E2)")}>
+      <div className="sec" data-plan={t("Sources and citations from the GEDCOM file, Ancestry references as links (later)")}>
         <h4 className="cap">
-          {t("Evidence")} <span className="pb">E2</span>
+          {t("Evidence")} <span className="pb">{t("later")}</span>
         </h4>
         <div className="unc">{p.cites != null ? plural(p.cites, "citation", "citations") : t("{a} citations · {b} media · 1 web link", { a: ((p.by ?? 0) % 5) + 1, b: (p.by ?? 0) % 3 })}</div>
       </div>
@@ -395,7 +391,7 @@ export function PlaceDetails({ id }: { id: string }) {
           <MapPin size={16} />
           {t("As filter")}
         </button>
-        <button className="act" data-plan={demo ? undefined : t("Places on the map, once they have coordinates (E5)")} onClick={() => demo && go("map")}>
+        <button className="act" onClick={() => go("map")}>
           <Map size={16} />
           {t("On the map")}
         </button>
@@ -407,7 +403,7 @@ export function PlaceDetails({ id }: { id: string }) {
         )}
         <span className="wr">
           {!demo && !original && <MergePlace id={id} />}
-          <button className="act ico" title={t("Correct …")} aria-label={t("Correct …")} data-plan={t("Correct coordinates, historic affiliation from GOV (E5)")}>
+          <button className="act ico" title={t("Correct …")} aria-label={t("Correct …")} data-plan={t("Correct coordinates, historic affiliation from GOV (E10)")}>
             <Pencil size={16} />
           </button>
           <button className="act ico" title={t("Annotate")} aria-label={t("Annotate")} data-plan={demo ? undefined : t("Annotations, kept in the project (E3)")} onClick={() => demo && annotate({ kind: "Place", label: pl.name })}>
@@ -483,9 +479,9 @@ export function PlaceDetails({ id }: { id: string }) {
           </button>
         )}
       </div>
-      <div className="own" data-plan={t("Merge the spellings of a place and correct it (E5)")}>
+      <div className="own" data-plan={t("Merge the spellings of a place and correct it (E10)")}>
         <h4 className="cap">
-          {t("Own data")} <span className="pb">E5</span>
+          {t("Own data")} <span className="pb">E10</span>
         </h4>
         {demo && <div className="unc">{t("Spellings in the file: “{a}”, “{a}, {b}” → merged", { a: pl.name, b: pl.region })}</div>}
       </div>

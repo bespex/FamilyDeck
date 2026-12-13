@@ -1,11 +1,9 @@
 // Where: the places with the most events, the migrations between regions, and the regions one after
 // the other. Circles and arcs need coordinates; without them the places stand as bars.
 
-import type { Data } from "../../data";
 import { farFlows, flows, FAR_KM, type Flow } from "../../moves";
 import { lines, MIN_LINE, telling, type Line } from "../../lines";
 import { t } from "../../i18n";
-import { regionPath } from "../../select";
 import type { Build, Part, Sentence, Target } from "../model";
 import { counted, MIN_MOVE, year } from "../model";
 
@@ -37,16 +35,6 @@ export interface WherePic {
   coords: boolean;
   /** The moves the sentences name, the head's first, for the map to show one of them. */
   moves?: PicMove[];
-}
-
-/** People per migration from one region to another, each person once. */
-export function migrations(d: Data, people: { id: string }[]): { from: string; to: string; ids: string[] }[] {
-  const by: Record<string, string[]> = {};
-  people.forEach((p) => {
-    const path = regionPath(d.PI[p.id]);
-    new Set(path.slice(1).map((r, i) => `${path[i]}\t${r}`)).forEach((k) => (by[k] ??= []).push(p.id));
-  });
-  return Object.entries(by).map(([k, ids]) => ({ from: k.split("\t")[0], to: k.split("\t")[1], ids })).sort((a, b) => b.ids.length - a.ids.length);
 }
 
 /** A line's way in words: its stretches, detours in brackets, emigrants at the end. Composed of

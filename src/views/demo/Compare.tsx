@@ -13,11 +13,11 @@ export function CompareTools() {
   return (
     <>
       <LevelSwitch />
-      <button className="act" data-plan={t("Add a third group (E4)")}>
+      <button className="act" data-plan={t("Add a third group (later)")}>
         <Plus size={16} />
         {t("Group")}
       </button>
-      <button className="act" data-plan={t("The comparison as a course over time (E4)")}>
+      <button className="act" data-plan={t("The comparison as a course over time (later)")}>
         {t("over time")}
       </button>
     </>

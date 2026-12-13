@@ -158,8 +158,9 @@ function SettingsDlg() {
           )}
           {at === "online" && (
             <>
-              <label className="chk" data-plan={t("Map tiles from OpenFreeMap; sends only the map section (E5)")}>
-                <input type="checkbox" disabled /> {t("Map tiles from OpenFreeMap")} <span className="pb">E5</span>
+              {/* The same switch as in the quick settings of the map: on request, the map section only */}
+              <label className="chk" title={t("Sends only the map section, no names and no data of people")}>
+                <input type="checkbox" checked={s.mapTiles !== "off"} onChange={(e) => update({ mapTiles: e.target.checked ? "back" : "off" })} /> {t("Map tiles from OpenFreeMap")}
               </label>
               <label className="chk" data-plan={t("Place search with GOV and Nominatim, only on request (E5)")}>
                 <input type="checkbox" disabled /> {t("Place search online, on request")} <span className="pb">E5</span>
@@ -623,7 +624,7 @@ function Palette() {
           {!items.length && <div className="it unc">{t("Nothing found")}</div>}
         </div>
         <div className="foot" style={{ padding: "6px 18px 10px", margin: 0, borderTop: "1px solid var(--sx-overlay-line)" }}>
-          {s.people ? t("↑↓ choose · Enter run · Esc close") : t("People, places and names can be found after the full import (E2); the demo project shows it.")}
+          {s.people ? t("↑↓ choose · Enter run · Esc close") : t("This file has no people to find; the demo project shows the search.")}
         </div>
       </section>
     </div>

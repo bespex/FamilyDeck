@@ -170,7 +170,7 @@ impl Resolver {
         let mut out = vec![(self.project.clone(), 12)];
         // The GEDCOM file may have come from a home folder or a download folder full of other things:
         // look below it, but not deep, and never through a whole home folder or disk
-        let home = ["HOME", "USERPROFILE"].iter().find_map(|v| std::env::var_os(v)).map(PathBuf::from).and_then(|h| h.canonicalize().ok());
+        let home = ["HOME", "USERPROFILE"].iter().find_map(std::env::var_os).map(PathBuf::from).and_then(|h| h.canonicalize().ok());
         let wide = self.base.parent().is_none() || home.as_deref() == Some(self.base.as_path());
         if self.base != self.project && !wide {
             out.push((self.base.clone(), 4));

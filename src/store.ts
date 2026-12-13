@@ -261,7 +261,7 @@ let state: AppState = {
   ask: null,
   menu: null,
   toast: null,
-  showPlanned: true,
+  showPlanned: false,
   showHints: true,
   demo: false,
   people: false,

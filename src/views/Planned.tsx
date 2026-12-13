@@ -8,12 +8,6 @@ import { useApp, type View } from "../store";
 import { VIEW_ICON } from "../components/Frame";
 
 const PLAN: Partial<Record<View, { stage: string; what: string[] }>> = {
-  people: { stage: "E2", what: ["A list of all filtered people, sortable by every column.", "Uncertain dates in grey, research status and own tags beside them.", "A click shows the person in the side bar."] },
-  stats: { stage: "E4", what: ["Life span, child mortality, age at marriage and children per family over time.", "Moves between regions, occupations by era, fashions in first names.", "Every bar sets a filter."] },
-  map: { stage: "E5", what: ["Places of birth, residence and death on a map, with moves as arcs.", "A time window that can be played.", "Places are resolved offline first; names only leave the computer if you allow it."] },
-  compare: { stage: "E4", what: ["The filtered people against a second group, figure by figure."] },
-  graph: { stage: "E6", what: ["Ancestors and descendants of one person, a path between two people.", "Only on demand, for one question."] },
-  review: { stage: "E3", what: ["After a re-import: uncertain matches, people missing from the new file, implausible dates, places without coordinates."] },
   notes: { stage: "E3", what: ["Your notes on figures, people, facts and relations, exportable with their context, also for an AI."] },
 };
 
@@ -21,7 +15,20 @@ export function Planned() {
   const { view: v, people } = useApp();
   const plan = PLAN[v];
   const Icon = VIEW_ICON[v];
-  if (!plan) return null;
+  // A file without people: every view that counts people has nothing to show, and says so
+  if (!people || !plan)
+    return (
+      <div className="card" style={{ maxWidth: 720, margin: "4vh auto 0" }}>
+        <div className="empty" style={{ textAlign: "left", padding: "22px 10px 16px", display: "flex", alignItems: "center", gap: 12 }}>
+          <Icon size={22} />
+          <span className="grow">{t("The people of this file could not be read into the project; the overview says why. The demo project shows this view at work.")}</span>
+          <button className="btn" onClick={() => void openDemo()}>
+            <FlaskConical size={14} />
+            {t("Demo project")}
+          </button>
+        </div>
+      </div>
+    );
   return (
     <>
       <div className="card" style={{ maxWidth: 720, margin: "4vh auto 0" }} data-plan={t("This view comes with {stage}", { stage: plan.stage })}>
@@ -40,7 +47,7 @@ export function Planned() {
       </div>
       {/* Not inside the planned card: this button works */}
       <div style={{ maxWidth: 720, margin: "14px auto 0", display: "flex", alignItems: "center", gap: 12 }}>
-        <span className="mute">{people ? t("The demo project shows this view at work.") : t("The people of this file could not be read into the project; the overview says why. The demo project shows this view at work.")}</span>
+        <span className="mute">{t("The demo project shows this view at work.")}</span>
         <button className="btn" onClick={() => void openDemo()}>
           <FlaskConical size={14} />
           {t("Demo project")}
