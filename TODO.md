@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T77, I15. -->
+<!-- Nächste Kennungen: T83, I17. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -14,6 +14,9 @@
   - Teilbefund: RootsMagic übernimmt dieselben IDs als `_AMTID`; das spricht für Stabilität.
 
 ## Aufgaben
+- [ ] T81 Räume korrigieren (R4)
+  - Fertig, wenn: Räume lassen sich zusammenlegen, teilen und umbenennen (`usr_room`), die Korrektur
+    übersteht einen Re-Import.
 - [ ] T24 `@@` im Wert und Unterschiede von GEDCOM 7.0 in der Bedeutungsschicht
   - Warum: 5.5.1 schreibt ein `@` im Text doppelt, 7.0 benennt Tags um und ändert Strukturen (`NOTE`/`SNOTE`, `EXID`, `PHRASE`); beides liest die Schicht bisher wörtlich.
   - Fertig, wenn: eine erfundene 7.0-Datei und eine mit `@@` dasselbe Modell ergeben wie ihre 5.5.1-Entsprechung.
@@ -25,7 +28,7 @@
 - [~] T29 Steckbrief vervollständigen, alte Übersicht entfernen, Abnahme
   - Warum: Erst mit Kopf, Inhaltszeile und Kapitel „Die Datei“ ist der Steckbrief ein Bericht; danach kann das Alte weg.
   - Fertig, wenn: `docs/uebersicht.md` Abschnitt 7 erfüllt ist. Gebaut und geprüft: Demo-Projekt in beiden Darstellungen (Browser-Vorschau, 1280 × 760), die Datei mit wenigen Personen (Test), die Sätze auf beiden Beispieldateien (Rechnung, ohne Oberfläche).
-  - [ ] Sichtprüfung durch den Nutzer in der App: beide Darstellungen mit den echten Projekten, Absprung und Zurück, Ausgangsperson benennen
+  - [ ] Sichtprüfung durch den Nutzer in der App: beide Darstellungen mit den echten Projekten, Absprung und Zurück, Bezugsperson benennen
   - Siehe: docs/uebersicht.md#7-fertig-wenn
 - [~] T46 Karte mit echten Orten
   - Warum: Die Karte zeigte bisher nur das Demo-Projekt.

@@ -57,7 +57,7 @@ Ziel: Die Übersicht ist fest gestaltet (Kompakt und Steckbrief, D16); Statistik
 Voraussetzung: E2
 
 - [x] T32 Testlauf für TypeScript mit erfundenem Kleindatensatz
-- [x] T33 Ausgangsperson und Projektwerte im Projekt speichern
+- [x] T33 Bezugsperson und Projektwerte im Projekt speichern
 - [x] T30 Absprung aus der Übersicht und Zurück in einem Schritt
 - [x] T26 Gerüst der Übersicht: Kompakt und Steckbrief mit den Modulen `when` und `who`
 - [x] T27 Module `life`, `cmp` und `check`
@@ -167,6 +167,22 @@ Voraussetzung: D31; Konzept in `docs/konsolidierung.md`
 - [ ] T73 Konsolidieren: Ortsregel, Standardform und Zeitstrahl der Zugehörigkeit
 
 Prüfung: Ein falsch gelegter Ort einer Beispieldatei lässt sich im Ortsblatt berichtigen; Karte, Statistik und Baum rechnen in der Lesart „Berichtigt“ damit; die GEDCOM-Datei ist unverändert.
+
+## E11: Räume und Linien
+
+Status: in Arbeit
+
+Ziel: Umzüge, Vergleiche und Statistik rechnen auf „Raum um X“ statt auf Verwaltungsgrenzen, und jede Linie zeigt ihren Weg über die Generationen.
+
+Voraussetzung: Koordinaten der Orte (E5)
+
+- [x] T78 Räume berechnen (R1)
+- [x] T79 Räume in den Auswertungen (R2)
+- [x] T80 Linien und ihre Wege (R3)
+- [ ] T81 Räume korrigieren (R4)
+- [x] T82 Räume im Kern vorberechnen (R5)
+
+Prüfung: In einer erfundenen Testfamilie verschwinden die Umzüge zwischen Nachbarkreisen, und zwei Linien eines Namens mit Abstecher und Auswanderung werden richtig erkannt.
 
 ## Später
 

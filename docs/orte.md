@@ -129,7 +129,7 @@ im Import (`imp_place`, D2) und sind in den Details sichtbar (P7).
 **Region** ist je Ortsidentität eine feste Ebene, genommen aus der vollständigsten Schreibweise (die
 mit den meisten erkannten Ebenen). Die Ansichten fragen nach der Region **auf einer Ebene**:
 
-- **Land** und **Gegend** sind wählbar, in der Statistik, im Vergleich, in der Auswahl (Chip „Region“
+- **Provinz** (im Code `land`, D38; früher „Land“) und **Gegend** sind wählbar, in der Statistik, im Vergleich, in der Auswahl (Chip „Region“
   mit Ebene) und auf der Karte. Vorgabe: Gegend (Abschnitt 7).
 - Ein Ort ohne Angabe auf der gewählten Ebene zählt als „ohne {Ebene}“, sichtbar und anklickbar, nie
   als die nächsthöhere Ebene.
@@ -145,6 +145,16 @@ mit den meisten erkannten Ebenen). Die Ansichten fragen nach der Region **auf ei
    verschieden sind. „Land → Gegend in diesem Land“ kann so nicht mehr entstehen.
 5. Mit Koordinaten (E5) kommt ein Abstand dazu: Wechsel unter etwa 10 km heißen „Umzug in der Nähe“ und
    lassen sich ausblenden.
+
+**Umzug** (D36) ist, was die Übersicht und der Filter „Wanderung“ zählen: der Wechsel des
+Lebensmittelpunkts. Der Anfang ist die erste Station mit Geburt oder Taufe, das Ende die letzte mit Tod,
+Begräbnis, Einäscherung oder Wohnort; liegen beide in verschiedenen Regionen, ist es ein Umzug von der
+einen in die andere. Eine Heirat im Nachbarkreis mit Rückkehr zählt so nicht, Grenzgemeinden zählen nur
+einmal. Je Paar von Regionen gilt die mittlere Entfernung der Personen zwischen ihrem Ort des Anfangs und
+dem des Endes. Auf der Ebene „Raum“ ist ein Umzug unter dem Radius eines Raums keiner (Nachbarn über
+eine Raumgrenze). Die Arten der Umzüge und wie die Übersicht den prägnantesten wählt, stehen in
+`docs/raeume.md` Abschnitt 6a (D40). Umgesetzt in `src/moves.ts`. Die Stationen und Wechsel unten bleiben
+für die Karte (Bögen) und die Prüfregeln.
 
 **Umgesetzt (T39)** in `src/data.ts` (`regionAt`, `stations`) und `src/select.ts` (`regionPath`):
 

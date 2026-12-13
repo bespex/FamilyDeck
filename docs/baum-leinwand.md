@@ -128,19 +128,19 @@ etwa 100 000 Personen nötig und macht Text aufwendig.
 ## 6. Anordnung
 
 Ein Behelf mit bekannten Grenzen, nach der ersten Erprobung mit echten Dateien umgebaut (`layout.ts`).
-Gelesen wird der Baum von der Ausgangsperson aus (der vom Nutzer benannten, sonst der Mitte des Baums).
+Gelesen wird der Baum von der Bezugsperson aus (der vom Nutzer benannten, sonst der Mitte des Baums).
 
-1. **Generationen:** von der Ausgangsperson aus: Partner teilen eine, Kinder stehen eine darunter, Eltern
+1. **Generationen:** von der Bezugsperson aus: Partner teilen eine, Kinder stehen eine darunter, Eltern
    eine darüber. Widerspricht sich das (Ehe über Generationen oder unter Verwandten), rückt nach oben, wer
    zu tief steht: Eltern über ihr höchstes Kind, der Partner zum höheren Partner. Das trifft nur die
    Vorfahren dieser einen Ehe; es bleibt eine Familie, deren Kinder in zwei Zeilen stehen. (Zuerst wurde
    nach unten gerückt. Das nahm alle Nachkommen mit und mit jedem einen eingeheirateten Partner, der dann
-   unter den eigenen Geschwistern stand, bis hinunter zur Ausgangsperson.)
+   unter den eigenen Geschwistern stand, bis hinunter zur Bezugsperson.)
    Danach rücken die anderen Kinder hochgerückter Eltern nach, mit Partnern und eigenen Kindern: direkt
    unter die Eltern (bei zwei Elternpaaren unter das tiefere). Sonst blieben sie zwei Zeilen unter ihren
    Eltern, und ihre Linien liefen durch eine Zeile, in der die Kinder anderer stehen.
 2. **Reihenfolge in der Zeile:** wie eine Ahnentafel von links nach rechts: was zur Vaterseite gehört,
-   steht vor dem Paar, was zur Mutterseite gehört, dahinter, in jeder Zeile. Die Ausgangsperson steht so
+   steht vor dem Paar, was zur Mutterseite gehört, dahinter, in jeder Zeile. Die Bezugsperson steht so
    unten in der Mitte. Über dem Vater lehnt alles nach links, über der Mutter nach rechts: Die Eltern
    beider Partner eines Paars der direkten Linie stehen auf der äußeren Seite, das Paar selbst innen. So
    stehen beide Großelternpaare nebeneinander über den Eltern. Eine Person steht mit ihren Partnern als
@@ -159,7 +159,7 @@ Gelesen wird der Baum von der Ausgangsperson aus (der vom Nutzer benannten, sons
      Kindern, bei den Geschwistern des Partners. Den zweiten Platz bekommt die Frau: Die Kinder stehen so
      bei der Familie des Vaters, und die Linie eines Nachnamens bleibt ein Stück. Wo das nicht entscheidet,
      bekommt ihn, wer weiter von den eigenen Geschwistern steht. Das gilt auch für die direkten Vorfahren
-     der Ausgangsperson. Danach wird neu sortiert, bis nichts mehr zu tun ist. Abschaltbar (`D`).
+     der Bezugsperson. Danach wird neu sortiert, bis nichts mehr zu tun ist. Abschaltbar (`D`).
    - *In einer weiteren Familie:* Ein Kind zweier Familien (Adoption, Stiefeltern, doppelt genannt) zählt
      für die Familie, die die Daten zuerst nennen; der Kern nennt die leibliche zuerst. Hat diese keine
      Eltern in der Datei, eine andere aber schon, gilt die andere. Unter den Eltern jeder weiteren Familie
@@ -170,7 +170,7 @@ Gelesen wird der Baum von der Ausgangsperson aus (der vom Nutzer benannten, sons
 5. **Linien nebeneinander:** Mit zweiten Plätzen zerfällt der Baum in Teile, die keine Linie verbindet:
    die Familie eines Mannes mit allen, die bei ihr stehen, und die Herkunftsfamilie seiner Frau um deren
    zweiten Platz. Die Reihenfolge dieser Teile ist frei. Sie stehen wie in einer Ahnentafel, nur ist die
-   Linie der Ausgangsperson in die Mitte geholt: links von ihr die Familie der Mutter des Vaters, dann die
+   Linie der Bezugsperson in die Mitte geholt: links von ihr die Familie der Mutter des Vaters, dann die
    der Mutter des Großvaters und so fort, rechts die der Mutter; jenseits jedes Teils, was an ihm hängt
    (die fernsten Vorfahren zuerst). Jeder Teil hängt an dem, in den die nächste Vorfahrin geheiratet hat;
    stehen Vorfahren beider Seiten in einem Teil, entscheidet die nähere. Familien, in die Verwandte der
@@ -192,7 +192,7 @@ Gelesen wird der Baum von der Ausgangsperson aus (der vom Nutzer benannten, sons
      zurückverfolgt und die Familie mit den wenigsten Kindern ausgenommen. Deren Linie läuft so weit wie
      nötig.
    - *Seiten:* Alles außer der Vaterseite beginnt rechts von deren Ende. Sonst stünde die Linie der
-     Ausgangsperson unter einer Vaterseite, die in den unteren Zeilen niemanden hat, am linken Rand.
+     Bezugsperson unter einer Vaterseite, die in den unteren Zeilen niemanden hat, am linken Rand.
    - *Geschwister rücken zusammen:* Nach der Rechnung steht jeder so weit links wie möglich; von einer
      Reihe, deren letztes Kind unter die Eltern gezogen wurde, bleiben die anderen mit einer Lücke zurück.
      Deshalb rückt danach, Zeile für Zeile von oben und in der Zeile von rechts, einer nach dem anderen zum
@@ -215,7 +215,7 @@ Kindern am nächsten kommt), „jetzt“ der mit Schritt 6:
 
 | 1 424 Personen, breiteste Zeile 201 | vor Schritt 5 | geordnet | jetzt |
 |---|---|---|---|
-| Ausgangsperson, Lage in der Breite | 11 % | 52 % | 56 % |
+| Bezugsperson, Lage in der Breite | 11 % | 52 % | 56 % |
 | Breite in Plätzen | 259 | 271 | 437 |
 | Kreuzungen von Linien | 329 | 255 | 33 |
 | Familien, deren Linie mit drei oder mehr anderen übereinander läuft | | 62 von 379 | 6 |
@@ -224,7 +224,7 @@ Kindern am nächsten kommt), „jetzt“ der mit Schritt 6:
 
 | 535 Personen | vor Schritt 5 | geordnet | jetzt |
 |---|---|---|---|
-| Ausgangsperson, Lage in der Breite | 10 % | 18 % | 10 % |
+| Bezugsperson, Lage in der Breite | 10 % | 18 % | 10 % |
 | Breite in Plätzen | 109 | 120 | 162 |
 | Kreuzungen von Linien | 28 | 20 | 22 |
 | Familien, deren Linie mit drei oder mehr anderen übereinander läuft | | 1 von 155 | 1 |
@@ -233,7 +233,7 @@ Kindern am nächsten kommt), „jetzt“ der mit Schritt 6:
 
 Ausgenommen sind im großen Baum 13 Familien, im kleinen 4. Im großen ist noch eine Geschwisterreihe von
 Fremden unterbrochen (ohne zweite Plätze 62 von 379 Familien), im kleinen keine. Im kleinen Baum steht die
-Ausgangsperson zwischen beiden Seiten, aber nahe am linken Rand: Die Seite der Mutter ist dort etwa zehnmal
+Bezugsperson zwischen beiden Seiten, aber nahe am linken Rand: Die Seite der Mutter ist dort etwa zehnmal
 so breit wie die des Vaters. Rechenzeit: der große Baum etwa 0,1 s, ein erfundener mit 14 000 Personen etwa 1,4 s (zuvor 0,5 s).
 
 Ausprobiert und verworfen:
@@ -241,7 +241,7 @@ Ausprobiert und verworfen:
 - Der direkten Linie beim Rechnen der Positionen mehr Gewicht geben, große Geschwisterreihen schwächer
   ziehen lassen (wie in kinship2): änderte die Längen kaum.
 - Zweite Plätze erst ab großem Abstand von den Geschwistern, die direkte Linie ausgenommen und als
-  Ahnentafel in der Mitte festgehalten: Die Eltern der Ausgangsperson standen dann dicht über ihr, aber
+  Ahnentafel in der Mitte festgehalten: Die Eltern der Bezugsperson standen dann dicht über ihr, aber
   60 Geschwisterreihen blieben zerrissen, fast alle die eines direkten Vorfahren, und ihre langen Linien
   lagen zu viert und mehr übereinander.
 
@@ -269,12 +269,12 @@ zeichnen.
 
 Bekannte Grenzen:
 
-- Der Baum ist nach Vaterlinien geordnet. Die Ausgangsperson steht in der Linie ihres Vaters; die Vorfahren
+- Der Baum ist nach Vaterlinien geordnet. Die Bezugsperson steht in der Linie ihres Vaters; die Vorfahren
   der Mutter hängen an deren zweitem Platz, rechts daneben. Eine Ahnentafel mit beiden Elternpaaren über
   dem Paar und geschlossene Geschwisterreihen schließen einander aus, sobald die Geschwister der Vorfahren
   mit ihren Nachkommen im Baum stehen.
 - Die Seiten sind nicht rein: Stehen in einer Familie Vorfahren des Vaters und der Mutter (Schwestern,
-  Cousinen), liegt sie auf der Seite der näheren. Sind die Seiten ungleich groß, steht die Ausgangsperson
+  Cousinen), liegt sie auf der Seite der näheren. Sind die Seiten ungleich groß, steht die Bezugsperson
   zwischen ihnen, aber nicht in der Mitte der Breite.
 - Der Baum ist breit: gut doppelt so breit wie seine breiteste Zeile. Rechts von einer Familie mit vielen
   Nachkommen bleiben in den oberen Zeilen Lücken.

@@ -231,7 +231,7 @@ spätester Tag. Statistiken rechnen mit dem Intervall und weisen Unsicheres aus 
 | `usr_geocode` | Cache: Suchtext, Treffer, Dienst, bestätigt |
 | `usr_media_root` | weitere Medienordner und Pfadersetzungen (`C:\Ahnen` → `/home/x/Ahnen`), gewählte Treffer bei mehrdeutigen Medien |
 | `usr_link` | eigene Verknüpfungen (vermutlich identisch, Pate, Hypothese) |
-| `usr_view` | gespeicherte Gruppen (Auswahlen); Projektwerte (`kind = 'project'`): Ausgangsperson (Ahnenfächer der Übersicht, Vorgabe des Graphen) und Darstellung der Übersicht (D17) |
+| `usr_view` | gespeicherte Gruppen (Auswahlen); Projektwerte (`kind = 'project'`): Bezugsperson (Ahnenfächer der Übersicht, Vorgabe des Graphen) und Darstellung der Übersicht (D17) |
 
 ## 5. Import und Re-Import
 

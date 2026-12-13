@@ -66,8 +66,8 @@ gelten für Statistik, Übersicht und Vergleich gleich.
 |---|---|---|
 | Zeitleiste: Geburten je Jahrzehnt | Navigation, kein Befund; Beschriftung fehlt | bleibt; Titel „Erfasste Geburten“ |
 | Übersicht `when`: Geburten und Todesfälle je Jahrzehnt | Todeslinie legt Sterberate nahe | Todesfälle entfallen; dafür **Vollständigkeit** je Jahrzehnt: Anteil mit Geburts-, Sterbedatum, Eltern (Art Erfassung, siehe unten) |
-| Ø Lebensdauer (ab 5 Jahren) | Ø ohne Streuung; Vorfahren verzerrt | Median mit Bereich; Schalter „alle / ohne direkte Vorfahren der Ausgangsperson“; Fußzeile nennt die Verzerrung |
-| Kindersterblichkeit unter 5 | unterschätzt, Nenner unklar | Anteil an Kindern mit bekanntem Verbleib, Nenner sichtbar, Fußzeile „früh Gestorbene fehlen oft: eher zu niedrig“ |
+| Ø Lebensdauer (ab 5 Jahren) | Ø ohne Streuung; Vorfahren verzerrt | Median mit Bereich; Schalter „alle / ohne direkte Vorfahren der Bezugsperson“; Fußzeile nennt die Verzerrung |
+| Kindersterblichkeit unter 5 | unterschätzt, Nenner unklar | umgesetzt (D35): kein Diagramm, sondern das Sterbealter nach Jahrhundert der Geburt; der Anteil nur als Satz, wo Familien vor 1900 im Schnitt mindestens 4 Kinder haben |
 | Ø Heiratsalter | Ø ohne Streuung | Median mit Bereich je Geschlecht, Fälle je Balken |
 | Ø Kinder je Familie | Nebenlinien unvollständig | nur Familien, deren Frau das 45. Jahr erreicht hat oder deren Ehe so lange bestand; Verteilung (0, 1–2, 3–5, 6+) statt Ø |
 | Wanderungen zwischen Regionen | zählt Stationen, Regionen falsch (siehe `docs/orte.md`) | bleibt Erfassung; Regionen nach `docs/orte.md`; Mindestzahl 5 je Wanderung |
@@ -82,6 +82,12 @@ Eltern, mit Quelle. Das ist ein echter Befund für die Forschung („vor 1750 fe
 und erklärt, warum andere Karten dort dünn werden. Klick auf ein Segment wählt die Personen, bei denen
 das Merkmal fehlt (Absprung nach Prüfen).
 
+**Berufe zählen nach der Bezeichnung** (`jobTitles` in `src/data.ts`): Dateien tragen im Text des Berufs
+oft Zusätze (Schätzung des Jahres, Alter, Arbeitgeber, Ort mit Hausnummer). Gezählt wird nur, was vor dem
+ersten Komma, der ersten Klammer und „ in “ steht; ein Schrägstrich nennt zwei Berufe, beide zählen. Der
+volle Text bleibt am Ereignis. Gemessen an einer echten Datei: von 50 Berufen trugen 27 ein Komma und 22
+eine Klammer. Fehlschnitte („Bauer, Gastwirt“) berichtigt später das Konsolidieren (E10).
+
 ## 5. Was Statistik nicht tut
 
 - keine Glättung, keine Trendlinien, keine Vorhersage
@@ -93,5 +99,5 @@ das Merkmal fehlt (Absprung nach Prüfen).
 1. Die Schwellen aus der Übersicht gelten auch hier: tragfähig ab 20 Fällen, dünn ab 5.
 2. Kinder je Familie zählt nur Familien, deren Frau das 45. Jahr erreicht hat oder deren Ehe so lange
    bestand; die Fußzeile nennt, wie viele Familien dadurch wegfallen.
-3. Die Lebensdauer hat einen Schalter „alle / ohne direkte Vorfahren der Ausgangsperson“, Vorgabe „alle“,
+3. Die Lebensdauer hat einen Schalter „alle / ohne direkte Vorfahren der Bezugsperson“, Vorgabe „alle“,
    und nennt die Verzerrung in der Fußzeile.

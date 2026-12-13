@@ -83,7 +83,7 @@ allen Ansichten), **Färben ist ein Blick** (gehört zur Ansicht, übersteuert n
 | lebte in den Jahren … (Zeitleiste der App) | jetzt |
 | Geburtsjahr, Sterbejahr | jetzt |
 | erreichtes Alter | jetzt |
-| Generation (Zeile im Baum, Abstand zur Ausgangsperson) | jetzt |
+| Generation (Zeile im Baum, Abstand zur Bezugsperson) | jetzt |
 | Zahl der Kinder, der Ehen, der Geschwister | jetzt |
 | Heiratsalter, Alter bei erstem und letztem Kind, Altersabstand der Partner | jetzt (Heiratsjahr je Familie) |
 | Zahl der Belege, Zahl der Medien | jetzt |
@@ -96,7 +96,7 @@ allen Ansichten), **Färben ist ein Blick** (gehört zur Ansicht, übersteuert n
 | Kriterium | Daten |
 |---|---|
 | Vorfahren, Nachkommen, beides | jetzt (Vorfahren und Nachkommen gibt es schon) |
-| direkte Linie der Ausgangsperson | jetzt *(neu)* |
+| direkte Linie der Bezugsperson | jetzt *(neu)* |
 | Blutsverwandte, Verwandtschaft bis Grad n | jetzt |
 | Vaterlinie (Namenslinie), Mutterlinie | jetzt |
 | Vaterseite und Mutterseite als zwei Farben | jetzt |
@@ -123,7 +123,7 @@ allen Ansichten), **Färben ist ein Blick** (gehört zur Ansicht, übersteuert n
 | fehlt: Geburtsdatum, Geburtsort, Sterbedatum, Sterbeort, Heirat, Vater, Mutter | jetzt |
 | ohne Beleg, ohne Medien, mit Bild *(neu)* | jetzt |
 | Güte des Datums: genau, um, vor, nach | jetzt |
-| Enden der Forschung: Vorfahren der Ausgangsperson ohne Eltern | jetzt |
+| Enden der Forschung: Vorfahren der Bezugsperson ohne Eltern | jetzt |
 | neu oder geändert seit dem letzten Import *(neu)* | Kern (Re-Import) |
 
 ### F. Was stimmt nicht? (führt nach „Prüfen“)

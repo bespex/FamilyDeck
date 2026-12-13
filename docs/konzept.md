@@ -35,13 +35,13 @@ Westfalen · Name Schulte · lebte 1810–1869). Alle Ansichten zeigen dieselbe 
 Statistik zur Karte, sieht man dieselben Menschen. Ohne Bedingung steht dort nur „+ Filter“.
 
 - Jede Art von Bedingung hat ein **Zeichen** in der Akzentfarbe, überall dasselbe (Kopfleiste, Menü
-  „+ Bedingung“). Eine umgedrehte Bedingung („nicht“) ist hohl gezeichnet.
+  „+ Eingrenzen“). Eine umgedrehte Bedingung („nicht“) ist hohl gezeichnet.
 - Je Zeile: „nicht“ dreht die Bedingung um, × entfernt sie. Ab der vierten steht „+n weitere“.
-- Werkzeuge: **+ Bedingung** (erst die Art, dann ihr Wert aus den vorhandenen, die häufigsten zuerst;
+- Werkzeuge: **+ Eingrenzen** (erst die Art, dann ihr Wert aus den vorhandenen, die häufigsten zuerst;
   Jahre als Spanne; Nachkommen über die Personenwahl), **Zurück** (Strg+Z nimmt die letzte Änderung
   zurück), als **Gruppe** speichern, **Zurücksetzen**. Rechtsklick auf einen Wert bietet „Ausschließen“.
 - **Zugeklappt** ist die Seitenleiste ein Streifen: oben Aufklappen, senkrecht und groß der Name dessen,
-  was die Details zeigen, dazu ein Zeichen für die Ausgangsperson. In schmalen Fenstern steht nur
+  was die Details zeigen, dazu ein Zeichen für die Bezugsperson. In schmalen Fenstern steht nur
   der Streifen.
 - Bedingungen: Lebenszeit, geboren, Name, Region, Ort, Wanderung, Geschlecht, Beruf, Tag,
   Forschungsstand, Nachkommen von, Datenlücke; jede auch umgedreht. Später: Oder-Verknüpfung, eigene
@@ -75,7 +75,11 @@ Abspielen.
 
 Rechts sitzt die **Seitenleiste** (Inspektor). Sie zeigt die gewählte Person, den Ort oder die Anmerkung,
 die man gerade schreibt. Die Ansicht in der Mitte bleibt stehen. Aus der Seitenleiste führen Aktionen
-weiter: Vorfahren, Nachkommen als Auswahl, Lebensweg auf der Karte, Pfad zu …, anmerken.
+weiter: Vorfahren, „Eingrenzen: Nachkommen“, Lebensweg auf der Karte, anmerken.
+
+Kontextmenüs sprechen in zwei Wörtern: **„Eingrenzen: …“** ändert den Filter aller Ansichten,
+**„Zeigen: …“** ändert nur, was die Leinwand hervorhebt. Dasselbe Wort steht im Filter oben
+(„Eingegrenzt auf“, „+ Eingrenzen“). Geplante Einträge stehen nur im Menü, wenn klar ist, was sie tun.
 
 ### P6 Ehrlich mit Unsicherheit
 
@@ -145,13 +149,14 @@ mit Zähler, das Deck als ruhige, abgesetzte Bühne, Farbthemen und Stile aus de
 | Ansicht | Frage | Inhalt |
 |---|---|---|
 | Übersicht | Was steckt in diesen Daten? | Je Ansicht ein Modul mit Aussage aus einer Satzvorlage, eigenem Bild und Absprung; fest gestaltet, nicht konfigurierbar. Zwei Darstellungen: **Kompakt** (ein Bildschirm) und **Steckbrief** (Bericht zum Scrollen). Vorgabe: `docs/uebersicht.md` (D16) |
+| Verlauf | Was änderte sich über die Jahre? | Fest gestaltet wie die Übersicht, Kacheln lassen sich nicht anordnen. Eine Achse aus Jahrzehnten für alles (D37): oben die Karte des Jahrzehnts, abspielbar, mit festem Ausschnitt und über alle Jahrzehnte vergleichbaren Kreisen, daneben die Kennzahlen des Jahrzehnts; darunter Regionen und Berufe als Anteile, Geburten, Umzüge (dunkel: ins Ausland), Lebensspanne, Heiratsalter, Kinder je Familie. Zählungen je Jahrzehnt, Mittelwerte über gleitende 30 Jahre, blass unter der Mindestzahl. Zeigen auf ein Diagramm setzt das Jahrzehnt, Klick hält es; „Eingrenzen: lebte …“ und die Legenden grenzen den Filter ein. Code: `src/trend/model.ts`, `src/views/Trend.tsx` |
 | Personen | Wer gehört zur Auswahl? | Tabelle, sortierbar, Suche in der Auswahl, wählbare Spalten, CSV-Export |
 | Medien | Welche Bilder und Dokumente gibt es? | Bilder und Dokumente als Kacheln mit Personen, Filter (Bilder, Dokumente, ohne Datei), Medien ohne Datei als Liste; Doppelklick oder Enter öffnet den Betrachter (Bild, PDF, HTML ohne Skripte, Text, Ton, Video, sonst Programm des Systems), ← → blättert; Medien außerhalb des Projektordners lassen sich nach Rückfrage übernehmen (D9, D10) |
 | Statistik | Wie haben sich Leben und Familien verändert? | Lebensspanne, Kindersterblichkeit, Heiratsalter (Mann/Frau), Kinder je Familie, Wanderungen zwischen Regionen, Berufe je Epoche, Vornamen-Moden; später Saisonalität, Generationenabstand, Wiederheirat, eigene Abfrage |
 | Karte & Zeit | Wo lebten sie, und wohin zogen sie? | Orte als Kreise nach Häufigkeit, Wanderungen als Bögen, Zeitfenster mit Abspielen, Filter nach Ereignisart; später Dichtekarte, historische Grenzen, Lebenswege einzeln |
 | Vergleich | Worin unterscheiden sich zwei Gruppen? | A = Auswahl, B = Region, gespeicherte Gruppe oder per Rechtsklick; Kennzahlen nebeneinander; später dritte Gruppe und Verlauf über die Zeit |
 | Baum | Was zeigt der ganze Baum? | Alle Personen auf einer Leinwand, stufenlos zoombar, mit schwebenden Tafeln; die Auswahl hebt hervor, die Fläche ist färbbar. Bewusste Ausnahme von P1 (D25, `docs/baum-leinwand.md`) |
-| Graph | Wie hängen diese Menschen zusammen? | Vorfahren mit wählbarer Tiefe, ohne gewählte Person von der Ausgangsperson aus (Abschnitt 6); später Nachkommen, Verwandtschaftspfad mit Bezeichnung („Cousin 2. Grades“), Netz der Auswahl |
+| Graph | Wie hängen diese Menschen zusammen? | Vorfahren mit wählbarer Tiefe, ohne gewählte Person von der Bezugsperson aus (Abschnitt 6); später Nachkommen, Verwandtschaftspfad mit Bezeichnung („Cousin 2. Grades“), Netz der Auswahl |
 | Prüfen | Was muss ich nach dem Import klären? | unsichere Zuordnungen mit Kandidaten, Personen, die in der neuen Datei fehlen, Unplausibles (Tod vor Geburt, Mutter 52), Lücken, Orte ohne Koordinaten mit Vorschlägen |
 | Anmerkungen | Was habe ich mir notiert? | alle Anmerkungen mit Anker und Zusammenhang; Export als Markdown und als Vorlage für eine KI |
 
@@ -249,12 +254,12 @@ Anmerkungen sind die eigene Stimme des Forschers neben den importierten Daten. S
 Ein Projekt ist ein Forschungsstand mit einer GEDCOM-Quelle, zum Beispiel eine Familienlinie. Mehrere
 Projekte liegen nebeneinander; das letzte öffnet beim Start.
 
-Jedes Projekt hat eine **Ausgangsperson**: der Nutzer benennt sie (Seitenleiste „Als Ausgangspunkt“,
+Jedes Projekt hat eine **Bezugsperson**: der Nutzer benennt sie (Seitenleiste „Als Bezugsperson“,
 Rechtsklick auf eine Person, „Andere Person …“ unter dem Ahnenfächer), sonst gilt der Mittelpunkt des
 Stammbaums: die Person, deren Ahnen auf beiden Seiten am breitesten erfasst sind (`docs/uebersicht.md`). Von ihr gehen der Ahnenfächer der Übersicht und der Graph aus,
 solange keine andere Person gewählt ist. „Andere Person …“ öffnet eine eigene Personensuche, nicht die
 allgemeine Suche: Sie listet nur Personen (die Jüngsten zuerst, Name und Jahr eingebbar), und die Wahl
-setzt unter dem Fächer die Ausgangsperson, im Graph die gezeigte Person.
+setzt unter dem Fächer die Bezugsperson, im Graph die gezeigte Person.
 Sie gehört zu den eigenen Daten und übersteht den Re-Import (`docs/uebersicht.md` Abschnitt 3). Aufbau auf der Platte und Weitergabe:
 `docs/architektur.md`.
 

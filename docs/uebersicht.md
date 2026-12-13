@@ -59,20 +59,22 @@ media (ganze Breite, niedrig)
 
 | Modul | Ansicht | Bild Kompakt | Bild Steckbrief | Elemente und ihre Eingrenzung |
 |---|---|---|---|---|
-| `when` Wann | Statistik | Geburten je Jahrzehnt als Fläche, Sterbefälle als Linie | dasselbe, größer, mit Legende | Jahrzehnt → Lebenszeit im Jahrzehnt |
+| `when` Wann | Verlauf | Geburten je Jahrzehnt als Fläche, Sterbefälle als Linie | dasselbe, größer, mit Legende | Jahrzehnt → Lebenszeit im Jahrzehnt |
 | `where` Wo | Karte & Zeit | Orte als Kreise, Wanderungen als Bögen (D12), darunter die Regionenfolge als Band | dasselbe, größer | Ort → Details des Ortes in der Seitenleiste (von dort „Personen“, „Auf der Karte“); Bogen → Wanderung; Band-Abschnitt → Region und Zeitraum |
 | `who` Wer | Personen | Personen, Familien, Nachnamen in Schriftgröße nach Häufigkeit | Nachnamen und Berufe als Balken | Zahl → Personen bzw. Familien; Name → Nachname; Beruf → Beruf |
-| `life` Wie sie lebten | Statistik | Lebensspanne und Kindersterblichkeit je 50 Jahre als Linien | dasselbe, größer | Punkt → Geburt im Abschnitt |
-| `kin` Zusammenhang | Graph | Ahnenfächer der Ausgangsperson, 7 Generationen, bekannte Vorfahren gefüllt | dasselbe, größer | Feld → Vorfahr (Seitenleiste); Lücke → Graph an dieser Stelle; Mitte → Ausgangsperson |
-| `check` Offen | Prüfen | Ring „mit Datum und Ort der Geburt“, drei häufigste Prüfpunkte | alle Prüfarten mit Anzahl, dazu der Einlesebericht | Prüfart → Prüfen, auf diese Art gefiltert |
-| `cmp` Vergleich | Vergleich | drei Kennzahlen A gegen B | dasselbe mit Zeitraum | Seite → Gruppe A bzw. B |
+| `life` Wie sie lebten | Statistik | Lebensspanne ab 5 Jahren je 50 Jahre als Linie; daneben das Sterbealter (0–4, 5–9, dann je zehn Jahre, 90+) als Balken, gestapelt nach Jahrhundert der Geburt (älter heller). Keine Kindersterblichkeit als Bild: Stammbäume erfassen früh gestorbene Kinder selten (in den Beispieldateien 2 bis 3 Kinder je Familie statt 5 bis 7) | dasselbe, größer, mit Legende der Jahrhunderte | Punkt → Geburt im Abschnitt; Balken → Personen dieses Sterbealters |
+| `kin` Zusammenhang | Graph | Ahnenfächer der Bezugsperson, 7 Generationen, bekannte Vorfahren gefüllt | dasselbe, größer | Feld → Vorfahr (Seitenleiste); Lücke → Graph an dieser Stelle; Mitte → Bezugsperson |
+| `check` Offen | Prüfen | immer drei Kennzahlen der Erfassung als große Zahl mit dünner Linie darunter: Geburt mit Datum und Ort, Verstorbene mit Sterbedatum, mindestens eine Quelle (Farbe der Linie nach Wert: ab 80 % gut, ab 50 % mittel); drei häufigste Prüfpunkte | alle Prüfarten mit Anzahl, dazu der Einlesebericht | Kennzahl → Personen, denen es fehlt; Prüfart → Prüfen, auf diese Art gefiltert, die Karte „Unplausibel“ rollt ins Bild und leuchtet kurz auf; der Tooltip sagt „Klick für mehr Details“ und was die Regel sucht |
+| `cmp` Vergleich | Vergleich | Namen beider Seiten, drei Kennzahlen A gegen B und die Personen je Seite als Zahl und geteilter Balken; unterscheiden sich die Gruppen nur in der Region einer Ebene, heißen sie nur nach der Region, die Ebene steht einmal in der Mitte | dasselbe, größer | Seite → Gruppe A bzw. B |
 | `media` Überliefert | Medien | Anzahl, „ohne Datei“, Reihe von Vorschaubildern | Anzahl je Reiter (Personen, Ereignisse, Quellen, ohne Datei), Vorschauen | Vorschau → Betrachter; Anzahl → Medien im Reiter |
 
 Festlegungen zu einzelnen Modulen:
 
-- **`kin` Ausgangsperson:** Der Nutzer benennt eine Person als Ausgangspunkt des Projekts, in der
-  Seitenleiste („Als Ausgangspunkt“), im Rechtsklick-Menü einer Person und im Fächer selbst („Andere
-  Person …“ öffnet die Suche). Die Wahl gehört zu den eigenen Daten des Projekts, an der Identität gespeichert, und
+- **`kin` Bezugsperson:** Der Nutzer benennt eine Person als Bezugsperson, in der
+  Seitenleiste („Als Bezugsperson“), im Rechtsklick-Menü einer Person und im Fächer selbst (der Name
+  steht mittig unter dem Fächer, der Stift dahinter öffnet die Suche; über dem Fächer rechts steht „Folgt der
+  Bezugsperson, nicht der Auswahl“, ebenfalls mit Klick zur Suche). Zeichen der Bezugsperson ist überall
+  das Fähnchen. Die Wahl gehört zu den eigenen Daten des Projekts, an der Identität gespeichert, und
   übersteht den Re-Import. Vorgabe, solange keine benannt ist: der **Mittelpunkt des Stammbaums**.
   Wer von sich aus forscht, erfasst die Ahnen beider Eltern breit; Kinder und Enkel haben auf der Seite
   des eingeheirateten Partners kaum Ahnen, die Eltern auf jeder Seite nur etwa halb so viele. Gemessen
@@ -80,22 +82,25 @@ Festlegungen zu einzelnen Modulen:
   unter Geschwistern zählen die erfassten Nachkommen. Hat keine Person auf beiden Seiten mindestens drei
   Ahnen, gilt die jüngste Person mit mindestens einem Elternteil. Der Fächer nennt immer, von wem er
   ausgeht, und kennzeichnet die Vorgabe („Mittelpunkt des Stammbaums, nicht gewählt“).
-  Dieselbe Ausgangsperson ist die Vorgabe des Graphen: Er öffnet mit ihren Vorfahren, solange keine
+  Dieselbe Bezugsperson ist die Vorgabe des Graphen: Er öffnet mit ihren Vorfahren, solange keine
   andere Person gewählt ist (`docs/konzept.md` Abschnitt 6).
 - **`cmp`:** Ist die Auswahl eingegrenzt und im Vergleich eine andere Gruppe B gewählt, zeigt das Modul
   diesen Vergleich (Auswahl gegen B). Sonst die zwei Regionen mit den meisten Personen in der Auswahl.
   Gibt es nur eine Region, oder ist die Auswahl selbst schon eine Region, zeigt es den Hinweis
   „Vergleich: Gruppe wählen“ und führt in den Vergleich.
-- **`where` vor E5:** Kreise und Bögen nur für Orte mit Koordinaten (heute das Demo-Projekt). Ohne
-  Koordinaten stehen die häufigsten Orte als Balken und das Regionenband; die Karte ist als geplant (E5)
-  markiert, und ein Klick auf Ort, Wanderung oder Band-Abschnitt führt bis dahin zu den Personen. Der
+- **`where`:** die Karte der Ansicht „Karte & Zeit“ im Kleinen (`src/map/Mini.tsx`: eigene Umrisse,
+  Kreise je Ort, Bögen der Wanderungen, eingepasst auf die gefilterten Personen, ohne Verschieben; ein
+  Klick öffnet die Karte), sobald Orte Koordinaten haben (Demo-Projekt, echte Projekte über das
+  mitgelieferte Ortsverzeichnis). Kacheln lädt die kleine Karte nie. Ohne Koordinaten stehen die häufigsten Orte als Balken und das
+  Regionenband, und ein Klick auf Ort, Wanderung oder Band-Abschnitt führt zu den Personen. Der
   Ausschnitt der Zeichnung richtet sich nach den Orten mit den meisten Ereignissen; ein weit entfernter
   Ort liegt gestrichelt am Rand.
 - **`who` Familien:** Die Zahl der Familien ist kein Einstieg, solange es keine Familienliste gibt.
-- **`kin`:** Der Fächer folgt nicht der Auswahl, er gehört zur Ausgangsperson.
+- **`kin`:** Der Fächer folgt nicht der Auswahl, er gehört zur Bezugsperson.
 - **`check`:** Prüfarten sind Tod vor der Geburt, vor der Mutter geboren, Alter der Mutter bei der Geburt
-  (unter 15, über 46) und älter als 100 Jahre; gezählt werden die Punkte der Auswahl. „Prüfen“ lässt sich
-  nach Prüfart filtern.
+  (unter 15, über 46), älter als 100 Jahre und weitere; alle mit einem Satz, was sie suchen, in
+  `REVIEW_HELP` (`src/review.ts`). Gezählt werden die Punkte der Auswahl. „Prüfen“ lässt sich nach
+  Prüfart filtern.
 - **`media` ohne Medien:** ein flaches Modul „Die Datei nennt keine Medien“, nicht ausgeblendet.
 - **Datei und Einlesebericht** (heute Karten „Die Datei“ und „Einlesen“ in `Overview.tsx`): im Kopf des
   Steckbriefs („eingelesen am …, aus …“, Klick öffnet den Bericht) und als letztes Kapitel „Die Datei“;
@@ -131,18 +136,18 @@ eine englische Fassung (D4).
 | Kopf | Satz | {n} Personen in {g} Generationen, {y0} bis heute. Wohnorte nacheinander: {path}. | „bis {y1}“, wenn niemand mehr lebt; ohne Geburtsjahr „{n} Personen, keine mit Geburtsjahr.“ Regionenfolge: häufigste Region je Generation (30 Jahre, mindestens 20 Personen), gleiche nacheinander zusammengefasst, eine einzelne Generation zwischen zwei gleichen Regionen zählt nicht; zweiter Satz nur bei mindestens zwei Regionen |
 | `when` | head | Die meisten Geburten in den {decade}ern | sonst „Keine Geburt mit Jahr“ |
 | `when` | say | {peak} Geburten auf dem Höhepunkt. Vor {year} kennt die Datei nur {few} Personen. | zweiter Satz nur, wenn die ersten 10 % der Zeitspanne unter 3 % der Personen haben und die Spanne mindestens 100 Jahre misst |
-| `where` | head | Größte Wanderung: {from} → {to} | mindestens 5 Personen mit belegten Stationen erst in der einen, dann in der anderen Region; sonst „Häufigster Ort: {place}“; ohne Orte „Die Datei nennt keine Orte“ |
-| `where` | say | {n} Personen zwischen {a} und {b}. Häufigster Ort: {place} ({events} Ereignisse). | nur mit Wanderung; sonst „{events} Ereignisse nennen ihn.“ |
+| `where` | head | Auswanderung: {n} Personen nach {state} · Zuzug aus dem heutigen {state}: {n} · Weiter Umzug: {from} → {to} · Häufigster Umzug: {from} → {to} | die prägnanteste der vier Arten nach Personen mal Kilometer (`docs/raeume.md` Abschnitt 6a); Reiter über der kleinen Karte wählen die Art, die sie zeigt: einen Weg von Mitte zu Mitte, bei der Auswanderung die Herkunft der Ausgewanderten; sonst „Häufigster Ort: {place}“; ohne Orte „Die Datei nennt keine Orte“ |
+| `where` | say | Jahre und Entfernung der Art der Überschrift, dann je ein Satz zu den anderen Arten, dann die zwei bemerkenswertesten Linien („Linie N: …“) | je ein Satz, wo es ihn gibt; ohne Umzug „{events} Ereignisse nennen ihn.“ |
 | `who` | head | Häufigster Name: {name} | Nachname bei Geburt; sonst „Die Datei nennt keine Nachnamen“ |
 | `who` | say | {share} % tragen ihn bei Geburt. Häufigster Beruf: {occ} ({n}). | zweiter Satz nur mit Berufsangaben |
-| `life` | head | Lebensspanne stieg von {a} auf {b} Jahre | „stieg“, „fiel“ oder „blieb gleich: {a} Jahre“ (Schwelle 5 %): erster gegen letzten 50-Jahres-Abschnitt mit mindestens 20 Personen; Abschnitte, deren Menschen noch leben können (jünger als 100 Jahre), zählen nicht. Sonst „Lebensspanne Ø {v} Jahre“ ab 20 Personen insgesamt, sonst „Zu wenige Daten für eine Lebensspanne“ |
-| `life` | say | Kindersterblichkeit: {c0} % vor {year}, {c1} % danach. | Jahr = größter Sprung zwischen zwei Abschnitten mit je mindestens 20 Kindern; nur bei mindestens 5 Punkten Unterschied |
+| `life` | head | Lebensspanne ab 5 Jahren stieg von {a} auf {b} Jahre (geboren {from}–{to}) | „stieg“, „fiel“ oder „blieb gleich: {a} Jahre“ (Schwelle 5 %); der Satz nennt, was er misst und welche Geburtsjahre er umfasst: erster gegen letzten 50-Jahres-Abschnitt mit mindestens 20 Personen; Abschnitte, deren Menschen noch leben können (jünger als 100 Jahre), zählen nicht. Sonst „Lebensspanne Ø {v} Jahre“ ab 20 Personen insgesamt, sonst „Zu wenige Daten für eine Lebensspanne“ |
+| `life` | say | Kindersterblichkeit: {c0} % vor {year}, {c1} % danach. | Jahr = größter Sprung zwischen zwei vollständig wirkenden Abschnitten: mindestens 20 Personen mit bekanntem Verbleib und mindestens 10 Familien (nach dem ersten bekannten Kind), die vor 1900 im Schnitt mindestens 4 Kinder haben; nur bei mindestens 5 Punkten Unterschied |
 | `kin` | head | {p} % der {g}. Generation bekannt | tiefste Generation mit mindestens 50 %; ohne Vorfahren: „Keine Vorfahren bekannt: {person}“ |
-| `kin` | say | Ausgang: {person}. Die Lücken liegen auf der Seite des Vaters. | ohne benannte Ausgangsperson „Ausgang: {person}, Mittelpunkt des Stammbaums; gewählt ist keine.“ Seite (des Vaters, der Mutter) nur bei mindestens drei Lücken, von denen zwei Drittel auf einer Seite liegen; Lücke = unbekannter Elternteil einer bekannten Person |
+| `kin` | say | Ausgang: {person}. Die Lücken liegen auf der Seite des Vaters. | ohne benannte Bezugsperson „Ausgang: {person}, Mittelpunkt des Stammbaums; gewählt ist keine.“ Seite (des Vaters, der Mutter) nur bei mindestens drei Lücken, von denen zwei Drittel auf einer Seite liegen; Lücke = unbekannter Elternteil einer bekannten Person |
 | `check` | head | {n} Punkte zu prüfen | bei 0: „Nichts offen“ |
 | `check` | say | {q} % der Personen haben Datum und Ort der Geburt. Beim Einlesen: {n} Probleme. | zweiter Satz nur, wenn der Einlesebericht Probleme nennt; „{k} davon kamen mit dem letzten Import“ folgt mit E3 |
-| `cmp` | head | {a}: Lebensspanne {x} Jahre, {b}: {y} Jahre | beide Gruppen mit mindestens 20 Personen und bekannter Lebensspanne; sonst „Vergleich: Gruppe wählen“ |
-| `cmp` | say | Geboren {from}–{to}. Kinder je Familie {k1} gegen {k2}. Heiratsalter {h1} gegen {h2}. | Kennzahlen der Familien nur mit mindestens 5 Familien je Gruppe |
+| `cmp` | head | {a}: Lebensspanne {d} Jahre länger | nennt nur den Unterschied, die Zahlen stehen im Bild; unter 2 Jahren „{a} und {b}: Lebensspanne fast gleich“; beide Gruppen mit mindestens 20 Personen und bekannter Lebensspanne, sonst „Vergleich: Gruppe wählen“ |
+| `cmp` | say | Verglichen nach {by}, geboren {from}–{to}. {a}: mehr Kinder je Familie (…). {a}: Heirat {d} Jahre später (…). | ein Satz je Kennzahl nur, wenn sie sich unterscheidet (Kinder um mehr als 15 %, Heiratsalter um 2 Jahre); sonst „Kinder je Familie und Heiratsalter fast gleich“; Kennzahlen der Familien nur mit mindestens 5 Familien je Gruppe |
 | `media` | head | {n} Bilder und Dokumente | bei einem: „Ein Bild oder Dokument“; ohne Medien: „Die Datei nennt keine Medien“, in einer Auswahl ohne: „Keine Medien in dieser Auswahl“ |
 | `media` | say | An Personen: {p}, an Ereignissen: {e}. Ohne Datei: {x}. | zweiter Satz nur, wenn Medien ohne Datei |
 
@@ -193,7 +198,7 @@ zeigt mehr als vorher; kein Schritt hinterlässt eine halbe Übersicht ohne Kenn
 | Schritt | Danach sichtbar | Fasst an |
 |---|---|---|
 | T32 Testlauf | `npm test` rechnet auf einem erfundenen Kleindatensatz | Werkzeug, `src/testdata/` |
-| T33 Ausgangsperson und Projektwerte | „Als Ausgangspunkt“ in Seitenleiste und Rechtsklick; der Graph öffnet mit ihr | Kern, Tauri, Seitenleiste, Graph |
+| T33 Bezugsperson und Projektwerte | „Als Bezugsperson“ in Seitenleiste und Rechtsklick; der Graph öffnet mit ihr | Kern, Tauri, Seitenleiste, Graph |
 | T30 Absprung und Zurück | die Elemente der heutigen Übersicht springen in ihre Ansicht, Zurück kehrt in einem Schritt zurück | `select.ts`, `store.ts` |
 | T26 Gerüst mit `when` und `who` | Kompakt und Steckbrief mit Umschalter; zwei Module fertig, sechs als geplant markiert | `src/overview/`, ersetzt `Dash.tsx` |
 | T27 `life`, `cmp`, `check` | drei weitere Module; Prüfen lässt sich nach Prüfart filtern | Module, `Review.tsx` |
@@ -216,8 +221,8 @@ Diagramme es schon gibt (`when`, `who`, dann `life`, `cmp`, `check`), zuletzt di
   Modulfunktion direkt neben dem Satz; der Test prüft Schlüssel und Werte, nicht übersetzten Text.
 - **Mindestzahlen** (20 je Abschnitt, 5 je Wanderung) als benannte Konstanten in `model.ts`, nirgends
   als Zahl im Modul.
-- **Projektwerte:** Ausgangsperson und `overviewLayout` stehen als eine Zeile `kind = 'project'` in
-  `usr_view` (JSON, Ausgangsperson als Identität). Kein neues Schema; die Art `dashboard` entfällt.
+- **Projektwerte:** Bezugsperson und `overviewLayout` stehen als eine Zeile `kind = 'project'` in
+  `usr_view` (JSON, Bezugsperson als Identität). Kein neues Schema; die Art `dashboard` entfällt.
 - **Auswahl erweitern**, wo die Tabelle in Abschnitt 3 eine Eingrenzung nennt, die es noch nicht gibt:
   `born` (Geburt im Zeitraum, für `life`), `move` (Wanderung von Region nach Region, für `where`), jede
   mit Chip. Prüfpunkte bekommen eine Art, „Prüfen“ einen Filter danach (für `check`).

@@ -92,11 +92,11 @@ Jede Spalte hat eine Kopfleiste gleicher Höhe, um den Inhalt liegt kein Rahmen 
 |---|---|
 | links | App-Name (Sprung zur Übersicht), Zuklappen, Schnelleinstellungen, Menü |
 | Mitte | Name der Ansicht, ihre Umschalter, in der Mitte die Auswahl, rechts die Frage der Ansicht |
-| rechts | Ausgangsperson (Klick: ihre Details) mit „andere wählen“, Zuklappen |
+| rechts | Bezugsperson (Klick: ihre Details) mit „andere wählen“, Zuklappen |
 
 Die Auswahl steht als Zusammenfassung (Zeichen der Bedingungen, Zahl der Personen) mit Zurücksetzen daneben;
-ein Klick klappt die Bedingungen auf („+ Bedingung“, „nicht“, Zurück, als Gruppe speichern). Ohne Bedingung
-steht dort nur „+ Filter“. Zugeklappt zeigt die rechte Leiste ein Zeichen für die Ausgangsperson.
+ein Klick klappt die Bedingungen auf („+ Eingrenzen“, „nicht“, Zurück, als Gruppe speichern). Ohne Bedingung
+steht dort nur „+ Filter“. Zugeklappt zeigt die rechte Leiste ein Zeichen für die Bezugsperson.
 
 Die Navigation hat vier Gruppen, getrennt durch Linien und je mit eigener Farbe der Zeichen: Übersicht;
 Personen, Medien, Statistik, Vergleich, Graph; Karte & Zeit, Baum; Prüfen, Konsolidieren, Anmerkungen
@@ -104,7 +104,7 @@ Personen, Medien, Statistik, Vergleich, Graph; Karte & Zeit, Baum; Prüfen, Kons
 
 Beide Seitenleisten klappen ein, überall gleich: die Navigation auf einen Streifen mit den Zeichen der
 Ansichten (ein Klick wechselt weiter die Ansicht), die rechte Leiste auf einen Streifen mit Aufklappen, der
-Fahne der Ausgangsperson und dem Namen dessen, was die Details zeigen.
+Fahne der Bezugsperson und dem Namen dessen, was die Details zeigen.
 
 Baum und Karte sind Ansichten wie alle anderen, mit derselben Kopfleiste und denselben Leisten. Zwei
 Unterschiede: Der Zustand der Leisten wird für die Leinwände getrennt gemerkt (dort anfangs zugeklappt,
@@ -113,4 +113,4 @@ zu machen, damit der Baum nicht bei jedem Klick auf eine Person rückt. „Alle 
 auch Kopfleiste und Leisten.
 
 Das Projekt merkt sich, wessen Details zuletzt offen waren (`lastPerson` in den Projektwerten); der Baum
-öffnet mit dieser Person, sonst mit der Ausgangsperson.
+öffnet mit dieser Person, sonst mit der Bezugsperson.
