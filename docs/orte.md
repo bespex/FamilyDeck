@@ -311,27 +311,46 @@ eigenen Regeln. Umgesetzt in `places/geo.rs` (`locate`).
    („Weiler, Dorf, Kirchspiel“), auch wenn ein genannter Kreis dagegen spräche.
 4. **Entscheiden**, die erste Regel, die greift:
    - a. Ein Ort des Namens bis 20 km neben dem Nachbarn oder in der Einheit, die der Nachbar nennt
-     (Gemeinde, County, Kreis): dieser, sicher.
+     (Gemeinde, County, Kreis): dieser, sicher; einer, dem Land oder Kreis widersprechen, nur wenn kein
+     passender da ist. Ist der Nachbar eine Einheit ohne Ort ihres Namens, liegt der Ort in ihrer Mitte.
    - b. Sonst ein Ort des Namens im genannten Kreis: dieser, sicher.
    - c. Sonst liegt der Ort beim Nachbarn: sicher, wenn der Nachbar ein Ort ist; von mehreren Orten
      seines Namens wählt die Familie, dann unsicher.
    - d. Ohne Nachbarn: die Kandidaten mit den meisten Bestätigungen und ohne Widerspruch; an einer
-     Stelle sicher, sonst wählt die Familie.
+     Stelle sicher, sonst wählt die Familie. Nennt der Text einen Kreis, ist ein Kandidat nur sicher,
+     wenn sein eigener Kreis bekannt ist.
    - e. Kein passender Kandidat: der Kreis, den der Text nennt (die Stadt, nach der er heißt, oder die
      Mitte seiner Orte).
    - f. Sonst der Kandidat nächst der Familie, unsicher, mit Auswahl.
 
+Bei „X Y“ ohne Komma entscheidet das Wort, das einen Ort eindeutig meint: ist X genau ein Ort, gilt X
+(„Stadt Fährhaus“); sonst Y, wenn Y genau ein Ort ist („Oldendorf Stadt“, eines von vielen Oldendorf).
+
+**Landschaft:** Eine Landschaft erkennt man an den Orten, die sie nennen. Liegt ein sicher gefundener Ort
+weiter als 40 km von allen (mindestens drei) sicheren Orten, die dieselbe Landschaft nennen, und liegt ein
+Ort seines Namens darin, ist er nicht sicher; die Familie wählt unter denen in der Landschaft.
+
+**Staaten und Ebenen beim Zerlegen:** Ein genannter Staat entscheidet, welche Bedeutung eines Namens
+darunter gilt („Friesland, Germany“: der Landkreis, nicht die niederländische Provinz). Ein Staatsname mit
+mehreren Bedeutungen meint den Staat, in dem die genannten Länder liegen, und unter diesen den heutigen
+(„Österreich“ ist die Republik und widerspricht „Deutschland“; „Brünn, Mähren, Österreich“ bleibt das
+Kaisertum). Zwei Kreise, die nie gleichzeitig bestanden, gelten nur als Vorgänger und Nachfolger, wenn sie
+im selben Land lagen oder in Ländern, die einander folgten.
+
 Einheiten werden ohne ihr Artwort verglichen („Kreis X“, „X County“, „Politischer Bezirk X“, „X kraj“ =
 „X“), auch wo der Auszug sie nur über ihre Wikidata-Nummer kennt.
 
-Gemessen an den drei Beispieldateien gegen Regelstand 8 (nur Zahlen): Ereignisse mit Lage 90 → 92 %,
-89 → 89,5 % (die zweite Datei); sicher verortet 89 → 92 %, 76 → 84 %. Die geänderten Orte liegen jetzt bei ihrem
-genannten Nachbarn oder in ihrem genannten Kreis; eine Ortsangabe der dritten Datei verlor ihre Lage, weil
-das Zusammenführen sie anders gruppiert (offen, siehe `TODO.md`).
+Gemessen an den drei Beispieldateien gegen Regelstand 8, mit dem Mini-GOV wie in der App (nur Zahlen):
+Ereignisse mit Lage 98,3 → 98,4 % und 95,5 → 95,4 %, sicher verortet 97,7 → 98,0 % und 81,8 → 88,4 %. Alle
+verschobenen Orte liegen jetzt bei ihrem genannten Nachbarn, in ihrem genannten Kreis oder County; einige
+vorher falsch sichere sind jetzt unsicher und warten in „Prüfen“. Gemessen wird mit
+`examples/dataset.rs` (`FAMILYDECK_GOV=<Ordner>` lädt das Mini-GOV) auf beiden Regelständen, verglichen
+nach Ortstext.
 
-Grenze: Der mitgelieferte Auszug enthält Deutschland, Polen, Tschechien, Österreich, die Niederlande und
-Dänemark (`tools/geonames.mjs`). Für Orte anderer Länder gelten dieselben Regeln, aber ohne Einträge
-findet keine einen Ort; dort hilft nur das Mini-GOV oder ein größerer Auszug.
+Andere Länder: Der mitgelieferte Auszug enthält Deutschland, Polen, Tschechien, Österreich, die
+Niederlande und Dänemark (`tools/geonames.mjs`). Orte in den USA, Frankreich, Schweden und anderswo kommen
+aus dem Mini-GOV (rund 200 000 allein in den USA), das die App beim ersten Start anbietet; die Regeln gelten
+für beide Quellen gleich.
 
 **Umschalten:** Ein Schalter **Orte: Kuratiert | Original** gilt für alle Ansichten zugleich und steht
 dort, wo Orte zählen: Kopf von Karte & Zeit und der Statistik der Wanderungen, Details eines Ortes,

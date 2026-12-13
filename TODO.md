@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T89, I17. -->
+<!-- Nächste Kennungen: T89, I19. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -13,22 +13,6 @@
     Berufe nach Bezeichnung (Fehlschnitte), Schreibweisen von Orten (`curate.rs`), Anmerkungen und Gruppen
     (E3, `usr_view`), Medienordner und Pfadersetzungen (`usr_media_root`), Linien (Zuordnung von Hand).
   - Siehe: docs/konsolidierung.md, docs/raeume.md Abschnitt 4 (R4), docs/statistik.md (Berufe)
-- [ ] T86 Orte außerhalb des Auszugs: USA und weitere Länder in den mitgelieferten GeoNames-Auszug?
-  - Warum: Der Auszug enthält nur DE, PL, CZ, AT, NL, DK; die Regeln (docs/orte.md, Regelsatz) gelten
-    überall, finden ohne Einträge aber keinen Ort. Mehr Länder machen die Datei größer.
-  - Fertig, wenn: entschieden ist, welche Länder dazukommen (und ob als eigener Download wie das Mini-GOV).
-- [ ] T87 Staaten beim Zusammenführen: „Deutschland“ und „Österreich“ widersprechen sich nie
-  - Warum: „Österreich“ trifft im Ebenen-Verzeichnis auch historische Einträge im Heiligen Römischen Reich,
-    das zur deutschen Staatenfolge zählt (`SUCCESSIONS`, `Entry::agrees`); zwei gleichnamige Weiler in
-    beiden Staaten werden so ein Ort.
-  - Fertig, wenn: geklärt ist, ob ein heutiger Staatsname nur den heutigen Staat meint, wo ein heutiges
-    Land daneben steht, und der Test zwei Orte erwartet.
-- [ ] T88 Ebene im Widerspruch zum genannten Staat beim Zerlegen
-  - Warum: In „Ort, Friesland, Germany“ wird „Friesland“ als niederländische Provinz gelesen, obwohl der Text
-    Deutschland nennt; der Ort verliert dadurch seine Lage. Ein erster Versuch (Staatsfilter in der
-    Ortsbestimmung) verschob andere Orte und wurde zurückgenommen.
-  - Fertig, wenn: `split` von mehreren Ebenen eines Namens die wählt, die im genannten Staat liegt, ohne
-    dass sich andere Orte der Beispieldateien verschlechtern (Vergleich nur mit Zahlen).
 - [ ] T69 Windows-Installer signieren?
   - Ohne Signatur warnt SmartScreen bei der Installation. Ein Zertifikat kostet Geld; für Testnutzer geht es ohne. Entscheidung vor T68.
 - [ ] T2 Online-Dienste bestätigen: GOV-Webservice und Nominatim auf Knopfdruck (OpenFreeMap ist bestätigt und gebaut, D32)
@@ -129,6 +113,14 @@
 
 ## Ideen
 <!-- Entwürfe. Nicht ohne ausdrückliche Freigabe umsetzen. -->
+- I17 Befunde aus der Ortsbestimmung in „Prüfen“
+  - Wo die Daten sich selbst widersprechen, ein eigener Befund statt nur „unsicher“: eine Schreibweise nennt
+    einen anderen Kreis als die übrigen (eine Landschaft woanders), ein Weiler liegt nur bei seinem Nachbarn,
+    ein Kreis passt zu keinem Ort des Namens. Je Befund der Satz, die Ortsangaben und die Kandidaten.
+- I18 Prüfreihe mit vielen GEDCOM-Dateien
+  - Eine Reihe von Dateien verschiedener Programme und Länder (auch USA), lokal in `.scratch/`, gegen den
+    Import (Dialekte, Bericht) und die Ortsbestimmung (Abdeckung, sicher, verschobene Orte) laufen lassen;
+    Ausgabe nur Zahlen und Strukturen, Vergleich zweier Regelstände nach Ortstext.
 - I12 Baum-Leinwand: eigenständige Stammbäume weiter ausbauen
   - Die Flächen je Stammbaum stehen (D27). Mögliche nächste Schritte: mehr Abstand zwischen den Flächen
     (macht den Baum breiter), Klick auf den Titel als Auswahl „dieser Stammbaum“, Fläche zuklappen,

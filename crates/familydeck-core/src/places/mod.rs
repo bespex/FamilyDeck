@@ -75,6 +75,17 @@ impl Entry {
             let (a, b) = (ground(self), ground(other));
             return SUCCESSIONS.iter().any(|g| a.iter().any(|i| g.contains(&i.as_str())) && b.iter().any(|i| g.contains(&i.as_str())));
         }
+        // Two districts that never existed at once are a district and its successor only where they
+        // lay in the same land, or in lands that followed each other (a Prussian district and the
+        // Polish one after it): a district of the 19th century far away is no predecessor
+        let one_after = |w: &Within, v: &Within| {
+            w.item == v.item || w.to.zip(v.from).is_some_and(|(t, f)| t <= f) || v.to.zip(w.from).is_some_and(|(t, f)| t <= f)
+        };
+        // (where the directory knows the land of both; without it nothing can be told)
+        let known = !self.within.is_empty() && !other.within.is_empty();
+        if level == Level::Region && known && !self.within.iter().any(|w| other.within.iter().any(|v| one_after(w, v))) {
+            return false;
+        }
         let (a0, a1) = (self.from.unwrap_or(i32::MIN), self.to.unwrap_or(i32::MAX));
         let (b0, b1) = (other.from.unwrap_or(i32::MIN), other.to.unwrap_or(i32::MAX));
         a1 <= b0 || b1 <= a0
@@ -417,8 +428,18 @@ pub fn split(text: &str, dir: &Directory) -> Vec<Part> {
     // The widest level still free for the next part to the left
     let mut ceiling: Option<Level> = None;
     let below = |l: Level, c: Option<Level>| c.is_none_or(|c| l < c);
+    // Every reading of the states named so far: a name below them means what lies in one of them
+    let mut states: Vec<usize> = Vec::new();
     for (i, t) in texts.iter().enumerate().rev() {
         let mut found = dir.find(t, i == n - 1);
+        // A name of several meanings ("Friesland": a Dutch province, a German district, a
+        // landscape) means those in the state the text names, where there are any
+        if !states.is_empty() {
+            let inside: Vec<usize> = found.entries.iter().copied().filter(|&e| dir.entries[e].levels.contains(&Level::State) || in_states(dir, &dir.entries[e], &states)).collect();
+            if !inside.is_empty() {
+                found.entries = inside;
+            }
+        }
         // Inside the text an abbreviation counts only when it lies in the part to its right ("NDS, D"):
         // two or three capitals are too often something else ("IA, Deutschland")
         if found.entries.is_empty()
@@ -457,9 +478,13 @@ pub fn split(text: &str, dir: &Directory) -> Vec<Part> {
         if let Some(l) = part.level {
             ceiling = Some(l);
         }
+        if part.level == Some(Level::State) {
+            states.extend(part.entries.iter().copied());
+        }
         out.push(part);
     }
     out.reverse();
+    narrow_states(dir, &mut out);
     // A farm or a street first: the next part is its place, whether the directory knows it or not
     if out.len() > 1 && out[0].level == Some(Level::Part) && out[1].level.is_none() {
         out[1].level = Some(Level::Place);
@@ -467,8 +492,54 @@ pub fn split(text: &str, dir: &Directory) -> Vec<Part> {
     out
 }
 
+/// Whether an entry lies in one of the states: in its country, or in a state of the same succession
+/// (a Prussian province in Germany). An entry without a known country lies anywhere.
+fn in_states(dir: &Directory, e: &Entry, states: &[usize]) -> bool {
+    e.countries.is_empty()
+        || e.countries.iter().chain(e.within.iter().map(|w| &w.item)).any(|c| {
+            states.iter().any(|&s| {
+                let s = dir.entries[s].item.as_str();
+                c == s || SUCCESSIONS.iter().any(|g| g.contains(&c.as_str()) && g.contains(&s))
+            })
+        })
+}
+
+/// A state's name of several meanings ("Österreich": the republic, the empire, the archduchy) means
+/// the state the lands and districts of the text lie in; where they say nothing, the state of that
+/// name that exists today. A historical state counts where the text names it so, or where what it
+/// names lay in it ("Brünn, Mähren, Österreich").
+fn narrow_states(dir: &Directory, parts: &mut [Part]) {
+    let below: Vec<usize> = parts.iter().filter(|p| matches!(p.level, Some(Level::Land | Level::Region))).flat_map(|p| p.entries.iter().copied()).collect();
+    for p in parts.iter_mut().filter(|p| p.level == Some(Level::State) && p.entries.len() > 1) {
+        let holds = |s: usize, e: usize| {
+            let (s, e) = (&dir.entries[s].item, &dir.entries[e]);
+            e.countries.contains(s) || e.within.iter().any(|w| &w.item == s)
+        };
+        let present = |of: &[usize]| -> Vec<usize> { of.iter().copied().filter(|&s| dir.entries[s].to.is_none()).collect() };
+        let fitting: Vec<usize> = p.entries.iter().copied().filter(|&s| below.iter().any(|&e| holds(s, e))).collect();
+        // Of the fitting ones, and of all where none fits, the present state goes first
+        let pool = if fitting.is_empty() { p.entries.clone() } else { fitting };
+        let today = present(&pool);
+        p.entries = if today.is_empty() { pool } else { today };
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_state_names_its_present_state_and_its_lands_lie_in_it() {
+        let dir = Directory::shipped();
+        let state = |text: &str| -> Vec<String> {
+            let parts = split(text, dir);
+            parts.iter().find(|p| p.level == Some(Level::State)).map(|p| p.entries.iter().map(|&e| dir.entries[e].item.clone()).collect()).unwrap_or_default()
+        };
+        // Today's republic where nothing else is said, so it contradicts Germany
+        assert_eq!(state("Erfundenhof, Österreich"), vec!["Q40".to_string()]);
+        // A name of several meanings below a state: the one in that state
+        let friesland = &split("Erfundenhof, Friesland, Germany", dir)[1];
+        assert!(friesland.entries.iter().all(|&e| dir.entries[e].countries.iter().any(|c| c == "Q183") || dir.entries[e].countries.is_empty()), "{friesland:?}");
+    }
+
     #[test]
     fn a_congregation_in_front_of_its_village_is_no_place() {
         let dir = Directory::shipped();

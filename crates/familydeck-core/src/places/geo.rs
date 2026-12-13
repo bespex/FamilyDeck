@@ -206,6 +206,14 @@ struct Option_ {
 /// Spots closer than this are one place written twice in the gazetteer (a town and its seat).
 const SAME_KM: f64 = 10.0;
 
+/// A place found for sure: its index and where it lies.
+type Seen = (usize, (f64, f64));
+
+/// A landscape reaches this far beyond the places found for sure that name it, once at least
+/// `SCAPE_MIN` of them do.
+const SCAPE_KM: f64 = 40.0;
+const SCAPE_MIN: usize = 3;
+
 /// A place lies at most this far from the neighbour its text names: a hamlet beside its village, a
 /// village in its municipality.
 const ANCHOR_KM: f64 = 20.0;
@@ -223,6 +231,9 @@ fn locate(
 ) -> Vec<Found> {
     let mut found = vec![Found::default(); places.len()];
     let mut open: Vec<(usize, Wait)> = Vec::new();
+    // Per place: the landscapes its texts name, and the places of its name, for the check below
+    let mut scapes: Vec<Vec<usize>> = vec![Vec::new(); places.len()];
+    let mut alts: Vec<Vec<(&Gazetteer, usize)>> = vec![Vec::new(); places.len()];
     'places: for (i, p) in places.iter_mut().enumerate() {
         if let Some(&at) = user.get(&p.id) {
             found[i] = Found { at: Some(at), sure: true, ..Default::default() };
@@ -264,23 +275,35 @@ fn locate(
         // GOV with its hamlets)
         let hit = sources.iter().map(|g| (*g, g.candidates(dir, &p.name, &levels))).find(|(_, c)| !c.is_empty());
         let names_district = levels.iter().any(|(l, n)| *l == Level::Region && !n.is_empty());
+        scapes[i] = levels.iter().flat_map(|(_, n)| n.iter().copied()).filter(|&e| dir.entries[e].landscape).collect();
+        alts[i] = hit.iter().flat_map(|(g, c)| c.iter().map(move |x| (*g, x.spot))).collect();
 
         // Rules a to c: a neighbour the text names says where the place lies, more precisely than
         // any district (docs/orte.md, "Regelsatz")
+        // The name means one place by itself: its levels confirm one spot and nothing contradicts it
+        let one = hit.as_ref().is_some_and(|(g, c)| {
+            !c[0].weak && c.iter().filter(|x| x.confirmed == c[0].confirmed && !x.weak).all(|x| km(spot_at(g, x.spot), spot_at(g, c[0].spot)) <= SAME_KM)
+        });
         let named = neighbours(p, &texts, dir, sources);
-        for (k, n) in named.iter().enumerate() {
+        let names: Vec<String> = named.iter().map(|(n, _)| n.clone()).collect();
+        for (k, (n, hint)) in named.iter().enumerate() {
             let n = n.clone();
-            let points = spots_of(dir, sources, &n, &levels, &named[k + 1..]);
+            let points = spots_of(dir, sources, &n, &levels, &names[k + 1..]);
             // a. A place of the name beside the neighbour, or in the unit the neighbour names
-            let mut beside: Vec<(&Gazetteer, usize)> = Vec::new();
+            // (one that the text's land or district contradicts only where no other is there)
+            let mut beside: Vec<(&Gazetteer, usize, bool)> = Vec::new();
             for g in sources {
                 for c in g.candidates(dir, &p.name, &levels) {
                     let at = (g.spots[c.spot].lat, g.spots[c.spot].lon);
                     if g.in_unit(dir, &n, c.spot) || points.iter().any(|(pt, _)| km(at, *pt) <= ANCHOR_KM) {
-                        beside.push((*g, c.spot));
+                        beside.push((*g, c.spot, c.weak));
                     }
                 }
             }
+            if beside.iter().any(|b| !b.2) {
+                beside.retain(|b| !b.2);
+            }
+            let beside: Vec<(&Gazetteer, usize)> = beside.into_iter().map(|(g, s, _)| (g, s)).collect();
             if let Some(&(g, s)) = beside.first() {
                 if beside.iter().all(|&(h, t)| km(spot_at(h, t), spot_at(g, s)) <= SAME_KM) {
                     found[i] = Found { at: Some(spot_at(g, s)), gn: Some(g.spots[s].id), sure: true, options: vec![], near: None };
@@ -290,7 +313,20 @@ fn locate(
                 }
                 continue 'places;
             }
+            // Of a name of two words the word that means one place decides: the first, if it does
+            // ("Town Ferryhouse" is at the town); else the second, if it does ("Oldendorf Town",
+            // one of many Oldendorfs, is at the town)
+            if *hint && (one || points.len() != 1) {
+                continue;
+            }
+            // A neighbour that is a unit and no place ("Hamlet, Example County, State" where the
+            // directory does not know the county): the middle of its places
             if points.is_empty() {
+                if let Some((g, (at, s))) = sources.iter().find_map(|g| g.area(dir, &n, &levels).map(|a| (*g, a))) {
+                    found[i] = Found { at: Some(at), gn: None, sure: true, options: vec![], near: Some(n) };
+                    fill(p, dir, g, s);
+                    continue 'places;
+                }
                 continue;
             }
             // b. No place of the name beside it, but one in the district the text names
@@ -316,7 +352,11 @@ fn locate(
             && !c[0].weak
         {
             let top: Vec<usize> = c.iter().filter(|x| x.confirmed == c[0].confirmed && !x.weak).map(|x| x.spot).collect();
-            if top.iter().all(|&s| km(spot_at(g, s), spot_at(g, top[0])) <= SAME_KM) {
+            // Where the text names a district, a place is sure only where its own district is known
+            // (and so agrees): one of unknown district may be a namesake anywhere
+            if names_district && !g.knows_district(dir, top[0]) {
+                open.push((i, Wait::Choose(c.iter().map(|x| (*g, x.spot)).collect(), None)));
+            } else if top.iter().all(|&s| km(spot_at(g, s), spot_at(g, top[0])) <= SAME_KM) {
                 found[i] = Found { at: Some(spot_at(g, top[0])), gn: Some(g.spots[top[0]].id), sure: true, options: vec![], near: None };
                 fill(p, dir, g, top[0]);
             } else {
@@ -368,6 +408,35 @@ fn locate(
         if let Some((g, c)) = hit {
             let top: Vec<(&Gazetteer, usize)> = c.iter().filter(|x| x.confirmed == c[0].confirmed).map(|x| (g, x.spot)).collect();
             open.push((i, Wait::Choose(top, None)));
+        }
+    }
+    // A landscape is where the places lie that name it: a place found for sure far from all of
+    // them, while a place of its name lies among them, is not sure; the family decides between
+    // the places of its name within the landscape ("Village, Landscape" and one spelling naming a
+    // district elsewhere)
+    let mut by_scape: HashMap<usize, Vec<Seen>> = HashMap::new();
+    for (i, f) in found.iter().enumerate() {
+        if let (true, Some(at)) = (f.sure, f.at) {
+            for &e in &scapes[i] {
+                by_scape.entry(e).or_default().push((i, at));
+            }
+        }
+    }
+    for i in 0..places.len() {
+        let (Some(at), true) = (found[i].at, found[i].sure) else { continue };
+        if scapes[i].is_empty() || user.contains_key(&places[i].id) {
+            continue;
+        }
+        let others = |e: usize| -> Vec<(f64, f64)> { by_scape.get(&e).into_iter().flatten().filter(|(j, _)| *j != i).map(|(_, a)| *a).collect() };
+        let inside = |pt: (f64, f64), e: usize| others(e).iter().any(|o| km(*o, pt) <= SCAPE_KM);
+        let known: Vec<usize> = scapes[i].iter().copied().filter(|&e| others(e).len() >= SCAPE_MIN).collect();
+        if known.is_empty() || known.iter().any(|&e| inside(at, e)) {
+            continue;
+        }
+        let within: Vec<(&Gazetteer, usize)> = alts[i].iter().copied().filter(|&(g, s)| known.iter().all(|&e| inside(spot_at(g, s), e))).collect();
+        if !within.is_empty() {
+            found[i].sure = false;
+            open.push((i, Wait::Choose(within, None)));
         }
     }
     // Where the family lived: the middle of the places found for sure. Of several places of one name,
@@ -456,17 +525,19 @@ const NAME_PREFIXES: &[&str] = &[
 /// What a text names beside the place, nearest first: "Hamlet b. Village", "Hamlet Village"
 /// written as one name that no gazetteer knows, then the parts between the place and the first level
 /// the directory knows ("Hamlet, Village, District").
-fn neighbours(p: &Curated, texts: &[&str], dir: &Directory, sources: &[&Gazetteer]) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    let mut add = |n: &str| {
+fn neighbours(p: &Curated, texts: &[&str], dir: &Directory, sources: &[&Gazetteer]) -> Vec<(String, bool)> {
+    let mut out: Vec<(String, bool)> = Vec::new();
+    // `hint`: read from a name of two words, which may as well be one name ("Town Ferryhouse"):
+    // good to find the place beside it, never a reason to put the place there
+    let mut add = |n: &str, hint: bool| {
         let n = n.trim();
-        if n.chars().count() >= 3 && super::key(n) != super::key(&p.name) && !out.iter().any(|o| super::key(o) == super::key(n)) {
-            out.push(n.to_owned());
+        if n.chars().count() >= 3 && super::key(n) != super::key(&p.name) && !out.iter().any(|(o, _)| super::key(o) == super::key(n)) {
+            out.push((n.to_owned(), hint));
         }
     };
     let words: Vec<&str> = p.name.split_whitespace().collect();
     if let Some(b) = words.iter().skip(1).position(|w| BY_WORDS.contains(&w.to_lowercase().as_str())) {
-        add(&words[b + 2..].join(" "));
+        add(&words[b + 2..].join(" "), false);
     } else if words.len() == 2
         && words[0].chars().count() >= 4
         && !NAME_PREFIXES.contains(&words[0].to_lowercase().as_str())
@@ -476,12 +547,12 @@ fn neighbours(p: &Curated, texts: &[&str], dir: &Directory, sources: &[&Gazettee
         && sources.iter().any(|g| g.knows(words[0]))
         && !dir.lookup(words[1]).iter().any(|&e| dir.entries[e].levels.iter().any(|&l| l > Level::Place))
     {
-        add(words[1]);
+        add(words[1], true);
     }
     for t in texts {
         for part in super::split(t, dir).iter().skip(1) {
             if !part.text.is_empty() && matches!(part.level, None | Some(Level::Part | Level::Place)) {
-                add(&part.text);
+                add(&part.text, false);
             }
         }
     }
@@ -778,7 +849,7 @@ mod tests {
         let texts = [
             "Erfundenhof, Rastede, Ammerland, Niedersachsen, Deutschland",
             "Erfundenhof b. Rastede",
-            "Ausgedachtwies, Kirchberg, Niederösterreich, Österreich",
+            "Erfundenhof, Kirchberg, Niederösterreich, Österreich",
             "Litomyšl, Pardubicky, Tschechische Republik",
             "Lutheran Church, Rastede, Ammerland, Niedersachsen, Deutschland",
         ];
@@ -805,7 +876,8 @@ mod tests {
         // The same written "b." (bei)
         let (lat, lon, _, near, _) = get(texts[1]);
         assert!(at_rastede(lat, lon) && near.as_deref() == Some("Rastede"), "{lat} {lon} {near:?}");
-        // A state named excludes for the neighbour too: a Kirchberg in Austria, none in Germany
+        // A hamlet of the same name in Austria is another place (Austria contradicts Germany), and a
+        // state named excludes for the neighbour too: a Kirchberg in Austria, none in Germany
         let (lat, lon, _, _, _) = get(texts[2]);
         assert!(lat > 46.3 && lat < 49.1 && lon > 9.5 && lon < 17.2, "{lat} {lon}");
         // a. A unit named without its kind word ("Pardubicky" for its region) confirms the town

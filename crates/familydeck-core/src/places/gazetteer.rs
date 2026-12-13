@@ -188,6 +188,11 @@ impl Gazetteer {
 
     /// The entries a spot lies in at a level: its units of that level and what they lie in, its
     /// country for the state.
+    /// Whether the directory knows the district a spot lies in.
+    pub fn knows_district(&self, dir: &Directory, spot: usize) -> bool {
+        !self.at(dir, &self.spots[spot], Level::Region).is_empty()
+    }
+
     /// Whether the gazetteer knows a name exactly as written (no shorter form of it).
     pub fn knows(&self, name: &str) -> bool {
         self.by_name.get(&gkey(name)).is_some_and(|l| !l.is_empty())
