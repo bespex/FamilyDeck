@@ -17,6 +17,9 @@
   --marr: var(--sx-series-3);
   --death: var(--sx-series-2);
   --resi: var(--sx-series-5);
+  /* Child mortality: a death in childhood is a warning, a survived childhood is no news, so grey */
+  --child-died: var(--sx-danger);
+  --child-lived: color-mix(in srgb, var(--sx-ink-3) 40%, transparent);
   --kd-shadow: 0 14px 36px -6px var(--sx-shadow, rgb(0 0 0 / .45)), 0 2px 6px var(--sx-shadow, rgb(0 0 0 / .35));
   color-scheme: var(--sx-scheme, dark);
 }
@@ -184,6 +187,7 @@ main.full { padding: 0; overflow: hidden }
 .selp-h .of { color: var(--sx-ink-3); font-size: 12.5px }
 .selp-h .minis { display: inline-flex; gap: 4px; margin-left: 6px }
 .selp-h .chev { margin-left: auto; color: var(--sx-ink-3); display: inline-grid }
+.selp-head { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sx-ink-3) }
 .selp-list { display: flex; flex-direction: column; gap: 4px; overflow: auto; min-height: 0 }
 .selp .cond { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; background: var(--sx-raised); border: 1px solid var(--kd-line); border-radius: 8px; padding: 2px 2px 2px 4px; font-size: 13px }
 .selp .cond .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
@@ -599,37 +603,66 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .fig.check { gap: 6px; justify-content: center }
 .ringrow { display: flex; align-items: center; gap: 10px; flex: none; padding: 2px 4px; margin: -2px -4px }
 .ringrow .small { line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
+/* Three figures of what is recorded: the number large, a thin line beneath, the label under it */
+.fig.check .rec { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; flex: none; margin-bottom: 4px }
+.fig.check .recf { display: flex; flex-direction: column; gap: 6px; min-width: 0; border-radius: 6px; padding: 4px; margin: -4px }
+.fig.check .recf .v { font-size: 30px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums }
+.fig.check .recf .v small { font-size: 16px; font-weight: 600 }
+.fig.check.large .recf .v { font-size: 36px }
+.fig.check .recf .track { height: 4px; border-radius: 2px; background: var(--sx-field); overflow: hidden }
+.fig.check .recf .track > span { display: block; height: 100% }
+.fig.check .recf .l { font-size: 12.5px; line-height: 1.25; color: var(--sx-ink-3); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
+.fig.check.large .recf .l { font-size: 13.5px }
 .orows { min-height: 0; overflow: hidden }
 .orow { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 3px 4px; margin: 0 -4px; border-bottom: 1px dashed color-mix(in srgb, var(--kd-line) 70%, transparent) }
 .orow:last-child { border: 0 }
 .orow > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .num { font-variant-numeric: tabular-nums }
-.fig.check.large { max-width: 420px }
-.vs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); gap: 3px 10px; align-items: baseline; font-size: 13px; cursor: pointer; border-radius: 6px; padding: 2px 4px; margin: -2px -4px }
+.fig.check.large { max-width: 520px }
+/* The comparison fills its tile: names on top, figures large, people as a split bar at the foot */
+.vs { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-content: center; gap: 6px 16px; align-items: baseline; font-size: 16px; cursor: pointer; border-radius: 6px; padding: 4px 6px; margin: -4px -6px }
 .vs:hover { background: var(--sx-hover) }
 .vs .l { text-align: right }
-.vs .mid { line-height: 1.1 }
-.vs .c { font-size: 11px; color: var(--sx-ink-3); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-@container (max-width: 260px) { .fig.who .names { display: none } }
-.vs .side { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.vs .mid { font-size: 30px; font-weight: 700; line-height: 1.1 }
+.vs .c { font-size: 13px; color: var(--sx-ink-3); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.vs .side { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 4px }
 .vs .a { color: var(--sx-accent-ink) }
 .vs .b { color: var(--sx-series-2) }
-.vs.large { max-width: 420px }
+.vs .split { grid-column: 1 / -1; display: flex; gap: 2px; height: 6px; margin-top: 4px }
+.vs .split > span { border-radius: 3px; min-width: 4px }
+.vs .split > .a { background: var(--sx-accent-ink) }
+.vs .split > .b { background: var(--sx-series-2) }
+.vs.large { max-width: 560px; font-size: 17px }
+.vs.large .mid { font-size: 36px }
+.vs.large .c { font-size: 14px }
 .fig.kin { align-items: center; gap: 2px }
-.fig.kin > svg { flex: 1; min-height: 0; width: 100%; max-width: 420px }
-.fig.kin.large > svg { flex: none; height: auto; max-width: 520px; align-self: flex-start }
 .fig.kin.large { align-items: flex-start; gap: 8px }
-.fig.kin path, .fig.kin circle { stroke: var(--kd-card); stroke-width: .5 }
+/* Only the fan's own fields: icons beside it draw with paths too */
+.fig.kin .fan > svg path, .fig.kin .fan > svg circle { stroke: var(--kd-card); stroke-width: .5 }
 .fig.kin .k { fill: var(--sx-ink-3); cursor: pointer }
 .fig.kin .k.m { fill: var(--sx-series-1) }
 .fig.kin .k.f { fill: var(--sx-series-2) }
-.fig.kin .k:hover, .fig.kin .gap:hover { fill: var(--sx-accent) }
+.fig.kin .k:hover, .fig.kin .fan > svg .gap:hover { fill: var(--sx-accent) }
 .fig.kin .u { fill: color-mix(in srgb, var(--sx-field) 55%, transparent) }
-.fig.kin .gap { fill: var(--sx-field); stroke: var(--sx-ink-3); stroke-dasharray: 1.4 1.2; cursor: pointer }
-.fig.kin .from { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100% }
+.fig.kin .fan > svg .gap { fill: var(--sx-field); stroke: var(--sx-ink-3); stroke-dasharray: 1.4 1.2; cursor: pointer }
+.fig.kin .fan { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1; min-height: 0; width: 100%; max-width: 420px; align-self: center }
+.fig.kin.large .fan { flex: none; max-width: 520px; align-self: flex-start }
+.fig.kin .fan > svg { flex: 1; min-height: 0; width: 100% }
+.fig.kin.large .fan > svg { flex: none; height: auto }
+/* Three columns of equal sides: the name stands exactly under the middle of the fan, the flag before
+   it and the pencil after it do not push it aside */
+.fig.kin .from { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; white-space: nowrap; width: 100% }
+.fig.kin .from > svg { justify-self: end }
+.fig.kin .from > .after { justify-self: start; display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden }
+.fig.kin .from > svg { color: var(--sx-ink-3); flex: none }
+.fig.kin .from .lnk { overflow: hidden; text-overflow: ellipsis }
+.fig.kin .from .ib { width: 22px; height: 22px; flex: none }
+.fig.kin .fannote { align-self: flex-end; font-size: 12px; line-height: 1.3; color: var(--sx-ink-3); text-align: right }
+.fig.kin .fannote .lnk { display: inline; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: var(--sx-accent-ink); cursor: pointer }
+.fig.kin .fannote .lnk:hover { text-decoration: underline }
 .fig.where { gap: 6px }
 .mapbox { flex: 1; min-height: 0; position: relative; overflow: hidden; background: var(--sx-bg); border-radius: var(--sx-radius-m, 8px) }
-.mapbox > svg { position: absolute; inset: 0; display: block }
+.mapbox > svg, .mapbox > canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100% }
 .fig.where.large .mapbox { flex: none; height: 260px }
 .fig.where .spot { fill: color-mix(in srgb, var(--sx-accent) 30%, transparent); stroke: var(--sx-accent); stroke-width: 1.5; cursor: pointer }
 .fig.where .spot.far { stroke-dasharray: 3 2; fill: transparent }
@@ -666,6 +699,12 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .figs > div { padding: 2px 6px; margin: -2px -6px }
 .hero .hint { padding: 18px 2px 0 }
 .chap.file { grid-template-columns: minmax(0, 1fr); gap: 16px; border-bottom: 0 }
+/* In the profile: file and media one above the other, wide; the reading report beside both, as tall */
+.grid.filebelow { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) }
+.grid.filebelow .f-file { grid-column: 1; grid-row: 1 }
+.grid.filebelow .f-media { grid-column: 1; grid-row: 2 }
+.grid.filebelow .f-read { grid-column: 2; grid-row: 1 / span 2 }
+@media (max-width: 1100px) { .grid.filebelow { grid-template-columns: minmax(0, 1fr) } .grid.filebelow .f-read { grid-column: 1; grid-row: 3 } }
 /* Mini-GOV setup (GovSetup.tsx): numbered steps of the download */
 .gov .steps { margin: 6px 0; padding-left: 20px; display: grid; gap: 6px }
 /* Settings in sections (Overlays.tsx): a list of sections on the left, the section on the right */
@@ -883,3 +922,62 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .tree.map > canvas { position: relative }
 /* The sheet about a place: sections of facts, and links out that look like what they are */
 .psheet .kv { grid-template-columns: 170px 1fr }
+
+/* A card a click elsewhere led to lights up briefly, so the eye finds it */
+.card.flash { animation: card-flash 1.2s ease-out }
+@keyframes card-flash { from { box-shadow: 0 0 0 3px var(--sx-accent) } to { box-shadow: 0 0 0 3px transparent } }
+
+/* ---- Over time (T77): the map through the decades, charts on one axis ---- */
+.trend { display: flex; flex-direction: column; gap: 14px }
+.trend .grid + .grid { margin-top: 0 }
+.trendbar { display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 2; background: var(--sx-bg); padding: 4px 0 }
+.trendbar .dec { font-size: 20px; font-variant-numeric: tabular-nums; min-width: 7.5ch }
+.trendbar input[type=range] { flex: 1; accent-color: var(--sx-accent) }
+.trendbar .ends { color: var(--sx-ink-3); font-size: 12px; font-variant-numeric: tabular-nums }
+.mapbox.trendmap { flex: none; height: clamp(260px, 42vh, 520px) }
+.decade { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 4px 0 0; font-size: 14px }
+.decade dt { color: var(--sx-ink-2) }
+.decade dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums }
+.decade .sub, .tval .sub { display: block; font-weight: 400; font-size: 11.5px; color: var(--sx-ink-3) }
+.tchart { position: relative; cursor: crosshair }
+.tchart svg { display: block; overflow: visible }
+.tval { position: absolute; right: 0; top: -2px; font-weight: 650; font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; pointer-events: none }
+.tchart .base { stroke: var(--sx-line) }
+.tchart .tick { font-size: 10.5px; fill: var(--sx-ink-3) }
+.tchart .cursor { fill: color-mix(in srgb, var(--sx-accent) 16%, transparent); stroke: var(--sx-accent); stroke-width: 1 }
+.tchart .bar { fill: color-mix(in srgb, var(--sx-series-1) 70%, var(--sx-field)) }
+.tchart .bar.dark { fill: var(--sx-series-2) }
+.tchart .ln { stroke: var(--sx-series-1); stroke-width: 2.2; stroke-linecap: round }
+.tchart .ln.pale { opacity: .35; stroke-dasharray: 3 3 }
+.tchart .dot { fill: var(--sx-series-1); stroke: var(--sx-bg); stroke-width: 1.5 }
+.tchart .thin { fill: var(--sx-bg); opacity: .55 }
+.tlegend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12.5px; color: var(--sx-ink-2) }
+.tlegend span { display: inline-flex; align-items: center; gap: 5px }
+.tlegend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block }
+.tlegend i.b-in { background: color-mix(in srgb, var(--sx-series-1) 70%, var(--sx-field)) }
+.tlegend i.b-out { background: var(--sx-series-2) }
+.tlegend b { color: var(--sx-ink); font-variant-numeric: tabular-nums }
+/* The rooms are older than the places: the button to compute them anew says so */
+.seg .ib.warn { color: var(--sx-warn-ink, var(--sx-warn)); }
+.warn-t { color: var(--sx-warn-ink, var(--sx-warn)) }
+/* Where: the kinds of moves to show on the small map, one at a time */
+.movetabs { display: flex; flex-wrap: wrap; gap: 4px; flex: none }
+.movetabs button { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--sx-line); background: transparent; color: var(--sx-ink-2); cursor: pointer }
+.movetabs button b { font-variant-numeric: tabular-nums; color: var(--sx-ink) }
+.movetabs button.on { border-color: var(--sx-accent); background: color-mix(in srgb, var(--sx-accent) 12%, transparent); color: var(--sx-accent-ink) }
+.mapnote { position: absolute; z-index: 1; left: 8px; top: 8px; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--sx-bg) 85%, transparent); color: var(--sx-ink-2); pointer-events: none }
+/* Over time: family lines as rows of bands on the axis of decades */
+.lbands svg { display: block }
+.lbands .lname { font-size: 12.5px; font-weight: 600; fill: var(--sx-ink) }
+.lbands .lname:hover { fill: var(--sx-accent-ink); text-decoration: underline }
+.lbands .lreg { font-size: 11px; fill: var(--sx-bg); pointer-events: none }
+.lbands .labroad { font-size: 11.5px; fill: var(--sx-ink-2) }
+.lbands .lcursor { fill: color-mix(in srgb, var(--sx-accent) 14%, transparent); pointer-events: none }
+/* The legend of a decade: fixed slots and columns, so that nothing moves while the decade does */
+.tlegend.fixed { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 3px 18px }
+.tlegend.fixed span { display: grid; grid-template-columns: 10px minmax(0, 1fr) 4.5ch; align-items: center; gap: 6px; min-height: 18px }
+.tlegend.fixed em { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.tlegend.fixed b { text-align: right; white-space: nowrap }
+.decade dd { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0 }
+.decade .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.trendbar .btn, .tval { font-variant-numeric: tabular-nums }

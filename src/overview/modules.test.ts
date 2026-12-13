@@ -12,7 +12,8 @@ import { kin } from "./modules/kin";
 import { life } from "./modules/life";
 import { media } from "./modules/media";
 import { when } from "./modules/when";
-import { migrations, where } from "./modules/where";
+import { where } from "./modules/where";
+import { flows, relocation } from "../moves";
 import { who } from "./modules/who";
 import { regionSequence } from "./regions";
 import { REGISTRY } from "./registry";
@@ -76,7 +77,7 @@ test("who: follows the selection", () => {
 test("life: the first firm step against the last; steps whose people may still live are left out", () => {
   const c = ask(life, large);
   // Early generations die at about 57, later ones at about 72
-  expect(c.head.key).toBe("Life span rose from {a} to {b} years");
+  expect(c.head.key).toBe("Life span from five rose from {a} to {b} years (born {from}–{to})");
   expect(value(c.head.values!.a)).toBeLessThan(value(c.head.values!.b) as number);
   expect(c.pic.steps.every((x) => x.open === x.b + 50 > 1926)).toBe(true);
   expect((c.head.values!.a as Part).to).toEqual({ view: "stats", sel: { born: [c.pic.steps[1].b, c.pic.steps[1].b + 49] } });
@@ -90,6 +91,31 @@ test("life: child mortality before and after the largest jump", () => {
   expect(v.c0).toBeGreaterThan(10);
   expect(v.c1).toBe(0);
   expect(value(v.year)).toBe("1800");
+});
+
+test("life: child mortality only for steps whose families look complete", () => {
+  const steps = ask(life, large).pic.steps;
+  const at = (b: number) => steps.find((x) => x.b === b)!;
+  // Two families with a first child before 1750 are too few to judge
+  expect(at(1700).full).toBe(false);
+  // Twelve families of four children each look complete
+  expect(at(1750).kids).toBe(4);
+  expect(at(1750).full).toBe(true);
+  // Every person counts once: died young, reached five or end unknown
+  steps.forEach((x) => expect(x.young + x.grown).toBe(x.infantN));
+});
+
+test("life: every dated life lands in one bar of the ages at death; children who died young in the first", () => {
+  const c = ask(life, large);
+  const dated = large.P.filter((p) => p.by != null && p.dy != null).length;
+  const { bars, centuries } = c.pic.deaths;
+  expect(bars.reduce((n, x) => n + x.n, 0)).toBe(dated);
+  // Each bar splits into its centuries of birth without remainder
+  bars.forEach((x) => expect(x.by.reduce((n, k) => n + k, 0)).toBe(x.n));
+  expect(centuries).toEqual([1700, 1800]);
+  // The early families each lose their fourth child in its second year
+  expect(bars[0]).toMatchObject({ lo: 0, hi: 4 });
+  expect(bars[0].by[0]).toBeGreaterThan(0);
 });
 
 test("life: a few people give no sentence that sounds firm", () => {
@@ -130,10 +156,15 @@ test("check: an implausible date is an item, and leads into the review of its ki
 
 test("cmp: without a comparison of the user, the two regions most people lived in", () => {
   const c = ask(cmp, large);
-  expect(c.head.key).toBe("{a}: life span {x} years, {b}: {y} years");
+  // Altland lived about 57 years, Neuland about 72: the head names the longer one and the difference
+  expect(c.head.key).toBe("{a}: life span {d} years longer");
+  expect(value(c.head.values!.a)).toBe("Neuland");
   const regions = c.pic.sides!.map((s) => s.sel.region?.[1]).sort();
   expect(regions).toEqual(["Altland", "Neuland"]);
-  expect(c.say.map((s) => s.key)).toEqual(["Born {from}–{to}.", "Children per family {k1} against {k2}.", "Age at marriage {h1} against {h2}."]);
+  // Two regions of one level: named by the region alone, the level said once
+  expect(c.pic.sides!.map((s) => s.name).sort()).toEqual(["Altland", "Neuland"]);
+  expect(c.pic.by).toBe("District");
+  expect(c.say[0].key).toBe("Compared by {by}, born {from}–{to}.");
   expect(c.basis.map((s) => s.key)).toContain("No comparison chosen: the two regions most people lived in.");
 });
 
@@ -170,18 +201,35 @@ test("cmp: one region or too few people: the hint, not a sentence", () => {
 
 // ---- where ----
 
-test("where: the largest migration between two regions, with the years it happened in", () => {
+test("where: the most frequent move, from where a life began to where it ended", () => {
   const c = ask(where, large);
-  expect(c.head.key).toBe("Largest migration: {from} → {to}");
+  expect(c.head.key).toBe("Most frequent move: {from} → {to}");
   expect([value(c.head.values!.from), value(c.head.values!.to)]).toEqual(["Altland", "Neuland"]);
   // Without coordinates the people are where an element leads to
   expect((c.head.values!.from as Part).to).toEqual({ view: "people", sel: { move: ["Altland", "Neuland"] } });
-  expect(c.say.map((s) => s.key)).toEqual(["{people} between {a} and {b}.", "Most frequent place: {place} ({events})."]);
+  // No coordinates and no countries in the test family: no distance, no move abroad. The most
+  // frequent place gives way to the moves, the bars and the map name it
+  expect(c.say.map((s) => s.key).filter((k) => k !== "Line {line}: {way}.")).toEqual(["{people} between {a} and {b}."]);
   const moved = value(c.say[0].values!.people) as number;
   expect(moved).toBeGreaterThanOrEqual(5);
-  expect(moved).toBe(migrations(large, large.P)[0].ids.length);
+  expect(moved).toBe(flows(large, large.P)[0].moves.length);
+  // The filter of a click finds the same people the sentence counted
+  setData(large);
+  expect(selected({ move: ["Altland", "Neuland"] }).people.length).toBe(moved);
+  expect(c.pic.moves![0]).toMatchObject({ kind: "near", from: "Altland", to: "Neuland", n: moved });
+  expect(c.pic.moves![0].a).toHaveLength(moved);
   expect(c.pic.epochs.map((e) => e.region)).toEqual(["Altland", "Neuland"]);
-  expect(c.pic.arcs).toEqual([]);
+});
+
+test("where: a wedding in another region with a return home is no move", () => {
+  const b = grown();
+  const p = b.P.find((x) => x.ev.some((e) => e.t === "BIRT") && x.ev.some((e) => e.t === "DEAT"))!;
+  const home = p.ev.find((e) => e.t === "BIRT")!.pl!;
+  const away = Object.keys(b.PLACES).find((id) => b.PLACES[id].region !== b.PLACES[home].region)!;
+  p.ev = [{ t: "BIRT", y: 1800, pl: home }, { t: "MARR", y: 1825, pl: away }, { t: "DEAT", y: 1870, pl: home }];
+  expect(relocation(p, b.PLACES)).toBeNull();
+  p.ev = [{ t: "BIRT", y: 1800, pl: home }, { t: "RESI", y: 1830, pl: away }, { t: "DEAT", y: 1870, pl: away }];
+  expect(relocation(p, b.PLACES)).toMatchObject({ from: b.PLACES[home].region, to: b.PLACES[away].region, y: 1830 });
 });
 
 test("where: fewer than five who moved give the most frequent place instead", () => {
@@ -202,7 +250,7 @@ test("regions one after the other: the same region in a row is one epoch", () =>
 
 // ---- kin ----
 
-test("kin: the deepest generation of which half is known, from the start person", () => {
+test("kin: the deepest generation of which half is known, from the home person", () => {
   setData(large);
   const start = { id: defaultStart(large)!, chosen: false };
   const c = kin(large, selected({}), { ...context, start });
@@ -211,20 +259,20 @@ test("kin: the deepest generation of which half is known, from the start person"
   expect([c.head.values!.p, c.head.values!.g]).toEqual([50, 2]);
   expect(c.pic.gens.map((g) => g.length)).toEqual([2, 4, 8, 16, 32, 64, 128]);
   expect(c.pic.gens[1].filter(Boolean).length).toBe(2);
-  expect(c.say[0].key).toBe("Start: {person}, the centre of the tree; none is chosen.");
+  expect(c.say[0].key).toBe("Home person: {person}, the centre of the tree; none is chosen.");
   // A gap is an unknown parent of a known person, and names that person
   const [g, i] = Object.keys(c.pic.gapOf)[0].split(":").map(Number);
   expect(c.pic.gens[g - 1][i]).toBeNull();
   expect(large.PI[c.pic.gapOf[`${g}:${i}`]]).toBeDefined();
 });
 
-test("kin: a start person without parents says so; a chosen one is named as chosen", () => {
+test("kin: a home person without parents says so; a chosen one is named as chosen", () => {
   setData(small);
   const founder = small.P.find((p) => p.given === "Anton")!;
   const c = kin(small, selected({}), { ...context, start: { id: founder.id, chosen: true } });
   expect(c.head.key).toBe("No ancestors of {person} known");
-  expect(c.say.map((s) => s.key)).toEqual(["Start: {person}."]);
-  expect(kin(small, selected({}), context).head.key).toBe("No person to start from");
+  expect(c.say.map((s) => s.key)).toEqual(["Home person: {person}."]);
+  expect(kin(small, selected({}), context).head.key).toBe("No home person");
 });
 
 // ---- media ----
@@ -285,7 +333,7 @@ test("a file with few people gives no sentence that needs a minimum", () => {
     "Most frequent name: {name}",
     "Most frequent place: {place}",
     "Nothing open",
-    "Start: {person}, the centre of the tree; none is chosen.",
+    "Home person: {person}, the centre of the tree; none is chosen.",
     "The file names no media",
     "The gaps lie on the father's side.",
     "Too few dates for a life span",

@@ -12,7 +12,7 @@ const ev = (kind: string, year: number | null, place: string | null = null, valu
   kind, label: null, year, quality: year == null ? "none" : "exact", day: null, text: null, place, value, citations: 0,
 });
 
-class Builder {
+export class Builder {
   people: RawPerson[] = [];
   families: RawFamily[] = [];
   places: Dataset["places"] = [];

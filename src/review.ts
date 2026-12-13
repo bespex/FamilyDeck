@@ -18,7 +18,24 @@ export interface ReviewItem {
   values: Record<string, number | string>;
 }
 /** The kinds of review items, in the order the review lists them. */
-export const REVIEW_KINDS = ["Death before birth", "Born before the mother", "Age of the mother at the birth", "Older than 100 years", "Born after a parent's death", "Siblings too close", "Sex does not fit the role", "Own ancestor", "Link without a source", "Detour to a far place", "Born far from the siblings", "Born far from the parents", "Back and forth over long distances"];
+export const REVIEW_KINDS = ["Death before birth", "Born before the mother", "Age of the mother at the birth", "Older than 100 years", "Born after a parent's death", "Births too close together", "Sex does not fit the role", "Own ancestor", "Link without a source", "Detour to a far place", "Born far from the siblings", "Born far from the parents", "Back and forth over long distances"];
+
+/** What each rule looks for, in a sentence: the tooltip of a kind says it before the click. */
+export const REVIEW_HELP: Record<string, string> = {
+  "Death before birth": "The date of death lies before the date of birth; often digits are swapped.",
+  "Born before the mother": "A child is born before its mother.",
+  "Age of the mother at the birth": "The mother was under 15 or over 46 at the birth.",
+  "Older than 100 years": "By the dates the person lived to more than 100.",
+  "Born after a parent's death": "Born after the mother's death, or more than a year after the father's.",
+  "Births too close together": "Two children of one mother born less than eight months apart, and not as twins.",
+  "Sex does not fit the role": "Entered as the husband but female, or as the wife but male.",
+  "Own ancestor": "The person stands among their own ancestors: the links run in a circle.",
+  "Link without a source": "The link to the parents has no source, and at least ten ancestors hang on it.",
+  "Detour to a far place": "One event lies 300 km or more from where the life went on before and after: perhaps the wrong place of that name.",
+  "Born far from the siblings": "Born 300 km or more from where the siblings before and after were born.",
+  "Born far from the parents": "Born 300 km or more from where a parent lived before and after.",
+  "Back and forth over long distances": "Three or more leaps of over 300 km between the places of one life.",
+};
 
 /** Everything in a project's data that looks wrong. */
 export function reviewOf(d: Data): ReviewItem[] {

@@ -4,6 +4,7 @@
 import { createElement, Fragment, type MouseEvent, type ReactNode } from "react";
 import { go } from "../actions";
 import { data } from "../data";
+import { REVIEW_HELP } from "../review";
 import { jump, nm, one, openPlace, person, selText, setSel, showAncestors, VIEW_NAME } from "../select";
 import { fmt, plural, t, T } from "../i18n";
 import { update, type MediaTab } from "../store";
@@ -19,7 +20,7 @@ const TAB: Record<MediaTab, string> = { all: "All", people: "People", events: "E
 
 /** A click in the overview is a jump: it narrows and opens the view the element belongs to. */
 export function leap(to: Target): Gestures {
-  const opens = (view: keyof typeof VIEW_NAME, what?: string) => (what ? t("opens {view} · {what}", { view: t(VIEW_NAME[view]), what }) : t("opens {view}", { view: t(VIEW_NAME[view]) }));
+  const opens = (view: keyof typeof VIEW_NAME, what?: string) => (what ? t("Click for more details in {view} · {what}", { view: t(VIEW_NAME[view]), what }) : t("Click for more details in {view}", { view: t(VIEW_NAME[view]) }));
   if ("view" in to) {
     if (to.sel && Object.keys(to.sel).length) return jump(to.view, to.sel);
     return { title: opens(to.view), onClick: () => go(to.view) };
@@ -38,10 +39,17 @@ export function leap(to: Target): Gestures {
   if ("viewer" in to) return { title: t("Show large"), onClick: () => update({ viewer: to.viewer }) };
   if ("review" in to)
     return {
-      title: opens("review", t(to.review)),
+      title: opens("review", `${t(to.review)}: ${t(REVIEW_HELP[to.review] ?? "")}`),
       onClick: () => {
         update({ reviewKind: to.review });
         go("review");
+        // The findings are not the first card of the view: bring them into sight once drawn
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          const el = document.getElementById("review-found");
+          el?.scrollIntoView({ behavior: "smooth", block: "start" });
+          el?.classList.add("flash");
+          setTimeout(() => el?.classList.remove("flash"), 1200);
+        }));
       },
     };
   if ("compare" in to)

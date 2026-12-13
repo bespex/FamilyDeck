@@ -59,9 +59,9 @@ test("the review finds what cannot be, and only where the dates are exact", () =
   // Two births four months apart; a day apart are twins
   Object.assign(a, { by: 1850, bd: [1, 10] });
   Object.assign(b, { by: 1850, bq: "exact", bd: [5, 10] });
-  expect(kinds(b.id)).toContain("Siblings too close");
+  expect(kinds(b.id)).toContain("Births too close together");
   Object.assign(b, { bd: [1, 11] });
-  expect(kinds(b.id)).not.toContain("Siblings too close");
+  expect(kinds(b.id)).not.toContain("Births too close together");
   // Husband and wife the wrong way round
   Object.assign(father, { sex: "F" });
   Object.assign(mother, { sex: "M" });

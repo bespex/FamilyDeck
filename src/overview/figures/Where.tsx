@@ -1,100 +1,82 @@
-// Where: with coordinates, places as circles and moves as arcs, drawn from the coordinates alone
-// (D12); without, the places with the most events as bars. Below both, the band of regions one
-// after the other.
+// Where: with coordinates the map of the view "Map & time" in small (own outlines, places as circles,
+// moves as bows); without, the places with the most events as bars. Below both, the band of regions
+// one after the other.
 
-import { HBars, useSize } from "../../components/Charts";
-import { data, type Place } from "../../data";
-import { atLevel, openPlace } from "../../select";
+import { useMemo, useState } from "react";
+import { go } from "../../actions";
+import { HBars } from "../../components/Charts";
+import { data, dataRev } from "../../data";
+import { MiniMap } from "../../map/Mini";
+import { mapData } from "../../map/model";
+import { lonLat, wx, wy } from "../../map/project";
+import { atLevel, openPlace, selected } from "../../select";
 import { t } from "../../i18n";
 import { useApp } from "../../store";
-import type { WherePic } from "../modules/where";
+import type { MoveKind, WherePic } from "../modules/where";
 import { leap } from "../Say";
 
-type Located = Place & { lat: number; lon: number };
-
-/** The frame that holds most places: one far away (an emigrant overseas) lies on its edge instead
- *  of pressing all others into a corner. */
-function frame(points: [number, number][]): [number, number] {
-  // By events, not by places: where most happened decides what the frame holds
-  const v = [...points].sort((a, b) => a[0] - b[0]);
-  const total = v.reduce((n, x) => n + x[1], 0);
-  const q = (f: number) => {
-    let seen = 0;
-    for (const [x, n] of v) if ((seen += n) >= f * total) return x;
-    return v[v.length - 1][0];
-  };
-  const spread = Math.max((q(0.95) - q(0.05)) * 0.5, 0.2);
-  return [Math.max(v[0][0], q(0.05) - spread), Math.min(v[v.length - 1][0], q(0.95) + spread)];
-}
-
-function Chart({ pic, w, h }: { pic: WherePic; w: number; h: number }) {
-  const { PLACES } = data();
-  const view = "map" as const;
-  const at = pic.places.map((p) => ({ ...p, place: PLACES[p.id] })).filter((p): p is { id: string; n: number; place: Located } => p.place?.lat != null && p.place.lon != null);
-  if (!at.length) return null;
-  const [lon0, lon1] = frame(at.map((p) => [p.place.lon, p.n]));
-  const [lat0, lat1] = frame(at.map((p) => [p.place.lat, p.n]));
-  const far = (p: Located) => p.lon < lon0 || p.lon > lon1 || p.lat < lat0 || p.lat > lat1;
-  // A degree of longitude is shorter than one of latitude, the further north the more
-  const squeeze = Math.cos((((lat0 + lat1) / 2) * Math.PI) / 180);
-  const pad = 16;
-  const scale = Math.min((w - 2 * pad) / Math.max((lon1 - lon0) * squeeze, 0.01), (h - 2 * pad) / Math.max(lat1 - lat0, 0.01));
-  const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-  const xy = (p: Located): [number, number] => [
-    w / 2 + (clamp(p.lon, lon0, lon1) - (lon0 + lon1) / 2) * squeeze * scale,
-    h / 2 - (clamp(p.lat, lat0, lat1) - (lat0 + lat1) / 2) * scale,
-  ];
-  const max = Math.max(...at.map((p) => p.n));
-  const most = Math.max(1, ...pic.arcs.map((a) => a.n));
-  return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
-      {pic.arcs.map((a) => {
-        const [from, to] = [PLACES[a.from], PLACES[a.to]];
-        if (from?.lat == null || to?.lat == null) return null;
-        const [[x0, y0], [x1, y1]] = [xy(from as Located), xy(to as Located)];
-        // Bent to one side, so there and back do not cover each other
-        const [mx, my] = [(x0 + x1) / 2 - (y1 - y0) * 0.18, (y0 + y1) / 2 + (x1 - x0) * 0.18];
-        const move = from.region && to.region && from.region !== to.region ? leap({ view, sel: { move: [from.region, to.region] } }) : null;
-        const { title, ...on } = move ?? {};
-        return (
-          <path key={`${a.from}>${a.to}`} className={`arc ${move ? "go" : ""}`} d={`M${x0} ${y0} Q${mx} ${my} ${x1} ${y1}`} strokeWidth={1 + (a.n / most) * 3} {...on}>
-            <title>{[t("{from} → {to}: {n} people", { from: from.name, to: to.name, n: a.n }), title].filter(Boolean).join(" · ")}</title>
-          </path>
-        );
-      })}
-      {at.map((p) => {
-        const [x, y] = xy(p.place);
-        const { title, ...on } = leap({ place: p.id });
-        return (
-          <circle key={p.id} className={`spot ${far(p.place) ? "far" : ""}`} cx={x} cy={y} r={3 + Math.sqrt(p.n / max) * Math.min(16, h / 12)} {...on}>
-            <title>{`${t("{place}: {n} events", { place: p.place.name, n: p.n })}${far(p.place) ? ` · ${t("lies outside the frame")}` : ""} · ${title}`}</title>
-          </circle>
-        );
-      })}
-    </svg>
-  );
-}
+const MOVE_TAB: Record<MoveKind, string> = { abroad: "Emigration", in: "Came from", far: "Far", near: "Next door", line: "Line" };
+const MOVE_TIP: Record<MoveKind, string> = {
+  abroad: "Born at home, died or last living in another country",
+  in: "Born in another country of today, ended up at home",
+  far: "More than 50 km within a country, by province",
+  near: "From one room or district to the next one",
+  line: "The way of a family line over its generations",
+};
 
 export function WhereFigure({ pic, large }: { pic: WherePic; large: boolean }) {
   const { PLACES } = data();
   const s = useApp();
-  const [ref, { w, h }] = useSize<HTMLDivElement>();
-  const view = pic.coords ? "map" : "people";
+  const rev = dataRev();
+  // The same places and moves as the view "Map & time" shows for the filter
+  const sel = selected();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const md = useMemo(() => mapData(data(), sel.people, { kinds: null, window: null }), [sel, rev]);
+  const onMap = md.spots.length > 0;
+  // The moves the sentences name, one at a time on the map: the head's first, the others to pick
+  const moves = pic.moves ?? [];
+  const [pick, setPick] = useState(0);
+  const mv = moves[Math.min(pick, moves.length - 1)];
+  // Emigrants went where the map has no places (overseas): it shows where they came from instead,
+  // their own events only. The other kinds as a way from the middle of the places the people started
+  // from to the middle of those they ended at
+  const abroad = mv?.kind === "abroad";
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const origin = useMemo(() => (abroad ? mapData(data(), mv.people.map((id) => data().PI[id]).filter(Boolean), { kinds: null, window: null }) : null), [mv, rev]);
+  const mark = useMemo(() => {
+    if (!mv || abroad) return null;
+    if (mv.way) return mv.way.length > 1 ? mv.way.map((w) => ({ x: wx(w.at[0]), y: wy(w.at[1]), label: w.label })) : null;
+    const mid = (ids: string[], label: string) => {
+      const at = ids.map((id) => lonLat(PLACES, id)).filter((c): c is [number, number] => !!c);
+      return at.length ? { x: at.reduce((s, c) => s + wx(c[0]), 0) / at.length, y: at.reduce((s, c) => s + wy(c[1]), 0) / at.length, label } : null;
+    };
+    const a = mid(mv.a, mv.from), b = mid(mv.b, mv.to);
+    return a && b ? [a, b] : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mv]);
+  const view = onMap ? "map" : "people";
   const first = pic.epochs[0]?.from ?? 0;
+  const open = leap({ view: "map" });
   return (
     <div className={`fig where ${large ? "large" : ""}`}>
-      {pic.coords ? (
-        <div className="mapbox" ref={ref}>
-          {w > 0 && h > 0 && <Chart pic={pic} w={w} h={h} />}
+      {onMap && moves.length > 1 && (
+        <div className="movetabs" role="tablist">
+          {moves.map((m, i) => (
+            <button key={m.kind + m.from} role="tab" aria-selected={m === mv} className={m === mv ? "on" : ""} onClick={() => setPick(i)} title={t(MOVE_TIP[m.kind])}>
+              {m.kind === "line" ? m.from : t(MOVE_TAB[m.kind])} <b>{m.n}</b>
+            </button>
+          ))}
+        </div>
+      )}
+      {onMap ? (
+        <div className="mapbox">
+          {abroad && <div className="mapnote">{t("Where the {n} emigrants came from · to {state}", { n: mv.n, state: mv.to })}</div>}
+          <MiniMap md={origin ?? md} mark={mark} onOpen={() => go("map")} title={`${t("{n} places on the map", { n: md.spots.length })} · ${open.title ?? ""}`} />
         </div>
       ) : (
         <div className="bars">
           <HBars items={pic.places.slice(0, large ? 8 : 6).map((p) => ({ label: PLACES[p.id]?.name ?? "?", n: p.n, tip: PLACES[p.id]?.full, open: () => openPlace(p.id) }))} />
-          {!s.demo && (
-            <div className="small" data-plan={t("Places on the map (E5)")}>
-              {t("Events per place. The map follows once places have coordinates.")} <span className="pb">E5</span>
-            </div>
-          )}
+          {!s.demo && <div className="small">{t("Events per place. A map needs places with coordinates.")}</div>}
         </div>
       )}
       {pic.epochs.length > 0 && (

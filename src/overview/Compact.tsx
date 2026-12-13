@@ -5,21 +5,18 @@ import { BookOpenText } from "lucide-react";
 import { go } from "../actions";
 import { VIEW_NAME } from "../select";
 import { t } from "../i18n";
-import { useApp } from "../store";
 import { MODULES, type Content, type ModuleId } from "./model";
 import { REGISTRY } from "./registry";
 import { Say, sayText } from "./Say";
 
 export function Compact({ contents, readOn }: { contents: Partial<Record<ModuleId, Content>>; readOn: (id: ModuleId) => void }) {
-  const s = useApp();
   return (
     <div className="comp">
       {MODULES.map((m) => {
         const c = contents[m.id];
         if (!c) return null;
         const Figure = REGISTRY[m.id].Figure;
-        // Map and annotations of a real project come later; the module says so instead of leading nowhere
-        const later = !s.demo && m.view === "map" ? "E5" : undefined;
+        const later: string | undefined = undefined;
         return (
           <section key={m.id} className={`m m-${m.id}`} style={{ gridArea: m.id }}>
             <header>

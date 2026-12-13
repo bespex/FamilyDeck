@@ -9,7 +9,7 @@ import {
   Columns2,
   FolderOpen,
   Images,
-  LayoutDashboard,
+  ChartSpline, LayoutDashboard,
   Map,
   Network,
   NotebookPen,
@@ -31,6 +31,7 @@ import { mediaYearsCount } from "../views/Media";
 
 export const VIEW_ICON: Record<View, LucideIcon> = {
   dash: LayoutDashboard,
+  trend: ChartSpline,
   people: Users,
   media: Images,
   stats: ChartColumn,
@@ -47,7 +48,8 @@ export { VIEW_NAME };
 /** The question each view answers; it stands in italics at the right of the Deck's head. */
 export const VIEW_QUESTION: Record<View, string> = {
   dash: "What is in this data?",
-  people: "Who belongs to the selection?",
+  trend: "What changed over the years?",
+  people: "Who is in the filter?",
   media: "Which pictures and documents are there?",
   stats: "How did lives and families change?",
   map: "Where did they live, and where did they move?",
@@ -86,7 +88,12 @@ function initials(name: string) {
 
 /** The views in the groups of the navigation: the overview, looking at the people, the canvases,
  *  working on the data. Each group has a colour of its own for its signs, open and folded. */
-const NAV_GROUPS: View[][] = [["dash"], ["people", "media", "stats", "compare", "graph"], CANVAS_VIEWS, ["review", "notes"]];
+const NAV_GROUPS: View[][] = [["dash", "trend"], ["people", "media", "stats", "compare", "graph"], CANVAS_VIEWS, ["review", "notes"]];
+// Alt+1 … Alt+0 reach the first ten views; the eleventh (annotations, demo only) has no key
+const keyOf = (v: View) => {
+  const i = VIEWS.indexOf(v);
+  return i < 10 ? ` (Alt+${(i + 1) % 10})` : "";
+};
 const navGroup = (v: View) => NAV_GROUPS.findIndex((g) => g.includes(v)) + 1;
 
 export function Side() {
@@ -137,7 +144,7 @@ export function Side() {
               .map((v) => {
                 const Icon = VIEW_ICON[v];
                 return (
-                  <button key={v} className={`ib ng${i + 1} ${s.view === v && p ? "on" : ""}`} disabled={!p} onClick={() => p && go(v)} title={`${t(VIEW_NAME[v])} (Alt+${(VIEWS.indexOf(v) + 1) % 10})`}>
+                  <button key={v} className={`ib ng${i + 1} ${s.view === v && p ? "on" : ""}`} disabled={!p} onClick={() => p && go(v)} title={`${t(VIEW_NAME[v])}${keyOf(v)}`}>
                     <Icon size={16} />
                   </button>
                 );
@@ -193,7 +200,7 @@ export function Side() {
         <h2 className="cap">{t("Views")}</h2>
         {(() => {
           const row = (v: View) => {
-            const Icon = VIEW_ICON[v], i = VIEWS.indexOf(v);
+            const Icon = VIEW_ICON[v];
             const planned = !ready.includes(v);
             return (
               <button
@@ -201,7 +208,7 @@ export function Side() {
                 className={`row ng${navGroup(v)} ${s.view === v && p ? "on" : ""}`}
                 onClick={() => p && go(v)}
                 disabled={!p}
-                title={`${t(VIEW_NAME[v])} (Alt+${(i + 1) % 10})${planned ? " · " + t("planned") : ""}`}
+                title={`${t(VIEW_NAME[v])}${keyOf(v)}${planned ? " · " + t("planned") : ""}`}
               >
                 <Icon size={16} />
                 <span className="l" style={planned ? { color: "var(--sx-ink-2)" } : undefined}>
@@ -243,7 +250,7 @@ export function Side() {
                 key={g.id ?? i}
                 className={`row ${sameSel(g.sel, s.sel) ? "on" : ""}`}
                 onClick={() => setSel({ ...g.sel })}
-                onContextMenu={(e) => contextMenu(e, [{ head: g.name }, { label: t("Show"), run: () => setSel({ ...g.sel }) }, { label: t("Compare with the selection"), run: () => update({ cmpB: g.sel, view: "compare" }) }, { hr: true }, { label: t("Delete group"), run: () => deleteGroup(i) }])}
+                onContextMenu={(e) => contextMenu(e, [{ head: g.name }, { label: t("Use as filter"), run: () => setSel({ ...g.sel }) }, { label: t("Compare with the filtered people"), run: () => update({ cmpB: g.sel, view: "compare" }) }, { hr: true }, { label: t("Delete group"), run: () => deleteGroup(i) }])}
                 title={g.name}
               >
                 <Bookmark size={16} />
@@ -253,7 +260,7 @@ export function Side() {
             ))}
             <button className="row muted" onClick={saveGroup}>
               <Plus size={16} />
-              <span className="l">{t("Save selection …")}</span>
+              <span className="l">{t("Save filter …")}</span>
             </button>
           </>
         ) : (
@@ -261,9 +268,9 @@ export function Side() {
             <h2 className="cap">
               {t("Groups")} <span className="pb">E2</span>
             </h2>
-            <button className="row muted" data-plan={t("Saved selections as groups, once people are read (E2); the demo project shows them")}>
+            <button className="row muted" data-plan={t("Saved filters as groups, once people are read (E2); the demo project shows them")}>
               <Plus size={16} />
-              <span className="l">{t("Save selection …")}</span>
+              <span className="l">{t("Save filter …")}</span>
             </button>
           </>
         )}

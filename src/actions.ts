@@ -3,7 +3,7 @@
 
 import * as be from "./backend";
 import { t, tError, plural } from "./i18n";
-import { data, fromCore, setData } from "./data";
+import { data, fromCore, setData, setRooms, type RegionLevel } from "./data";
 import type { Sel } from "./store";
 import { get, toast, update, type AppState, type View } from "./store";
 
@@ -17,6 +17,18 @@ function failed(e: unknown) {
   if (get().project) toast(tError(error));
 }
 
+/** Rooms are the default level where most places have one (docs/raeume.md, D39): they cut no
+ *  family apart at a district border. Without rooms the district, as before. A level the user picked
+ *  stays, unless the project has no rooms for it. */
+export function defaultLevel(raw: be.Dataset): RegionLevel {
+  const s = get();
+  const places = raw.places.filter((p) => p.kind !== "region");
+  const rooms = places.filter((p) => p.rooms && Object.keys(p.rooms).length).length;
+  const can = rooms > 0 && rooms >= places.length / 2;
+  if (s.levelChosen) return s.regionLevel === "room" && !can ? "region" : s.regionLevel;
+  return can ? "room" : "region";
+}
+
 /** The people from the project's database, for the views to work on (D15). Without them (the import
  *  failed) the project still opens with what the file says. */
 async function loadPeople(): Promise<Partial<AppState>> {
@@ -24,6 +36,7 @@ async function loadPeople(): Promise<Partial<AppState>> {
   try {
     const raw = await be.dataset();
     if (!raw) return {};
+    update({ regionLevel: defaultLevel(raw) });
     const d = fromCore(raw, get().regionLevel);
     setData(d);
     const groups = (await be.groups()).filter((g) => g.sel && typeof g.sel === "object").map((g) => ({ id: g.id, name: g.name, sel: g.sel as Sel }));
@@ -60,6 +73,19 @@ export async function placesChanged() {
     const raw = await be.dataset();
     if (raw) setData(fromCore(raw, get().regionLevel));
     update({});
+  } catch (e) {
+    toast(tError(String(e)));
+  }
+}
+
+/** The rooms computed anew (docs/raeume.md): on the user's word only, since they hardly change. */
+export async function recomputeRooms() {
+  try {
+    await be.computeRooms();
+    const raw = await be.dataset();
+    if (raw) setRooms(raw);
+    update({});
+    toast(t("Rooms computed anew"));
   } catch (e) {
     toast(tError(String(e)));
   }

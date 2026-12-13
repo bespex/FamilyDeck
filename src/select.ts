@@ -11,7 +11,9 @@ import { shownTwice } from "./tree/model";
 import { PLACE_FACTS } from "./map/facts";
 import { km, lonLat } from "./map/project";
 import { criterion, holds, kinOf } from "./criteria/model";
-import { data, dataRev, defaultStart, NO_REGION, regionAt, stations, THIS_YEAR, type Ev, type Family, type Person, type Quality, type RegionLevel } from "./data";
+import { farMove, relocation } from "./moves";
+import { lineOf, lines } from "./lines";
+import { data, dataRev, defaultStart, jobTitles, NO_REGION, regionAt, stations, THIS_YEAR, type Ev, type Family, type Person, type Quality, type RegionLevel } from "./data";
 
 // ---- Matching ----
 
@@ -78,7 +80,7 @@ export function regionPath(p: Person): string[] {
 export function regionName(r: string, level: RegionLevel = get().regionLevel): string {
   return r === NO_REGION ? t("without {level}", { level: t(LEVEL_NAME[level]) }) : r;
 }
-export const LEVEL_NAME: Record<RegionLevel, string> = { region: "District", land: "Land" };
+export const LEVEL_NAME: Record<RegionLevel, string> = { room: "Room", region: "District", land: "Province" };
 /** A region on the level the views ask now, as a condition keeps it. */
 export const atLevel = (r: string): [RegionLevel, string] => [get().regionLevel, r];
 /** A region condition as stored; groups saved before T39 hold the name alone, read on the land. */
@@ -125,7 +127,8 @@ const TESTS: { [K in SelKey]-?: (p: Person, v: NonNullable<Sel[K]>) => boolean }
   status: (p, v) => p.status === v,
   branch: (p, v) => desc(v).has(p.id),
   anc: (p, v) => anc(v).has(p.id),
-  occ: (p, v) => p.occ === v,
+  // Any occupation the person had, not only the most frequent one
+  occ: (p, v) => p.occ === v || p.ev.some((e) => e.t === "OCCU" && jobTitles(e.v).includes(v)),
   quality: (p, v) => (v === "nobirth" ? p.bq === "none" : !p.bp),
   // A fact of the drawing, not of the file: who the tree shows at more than one place
   tree: (p) => twice().has(p.id),
@@ -146,7 +149,17 @@ const TESTS: { [K in SelKey]-?: (p: Person, v: NonNullable<Sel[K]>) => boolean }
       return !!c && km(o, c) <= dist;
     });
   },
-  move: (p, [a, b]) => regionPath(p).some((r, i, path) => i > 0 && path[i - 1] === a && r === b),
+  // A move as the overview counts it: the centre of the life from one region to the other
+  line: (p, v) => lineOf(data(), p.id) === v,
+  // Far: by province, abroad: to a country, whatever the province of the start (src/moves.ts)
+  move: (p, [a, b, kind]) => {
+    if (kind) {
+      const f = farMove(p, data());
+      return !!f && f.kind === kind && (kind === "abroad" ? f.to === b : kind === "in" ? f.from === a : f.from === a && f.to === b);
+    }
+    const r = relocation(p, data().PLACES);
+    return r?.from === a && r.to === b;
+  },
 };
 
 /** Who stands in the tree at more than one place: married into a distant branch, or a child of two families. */
@@ -249,8 +262,14 @@ export function chip<K extends SelKey>(k: K, v: NonNullable<Sel[K]>): [string, s
       return [t("lived"), `${(v as [number, number])[0]}–${(v as [number, number])[1]}`];
     case "born":
       return [t("born"), `${(v as [number, number])[0]}–${(v as [number, number])[1]}`];
-    case "move":
-      return [t("Moved"), (v as [string, string]).join(" → ")];
+    case "line":
+      return [t("Line"), lines(data()).find((l) => l.id === v)?.name ?? "?"];
+    case "move": {
+      const [a, b, kind] = v as [string, string, string?];
+      if (kind === "abroad") return [t("Moved abroad"), b];
+      if (kind === "in") return [t("Came from"), a];
+      return [t(kind === "far" ? "Moved far" : "Moved"), `${a} → ${b}`];
+    }
     case "place":
       return [t("Place"), PLACES[v as string]?.name ?? "?"];
     case "trip":
@@ -283,6 +302,8 @@ export function chip<K extends SelKey>(k: K, v: NonNullable<Sel[K]>): [string, s
       return [t("Name"), v as string];
     case "region": {
       const [level, name] = regionCond(v as Sel["region"]);
+      // "Raum um X" says its level itself
+      if (level === "room" && name !== NO_REGION) return [regionName(name, level), ""];
       return [t(LEVEL_NAME[level]), regionName(name, level)];
     }
     case "tag":
@@ -386,11 +407,11 @@ export const sameSel = (a: Sel, b: Sel) => JSON.stringify(Object.entries(a).sort
 
 export function saveGroup() {
   const { sel } = get();
-  if (!Object.keys(sel).length) return toast(t("Narrow the selection first, then save it"));
+  if (!Object.keys(sel).length) return toast(t("Set a filter first, then save it"));
   update({
     ask: {
-      title: t("Save the selection as a group"),
-      text: t("A group is a saved selection: call it up again or compare with it."),
+      title: t("Save the filter as a group"),
+      text: t("A group is a saved filter: call it up again or compare with it."),
       input: { label: t("Name of the group"), value: selText(sel) },
       options: [
         {
@@ -450,7 +471,7 @@ export function startPerson(): { id: string; chosen: boolean } | null {
 export function setStart(id: string | null) {
   const before = get().start;
   update({ start: id });
-  if (id) toast(t("{name} is the start of the project", { name: nm(data().PI[id]) }));
+  if (id) toast(t("{name} is the home person", { name: nm(data().PI[id]) }));
   be.setProjectValue("start", id).catch((e) => {
     update({ start: before });
     toast(tError(String(e)));
@@ -478,9 +499,9 @@ export function filter<K extends SelKey>(k: K, v: NonNullable<Sel[K]>) {
         { head: label },
         { label: t("Narrow down"), hint: t("Click"), run: () => addFilter(k, v) },
         { label: t("Narrow down and show the people"), hint: t("Shift+click"), run: () => addFilter(k, v, "people") },
-        { label: t("Narrow down and show on the map"), plan: later("E5"), run: () => addFilter(k, v, "map") },
-        { label: t("Compare with the selection"), run: () => update({ cmpB: { [k]: v }, view: "compare" }) },
-        { label: t("Exclude"), run: () => excludeFilter(k, v) },
+        { label: t("Narrow down and show on the map"), run: () => addFilter(k, v, "map") },
+        { label: t("Everyone but these"), run: () => excludeFilter(k, v) },
+        { label: t("Compare with the filtered people"), run: () => update({ cmpB: { [k]: v }, view: "compare" }) },
         { hr: true },
         { label: t("Annotate …"), plan: later("E3"), run: () => annotate({ kind: "Figure", label }) },
       ]),
@@ -488,7 +509,7 @@ export function filter<K extends SelKey>(k: K, v: NonNullable<Sel[K]>) {
 }
 
 /** The names of the views, as the side bar shows them. */
-export const VIEW_NAME: Record<View, string> = { dash: "Overview", people: "People", media: "Media", stats: "Statistics", map: "Map & time", compare: "Compare", graph: "Graph", tree: "Tree", review: "Review", notes: "Annotations" };
+export const VIEW_NAME: Record<View, string> = { dash: "Overview", trend: "Over time", people: "People", media: "Media", stats: "Statistics", map: "Map & time", compare: "Compare", graph: "Graph", tree: "Tree", review: "Review", notes: "Annotations" };
 
 /** What makes an element of the overview a jump: a click narrows the selection and opens the view
  *  the element belongs to, Back returns in one step. Several conditions narrow together. */
@@ -496,7 +517,7 @@ export function jump(view: View, cond: Sel) {
   const label = chips(cond).map(chipText).join(" · ");
   const narrow = (to?: View) => setSel({ ...get().sel, ...cond }, to);
   return {
-    title: t("opens {view} · {what}", { view: t(VIEW_NAME[view]), what: label }),
+    title: t("Click for more details in {view} · {what}", { view: t(VIEW_NAME[view]), what: label }),
     onClick: (e: MouseEvent) => {
       e.stopPropagation();
       narrow(e.shiftKey ? "people" : view);
@@ -507,9 +528,8 @@ export function jump(view: View, cond: Sel) {
         { label: t("Narrow down and open {view}", { view: t(VIEW_NAME[view]) }), hint: t("Click"), run: () => narrow(view) },
         { label: t("Narrow down and show the people"), hint: t("Shift+click"), run: () => narrow("people") },
         { label: t("Only narrow down"), run: () => narrow() },
-        { label: t("Narrow down and show on the map"), plan: later("E5"), run: () => narrow("map") },
-        { label: t("Compare with the selection"), run: () => update({ cmpB: cond, view: "compare" }) },
-        { label: t("Exclude"), plan: "E4" },
+        { label: t("Narrow down and show on the map"), run: () => narrow("map") },
+        { label: t("Compare with the filtered people"), run: () => update({ cmpB: cond, view: "compare" }) },
         { hr: true },
         { label: t("Annotate …"), plan: later("E3"), run: () => annotate({ kind: "Figure", label }) },
       ]),
@@ -529,10 +549,11 @@ export function person(id: string) {
         { head: nm(p) },
         { label: t("Details"), run: () => openPerson(id) },
         { label: t("Ancestors as a graph"), run: () => showAncestors(id) },
-        { label: t("Descendants as selection"), run: () => addFilter("branch", id) },
-        { label: t("Ancestors as selection"), run: () => addFilter("anc", id) },
-        get().start === id ? { label: t("No longer the start"), run: () => setStart(null) } : { label: t("As the start"), run: () => setStart(id) },
-        { label: t("Path to …"), plan: "E6" },
+        { hr: true },
+        { label: t("Narrow down: ancestors"), run: () => addFilter("anc", id) },
+        { label: t("Narrow down: descendants"), run: () => addFilter("branch", id) },
+        { hr: true },
+        get().start === id ? { label: t("No longer home person"), run: () => setStart(null) } : { label: t("As home person"), run: () => setStart(id) },
         { hr: true },
         { label: t("Annotate …"), plan: later("E3"), run: () => annotate({ kind: "Person", label: nm(p), ref: id }) },
       ]);

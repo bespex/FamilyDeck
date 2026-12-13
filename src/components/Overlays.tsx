@@ -7,11 +7,11 @@ import { Ways } from "../views/Start";
 import "@bespex/themes/appearance";
 import type { Appearance } from "@bespex/themes";
 import { addMediaRoot, defaultProjectsRoot, deleteMediaRoot, mediaRoots, pickFolder, recentProjects, setSetting, type MediaItem, type MediaRoot, type Recent } from "../backend";
-import { closeProject, go, importFile, openDemo, openFolder, openRecent, rootsChanged, takeIn } from "../actions";
+import { closeProject, go, importFile, openDemo, openFolder, openRecent, recomputeRooms, rootsChanged, takeIn } from "../actions";
 import { data } from "../data";
 import { addFilter, life, nm, openPerson, openPlace, setSel as setSelection, setStart, startPerson } from "../select";
 import { exportText } from "../views/demo/Notes";
-import { choice, keyLabel, lang, plural, setLang, t, tError, type LangChoice } from "../i18n";
+import { choice, keyLabel, lang, LOCALE, plural, setLang, t, tError, type LangChoice } from "../i18n";
 import { AXES_USED, setAppearance, useAppearance } from "../theme";
 import { update, useApp, VIEWS } from "../store";
 import { Mark, VIEW_NAME } from "./Frame";
@@ -454,11 +454,11 @@ function KeysDlg() {
     ["Alt+1 … 0", "Switch view"],
     ["Ctrl+,", "Settings"],
     ["F1", "Keyboard shortcuts"],
-    ["Ctrl+Z", "Selection: take back the last step"],
+    ["Ctrl+Z", "Narrow down: take back the last step"],
     ["← →", "Previous and next medium in the viewer"],
     ["Enter", "Show the medium large"],
     ["Esc", "Close"],
-    ["Click", "narrow the selection"],
+    ["Click", "set a filter"],
     ["Shift+click", "narrow down and show the people"],
     ["Right click", "more: map, compare, annotate"],
     ["Double click on the time bar", "all years"],
@@ -485,9 +485,28 @@ function KeysDlg() {
 }
 
 function AboutDlg() {
+  // The rooms are kept (docs/raeume.md): computed anew here, on the user's word
+  const rooms = data().rooms;
   const p = useApp().project;
   return (
-    <Dlg title={p ? p.name : t("About FamilyDeck")} foot={p && <button className="btn" onClick={() => { update({ dialog: null }); void closeProject(); }}>{t("Close project")}</button>}>
+    <Dlg
+      title={p ? p.name : t("About FamilyDeck")}
+      foot={
+        <>
+          {/* Closing the project sits apart on the left, the plain "Close" on the right where the eye
+              looks to dismiss: the two were too easy to mix up when "Close project" stood alone. */}
+          {p && (
+            <button className="btn" style={{ marginRight: "auto" }} onClick={() => { update({ dialog: null }); void closeProject(); }}>
+              <X size={14} />
+              {t("Close project")}
+            </button>
+          )}
+          <button className="btn pri" autoFocus onClick={() => update({ dialog: null })}>
+            {t("Close")}
+          </button>
+        </>
+      }
+    >
       <div className="line" style={{ gap: 12 }}>
         <span className="tile" style={{ width: 40, height: 40, borderRadius: 9 }}>
           <Mark size={24} />
@@ -510,6 +529,18 @@ function AboutDlg() {
           <span className="mono">{p.gedcom}</span>
           <span>{t("Project id")}</span>
           <span className="mono">{p.id}</span>
+          {rooms?.computed && (
+            <>
+              <span>{t("Rooms")}</span>
+              <span>
+                {rooms.at ? t("computed {date}", { date: new Date(rooms.at * 1000).toLocaleDateString(LOCALE) }) : t("computed")}
+                {rooms.stale && <span className="warn-t"> · {t("the places changed since")}</span>}{" "}
+                <button className="lnk" onClick={() => void recomputeRooms()} title={t("Rooms are computed once and kept; compute them anew when places got coordinates.")}>
+                  {t("Compute anew")}
+                </button>
+              </span>
+            </>
+          )}
         </div>
       )}
     </Dlg>
@@ -541,9 +572,10 @@ function Palette() {
       [t("Settings"), () => update({ dialog: "settings" })],
       [t("Keyboard shortcuts"), () => update({ dialog: "keys" })],
     ];
+    if (s.project && !s.demo) cmds.push([t("Compute the rooms anew"), () => void recomputeRooms()]);
     cmds.push([t("Demo project"), () => void openDemo()]);
     if (s.project) cmds.push([t("Close project"), () => void closeProject()]);
-    if (s.people) cmds.push([t("Clear the selection"), () => setSelection({})]);
+    if (s.people) cmds.push([t("Clear the filter"), () => setSelection({})]);
     cmds.forEach(([l, run]) => (!query || l.toLowerCase().includes(query)) && out.push({ kind: t("Command"), label: l, run: close(run) }));
     if (query.length >= 2 && s.media) {
       s.media.items
@@ -554,7 +586,7 @@ function Palette() {
     if (query.length >= 2 && s.people) {
       // Surnames narrow the selection, places and people open in the side bar (P9)
       const { P, places } = data();
-      [...new Set(P.map((p) => p.sur))].filter((n) => n.toLowerCase().startsWith(query)).slice(0, 3).forEach((n) => out.push({ kind: t("Name"), label: n, sub: t("as selection"), run: close(() => addFilter("surname", n)) }));
+      [...new Set(P.map((p) => p.sur))].filter((n) => n.toLowerCase().startsWith(query)).slice(0, 3).forEach((n) => out.push({ kind: t("Name"), label: n, sub: t("as filter"), run: close(() => addFilter("surname", n)) }));
       places.filter((p) => p.name.toLowerCase().startsWith(query)).slice(0, 3).forEach((p) => out.push({ kind: t("Place"), label: p.name, sub: p.region, run: close(() => openPlace(p.id)) }));
       P.filter((p) => nm(p).toLowerCase().includes(query)).slice(0, 9).forEach((p) => out.push({ kind: t("Person"), label: nm(p), sub: life(p), run: close(() => openPerson(p.id)) }));
     }
@@ -629,7 +661,7 @@ function PersonPicker({ purpose }: { purpose: "start" | "graph" | "branch" }) {
       <section className="dlg pal" onClick={(e) => e.stopPropagation()}>
         <input
           autoFocus
-          placeholder={purpose === "start" ? t("Start the project from …") : purpose === "branch" ? t("Descendants of …") : t("Draw the graph for …")}
+          placeholder={purpose === "start" ? t("Choose the home person …") : purpose === "branch" ? t("Descendants of …") : t("Draw the graph for …")}
           value={q}
           onChange={(e) => {
             setQ(e.target.value);

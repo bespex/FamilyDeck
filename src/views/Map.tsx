@@ -15,7 +15,8 @@ import { openTiles, TILES_CREDIT, type TileColors, type Tiles } from "../map/til
 import { reviewItems } from "../review";
 import { frame, mapData } from "../map/model";
 import { latOf, lonLat, lonOf, wx, wy } from "../map/project";
-import { MapRenderer, type World } from "../map/render";
+import { MapRenderer } from "../map/render";
+import { loadWorld } from "../map/world";
 import { get, toast, update, useApp, type MapState } from "../store";
 import { css, mix } from "../canvas/color";
 import { useShow } from "../canvas/useShow";
@@ -23,8 +24,6 @@ import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelTools, PlaceSettin
 import { ShowPanel } from "../canvas/Panel";
 
 // The outlines are read once, however often the view is opened
-let world: Promise<World> | null = null;
-const loadWorld = () => (world ??= fetch(new URL("../map/world.json", import.meta.url)).then((r) => r.json() as Promise<World>));
 
 const KM = [10, 25, 50, 100];
 /** What the floating panels cover of the window: left, the margin, right. */
@@ -243,9 +242,9 @@ export function MapCanvas() {
     const a = md.arcs[i], from = md.spots[a.from], to = md.spots[a.to];
     contextMenu(e, [
       { head: `${from.name} → ${to.name}` },
-      { label: t("Filter: the {n} who moved this way", { n: fmt(a.n) }), run: () => addFilter("trip", [from.id, to.id]) },
-      { label: t("Filter: people with an event in {place}", { place: from.name }), run: () => addFilter("place", from.id) },
-      { label: t("Filter: people with an event in {place}", { place: to.name }), run: () => addFilter("place", to.id) },
+      { label: t("Narrow down: the {n} who moved this way", { n: fmt(a.n) }), run: () => addFilter("trip", [from.id, to.id]) },
+      { label: t("Narrow down: people with an event in {place}", { place: from.name }), run: () => addFilter("place", from.id) },
+      { label: t("Narrow down: people with an event in {place}", { place: to.name }), run: () => addFilter("place", to.id) },
     ]);
   };
   const menu = (e: React.MouseEvent) => {
@@ -257,10 +256,10 @@ export function MapCanvas() {
     contextMenu(e, [
       { head: sp.name },
       { label: t("Details"), run: () => openPlace(sp.id) },
-      { label: t("About this place …"), run: () => update({ dialog: "place", sheetPlace: sp.id }) },
+      { label: t("All about this place …"), run: () => update({ dialog: "place", sheetPlace: sp.id }) },
       { hr: true },
-      { label: t("Filter: people with an event here"), run: () => addFilter("place", sp.id) },
-      ...KM.map((km) => ({ label: t("Filter: within {km} km of here", { km }), run: () => addFilter("near", [sp.id, km]) })),
+      { label: t("Narrow down: people with an event here"), run: () => addFilter("place", sp.id) },
+      ...KM.map((km) => ({ label: t("Narrow down: within {km} km of here", { km }), run: () => addFilter("near", [sp.id, km]) })),
       { hr: true },
       { label: t("Bring this place to the middle"), run: () => r.flyTo({ cx: sp.x, cy: sp.y, s: Math.max(r.view.cam.s, 40000) }) },
       { hr: true },

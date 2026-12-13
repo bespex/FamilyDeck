@@ -6,7 +6,7 @@ import { MapPin, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Card, HBars, NoteButton } from "../../components/Charts";
 import { data } from "../../data";
-import { REVIEW_KINDS, reviewItems } from "../../review";
+import { REVIEW_HELP, REVIEW_KINDS, reviewItems } from "../../review";
 import { life, nm, person } from "../../select";
 import { t } from "../../i18n";
 import { update, useApp } from "../../store";
@@ -258,14 +258,14 @@ export function Review() {
           </div>
         </Card>
       )}
-      <Card title={t("Implausible")} span="s6">
+      <Card id="review-found" title={t("Implausible")} span="s6">
         {all.length > 0 && (
           <div className="line" style={{ marginBottom: 8 }}>
             <button className={`btn ${reviewKind ? "" : "on"}`} onClick={() => update({ reviewKind: null })}>
               {t("All")} {all.length}
             </button>
             {REVIEW_KINDS.map((k) => [k, all.filter((i) => i.kind === k).length] as const).filter(([, n]) => n).map(([k, n]) => (
-              <button key={k} className={`btn ${reviewKind === k ? "on" : ""}`} onClick={() => update({ reviewKind: k })}>
+              <button key={k} className={`btn ${reviewKind === k ? "on" : ""}`} onClick={() => update({ reviewKind: k })} title={t(REVIEW_HELP[k] ?? "")}>
                 {t(k)} {n}
               </button>
             ))}
@@ -290,7 +290,7 @@ export function Review() {
         )}
         {items.length > SHOWN && <div className="foot">{t("and {n} more", { n: items.length - SHOWN })}</div>}
       </Card>
-      <Card title={t("Gaps")} span="s3" foot={t("Click: as selection")}>
+      <Card title={t("Gaps")} span="s3" foot={t("Click: as filter")}>
         <HBars
           max={P.length / 4}
           items={[

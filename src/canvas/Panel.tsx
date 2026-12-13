@@ -122,7 +122,7 @@ function Range({ lo, hi, hist, blanks, onLive, onSet }: { lo: number; hi: number
           {playing ? <Pause size={13} /> : <Play size={13} />}
         </button>
         {!whole && !playing && (
-          <button className="lk" onClick={() => (onLive(null, blank), onSet([a, b], blank))} title={t("Filter: only these, all others grey out")}>
+          <button className="lk" onClick={() => (onLive(null, blank), onSet([a, b], blank))} title={t("Narrow down: only these, all others grey out")}>
             <Filter size={12} />
             {t("Filter {a}–{b}", { a, b })}
           </button>
@@ -186,14 +186,14 @@ export function ShowPanel({ shown, rests, refId, within, lead, plain, onPeek, on
           <Icon size={13} />
           <span className="tx">{name}</span>
           <b>{fmt(n)}</b>
-          <button className={`ib ${pick === c.id ? "on" : ""}`} disabled={!n} onClick={(e) => (e.stopPropagation(), filter(c))} title={c.kind === "flag" ? t("Filter: only these, all others grey out") : t("Filter by a value of this")}>
+          <button className={`ib ${pick === c.id ? "on" : ""}`} disabled={!n} onClick={(e) => (e.stopPropagation(), filter(c))} title={c.kind === "flag" ? t("Narrow down: only these, all others grey out") : t("Filter by a value of this")}>
             <Filter size={12} />
           </button>
         </div>
         {values?.cats && (
           <div className="vals">
             {values.cats.map((x) => (
-              <button key={x.v} className="lg" onMouseEnter={() => onLive({ id: c.id, v: x.v, ref: refOf(c) })} onMouseLeave={() => onLive(null)} onClick={() => (onLive(null), setPick(null), addCrit(c.id, x.v, refOf(c)))} title={t("Filter: only these, all others grey out")}>
+              <button key={x.v} className="lg" onMouseEnter={() => onLive({ id: c.id, v: x.v, ref: refOf(c) })} onMouseLeave={() => onLive(null)} onClick={() => (onLive(null), setPick(null), addCrit(c.id, x.v, refOf(c)))} title={t("Narrow down: only these, all others grey out")}>
                 <span>{x.label}</span>
                 <b>{fmt(x.n)}</b>
               </button>
@@ -263,7 +263,7 @@ export function ShowPanel({ shown, rests, refId, within, lead, plain, onPeek, on
                 <span>{c.label}</span>
                 <b>{fmt(c.n)}</b>
                 {/* Filtering is the funnel everywhere, never a click on the row */}
-                <button className="ib" disabled={c.v == null} onClick={() => c.v != null && (onLive(null), addCrit(crit.id, c.v, shown.ref, two))} title={t("Filter: only these, all others grey out")}>
+                <button className="ib" disabled={c.v == null} onClick={() => c.v != null && (onLive(null), addCrit(crit.id, c.v, shown.ref, two))} title={t("Narrow down: only these, all others grey out")}>
                   <Filter size={12} />
                 </button>
               </div>

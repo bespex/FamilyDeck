@@ -8,11 +8,11 @@ import { openPlaceLink, placeInfo, type PlaceInfo, type PlaceLink, type PlaceSou
 import { data } from "../data";
 import { fmt, lang, t } from "../i18n";
 import { lonLat } from "../map/project";
-import { addFilter, mapServiceItems, nm } from "../select";
+import { addFilter, filter, mapServiceItems, nm } from "../select";
 import { toast, update, useApp } from "../store";
 import { Dlg } from "./Overlays";
 
-const LEVELS: Record<string, string> = { region: "District or landscape", land: "Land or province", state: "State" };
+const LEVELS: Record<string, string> = { region: "District or landscape", land: "Province", state: "State" };
 const years = (u: { from: number | null; to: number | null }) => (u.from != null || u.to != null ? `${u.from ?? "?"}–${u.to ?? ""}` : "");
 
 /** A link out: a page that is known to exist, or a search (which says so). Only `out` leaves. */
@@ -145,6 +145,17 @@ export function PlaceSheet({ id }: { id: string }) {
           ) : (
             <span className="unc">{t("The file names nothing this place lies in.")}</span>
           )}
+          {pl?.levels?.room && (
+            <div className="kv">
+              <span className="kvp">
+                <span>{t("Room")}</span>
+                <span>
+                  <button className="lnk" {...filter("region", ["room", pl.levels.room])}>{pl.levels.room}</button>
+                  <span className="unc"> · {t("{n} places", { n: Object.values(d.PLACES).filter((x) => x.room === pl.room).length })} · {t("computed from the coordinates, not named by the file")}</span>
+                </span>
+              </span>
+            </div>
+          )}
         </div>
         <div className="sec">
           <h4 className="cap">{t("How it is named")}</h4>
@@ -183,7 +194,7 @@ export function PlaceSheet({ id }: { id: string }) {
                 {fmt(here.length)} {ys.length > 0 && `(${Math.min(...ys)}–${Math.max(...ys)})`} · {fmt(people.size)} {t("people")}{" "}
                 <button className="olink" onClick={() => (addFilter("place", id), close())}>
                   <MapPin size={13} />
-                  {t("As selection")}
+                  {t("As filter")}
                 </button>
               </span>
               {first && (

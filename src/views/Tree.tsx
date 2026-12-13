@@ -489,19 +489,22 @@ export function Tree() {
       { head: nm(q) },
       { label: t("Details"), run: () => openPerson(q.id) },
       { hr: true },
-      { label: t("Narrow to the ancestors"), run: () => addFilter("anc", q.id) },
-      { label: t("Narrow to the descendants"), run: () => addFilter("branch", q.id) },
-      { label: t("Narrow to the blood relatives"), run: () => addCrit("blood", true, q.id) },
-      { label: t("Show father's and mother's side"), run: () => look({ id: "side", ref: q.id }) },
-      { label: t("Show the lines of the ancestors"), run: () => look({ id: "ancestors", ref: q.id }) },
-      { label: t("Show the steps of kinship from here"), run: () => look({ id: "kin-steps", ref: q.id }) },
-      ...(other ? [{ hr: true as const }, { label: t("Way from {name} to here", { name: nm(other) }), run: () => look({ id: "path", ref: other.id, ref2: q.id }) }, { label: t("Common ancestors with {name}", { name: nm(other) }), run: () => look({ id: "common-ancestors", ref: other.id, ref2: q.id }) }] : []),
+      // Two kinds of action, each with its word in front: "Narrow down" changes the filter of all
+      // views, "Show" only what the tree marks
+      { label: t("Narrow down: ancestors"), run: () => addFilter("anc", q.id) },
+      { label: t("Narrow down: descendants"), run: () => addFilter("branch", q.id) },
+      { label: t("Narrow down: blood relatives"), run: () => addCrit("blood", true, q.id) },
       { hr: true },
-      ...(q.sur ? [{ label: t("Like this person: {what}", { what: q.sur }), run: () => addFilter("surname", q.sur) }] : []),
-      ...(born ? [{ label: t("Like this person: {what}", { what: t("born in {place}", { place: born }) }), run: () => addCrit("birth-place", born) }] : []),
-      ...(q.occ ? [{ label: t("Like this person: {what}", { what: q.occ }), run: () => addFilter("occ", q.occ) }] : []),
+      { label: t("Show: father's and mother's side"), run: () => look({ id: "side", ref: q.id }) },
+      { label: t("Show: lines to the ancestors"), run: () => look({ id: "ancestors", ref: q.id }) },
+      { label: t("Show: how closely related to this person"), run: () => look({ id: "kin-steps", ref: q.id }) },
+      ...(other ? [{ hr: true as const }, { label: t("Show: way from {name} to here", { name: nm(other) }), run: () => look({ id: "path", ref: other.id, ref2: q.id }) }, { label: t("Show: common ancestors with {name}", { name: nm(other) }), run: () => look({ id: "common-ancestors", ref: other.id, ref2: q.id }) }] : []),
       { hr: true },
-      s.start === q.id ? { label: t("No longer the start"), run: () => setStart(null) } : { label: t("As the start"), run: () => setStart(q.id) },
+      ...(q.sur ? [{ label: t("Narrow down: surname {v}", { v: q.sur }), run: () => addFilter("surname", q.sur) }] : []),
+      ...(born ? [{ label: t("Narrow down: born in {place}", { place: born }), run: () => addCrit("birth-place", born) }] : []),
+      ...(q.occ ? [{ label: t("Narrow down: occupation {v}", { v: q.occ }), run: () => addFilter("occ", q.occ) }] : []),
+      { hr: true },
+      s.start === q.id ? { label: t("No longer home person"), run: () => setStart(null) } : { label: t("As home person"), run: () => setStart(q.id) },
     ]);
   };
   const miniGo = (e: React.PointerEvent) => {

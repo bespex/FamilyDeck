@@ -27,6 +27,12 @@ export interface BarGroup {
   vals: (number | null)[];
   f?: F;
   tip?: string;
+  /** Drawn pale: what the file holds here says little. */
+  pale?: boolean;
+  /** A short word above the bar, e.g. its share or "?". */
+  top?: string;
+  /** Own gestures, for a condition `f` cannot name (a criterion of the register). */
+  on?: { onClick?: (e: MouseEvent) => void; onContextMenu?: (e: MouseEvent) => void };
 }
 
 /** Vertical bars: stacked, or side by side with `grouped`. */
@@ -35,7 +41,7 @@ export function BarChart({ groups, series, h = 150, grouped = false, format = (v
   const L = 34;
   const n = groups.length || 1;
   const bw = (W - L) / n;
-  const max = Math.max(1e-9, ...groups.map((g) => (grouped ? Math.max(...g.vals.map((v) => v ?? 0)) : g.vals.reduce<number>((a, b) => a + (b ?? 0), 0))));
+  const max = Math.max(1e-9, ...groups.map((g) => (grouped ? Math.max(...g.vals.map((v) => v ?? 0)) : g.vals.reduce<number>((a, b) => a + (b ?? 0), 0)))) * (groups.some((g) => g.top) ? 1.12 : 1);
   const step = labelEvery || Math.max(1, Math.ceil(n / 12));
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${h + 18}`}>
@@ -51,12 +57,12 @@ export function BarChart({ groups, series, h = 150, grouped = false, format = (v
         );
       })}
       {groups.map((g, i) => {
-        const { tip, ...on } = gestures(g.f, to);
+        const { tip, ...on } = g.on ? { tip: undefined, ...g.on } : gestures(g.f, to);
         const x = L + i * bw;
         let top = h;
         const sw = (bw - 4) / g.vals.length;
         return (
-          <g key={i} className={g.f ? "g" : undefined} {...on}>
+          <g key={i} className={g.f || g.on ? "g" : undefined} opacity={g.pale ? 0.45 : undefined} {...on}>
             <title>{[g.tip ?? g.label, tip].filter(Boolean).join(" · ")}</title>
             <rect className="hit" x={x} y={0} width={bw} height={h} fill="transparent" />
             {g.vals.map((v, j) => {
@@ -66,6 +72,11 @@ export function BarChart({ groups, series, h = 150, grouped = false, format = (v
               top -= bh;
               return <rect key={j} x={x + 1} y={top} width={Math.max(1, bw - 2)} height={bh} fill={series[j].color} rx={1} />;
             })}
+            {g.top && !grouped && (
+              <text className="v" x={x + bw / 2} y={h - (g.vals.reduce<number>((a, b) => a + (b ?? 0), 0) / max) * (h - 6) - 4} textAnchor="middle">
+                {g.top}
+              </text>
+            )}
             {i % step === 0 && (
               <text x={x + bw / 2} y={h + 14} textAnchor="middle">
                 {g.label}
@@ -193,6 +204,72 @@ function Line({ points, color, unit, w, h, format }: { points: LinePoint[]; colo
   );
 }
 
+export interface StackStep {
+  label: string;
+  /** One value per series, bottom first. */
+  vals: number[];
+  tip?: string;
+  /** Drawn pale: what the file holds here says little. */
+  pale?: boolean;
+  /** A short word above the bar, e.g. its share or "?". */
+  top?: string;
+  on?: { onClick?: (e: MouseEvent) => void; onContextMenu?: (e: MouseEvent) => void };
+}
+
+/** Stacked bars that fill their box, for small figures where `BarChart`'s fixed width would shrink
+ *  the text. Labels only at the ends, like `LineChart`; the rest speaks through the tooltip. */
+export function StackBars({ steps, series }: { steps: StackStep[]; series: Series[] }) {
+  const [ref, { w, h }] = useSize<HTMLDivElement>();
+  return (
+    <div className="linebox" ref={ref}>
+      {w > 0 && h > 0 && <Stack steps={steps} series={series} w={w} h={h} />}
+    </div>
+  );
+}
+
+function Stack({ steps, series, w, h }: { steps: StackStep[]; series: Series[]; w: number; h: number }) {
+  const sum = (s: StackStep) => s.vals.reduce((a, b) => a + b, 0);
+  const max = Math.max(0, ...steps.map(sum));
+  if (!max) return <div className="unc">{t("no values")}</div>;
+  const [T, B] = [steps.some((s) => s.top) ? 16 : 4, 16];
+  const bw = w / steps.length;
+  const y = (v: number) => (v / max) * (h - T - B);
+  return (
+    <svg className="chart line" width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
+      <line className="ax" x1={0} x2={w} y1={h - B} y2={h - B} />
+      {steps.map((s, i) => {
+        let top = h - B;
+        const x = i * bw;
+        const end = i === 0 || i === steps.length - 1;
+        return (
+          <g key={i} className={s.on ? "g" : undefined} {...s.on}>
+            <title>{s.tip ?? s.label}</title>
+            <rect className="hit" x={x} y={0} width={bw} height={h - B} />
+            {s.top && (
+              <text className="v" x={x + bw / 2} y={h - B - y(sum(s)) - 4} textAnchor="middle">
+                {s.top}
+              </text>
+            )}
+            <g opacity={s.pale ? 0.4 : 1}>
+            {s.vals.map((v, j) => {
+              if (!v) return null;
+              const bh = y(v);
+              top -= bh;
+              return <rect key={j} x={x + 1.5} y={top} width={Math.max(1, bw - 3)} height={bh} fill={series[j].color} rx={1} />;
+            })}
+            </g>
+            {end && (
+              <text x={i === 0 ? x : x + bw} y={h - 3} textAnchor={i === 0 ? "start" : "end"}>
+                {s.label}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 /** A share as a ring with the percentage in its middle. */
 export function Ring({ share, size = 56, color = "var(--sx-ok)" }: { share: number; size?: number; color?: string }) {
   const r = 15.9155; // circumference 100: the dash length is the percentage
@@ -209,9 +286,10 @@ export function Ring({ share, size = 56, color = "var(--sx-ok)" }: { share: numb
 }
 
 /** A card of the dashboard. `note` names the figure for an annotation; moving and enlarging come with E4. */
-export function Card({ title, icon, span = "s4", note, own, plan, foot, children, flush }: { title: string; icon?: ReactNode; span?: string; note?: string; own?: boolean; plan?: string; foot?: ReactNode; children: ReactNode; flush?: boolean }) {
+/** `fixed`: a card of a view with a set layout (over time): it is neither moved nor opened large. */
+export function Card({ id, title, icon, span = "s4", note, own, plan, foot, children, flush, fixed }: { id?: string; title: string; icon?: ReactNode; span?: string; note?: string; own?: boolean; plan?: string; foot?: ReactNode; children: ReactNode; flush?: boolean; fixed?: boolean }) {
   return (
-    <section className={`card ${span}`} style={flush ? { padding: 0 } : undefined}>
+    <section id={id} className={`card ${span}`} style={flush ? { padding: 0 } : undefined}>
       <h3 style={flush ? { padding: "12px 14px 0" } : undefined}>
         {icon}
         {title}
@@ -223,12 +301,17 @@ export function Card({ title, icon, span = "s4", note, own, plan, foot, children
         {plan && <span className="pb">{plan}</span>}
         <span className="x">
           {note && <NoteButton kind="Figure" label={note} />}
-          <button className="ib" data-plan={t("Open a card large (E4)")} title={t("Open large")}>
-            <Maximize2 size={14} />
-          </button>
-          <button className="ib" data-plan={t("Arrange cards, show and hide them (E4)")} title={t("Move")}>
-            <GripVertical size={14} />
-          </button>
+          {/* A card of a set layout stays in it: its charts share one axis and one cursor */}
+          {!fixed && (
+            <>
+              <button className="ib" data-plan={t("Open a card large (E4)")} title={t("Open large")}>
+                <Maximize2 size={14} />
+              </button>
+              <button className="ib" data-plan={t("Arrange cards, show and hide them (E4)")} title={t("Move")}>
+                <GripVertical size={14} />
+              </button>
+            </>
+          )}
         </span>
       </h3>
       {children}

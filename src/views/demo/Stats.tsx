@@ -4,8 +4,9 @@
 import { Plus } from "lucide-react";
 import { BarChart, Card, HBars, Legend } from "../../components/Charts";
 import { data, NO_REGION } from "../../data";
+import { centuryColor, deathAges } from "../../overview/modules/life";
 import { LevelSwitch, PlaceModeSwitch } from "../../components/Selection";
-import { atLevel, avg, byBucket, filter, lifeSpan, one, selected } from "../../select";
+import { addCrit, atLevel, avg, byBucket, filter, lifeSpan, one, selected } from "../../select";
 import { t } from "../../i18n";
 
 export function StatsTools() {
@@ -30,10 +31,9 @@ export function Stats() {
   const span = (b: number) => `${b}–${b + 49}`;
 
   const spans = byBucket(ps, 50, lifeSpan);
-  const infant = byBucket(ps, 50, (a) => {
-    const known = a.filter((p) => p.dy != null || p.living);
-    return known.length ? (known.filter((p) => p.dy != null && p.dy - p.by! < 5).length / known.length) * 100 : 0;
-  });
+  // Ages at death as recorded: no rate of child mortality, the files seldom hold all children
+  const deaths = deathAges(selected());
+  const centuries = deaths.centuries.map((c, i) => ({ name: t("born {c}–{d}", { c, d: c + 99 }), color: centuryColor(i, deaths.centuries.length) }));
 
   // Families by the year of the marriage
   const fam: Record<number, { m: number[]; w: number[]; k: number[] }> = {};
@@ -84,8 +84,9 @@ export function Stats() {
       <Card title={t("Life span Ø (who reached the age of 5)")} span="s6" note={t("Life span Ø")} foot={t("by year of birth · without uncertain dates of death")}>
         <BarChart groups={spans.map((x) => ({ label: String(x.b), vals: [x.v], f: range(x.b), tip: `${span(x.b)}: ${t("{n} years", { n: one(x.v) })}` }))} series={[{ color: "var(--sx-accent)" }]} h={140} labelEvery={1} format={(v) => String(Math.round(v))} />
       </Card>
-      <Card title={t("Child mortality (under 5 years)")} span="s6" note={t("Child mortality")}>
-        <BarChart groups={infant.map((x) => ({ label: String(x.b), vals: [x.v], f: range(x.b), tip: `${span(x.b)}: ${Math.round(x.v ?? 0)} %` }))} series={[{ color: "var(--death)" }]} h={140} labelEvery={1} format={(v) => `${Math.round(v)}%`} />
+      <Card title={t("Age at death")} span="s6" note={t("Age at death")} foot={t("everyone whose years of birth and death are known")}>
+        {centuries.length > 1 && <Legend series={centuries} />}
+        <BarChart groups={deaths.bars.map((x) => { const range = x.hi >= 130 ? `${x.lo}+` : `${x.lo}–${x.hi}`; return { label: range, vals: x.by, on: { onClick: () => addCrit("age", [x.lo, x.hi]) }, tip: t("Died at {range} years: {n}", { range, n: x.n }) }; })} series={centuries} h={124} labelEvery={1} />
       </Card>
       <Card title={t("Age at marriage Ø")} span="s6" note={t("Age at marriage")} foot={t("by year of the marriage")}>
         <Legend series={sexes} />
@@ -95,7 +96,7 @@ export function Stats() {
         <BarChart groups={fk.map((b) => ({ label: String(b), vals: [avg(fam[b].k)], f: range(b), tip: `${span(b)}: ${t("{n} children", { n: one(avg(fam[b].k)) })}` }))} series={[{ color: "var(--marr)" }]} h={130} labelEvery={1} format={(v) => one(v)} />
       </Card>
       <Card title={t("Moves between regions")} span="s6" note={t("Moves between regions")} foot={t("from consecutive places of one person: stations on record, not the route")}>
-        <HBars items={Object.entries(moves).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, n]) => ({ label: k, n, f: ["region", atLevel(k.split(" → ")[1])], tip: t("Click: the region of arrival as selection") }))} />
+        <HBars items={Object.entries(moves).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, n]) => ({ label: k, n, f: ["region", atLevel(k.split(" → ")[1])], tip: t("Click: the region of arrival as filter") }))} />
       </Card>
       <Card title={t("Occupations by era")} span="s6" note={t("Occupations by era")}>
         <table>

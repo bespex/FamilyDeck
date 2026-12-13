@@ -13,7 +13,7 @@ export function PeopleTools() {
   const s = useApp();
   return (
     <>
-      <input className="field" placeholder={t("Search in the selection …")} value={s.pq} onChange={(e) => update({ pq: e.target.value })} style={{ width: 230 }} />
+      <input className="field" placeholder={t("Search in the filtered people …")} value={s.pq} onChange={(e) => update({ pq: e.target.value })} style={{ width: 230 }} />
       <button className="act" data-plan={t("Choose columns (E2)")}>
         {t("Columns")}
       </button>

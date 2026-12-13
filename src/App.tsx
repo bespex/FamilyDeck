@@ -1,6 +1,7 @@
 // The window: side bar, Deck with its head, selection bar and time bar, details on the right
 // (docs/konzept.md section 3). The look follows CodeDeck and FileDeck.
 
+import { Trend, TrendTools } from "./views/Trend";
 import { useEffect } from "react";
 import { DeckHead, Side, TimeBar } from "./components/Frame";
 import { Inspector } from "./components/Inspector";
@@ -32,6 +33,7 @@ export default function App() {
   // file says (overview, media)
   const views: Partial<Record<typeof s.view, [ReactNode, ReactNode]>> = {
     dash: [<Overview />, <OverviewTools />],
+    trend: [<Trend />, <TrendTools />],
     people: [<People />, <PeopleTools />],
     stats: [<Stats />, <StatsTools />],
     compare: [<Compare />, <CompareTools />],

@@ -40,7 +40,8 @@ export function Overview() {
   const start = startPerson();
   const rev = dataRev();
   const contents = useMemo(() => {
-    const context: Context = { thisYear: THIS_YEAR, coords: s.demo, start, cmpB: Object.keys(s.cmpB).length ? s.cmpB : null, sel: s.sel, project: s.project, media: s.media, demo: s.demo };
+    // A real project has a map once its places carry coordinates (from the bundled gazetteer)
+    const context: Context = { thisYear: THIS_YEAR, coords: s.demo || data().places.some((p) => p.lat != null), start, cmpB: Object.keys(s.cmpB).length ? s.cmpB : null, sel: s.sel, project: s.project, media: s.media, demo: s.demo };
     const out: Partial<Record<ModuleId, Content>> = {};
     (Object.keys(REGISTRY) as ModuleId[]).forEach((id) => (out[id] = REGISTRY[id].build(data(), sel, context)));
     return { modules: out, hero: hero(data(), sel, context) };

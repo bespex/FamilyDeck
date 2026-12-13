@@ -39,7 +39,7 @@ function Head({ hero }: { hero: Hero }) {
       <h1>{p.name}</h1>
       {narrowed && (
         <div className="selnote">
-          <T text="Only the selection: {what}" what={<b>{selText(s.sel)}</b>} />
+          <T text="Only the filtered people: {what}" what={<b>{selText(s.sel)}</b>} />
         </div>
       )}
       <p className="lead">
@@ -121,7 +121,7 @@ export function Profile({ contents, hero }: { contents: Partial<Record<ModuleId,
         const c = contents[m.id];
         if (!c) return null;
         const Figure = REGISTRY[m.id].Figure;
-        const later = !s.demo && m.view === "map" ? "E5" : undefined;
+        const later: string | undefined = undefined;
         return (
           <section key={m.id} className="chap" id={`ch-${m.id}`}>
             <div>

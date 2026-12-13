@@ -2,13 +2,15 @@
 // changes it with `update`. Small enough not to need a library.
 
 import type { PlaceMode, RegionLevel } from "./data";
+import type { RoomFine } from "./backend";
 import { useSyncExternalStore } from "react";
 import type { MediaList, ProjectInfo } from "./backend";
 import type { MediaSort } from "./views/mediaGroups";
 
-export type View = "dash" | "people" | "media" | "stats" | "map" | "compare" | "graph" | "tree" | "review" | "notes";
+export type View = "dash" | "trend" | "people" | "media" | "stats" | "map" | "compare" | "graph" | "tree" | "review" | "notes";
 // Map and tree stand next to each other: both fill the window as a canvas with floating controls
-export const VIEWS: View[] = ["dash", "people", "media", "stats", "compare", "graph", "map", "tree", "review", "notes"];
+// Over time stands next to the overview: what changed is the first thing worth seeing (T77)
+export const VIEWS: View[] = ["dash", "trend", "people", "media", "stats", "compare", "graph", "map", "tree", "review", "notes"];
 /** The views that are canvases (D25, D29). */
 export const CANVAS_VIEWS: View[] = ["map", "tree"];
 /** What the tree canvas shows about the people: a criterion of the register (`src/criteria/`), and
@@ -66,7 +68,9 @@ export interface Sel {
   born?: [number, number];
   /** Moved from one region to another: stations in the first, then in the second (on the level the
    *  views ask when it is read). */
-  move?: [string, string];
+  move?: [string, string] | [string, string, "far" | "abroad" | "in"];
+  /** Belongs to a line (src/lines.ts): the id of its earliest ancestor. */
+  line?: string;
   /** Moved from one place to the next: two stations of the life, one after the other. */
   trip?: [string, string];
   /** Has an event inside this box of the map: west, south, east, north in degrees. */
@@ -164,6 +168,10 @@ export interface AppState {
   placeMode: PlaceMode;
   /** The level the views ask regions on, for all of them at once (docs/orte.md section 5). */
   regionLevel: RegionLevel;
+  /** How large a room may grow (docs/raeume.md), for the session. */
+  roomFine: RoomFine;
+  /** The user picked a level: a project opened later keeps it instead of the default. */
+  levelChosen: boolean;
   /** A medium shown large over the Deck (D10). */
   viewer: number | null;
   dialog: Dialog;
@@ -244,6 +252,8 @@ let state: AppState = {
   inspect: null,
   inspOpen: true,
   regionLevel: "region",
+  roomFine: "mid",
+  levelChosen: false,
   placeMode: "curated",
   viewer: null,
   dialog: null,

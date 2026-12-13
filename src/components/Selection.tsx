@@ -6,9 +6,12 @@
 // and in the menu "+ Condition". All marks share the accent; a turned-round condition
 // ("not") is drawn hollow.
 
-import { Baby, BadgeCheck, Bookmark, Briefcase, CalendarRange, ChevronDown, CircleDashed, Flag, Copy, GitFork, GitMerge, ListFilter, Locate, Map as MapIcon, MapPin, PanelRightOpen, Plus, RotateCcw, Route, SquareDashed, Tag, Type, Undo2, Users, X, type LucideIcon, MapPinned } from "lucide-react";
+import { Baby, BadgeCheck, Bookmark, Briefcase, CalendarRange, ChevronDown, CircleDashed, Flag, Copy, GitFork, GitMerge, ListFilter, FunnelX, Locate, Map as MapIcon, MapPin, PanelRightOpen, Plus, RefreshCw, Route, SquareDashed, Tag, Type, Undo2, Users, Waypoints, X, type LucideIcon, MapPinned } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { data, setPlaceMode, setRegionLevel, type PlaceMode, type RegionLevel } from "../data";
+import { data, setPlaceMode, setRegionLevel, setRooms, type PlaceMode, type RegionLevel } from "../data";
+import type { RoomFine } from "../backend";
+import { recomputeRooms } from "../actions";
+import { ROOM_KM } from "../moves";
 import { addFilter, atLevel, chips, dropCond, flipCond, keys, resting, LEVEL_NAME, life, nm, regionName, saveGroup, selected, setSel, startPerson, STATUS, twice, undo } from "../select";
 import { fmt, keyLabel, t } from "../i18n";
 import { CANVAS_VIEWS, update, useApp, type Sel, type SelKey } from "../store";
@@ -17,6 +20,7 @@ export const SEL_ICON: Record<SelKey, LucideIcon> = {
   range: CalendarRange,
   born: Baby,
   move: Route,
+  line: Waypoints,
   place: MapPin,
   area: SquareDashed,
   trip: Route,
@@ -35,6 +39,7 @@ export const SEL_ICON: Record<SelKey, LucideIcon> = {
 };
 
 const KIND_NAME: Record<SelKey, string> = {
+  line: "Line",
   range: "Lived",
   born: "Born",
   move: "Moved",
@@ -59,24 +64,59 @@ const KIND_NAME: Record<SelKey, string> = {
 export function LevelSwitch() {
   const { regionLevel, demo } = useApp();
   const off = !!data().original;
+  // Rooms come from the coordinates of a real project (docs/raeume.md); the demo has none
+  const rooms = !off && data().places.some((p) => p.room);
   const set = (level: RegionLevel) => {
-    update({ regionLevel: level });
+    update({ regionLevel: level, levelChosen: true });
     setRegionLevel(level);
     update({});
   };
   return (
-    <span
-      className={`seg ${off ? "off" : ""}`}
-      title={off ? t("Places as written have no regions: switch to “Curated”") : demo ? t("The demo's invented places know one region only") : t("Regions on this level, in every view")}
-    >
-      {(["region", "land"] as const).map((l) => (
-        <button key={l} className={regionLevel === l && !off ? "on" : ""} disabled={off} onClick={() => set(l)}>
-          {t(LEVEL_NAME[l])}
+    <>
+      <span
+        className={`seg ${off ? "off" : ""}`}
+        title={off ? t("Places as written have no regions: switch to “Curated”") : demo ? t("The demo's invented places know one region only") : t("Regions on this level, in every view")}
+      >
+        {(["room", "region", "land"] as const).map((l) => {
+          const no = off || (l === "room" && !rooms);
+          return (
+            <button key={l} className={regionLevel === l && !off ? "on" : ""} disabled={no} onClick={() => set(l)} title={l === "room" ? (rooms ? t("Places close together, named after the most frequent: “around X”") : t("Rooms need places with coordinates")) : undefined}>
+              {t(LEVEL_NAME[l])}
+            </button>
+          );
+        })}
+      </span>
+      {regionLevel === "room" && rooms && <RoomFineSwitch />}
+    </>
+  );
+}
+
+/** How large a room may grow, and the rooms computed anew: they are kept, as they hardly change. */
+export function RoomFineSwitch() {
+  const { roomFine } = useApp();
+  const st = data().rooms;
+  const set = (f: RoomFine) => {
+    update({ roomFine: f });
+    setRooms();
+    update({});
+  };
+  return (
+    <span className="seg">
+      {(["tight", "mid", "wide"] as const).map((f) => (
+        <button key={f} className={roomFine === f ? "on" : ""} onClick={() => set(f)} title={t("Every place within {km} km of the main place of its room", { km: ROOM_KM[f] })}>
+          {t(ROOM_FINE[f])}
         </button>
       ))}
+      {/* Computing anew lives in the project dialog; here only a word when the rooms are older than the places */}
+      {st?.stale && (
+        <button className="ib warn" onClick={() => void recomputeRooms()} title={t("The places changed since the rooms were computed: compute them anew")}>
+          <RefreshCw size={14} />
+        </button>
+      )}
     </span>
   );
 }
+export const ROOM_FINE: Record<RoomFine, string> = { tight: "tight", mid: "medium", wide: "wide" };
 
 /** Places as FamilyDeck curates them, or the texts as the file writes them: for every view at once
  *  (docs/orte.md section 10). */
@@ -148,17 +188,19 @@ export function SelBar() {
             <ChevronDown size={14} />
           </button>
           <button className="ib" onClick={() => (setSel({}), setOpen(false))} title={t("Reset: all people")}>
-            <RotateCcw size={15} />
+            <FunnelX size={15} />
           </button>
         </>
       ) : (
-        <button className={`selsum none ${open ? "on" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} title={t("Narrow the people down by a condition")}>
+        <button className={`selsum none ${open ? "on" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} title={t("Narrow down: filter the people by a detail")}>
           <Plus size={14} />
           {t("Filter")}
         </button>
       )}
       {open && (
         <section className="selp pop">
+          {/* The word of the context menus, "Narrow down", heads the list and the adding too */}
+          <div className="selp-head">{list.length && !adding ? t("Narrowed down to") : t("Narrow down by")}</div>
           {list.length > 0 && (
             <div className="selp-list">
               {rows.map((c) => (
@@ -198,7 +240,7 @@ export function SelBar() {
             <div className="selp-tools">
               <button className={`add ${adding ? "on" : ""}`} onClick={() => setAdding(!adding)}>
                 <Plus size={14} />
-                {t("Condition")}
+                {t("Narrow down")}
               </button>
               <span className="sp" />
               <button className="ib" onClick={undo} title={`${t("Back")} (${keyLabel("Ctrl+Z")})`}>
@@ -375,7 +417,7 @@ export function SideStrip() {
         <PanelRightOpen size={16} />
       </button>
       {start && (
-        <span className="flag" title={t("Start of the project: {name}", { name: nm(PI[start.id]) })}>
+        <span className="flag" title={t("Home person: {name}", { name: nm(PI[start.id]) })}>
           <Flag size={16} />
         </span>
       )}

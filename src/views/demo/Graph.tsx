@@ -13,7 +13,7 @@ export function GraphTools() {
   const modes: [string, string][] = [
     [t("Descendants"), "E6"],
     [t("Path between two people"), "E6"],
-    [t("Network of the selection"), "E6"],
+    [t("Network of the filtered people"), "E6"],
   ];
   return (
     <>
@@ -85,7 +85,7 @@ export function Graph() {
     <>
       <div className="foot" style={{ marginTop: 0, marginBottom: 8 }}>
         {t("Ancestors of {name}", { name: nm(root) })}
-        {fromStart && ` · ${start!.chosen ? t("start of the project") : t("start of the project: the centre of the tree, not chosen")}`}
+        {fromStart && ` · ${start!.chosen ? t("Home person") : t("Home person: the centre of the tree, as none is chosen")}`}
         {" · "}
         <span className="lnk" onClick={() => update({ dialog: "pick-graph" })}>
           {t("Another person …")}

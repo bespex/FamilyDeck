@@ -1,7 +1,6 @@
-// Open: the share of people with date and place of birth as a ring, and the kinds of review items
-// with their counts; the profile adds the gaps and the import report.
+// Open: three figures of what the file records (birth, death, sources), always all three, and the
+// kinds of review items with their counts; the profile adds the gaps and the import report.
 
-import { Ring } from "../../components/Charts";
 import { fmt, plural, t } from "../../i18n";
 import type { Target } from "../model";
 import type { CheckPic } from "../modules/check";
@@ -20,9 +19,25 @@ export function CheckFigure({ pic, large }: { pic: CheckPic; large: boolean }) {
   const kinds = large ? pic.kinds : pic.kinds.slice(0, 3);
   return (
     <div className={`fig check ${large ? "large" : ""}`}>
-      <div className="ringrow go" {...leap({ view: "review" })}>
-        <Ring share={pic.full} size={large ? 72 : 48} />
-        <span className="small">{t("with date and place of birth")}</span>
+      {/* The figure is the point, a thin line beneath only hints at the share (variant C of the draft) */}
+      <div className="rec">
+        {pic.recorded.map((r) => {
+          const { title, ...on } = r.lack ? leap(r.lack) : { title: undefined };
+          const pct = r.share == null ? null : Math.round(r.share * 100);
+          const color = pct == null ? "var(--sx-ink-3)" : pct >= 80 ? "var(--sx-ok)" : pct >= 50 ? "var(--sx-warn)" : "var(--sx-danger)";
+          return (
+            <div key={r.label} className="recf go" {...on} title={title && `${t("{q} % of {n}", { q: pct ?? "–", n: fmt(r.of) })} · ${title}`}>
+              <span className="v">
+                {pct ?? "–"}
+                <small> %</small>
+              </span>
+              <span className="track">
+                <span style={{ width: `${pct ?? 0}%`, background: color }} />
+              </span>
+              <span className="l">{t(r.label)}</span>
+            </div>
+          );
+        })}
       </div>
       <div className="orows">
         {kinds.map(([k, n]) => (

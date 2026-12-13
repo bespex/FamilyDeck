@@ -97,7 +97,7 @@ export function FileCards({ below = false }: { below?: boolean }) {
           </button>
         </div>
       )}
-      <div className="grid">
+      <div className={`grid ${below ? "filebelow" : ""}`}>
         {!below && (
           <>
         <Kpi label={t("People")} value={fmt(p.people)} sub={t("in the file")} onClick={() => go("people")} />
@@ -118,7 +118,7 @@ export function FileCards({ below = false }: { below?: boolean }) {
           </>
         )}
 
-        <Card title={t("The file")} icon={<FileText size={16} />} span="s5" foot={p.changed ? <span className="warn">{t("The file has changed since the last import. Re-import follows in E3.")}</span> : t("Only read, never changed.")}>
+        <Card title={t("The file")} icon={<FileText size={16} />} span={below ? "f-file" : "s5"} foot={p.changed ? <span className="warn">{t("The file has changed since the last import. Re-import follows in E3.")}</span> : t("Only read, never changed.")}>
           <div className="kv">
             <span>{t("File")}</span>
             <span className="mono">{p.gedcom}</span>
@@ -145,7 +145,7 @@ export function FileCards({ below = false }: { below?: boolean }) {
           </div>
         </Card>
 
-        <Card title={t("Media")} icon={<Images size={16} />} span="s4" foot={
+        <Card title={t("Media")} icon={<Images size={16} />} span={below ? "f-media" : "s4"} foot={
             m.missing + m.ambiguous > 0 && p.import ? (
               <button className="act" onClick={() => update({ dialog: "mediaroots" })}>
                 <FolderSearch size={16} />
@@ -179,7 +179,7 @@ export function FileCards({ below = false }: { below?: boolean }) {
           )}
         </Card>
 
-        <Card title={t("Reading")} span="s3" foot={p.problemCount ? t("Read to the end all the same. The first lines: {lines}", { lines: p.problems.slice(0, 6).map((x) => x.line).join(", ") }) : t("Read without problems.")}>
+        <Card title={t("Reading")} span={below ? "f-read" : "s3"} foot={p.problemCount ? t("Read to the end all the same. The first lines: {lines}", { lines: p.problems.slice(0, 6).map((x) => x.line).join(", ") }) : t("Read without problems.")}>
           <div className="kv" style={{ gridTemplateColumns: "1fr auto" }}>
             <span>{t("Problems")}</span>
             <span className={p.problemCount ? "warn" : "ok"}>{fmt(p.problemCount)}</span>

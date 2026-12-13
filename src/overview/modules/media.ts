@@ -33,7 +33,7 @@ export const media: Build<MediaPic> = (d, s, c) => {
   };
   const basis: Sentence[] = [{ key: "Counted once each; a medium can hang at a person, an event and a source at the same time." }];
   if (who) basis.push({ key: "Only media that hang at a selected person." });
-  if (!items.length) return { id: "media", head: { key: all.length ? "No media in this selection" : "The file names no media" }, say: [], basis: who ? basis.slice(1) : [], pic };
+  if (!items.length) return { id: "media", head: { key: all.length ? "No media with this filter" : "The file names no media" }, say: [], basis: who ? basis.slice(1) : [], pic };
 
   const say: Sentence[] = [];
   if (files.length) say.push({ key: "At people: {p}, at events: {e}.", values: { p: { v: pic.people, to: { media: "people" } }, e: { v: pic.events, to: { media: "events" } } } });

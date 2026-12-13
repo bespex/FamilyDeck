@@ -3,7 +3,7 @@
 
 import { SideStrip } from "./Selection";
 import { useEffect } from "react";
-import { ArrowLeftRight, ExternalLink, Flag, FolderInput, FolderOpen, Maximize2, NotebookPen, PanelRight } from "lucide-react";
+import { ExternalLink, Flag, FolderInput, FolderOpen, Maximize2, NotebookPen, Pencil, PanelRight } from "lucide-react";
 import { openExternal, reveal, setProjectValue } from "../backend";
 import { data } from "../data";
 import { nm, openPerson, person, startPerson } from "../select";
@@ -156,12 +156,12 @@ export function StartChip() {
   if (!start || !p) return <span className="cap">{t("Details")}</span>;
   return (
     <span className="startp">
-      <button className="who" onClick={() => openPerson(start.id)} title={`${start.chosen ? t("Start of the project") : t("Start of the project: the centre of the tree, as none is named")} · ${t("Details of {name}", { name: nm(p) })}`}>
+      <button className="who" onClick={() => openPerson(start.id)} title={`${start.chosen ? t("Home person") : t("Home person: the centre of the tree, as none is chosen")} · ${t("Details of {name}", { name: nm(p) })}`}>
         <Flag size={15} />
         <span>{nm(p)}</span>
       </button>
-      <button className="ib" onClick={() => update({ dialog: "pick-start" })} title={t("Start the project from another person: ancestor fan and graph")}>
-        <ArrowLeftRight size={15} />
+      <button className="ib" onClick={() => update({ dialog: "pick-start" })} title={t("Choose another home person")}>
+        <Pencil size={15} />
       </button>
     </span>
   );

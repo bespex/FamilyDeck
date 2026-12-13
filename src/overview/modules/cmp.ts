@@ -1,7 +1,8 @@
 // Comparison: two groups side by side. With a narrowed selection it is the comparison the user
 // set up (the selection against group B); otherwise the two regions most people lived in.
 
-import { atLevel, match, metrics, sameSel, type Metrics } from "../../select";
+import { atLevel, LEVEL_NAME, match, metrics, regionCond, regionName, sameSel, selText, type Metrics } from "../../select";
+import { t } from "../../i18n";
 import { NO_REGION } from "../../data";
 import type { Sel } from "../../store";
 import type { Build, Part, Sentence } from "../model";
@@ -12,6 +13,8 @@ export const MIN_FAMILIES = 5;
 
 export interface CmpSide {
   sel: Sel;
+  /** What the side is called: only what tells it from the other side. */
+  name: string;
   m: Metrics;
   /** Age at marriage over both partners. */
   married: number | null;
@@ -19,6 +22,24 @@ export interface CmpSide {
 export interface CmpPic {
   /** The two groups, or `null`: nothing to compare yet. */
   sides: [CmpSide, CmpSide] | null;
+  /** What the two differ in, if only that: the level of the regions ("District"). */
+  by?: string;
+}
+
+/** Below these differences two groups count as the same in a figure. */
+const SAME_YEARS = 2;
+const SAME_KIDS = 0.15;
+
+/** Two groups that differ only in their region of one level are named by the region alone, the
+ *  level said once for both: "District Landkreis Leer" twice is more than the eye needs. */
+function names(a: Sel, b: Sel): { names: [string, string]; by?: string } {
+  const keys = (x: Sel) => Object.keys(x).filter((k) => k !== "region").sort().join();
+  const rest = (x: Sel) => JSON.stringify({ ...x, region: undefined });
+  if (a.region && b.region && keys(a) === keys(b) && rest(a) === rest(b)) {
+    const [la, ra] = regionCond(a.region), [lb, rb] = regionCond(b.region);
+    if (la === lb) return { names: [regionName(ra, la), regionName(rb, lb)], by: LEVEL_NAME[la] };
+  }
+  return { names: [selText(a), selText(b)] };
 }
 
 export const cmp: Build<CmpPic> = (d, s, c) => {
@@ -39,27 +60,43 @@ export const cmp: Build<CmpPic> = (d, s, c) => {
     basis.push({ key: "No comparison chosen: the two regions most people lived in." });
   }
   const groups = sels.map((sel) => d.P.filter((p) => match(p, sel)));
+  const named = names(sels[0], sels[1]);
   const sides = sels.map((sel, i) => {
     const m = metrics(groups[i]);
     const both = [m.marrM, m.marrF].filter((x): x is number => x != null);
-    return { sel, m, married: both.length ? both.reduce((a, b) => a + b, 0) / both.length : null };
+    return { sel, name: named.names[i], m, married: both.length ? both.reduce((a, b) => a + b, 0) / both.length : null };
   }) as [CmpSide, CmpSide];
   const [a, b] = sides;
-  if (a.m.n < MIN_GROUP || b.m.n < MIN_GROUP || a.m.life == null || b.m.life == null) return { ...none, pic: { sides: a.m.n && b.m.n ? sides : null } };
+  if (a.m.n < MIN_GROUP || b.m.n < MIN_GROUP || a.m.life == null || b.m.life == null) return { ...none, pic: { sides: a.m.n && b.m.n ? sides : null, by: named.by } };
 
   const to = { compare: sels };
-  const name = (sel: Sel): Part => ({ v: "", sel, to });
+  const name = (side: CmpSide): Part => ({ v: side.name, to });
   const years = groups.flat().map(bornIn).filter((y): y is number => y != null);
+
+  // The left column says what differs, the figure beside it has the numbers
+  const [la, lb] = [Math.round(a.m.life), Math.round(b.m.life)];
+  const long = la >= lb ? a : b;
+  const head: Sentence = Math.abs(la - lb) < SAME_YEARS
+    ? { key: "{a} and {b}: life span about the same", values: { a: name(a), b: name(b) } }
+    : { key: "{a}: life span {d} years longer", values: { a: name(long), d: Math.abs(la - lb) } };
+
   const say: Sentence[] = [];
-  if (years.length) say.push({ key: "Born {from}–{to}.", values: { from: year(years.reduce((x, y) => Math.min(x, y))), to: year(years.reduce((x, y) => Math.max(x, y))) } });
+  const range = years.length ? { from: year(years.reduce((x, y) => Math.min(x, y))), to: year(years.reduce((x, y) => Math.max(x, y))) } : null;
+  if (range && named.by) say.push({ key: "Compared by {by}, born {from}–{to}.", values: { by: t(named.by), ...range } });
+  else if (range) say.push({ key: "Born {from}–{to}.", values: range });
   const families = a.m.fam >= MIN_FAMILIES && b.m.fam >= MIN_FAMILIES;
-  if (families && a.m.kids != null && b.m.kids != null) say.push({ key: "Children per family {k1} against {k2}.", values: { k1: { v: a.m.kids, digits: 1 }, k2: { v: b.m.kids, digits: 1 } } });
-  if (families && a.married != null && b.married != null) say.push({ key: "Age at marriage {h1} against {h2}.", values: { h1: Math.round(a.married), h2: Math.round(b.married) } });
-  return {
-    id: "cmp",
-    head: { key: "{a}: life span {x} years, {b}: {y} years", values: { a: name(a.sel), x: Math.round(a.m.life), b: name(b.sel), y: Math.round(b.m.life) } },
-    say,
-    basis,
-    pic: { sides },
-  };
+  let alike = 0;
+  if (families && a.m.kids != null && b.m.kids != null) {
+    const [more, less] = a.m.kids >= b.m.kids ? [a, b] : [b, a];
+    if ((more.m.kids! - less.m.kids!) / less.m.kids! > SAME_KIDS) say.push({ key: "{a}: more children per family ({k1} against {k2}).", values: { a: name(more), k1: { v: more.m.kids!, digits: 1 }, k2: { v: less.m.kids!, digits: 1 } } });
+    else alike++;
+  }
+  if (families && a.married != null && b.married != null) {
+    const [later, sooner] = a.married >= b.married ? [a, b] : [b, a];
+    const dy = Math.round(later.married!) - Math.round(sooner.married!);
+    if (dy >= SAME_YEARS) say.push({ key: "{a}: married {d} years later ({h1} against {h2}).", values: { a: name(later), d: dy, h1: Math.round(later.married!), h2: Math.round(sooner.married!) } });
+    else alike++;
+  }
+  if (alike === 2) say.push({ key: "Children per family and age at marriage about the same." });
+  return { id: "cmp", head, say, basis, pic: { sides, by: named.by } };
 };

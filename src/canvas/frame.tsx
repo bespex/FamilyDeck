@@ -2,7 +2,9 @@
 // the controls away, and which keys belong to the canvas at all.
 import { Check, Eye, EyeOff, Filter, Settings2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { data, setPlaceMode, setRegionLevel, type PlaceMode, type RegionLevel } from "../data";
+import { data, setPlaceMode, setRegionLevel, setRooms, type PlaceMode, type RegionLevel } from "../data";
+import type { RoomFine } from "../backend";
+import { recomputeRooms } from "../actions";
 import { t } from "../i18n";
 import { get, update, useApp } from "../store";
 
@@ -120,7 +122,8 @@ export function PlaceSettings({ children }: { children?: ReactNode }) {
   const s = useApp();
   const original = !!data().original;
   const mode = (m: PlaceMode) => (update({ placeMode: m }), setPlaceMode(m), update({}));
-  const level = (l: RegionLevel) => (update({ regionLevel: l }), setRegionLevel(l), update({}));
+  const level = (l: RegionLevel) => (update({ regionLevel: l, levelChosen: true }), setRegionLevel(l), update({}));
+  const fine = (f: RoomFine) => (update({ roomFine: f }), setRooms(), update({}));
   return (
     <Quick title="How places are read">
       <QGroup title="Spellings of a place" note={s.demo ? "The demo's places are invented: there is no file to show" : undefined}>
@@ -128,9 +131,18 @@ export function PlaceSettings({ children }: { children?: ReactNode }) {
       <QRow on={s.placeMode === "original"} off={s.demo} title="As the file writes them" hint="Every spelling is a place of its own, without regions" run={() => mode("original")} />
       </QGroup>
       <QGroup title="What counts as a region" note="Regions are what “Region of birth”, the filter by region and the moves between regions count. Both choices hold in every view.">
+      <QRow on={s.regionLevel === "room"} off={original || !data().places.some((p) => p.room)} title="Room around a place" hint="Places close together, named after the most frequent; across borders" run={() => level("room")} />
       <QRow on={s.regionLevel === "region"} off={original} title="District or landscape" hint="The narrower level, such as a Landkreis" run={() => level("region")} />
-      <QRow on={s.regionLevel === "land"} off={original} title="Land or province" hint="The wider level, such as Niedersachsen" run={() => level("land")} />
+      <QRow on={s.regionLevel === "land"} off={original} title="Province" hint="The wider level: a federal state or province, such as Niedersachsen or Silesia" run={() => level("land")} />
       </QGroup>
+      {s.regionLevel === "room" && (
+        <QGroup title="Size of a room" note="Rooms are computed once and kept; compute them anew when places got coordinates.">
+          <QRow on={s.roomFine === "tight"} title="Tight" hint="Every place within 6 km of the main place" run={() => fine("tight")} />
+          <QRow on={s.roomFine === "mid"} title="Mid-sized" hint="Every place within 10 km of the main place" run={() => fine("mid")} />
+          <QRow on={s.roomFine === "wide"} title="Wide" hint="Every place within 18 km of the main place" run={() => fine("wide")} />
+          <QRow on={false} title={data().rooms?.stale ? "Compute anew: the places changed" : "Compute the rooms anew"} hint="Takes the coordinates as they are now" run={() => void recomputeRooms()} />
+        </QGroup>
+      )}
       {children}
     </Quick>
   );

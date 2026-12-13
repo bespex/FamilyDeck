@@ -86,7 +86,8 @@ export class MapRenderer {
   private rivers: Shape[] = [];
   private streams: Shape[] = [];
   private order: number[] = [];
-  private max = 1;
+  /** Events of the largest circle; a map played through the years sets it for all of them. */
+  max = 1;
   private maxArc = 1;
   private raf = 0;
   private fly: { from: Cam; to: Cam; t0: number; ms: number } | null = null;

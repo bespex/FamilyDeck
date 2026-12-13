@@ -38,7 +38,7 @@ export function exportText(forAi: boolean): string {
   notes.forEach((n) => {
     lines.push(`## ${t(NOTE_KIND[n.kind])}: ${n.label}`);
     if (n.value) lines.push(`- ${t("Value")}: ${n.value}`);
-    if (n.ctx) lines.push(`- ${t("Selection")}: ${n.ctx}`);
+    if (n.ctx) lines.push(`- ${t("Filter")}: ${n.ctx}`);
     if (n.ref && forAi) {
       const p = PI[n.ref];
       lines.push(`- ${t("Person")}: ${nm(p)}, ${life(p)}, ${p.xref}`);
@@ -57,7 +57,7 @@ export function Notes() {
     <>
       <div className="hint">
         <Info size={16} />
-        <span>{t("Annotations hang on a figure (with selection and value), a person, a fact, a relation or a place. They survive every re-import and can be exported with their context.")}</span>
+        <span>{t("Annotations hang on a figure (with filter and value), a person, a fact, a relation or a place. They survive every re-import and can be exported with their context.")}</span>
       </div>
       <section className="card">
         <h3>

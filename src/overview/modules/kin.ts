@@ -1,4 +1,4 @@
-// Kinship: how far the line of the start person reaches. The ancestor fan has a field for every
+// Kinship: how far the line of the home person reaches. The ancestor fan has a field for every
 // ancestor of seven generations, filled where the file knows the person.
 
 import type { Build, Part, Sentence } from "../model";
@@ -16,9 +16,9 @@ export interface KinPic {
 }
 
 export const kin: Build<KinPic> = (d, _s, c) => {
-  const basis: Sentence[] = [{ key: "Ancestors over {n} generations; a field is filled where the file names the person. The fan does not follow the selection: it belongs to the start person." , values: { n: FAN_GENERATIONS } }];
+  const basis: Sentence[] = [{ key: "Ancestors over {n} generations. Coloured: in the file. Dashed: a parent is missing here; a click opens the line in the graph. Pale: beyond such a gap." , values: { n: FAN_GENERATIONS } }];
   const root = c.start ? d.PI[c.start.id] : undefined;
-  if (!root) return { id: "kin", head: { key: "No person to start from" }, say: [], basis, pic: { root: null, chosen: false, gens: [], gapOf: {} } };
+  if (!root) return { id: "kin", head: { key: "No home person" }, say: [], basis, pic: { root: null, chosen: false, gens: [], gapOf: {} } };
 
   const gens: (string | null)[][] = [];
   const gapOf: Record<string, string> = {};
@@ -38,7 +38,7 @@ export const kin: Build<KinPic> = (d, _s, c) => {
   }
   const known = gens.map((g) => g.filter(Boolean).length / g.length);
   const person: Part = { v: "", person: root.id, to: { person: root.id } };
-  const say: Sentence[] = [{ key: c.start!.chosen ? "Start: {person}." : "Start: {person}, the centre of the tree; none is chosen.", values: { person } }];
+  const say: Sentence[] = [{ key: c.start!.chosen ? "Home person: {person}." : "Home person: {person}, the centre of the tree; none is chosen.", values: { person } }];
 
   // The side the gaps lie on: fields in the father's half against the mother's
   const gaps = Object.keys(gapOf).map((k) => k.split(":").map(Number)).filter(([g]) => g > 1);

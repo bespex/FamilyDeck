@@ -1,8 +1,9 @@
-// Comparison: three figures of group A against group B. Each side is an entry into the comparison.
+// Comparison: three figures of group A against group B, and how many people each side has. Each
+// side is an entry into the comparison.
 
 import { go } from "../../actions";
-import { one, selText } from "../../select";
-import { t } from "../../i18n";
+import { one } from "../../select";
+import { fmt, t } from "../../i18n";
 import type { CmpPic } from "../modules/cmp";
 import { leap } from "../Say";
 
@@ -24,29 +25,27 @@ export function CmpFigure({ pic, large }: { pic: CmpPic; large: boolean }) {
     [t("Children per family"), num(a.m.kids, true), num(b.m.kids, true)],
     [t("Age at marriage"), num(a.married), num(b.married)],
   ];
+  // How many people each side has, as a split bar: a side of 20 says less than one of 600
+  const total = a.m.n + b.m.n || 1;
   return (
     <div className={`vs ${large ? "large" : ""}`} {...on}>
-      {large && (
-        <>
-          <span className="l side a">{selText(a.sel)}</span>
-          <span className="c" />
-          <span className="side b">{selText(b.sel)}</span>
-        </>
-      )}
+      <span className="l side a" title={a.name}>{a.name}</span>
+      <span className="c">{pic.by ? t(pic.by) : ""}</span>
+      <span className="side b" title={b.name}>{b.name}</span>
       {rows.map(([label, x, y], i) => (
         <span key={label} style={{ display: "contents" }}>
-          <span className={`l num ${i ? "" : "mid a"}`} title={selText(a.sel)}>{x}</span>
+          <span className={`l num ${i ? "" : "mid a"}`} title={a.name}>{x}</span>
           <span className="c">{label}</span>
-          <span className={`num ${i ? "" : "mid b"}`} title={selText(b.sel)}>{y}</span>
+          <span className={`num ${i ? "" : "mid b"}`} title={b.name}>{y}</span>
         </span>
       ))}
-      {large && (
-        <>
-          <span className="l small">{t("{n} people", { n: a.m.n })}</span>
-          <span className="c" />
-          <span className="small">{t("{n} people", { n: b.m.n })}</span>
-        </>
-      )}
+      <span className="l num">{fmt(a.m.n)}</span>
+      <span className="c">{t("People")}</span>
+      <span className="num">{fmt(b.m.n)}</span>
+      <span className="split" title={t("{a}: {n} people, {b}: {m} people", { a: a.name, n: fmt(a.m.n), b: b.name, m: fmt(b.m.n) })}>
+        <span className="a" style={{ flexGrow: a.m.n / total }} />
+        <span className="b" style={{ flexGrow: b.m.n / total }} />
+      </span>
     </div>
   );
 }

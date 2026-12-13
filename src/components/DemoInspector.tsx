@@ -65,15 +65,15 @@ export function PersonDetails({ id }: { id: string }) {
         </button>
         <button className="act" onClick={() => addFilter("branch", p.id)}>
           <Users size={16} />
-          {t("Descendants as selection")}
+          {t("Narrow down: descendants")}
         </button>
         <button
           className={`act ${s.start === p.id ? "on" : ""}`}
-          title={s.start === p.id ? t("The project starts from this person: ancestor fan and graph. Click: no longer") : t("Start the project from this person: ancestor fan and graph")}
+          title={s.start === p.id ? t("This is the home person: ancestor fan, graph and tree start from it. Click: no longer") : t("Make this person the home person: ancestor fan, graph and tree start from it")}
           onClick={() => setStart(s.start === p.id ? null : p.id)}
         >
           <Flag size={16} />
-          {s.start === p.id ? t("Start") : t("As the start")}
+          {s.start === p.id ? t("Home person") : t("As home person")}
         </button>
         <button
           className="act"
@@ -87,9 +87,6 @@ export function PersonDetails({ id }: { id: string }) {
         >
           <Map size={16} />
           {t("Life path")}
-        </button>
-        <button className="act" data-plan={t("Path of kinship to a second person (E6)")}>
-          {t("Path to …")}
         </button>
         <span className="wr">
           <button className="act ico" title={t("Annotate")} aria-label={t("Annotate")} data-plan={planned && t("Annotations, kept in the project (E3)")} onClick={() => !planned && annotate({ kind: "Person", label: nm(p), ref: p.id })}>
@@ -388,7 +385,7 @@ export function PlaceDetails({ id }: { id: string }) {
       <div className="acts">
         <button className="act" onClick={() => update({ dialog: "place", sheetPlace: id })}>
           <BookOpen size={16} />
-          {t("About this place …")}
+          {t("All about this place …")}
         </button>
         <button className="act" title={t("The people with an event here, as a list")} onClick={() => setSel({ place: id }, "people")}>
           <Users size={16} />
@@ -396,7 +393,7 @@ export function PlaceDetails({ id }: { id: string }) {
         </button>
         <button className="act" onClick={() => addFilter("place", id)}>
           <MapPin size={16} />
-          {t("As selection")}
+          {t("As filter")}
         </button>
         <button className="act" data-plan={demo ? undefined : t("Places on the map, once they have coordinates (E5)")} onClick={() => demo && go("map")}>
           <Map size={16} />
@@ -448,7 +445,7 @@ export function PlaceDetails({ id }: { id: string }) {
         )}
       </div>
       <div className="sec">
-        <h4 className="cap">{t("In the selection")}</h4>
+        <h4 className="cap">{t("In the filter")}</h4>
         <div className="kv">
           <span>{t("Events")}</span>
           <span>
@@ -478,11 +475,11 @@ export function PlaceDetails({ id }: { id: string }) {
             </div>
           ))
         ) : (
-          <span className="unc">{t("nobody in the selection")}</span>
+          <span className="unc">{t("nobody in the filter")}</span>
         )}
         {here.length > shown.length && (
           <button className="act" onClick={() => addFilter("place", id)}>
-            {t("{n} more: take the place as selection", { n: here.length - shown.length })}
+            {t("{n} more: take the place as filter", { n: here.length - shown.length })}
           </button>
         )}
       </div>
@@ -529,7 +526,7 @@ export function NoteEditor({ draft }: { draft: NoteDraft }) {
       </div>
       <div className="sec">
         <h4 className="cap">{t("Context, saved with it")}</h4>
-        <div className="note">{draft.kind === "Figure" ? `${t("Selection")}: ${selText(get().sel)}` : draft.label}</div>
+        <div className="note">{draft.kind === "Figure" ? `${t("Filter")}: ${selText(get().sel)}` : draft.label}</div>
       </div>
       <div className="sec">
         <h4 className="cap">{t("Your observation")}</h4>

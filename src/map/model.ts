@@ -102,17 +102,18 @@ export function mapData(d: Data, people: Person[], ask: MapAsk): MapData {
 }
 
 /** The box around spots, in the world square; `null` without any. Far outliers (one emigrant among
- *  a thousand at home) do not set the frame: the box leaves out a twentieth of the events at each side. */
-export function frame(spots: Spot[]): [number, number, number, number] | null {
+ *  a thousand at home) do not set the frame: the box leaves out `cut` of the events at each side, a
+ *  twentieth by default. */
+export function frame(spots: Spot[], cut = 0.05): [number, number, number, number] | null {
   if (!spots.length) return null;
   const total = spots.reduce((a, s) => a + s.n, 0);
-  const cut = (key: "x" | "y"): [number, number] => {
+  const side = (key: "x" | "y"): [number, number] => {
     const sorted = [...spots].sort((a, b) => a[key] - b[key]);
-    let lo = 0, hi = sorted.length - 1, out = total * 0.05, a = 0, b = 0;
+    let lo = 0, hi = sorted.length - 1, out = total * cut, a = 0, b = 0;
     while (lo < hi && a + sorted[lo].n <= out) a += sorted[lo++].n;
     while (hi > lo && b + sorted[hi].n <= out) b += sorted[hi--].n;
     return [sorted[lo][key], sorted[hi][key]];
   };
-  const [x0, x1] = cut("x"), [y0, y1] = cut("y");
+  const [x0, x1] = side("x"), [y0, y1] = side("y");
   return [x0, y0, x1, y1];
 }

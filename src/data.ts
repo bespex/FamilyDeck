@@ -3,7 +3,8 @@
 // they show. A real file leaves gaps the invented one never has: no year of birth, one parent only,
 // no sex, no coordinates; the types say so.
 
-import type { Dataset, DatasetEvent, PlaceOption } from "./backend";
+import type { Dataset, DatasetEvent, PlaceOption, RoomState } from "./backend";
+import { t } from "./i18n";
 import { get } from "./store";
 import { demo, THIS_YEAR, type Status } from "./demo/data";
 
@@ -28,7 +29,7 @@ export interface Place {
   /** A part was found by a near name only: a typing error, shown in "Prüfen". */
   approx?: boolean;
   /** What it lies in, by level (docs/orte.md section 5); the demo's places have `region` only. */
-  levels?: Partial<Record<RegionLevel | "state", string>>;
+  levels?: Partial<Record<RegionLevel | "state" | "country", string>>;
   region: string;
   /** Where it lies: from the shipped gazetteer or the user's choice (docs/orte.md section 10). */
   lat: number | null;
@@ -38,6 +39,8 @@ export interface Place {
   options?: PlaceOption[];
   /** Missing in the gazetteer (a hamlet): it lies at this place its text names next. */
   near?: string;
+  /** The main place of the room it lies in, at the size asked now (docs/raeume.md). */
+  room?: string;
 }
 
 export interface Ev {
@@ -81,7 +84,7 @@ export interface Person {
   regions: Set<string>;
   emig: boolean;
   status: Status;
-  /** Media and citations at the person, where the file was read (not in the demo). */
+  /** Media and citations at the person, where the file was read (citations also invented in the demo). */
   media?: number;
   cites?: number;
 }
@@ -125,6 +128,8 @@ export interface Data {
   placeTexts?: { id: string; text: string; place: string; name: string }[];
   /** How far the places are curated (docs/orte.md section 10). */
   placeStage?: number;
+  /** Whether the rooms are computed and the places changed since (docs/raeume.md). */
+  rooms?: RoomState;
 }
 
 let real: Data | null = null;
@@ -199,6 +204,19 @@ export function defaultStart(d: Data): string | null {
 // ---- From the core ----
 
 /** The core's word for the five kinds the views know by their GEDCOM tag. */
+/** The occupations an occupation text names, for counting: files carry remarks in the same text
+ *  ("Farmer,year estimated (age 20)", "Owner / cottager in X No. 56", "Engineer, Company"). Only the
+ *  title counts: cut at the first comma, bracket or " in ", and a slash names two. The full text stays
+ *  in the event; a cut that goes wrong ("Farmer, innkeeper") is put right in consolidating (E10). */
+export function jobTitles(v: string | undefined | null): string[] {
+  if (!v) return [];
+  const out = v
+    .split("/")
+    .map((s) => s.split(/[,(]| in /)[0].trim().replace(/[.;:]+$/, ""))
+    .filter(Boolean);
+  return [...new Set(out)];
+}
+
 export const TYPE: Record<string, string> = { birth: "BIRT", death: "DEAT", marriage: "MARR", residence: "RESI", occupation: "OCCU" };
 /** Kinds that say a person has died, dated or not. */
 const DEATH = new Set(["DEAT", "burial", "cremation", "funeral", "cause-of-death", "probate"]);
@@ -207,7 +225,7 @@ const MOVE = new Set(["emigration", "immigration", "arrival", "departure"]);
 // ---- Regions (docs/orte.md section 5) ----
 
 /** The level the views ask regions on: the district or landscape (Gegend), or the land. */
-export type RegionLevel = "region" | "land";
+export type RegionLevel = "room" | "region" | "land";
 /** The region of a place that names nothing on the level asked: "without {level}", visible and
  *  clickable, never the next level up. */
 export const NO_REGION = "∅";
@@ -245,6 +263,10 @@ export type PlaceMode = "curated" | "original";
 let rawData: Dataset | null = null;
 export function setRegionLevel(level: RegionLevel) {
   if (rawData) setData(fromCore(rawData, level));
+}
+/** Rebuilds the open project's data for another size of room, or after the rooms were computed anew. */
+export function setRooms(raw?: Dataset) {
+  if (raw ?? rawData) setData(fromCore(raw ?? rawData!, get().regionLevel));
 }
 export function setPlaceMode(mode: PlaceMode) {
   if (rawData) setData(fromCore(rawData, get().regionLevel, mode));
@@ -292,8 +314,12 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
       PLACES[x.id] = { id: x.id, name, full: x.text === name ? undefined : x.text, region: NO_REGION, lat: c?.lat ?? null, lon: c?.lon ?? null, levels: {} };
     });
   const event = (e: DatasetEvent): Ev => ({ ...eventOf(e), pl: original ? (e.placeText ?? null) : e.place });
+  // A room is named after its main place (docs/raeume.md): "Raum um X", at the size asked now
+  const fine = get().roomFine;
   if (!original) raw.places.forEach((p) => {
     const name = p.parts.find((x) => x) ?? p.name;
+    const main = p.rooms?.[fine];
+    const levels: Place["levels"] = { ...(p.levels ?? {}), ...(main ? { room: t("around {place}", { place: curatedName[main] ?? main }) } : {}) };
     PLACES[p.id] = {
       id: p.id,
       name,
@@ -301,8 +327,9 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
       texts: p.texts && p.texts.length > 1 ? p.texts : undefined,
       vague: p.kind === "region" || undefined,
       approx: p.approx || undefined,
-      levels: p.levels ?? {},
-      region: (level === "land" ? p.levels?.land : p.levels?.region) ?? NO_REGION,
+      levels,
+      region: levels[level] ?? NO_REGION,
+      room: main,
       lat: p.lat ?? null,
       lon: p.lon ?? null,
       unsure: (p.lat != null && !p.sure) || undefined,
@@ -363,7 +390,7 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
 
     const jobs: Record<string, number> = {};
     p.ev.forEach((e) => {
-      if (e.t === "OCCU" && e.v) jobs[e.v] = (jobs[e.v] ?? 0) + 1;
+      if (e.t === "OCCU") jobTitles(e.v).forEach((j) => (jobs[j] = (jobs[j] ?? 0) + 1));
     });
     p.occ = Object.entries(jobs).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
     p.places = new Set(p.ev.filter((e) => e.pl).map((e) => e.pl!));
@@ -383,5 +410,5 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
   P.forEach((p) => p.regions.forEach((r) => r !== NO_REGION && (count[r] = (count[r] ?? 0) + 1)));
   const regions = Object.keys(count).sort((a, b) => count[b] - count[a]);
   const placeTexts = (raw.placeTexts ?? []).map((x) => ({ id: x.id, text: x.text, place: x.place, name: curatedName[x.place] ?? "?" }));
-  return { P, F, PI, FI, PLACES, places: Object.values(PLACES), regions, MOVES, anomalies, placeDoubts: raw.placeDoubts ?? [], original, curatedOf, placeTexts, placeStage: raw.placeStage };
+  return { P, F, PI, FI, PLACES, places: Object.values(PLACES), regions, MOVES, anomalies, placeDoubts: raw.placeDoubts ?? [], original, curatedOf, placeTexts, placeStage: raw.placeStage, rooms: raw.rooms };
 }

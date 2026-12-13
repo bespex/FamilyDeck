@@ -1,5 +1,5 @@
 // How two groups differ: A is always the selection, B a region, a saved group or anything picked with
-// the right button ("Compare with the selection").
+// the right button ("Compare with the filtered people").
 
 import { Bookmark, Plus } from "lucide-react";
 import { NoteButton } from "../../components/Charts";
@@ -62,7 +62,7 @@ export function Compare() {
             </button>
           ))}
         </div>
-        <div className="foot">{t("A is always the selection above. Right click on a value anywhere: “Compare with the selection”.")}</div>
+        <div className="foot">{t("A is always the filtered people above. Right click on a value anywhere: “Compare with the filtered people”.")}</div>
       </section>
       <section className="card s12" style={{ padding: 0 }}>
         <table>

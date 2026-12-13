@@ -76,7 +76,7 @@ export interface Dataset {
   people: { id: string; xref: string; sex: "M" | "F" | "U"; given: string; surname: string; childOf: string[]; partnerIn: string[]; tags: string[]; events: DatasetEvent[]; media: number; citations: number }[];
   families: { id: string; xref: string; partners: [string, string][]; children: string[]; events: DatasetEvent[] }[];
   /** Curated places (docs/orte.md section 4): one for all spellings of it. */
-  places: { id: string; name: string; parts: string[]; kind?: "place" | "region"; levels?: Partial<Record<"region" | "land" | "state", string>>; texts?: string[]; approx?: boolean;
+  places: { id: string; name: string; parts: string[]; kind?: "place" | "region"; levels?: Partial<Record<"region" | "land" | "state" | "country", string>>; texts?: string[]; approx?: boolean;
     /** Where it lies (stage 3): from the gazetteer or the user. */
     lat?: number | null; lon?: number | null;
     /** One place of the gazetteer fits, or the user chose. */
@@ -84,14 +84,19 @@ export interface Dataset {
     /** The places it may be, when not sure. */
     options?: PlaceOption[] | null;
     /** Missing in the gazetteer: lies at this place its text names next. */
-    near?: string | null }[];
+    near?: string | null;
+    /** The room it lies in, by size: the id of the room's main place. */
+    rooms?: Partial<Record<RoomFine, string>> }[];
   /** Place texts that fit several places: they wait for the user in "Prüfen". */
   placeDoubts?: { place: string; candidates: string[] }[];
   /** The place texts as written, each its own place, with the curated place each belongs to. */
   placeTexts?: { id: string; text: string; parts: string[]; place: string }[];
   /** 1: merged by text only, 2: with the shipped directory (docs/orte.md section 10). */
   placeStage?: number;
+  rooms?: RoomState;
 }
+/** How large a room may grow (docs/raeume.md section 3). */
+export type RoomFine = "tight" | "mid" | "wide";
 /** A saved selection of a real project. */
 export interface StoredGroup {
   id: string;
@@ -427,6 +432,17 @@ export async function pickGov(title: string): Promise<string | null> {
   const { open } = await import("@tauri-apps/plugin-dialog");
   const r = await open({ title, filters: [{ name: "Mini-GOV", extensions: ["zip", "txt"] }] });
   return typeof r === "string" ? r : null;
+}
+
+/** Whether the rooms are computed, and whether the places changed since (docs/raeume.md). */
+export interface RoomState {
+  computed: boolean;
+  stale: boolean;
+  at?: number | null;
+}
+export function computeRooms(): Promise<RoomState | null> {
+  if (core()) return invoke("compute_rooms");
+  return Promise.resolve(null);
 }
 
 export function mergePlaces(place: string, into: string): Promise<void> {

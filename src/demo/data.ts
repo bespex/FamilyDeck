@@ -54,6 +54,8 @@ export interface Person {
   /** Left the country or arrived in one. */
   emig: boolean;
   status: Status;
+  /** Citations at the person, invented. */
+  cites?: number;
 }
 
 export interface Family {
@@ -168,6 +170,8 @@ function build(): Demo {
     const p: Person = {
       id: `I${n + 1}`, xref: `@I${28041700000 + n * 7919}@`, sex, sur, given: given(sex, by), famc, fams: [], tags: [], by,
       bp: rnd() < 0.07 ? null : pl, bq: "exact", occ: "", ev: [], places: new Set(), regions: new Set(), emig: false, status: "open",
+      // Citations without a draw of chance, so the rest of the invented family stays as it was
+      cites: n % 5 === 0 || n % 7 === 0 ? 0 : 1 + (n % 3),
     };
     const r = rnd();
     p.bq = r < 0.05 ? "none" : r < 0.18 ? "abt" : "exact";
