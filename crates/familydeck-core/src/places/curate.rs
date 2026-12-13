@@ -181,7 +181,17 @@ pub fn curate<'a>(texts: impl IntoIterator<Item = (&'a str, &'a str)>, dir: &Dir
                 // The directory's name where the part means one entry at this level: "Westerwald",
                 // "Kreis Westerwald" and "LK Westerwald" are one region, not three
                 let at: Vec<usize> = p.entries.iter().copied().filter(|&e| dir.entries[e].levels.contains(&level)).collect();
-                let name = if at.len() == 1 { dir.entries[at[0]].name.clone() } else { p.text.clone() };
+                // A state's name fits the present one and its forerunners ("Germany": Federal Republic,
+                // German Reich): the one that still exists names it, so all spellings of a country
+                // are one country and moves abroad can be told
+                let now: Vec<usize> = at.iter().copied().filter(|&e| dir.entries[e].to.is_none()).collect();
+                let name = if at.len() == 1 {
+                    dir.entries[at[0]].name.clone()
+                } else if level == Level::State && now.len() == 1 {
+                    dir.entries[now[0]].name.clone()
+                } else {
+                    p.text.clone()
+                };
                 levels.entry(level).or_insert(name);
             }
         }
@@ -231,6 +241,14 @@ mod tests {
         let p = &c.places[0];
         assert_eq!(p.name, "Musterfehn");
         assert_eq!(p.texts.len(), 5);
+    }
+
+    #[test]
+    fn every_spelling_of_a_country_names_the_present_one() {
+        let c = run(&["Musterfehn, Kreis Leer, Germany", "Neudorf, Westfalen, GERMANY", "Altdorf, Bayern, Deutschland"]);
+        for p in &c.places {
+            assert_eq!(p.levels.get(&Level::State).map(String::as_str), Some("Deutschland"), "{}", p.name);
+        }
     }
 
     #[test]

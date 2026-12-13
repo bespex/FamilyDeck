@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 /// Raised with every change of the schema. `imp_*` can be rebuilt from the file at any time; a change
 /// to identity or `usr_*` needs a migration that keeps what is there.
-pub const SCHEMA: i32 = 3;
+pub const SCHEMA: i32 = 4;
 
 pub fn path(dir: &Path) -> PathBuf {
     dir.join(project::DIR).join("project.db")
@@ -39,6 +39,7 @@ fn prepare(mut conn: Connection) -> Result<Connection> {
             let tx = conn.transaction()?;
             tx.execute_batch(TABLES)?;
             tx.execute_batch(GEO)?;
+            tx.execute_batch(ROOMS)?;
             tx.pragma_update(None, "user_version", SCHEMA)?;
             tx.commit()?;
         }
@@ -46,8 +47,16 @@ fn prepare(mut conn: Connection) -> Result<Connection> {
             // 2 adds the curated places, 3 their coordinates; they are computed, so the tables are
             // made anew and filled on the next read
             let tx = conn.transaction()?;
-            tx.execute_batch("DROP TABLE IF EXISTS geo_text; DROP TABLE IF EXISTS geo_doubt; DROP TABLE IF EXISTS geo_place; DROP TABLE IF EXISTS geo_state;")?;
+            tx.execute_batch("DROP TABLE IF EXISTS geo_text; DROP TABLE IF EXISTS geo_doubt; DROP TABLE IF EXISTS geo_place; DROP TABLE IF EXISTS geo_state; DROP TABLE IF EXISTS geo_room;")?;
             tx.execute_batch(GEO)?;
+            tx.execute_batch(ROOMS)?;
+            tx.pragma_update(None, "user_version", SCHEMA)?;
+            tx.commit()?;
+        }
+        3 => {
+            // 4 adds the rooms (docs/raeume.md); computed on the next read
+            let tx = conn.transaction()?;
+            tx.execute_batch(ROOMS)?;
             tx.pragma_update(None, "user_version", SCHEMA)?;
             tx.commit()?;
         }
@@ -343,6 +352,18 @@ CREATE TABLE geo_doubt (
 CREATE TABLE geo_state (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL               -- stage, input: what the curation was computed from
+);
+"#;
+
+/// `geo_room`: the rooms (docs/raeume.md, D39), places grouped by where they lie. Derived like
+/// `geo_*`, but computed only once and when the user asks (`places::rooms`), not with every change of
+/// the places; `geo_state` keeps what they were computed from.
+const ROOMS: &str = r#"
+CREATE TABLE geo_room (
+  place TEXT NOT NULL,              -- a curated place (geo_place.id)
+  fine TEXT NOT NULL,               -- tight, mid, wide: how large a room may grow
+  main TEXT NOT NULL,               -- the place with the most events in the room: its name and key
+  PRIMARY KEY (place, fine)
 );
 "#;
 

@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 
 /// Raised when the curation itself changes, so projects compute their places again.
-const RULES: u32 = 4;
+const RULES: u32 = 7;
 
 /// What the curation is computed from: the rules, the directory, the last import and the user's
 /// decisions. The same input gives the same places, so nothing needs computing.
@@ -65,6 +65,18 @@ pub fn refresh(conn: &Connection) -> Result<bool> {
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<rusqlite::Result<_>>()?;
 
+    // The present country of every place found in a gazetteer: a text names "Preußen" or "Schlesien,
+    // Deutschland", the spot says it lies in Poland today. Moves abroad are told by it (docs/raeume.md)
+    let wanted: std::collections::HashSet<u32> = found.iter().filter_map(|f| f.gn).collect();
+    let mut country: HashMap<u32, String> = HashMap::new();
+    for g in &sources {
+        for s in g.spots.iter().filter(|s| wanted.contains(&s.id)) {
+            if let Some(c) = s.country {
+                country.entry(s.id).or_insert_with(|| Directory::shipped().entries[c].name.clone());
+            }
+        }
+    }
+
     let tx = conn.unchecked_transaction()?;
     tx.execute_batch("DELETE FROM geo_text; DELETE FROM geo_doubt; DELETE FROM geo_place;")?;
     let mut place = tx.prepare(
@@ -72,8 +84,19 @@ pub fn refresh(conn: &Connection) -> Result<bool> {
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
     )?;
     for (p, at) in c.places.iter().zip(&found) {
-        let levels: serde_json::Map<String, serde_json::Value> =
+        let mut levels: serde_json::Map<String, serde_json::Value> =
             p.levels.iter().map(|(l, n)| (format!("{l:?}").to_lowercase(), n.clone().into())).collect();
+        // Else the state the text names, if it still exists: "Vereinigte Staaten" is a country of
+        // today, "Oldenburg" is not, and a move there is no move abroad
+        let named = p.levels.get(&Level::State).filter(|n| {
+            Directory::shipped().lookup(n).iter().any(|&e| {
+                let e = &Directory::shipped().entries[e];
+                e.levels.contains(&Level::State) && e.to.is_none() && &e.name == *n
+            })
+        });
+        if let Some(c) = at.gn.and_then(|g| country.get(&g)).or(named) {
+            levels.insert("country".into(), c.clone().into());
+        }
         let kind = if p.kind == Kind::Region { "region" } else { "place" };
         let options = (!at.options.is_empty()).then(|| serde_json::to_string(&at.options)).transpose()?;
         place.execute(params![

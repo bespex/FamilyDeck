@@ -23,6 +23,8 @@ pub struct Dataset {
     pub place_texts: Vec<PlaceText>,
     /// How far the places are curated: 1 by text only, 2 with the shipped directory (section 10)
     pub place_stage: u8,
+    /// Whether the rooms are computed and the places changed since (docs/raeume.md)
+    pub rooms: crate::places::rooms::State,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -133,6 +135,8 @@ pub struct Place {
     pub options: Option<serde_json::Value>,
     /// Missing in the gazetteer (a hamlet): it lies at this place its text names next
     pub near: Option<String>,
+    /// The room it lies in, by size (tight, mid, wide): the id of the room's main place
+    pub rooms: HashMap<String, String>,
 }
 
 /// Year, quality, day and month, and the words where they say more.
@@ -205,8 +209,16 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
             sure,
             options,
             near,
+            rooms: HashMap::new(),
         });
     }
+    // The rooms as stored; computed here only in a project that has none yet
+    for (place, by) in crate::places::rooms::read(conn)? {
+        if let Some(&k) = at.get(&place) {
+            out.places[k].rooms = by;
+        }
+    }
+    out.rooms = crate::places::rooms::state(conn)?;
     let mut text_ids: HashMap<i64, String> = HashMap::new();
     let mut stmt = conn
         .prepare("SELECT i.id, i.text, t.place, i.entity, i.parts FROM imp_place i JOIN geo_text t ON t.text = i.entity ORDER BY i.id")?;

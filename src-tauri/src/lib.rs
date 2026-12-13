@@ -366,6 +366,12 @@ fn merge_places(app: State<'_, App>, place: String, into: String) -> Result<(), 
     familydeck_core::places::geo::merge(&database(&app)?, &place, &into).map_err(err)
 }
 
+/// The rooms computed anew (docs/raeume.md): only when the user asks, they hardly change.
+#[tauri::command(async)]
+fn compute_rooms(app: State<'_, App>) -> Result<familydeck_core::places::rooms::State, String> {
+    familydeck_core::places::rooms::compute(&database(&app)?).map_err(err)
+}
+
 #[tauri::command]
 fn project_values(app: State<'_, App>) -> Result<serde_json::Map<String, Value>, String> {
     query::project_values(&database(&app)?).map_err(err)
@@ -575,6 +581,7 @@ pub fn run() {
             set_project_value,
             set_place_same_as,
             merge_places,
+            compute_rooms,
             set_place_location,
             gov_info,
             gov_install,
