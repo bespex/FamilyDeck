@@ -46,12 +46,14 @@ pub fn refresh(conn: &Connection) -> Result<bool> {
         .prepare("SELECT entity, text FROM imp_place ORDER BY id")?
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<rusqlite::Result<_>>()?;
+    crate::progress::step("Merging the spellings of places …");
     let mut c = curate(texts.iter().map(|(e, t)| (e.as_str(), t.as_str())), Directory::shipped());
     let user_at: HashMap<String, (f64, f64)> = conn
         .prepare("SELECT entity, latitude, longitude FROM usr_place WHERE latitude IS NOT NULL AND longitude IS NOT NULL")?
         .query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))?
         .collect::<rusqlite::Result<_>>()?;
     let written: HashMap<&str, &str> = texts.iter().map(|(e, t)| (e.as_str(), t.as_str())).collect();
+    crate::progress::step("Loading the place directories …");
     let gov = super::gov::gazetteer();
     let mut sources = vec![Gazetteer::shipped()];
     sources.extend(gov.as_deref());
@@ -77,6 +79,7 @@ pub fn refresh(conn: &Connection) -> Result<bool> {
         }
     }
 
+    crate::progress::step("Writing the places …");
     let tx = conn.unchecked_transaction()?;
     tx.execute_batch("DELETE FROM geo_text; DELETE FROM geo_doubt; DELETE FROM geo_place;")?;
     let mut place = tx.prepare(
@@ -241,7 +244,9 @@ fn locate(
     // Per place: the landscapes its texts name, and the places of its name, for the check below
     let mut scapes: Vec<Vec<usize>> = vec![Vec::new(); places.len()];
     let mut alts: Vec<Vec<(&Gazetteer, usize)>> = vec![Vec::new(); places.len()];
+    let total = places.len();
     'places: for (i, p) in places.iter_mut().enumerate() {
+        crate::progress::count("Locating places", i, total);
         if let Some(&at) = user.get(&p.id) {
             found[i] = Found { at: Some(at), sure: true, ..Default::default() };
             continue;

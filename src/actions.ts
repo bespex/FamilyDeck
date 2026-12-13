@@ -103,13 +103,49 @@ export async function locatePlace(place: string, at: [number, number] | null) {
   }
 }
 
-/** The step shown while a project loads; the name is the folder's, the first thing known of it. */
-function loading(dir: string, step: string) {
-  update({ busy: true, error: null, ask: null, loading: { name: dir.replace(/[/\\]+$/, "").replace(/^.*[/\\]/, ""), step } });
+/** The steps of loading, by the English key the core (progress::step in crates/familydeck-core) or
+ *  this file names: the plain words, and a few in the manner of the subject (an old chest, parish
+ *  registers, clerks with a spelling of their own), of which one is drawn per step. Both are shown:
+ *  the plain line says what really happens, should a step hang. Each written out, so that its
+ *  translation is found. */
+const STEPS: Record<string, [() => string, () => string[]]> = {
+  "Opening the project …": [() => t("Opening the project …"), () => [t("Fetching the chest from the attic …"), t("Blowing the dust off the family album …"), t("Dusting the gallery of ancestors …")]],
+  "Reading the GEDCOM file …": [() => t("Reading the GEDCOM file …"), () => [t("Opening dusty parish registers …"), t("Leafing through the church books …"), t("Turning yellowed pages …")]],
+  "Understanding the records …": [() => t("Understanding the records …"), () => [t("Deciphering old handwriting …"), t("Learning to read Sütterlin …"), t("Asking the parson what he meant …")]],
+  "Writing the project database …": [() => t("Writing the project database …"), () => [t("Writing the family chronicle out fair …"), t("Filing every soul in its drawer …"), t("Inking the pedigree chart …")]],
+  "Merging the spellings of places …": [() => t("Merging the spellings of places …"), () => [t("Forgiving the parish clerks their spelling …"), t("Reconciling Müller, Möller and Mueller …"), t("Talking the sexton out of his abbreviations …")]],
+  "Loading the place directories …": [() => t("Loading the place directories …"), () => [t("Taking the atlas down from the shelf …"), t("Unfolding the old maps …"), t("Asking the postman the way …")]],
+  "Locating places": [() => t("Locating places"), () => [t("Putting places in their place"), t("Asking the way from village to village"), t("Looking for hamlets behind the hills")]],
+  "Writing the places …": [() => t("Writing the places …"), () => [t("Pushing pins into the map …"), t("Marking every village on the map …"), t("Drawing the parish boundaries …")]],
+  "Grouping places into rooms …": [() => t("Grouping places into rooms …"), () => [t("Seating neighbouring villages at one table …"), t("Walking to the next church tower …"), t("Gathering the hamlets round their village …")]],
+  "Reading people and places …": [() => t("Reading people and places …"), () => [t("Rounding up the relatives …"), t("Calling the family to the table …"), t("Counting the aunts and uncles …")]],
+};
+let drawn: { key: string; fun: string } | null = null;
+/** The plain step and its line in the manner of the subject; the line stays while the step does. */
+function wordsOf(key: string): { step: string; fun?: string } {
+  const s = STEPS[key];
+  if (!s) return { step: t(key) };
+  if (drawn?.key !== key) {
+    const all = s[1]();
+    drawn = { key, fun: all[Math.floor(Math.random() * all.length)] };
+  }
+  return { step: s[0](), fun: drawn.fun };
 }
 
+/** The step shown while a project loads, by its key; the name is the folder's, the first thing known of it. */
+function loading(dir: string, key: string) {
+  update({ busy: true, error: null, ask: null, loading: { name: dir.replace(/[/\\]+$/, "").replace(/^.*[/\\]/, ""), ...wordsOf(key) } });
+}
+
+// The core tells its steps while it works (reading the file, places …): they replace the step shown,
+// as long as something is loading
+void be.onProgress((step, n, of) => {
+  const l = get().loading;
+  if (l) update({ loading: { name: l.name, ...wordsOf(step), n: n ?? undefined, of: of ?? undefined } });
+});
+
 async function loaded(info: be.ProjectInfo) {
-  if (info.import) loading(info.dir, t("Reading people and places …"));
+  if (info.import) loading(info.dir, "Reading people and places …");
   const people = info.import ? await loadPeople() : (setData(null), {});
   update({ ...FRESH, ...people, project: info, busy: false, loading: null, error: null, view: "dash", ask: null });
   await loadMedia();
@@ -126,7 +162,7 @@ export async function loadMedia() {
 
 export async function openRecent(dir: string) {
   be.setDemo(false);
-  loading(dir, t("Opening the project …"));
+  loading(dir, "Opening the project …");
   try {
     await loaded(await be.openProject(dir));
   } catch (e) {
@@ -146,7 +182,7 @@ export async function openFolder(path?: string) {
   }
   const use = (g: string) => async () => {
     be.setDemo(false);
-    loading(what.dir, t("Reading the GEDCOM file …"));
+    loading(what.dir, "Reading the GEDCOM file …");
     try {
       await loaded(await be.openProject(what.dir, g));
     } catch (e) {
@@ -179,7 +215,7 @@ export async function importFile(path?: string) {
     const dir = target.trim();
     if (!dir) return;
     be.setDemo(false);
-    loading(dir, t("Reading the GEDCOM file …"));
+    loading(dir, "Reading the GEDCOM file …");
     try {
       const there = await be.inspectPath(dir);
       if (there.type === "project") {

@@ -172,6 +172,7 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
     // Places are the curated ones: an event names the place its text belongs to, so three spellings
     // of a village are one place in every view
     crate::places::geo::refresh(conn)?;
+    crate::progress::step("Reading people and places …");
     let mut place_ids: HashMap<i64, String> = HashMap::new();
     let mut at: HashMap<String, usize> = HashMap::new();
     let mut stmt = conn.prepare(

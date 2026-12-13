@@ -1030,3 +1030,9 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 #side.noproj :is(.row, .ib):disabled { filter: grayscale(1); opacity: .4; cursor: default }
 #side.noproj :is(.row, .ib):disabled:hover { background: transparent }
 #side.noproj .navsep { opacity: .5 }
+/* The step in the manner of the subject above, the plain step small under it */
+.ldbox .ldfun { font-size: 14px; color: var(--sx-ink) }
+.ldbox .ldstep { font-size: 11.5px; color: var(--sx-ink-3) }
+/* How far a countable loading step is */
+.ldbar { display: block; width: 240px; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--kd-line); overflow: hidden }
+.ldbar i { display: block; height: 100%; background: var(--sx-accent); transition: width .2s ease-out }

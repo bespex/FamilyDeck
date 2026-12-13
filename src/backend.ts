@@ -567,6 +567,14 @@ export async function storePreview(id: number, png: Uint8Array): Promise<void> {
   await raw("store_preview", png, { headers: { "familydeck-id": String(id), "familydeck-generation": String(generation) } });
 }
 
+/** The steps of long work in the core (crates/familydeck-core/src/progress.rs): an English key for
+ *  `t()` and, where countable, how far. Returns the way to stop listening. */
+export async function onProgress(hear: (step: string, n: number | null, of: number | null) => void): Promise<() => void> {
+  if (!inTauri) return () => undefined;
+  const { listen } = await import("@tauri-apps/api/event");
+  return listen<{ step: string; n: number | null; of: number | null }>("progress", (e) => hear(e.payload.step, e.payload.n, e.payload.of));
+}
+
 /** The folder a GEDCOM file or folder was last chosen in: the pickers open there next time. Kept in
  *  the state of the program on this computer, not in the settings: it is where one was, not a choice. */
 async function lastGedcomDir(): Promise<string | undefined> {

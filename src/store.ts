@@ -151,7 +151,8 @@ export interface AppState {
   /** Opening or creating a project is under way. */
   busy: boolean;
   /** While busy: which project and the step under way, shown over the window. */
-  loading: { name: string; step: string } | null;
+  /** `fun`: the step in the manner of the subject, shown above the plain one. */
+  loading: { name: string; step: string; fun?: string; n?: number; of?: number } | null;
   error: string | null;
   view: View;
   media: MediaList | null;

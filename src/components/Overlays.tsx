@@ -11,7 +11,7 @@ import { closeProject, go, importFile, openDemo, openFolder, openRecent, recompu
 import { data } from "../data";
 import { addFilter, life, nm, openPerson, openPlace, setSel as setSelection, setStart, startPerson } from "../select";
 import { exportText } from "../views/demo/Notes";
-import { choice, keyLabel, lang, LOCALE, plural, setLang, t, tError, type LangChoice } from "../i18n";
+import { choice, fmt, keyLabel, lang, LOCALE, plural, setLang, t, tError, type LangChoice } from "../i18n";
 import { AXES_USED, setAppearance, useAppearance } from "../theme";
 import { update, useApp, VIEWS } from "../store";
 import { Mark, VIEW_NAME } from "./Frame";
@@ -827,14 +827,23 @@ function RecentMenu({ close }: { close: () => void }) {
 }
 
 /** Over the whole window while a project loads: a large file takes some seconds. */
-function LoadingVeil({ name, step }: { name: string; step: string }) {
+/** What loads and the step under way; a countable step shows how far it is, as a number and a bar. */
+function LoadingVeil({ name, step, fun, n, of }: { name: string; step: string; fun?: string; n?: number; of?: number }) {
+  const counted = n != null && of != null && of > 0;
+  const count = counted ? ` ${t("{n} of {of}", { n: fmt(n), of: fmt(of) })}` : "";
   return (
     <div className="veil loading" role="status" aria-live="polite">
       <div className="ldbox">
         <LoaderCircle size={26} className="spin" />
         <div>
           <b>{t("Opening {name}", { name })}</b>
-          <span>{step}</span>
+          {fun && <span className="ldfun">{fun}{counted && !fun.endsWith("…") ? `:${count}` : ""}</span>}
+          <span className={fun ? "ldstep" : undefined}>{fun ? step : counted ? `${step}:${count}` : step}</span>
+          {counted && (
+            <span className="ldbar">
+              <i style={{ width: `${Math.round((100 * n) / of)}%` }} />
+            </span>
+          )}
         </div>
       </div>
     </div>
@@ -947,7 +956,7 @@ export function Overlays() {
       {s.dialog === "pick-branch" && <PersonPicker purpose="branch" />}
       {(s.dialog === "export-md" || s.dialog === "export-ai") && <ExportDlg forAi={s.dialog === "export-ai"} />}
       {s.ask && <AskDlg />}
-      {s.loading && <LoadingVeil name={s.loading.name} step={s.loading.step} />}
+      {s.loading && <LoadingVeil name={s.loading.name} step={s.loading.step} fun={s.loading.fun} n={s.loading.n} of={s.loading.of} />}
       <Menus />
       <ContextMenu />
       <div id="toast" className={s.toast ? "show" : ""}>

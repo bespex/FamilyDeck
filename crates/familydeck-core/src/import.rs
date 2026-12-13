@@ -110,13 +110,16 @@ pub fn first(conn: &mut Connection, bytes: &[u8], file: &str, source_dir: Option
     if last(conn)?.is_some() {
         return Err(Error::Imported);
     }
+    crate::progress::step("Reading the GEDCOM file …");
     let doc = gedcom::read(bytes);
     if !doc.is_gedcom() {
         return Err(if project::is_web_page(bytes) { Error::WebPage } else { Error::NotGedcom });
     }
+    crate::progress::step("Understanding the records …");
     let tree = gedcom::interpret(&doc);
     let head = doc.head();
     let at = now();
+    crate::progress::step("Writing the project database …");
     let checksum = project::digest(bytes);
 
     let tx = conn.transaction()?;

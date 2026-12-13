@@ -15,7 +15,7 @@ use settings::Store;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::{Manager, State};
+use tauri::{Emitter, Manager, State};
 
 /// The open project with what the window asks for most, read once.
 struct Loaded {
@@ -544,6 +544,14 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        // The steps of long work go to the window, which shows them while a project loads
+        .setup(|app| {
+            let h = app.handle().clone();
+            familydeck_core::progress::listen(Box::new(move |step, at| {
+                let _ = h.emit("progress", serde_json::json!({ "step": step, "n": at.map(|a| a.0), "of": at.map(|a| a.1) }));
+            }));
+            Ok(())
+        })
         .manage(App {
             config: Store::open(settings::config_file()),
             state: Store::open(settings::state_file()),

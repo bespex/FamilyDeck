@@ -191,6 +191,7 @@ fn spots(conn: &Connection) -> Result<Vec<Spot>> {
 
 /// Computes the rooms of all three sizes anew and notes what they were computed from.
 pub fn compute(conn: &Connection) -> Result<State> {
+    crate::progress::step("Grouping places into rooms …");
     super::geo::refresh(conn)?;
     let spots = spots(conn)?;
     let tx = conn.unchecked_transaction()?;
