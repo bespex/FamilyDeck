@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1 (2026-12-13)
+
+- **Laden:** Der Ladebildschirm sagt, was gerade geschieht, beim Verorten mit „n von m“ und Balken; dazu
+  ein Satz im Ton des Themas („Staubige Kirchenbücher aufschlagen …“), darunter klein der nüchterne Schritt.
+- **Webseite statt Datei:** Eine heruntergeladene Seite, die nur auf `.ged` endet, wird als solche erkannt,
+  mit dem Hinweis, wie man an die Datei selbst kommt.
+- **Dateiwahl:** Der Dialog öffnet im Ordner, aus dem zuletzt eine GEDCOM-Datei gewählt wurde.
+
 ## 0.3.0 (2026-12-13)
 
 - **Verlauf:** eine Achse aus Jahrzehnten mit Karte je Jahrzehnt, Kennzahlen und Diagrammen unter einem
