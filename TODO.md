@@ -1,9 +1,34 @@
 # TODO
 
-<!-- Nächste Kennungen: T83, I17. -->
+<!-- Nächste Kennungen: T89, I17. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
+- [ ] T83 Manuelle Eingriffe jeder Art als Ganzes konzipieren (später, vor jeder Umsetzung)
+  - Warum: Berichtigen, Zusammenführen, Umbenennen und Anmerken sind bisher je Bereich einzeln geplant; sie
+    brauchen eine gemeinsame Datenhaltung (`usr_*`), Bedienung und Lesart, bevor eines davon gebaut wird.
+  - Fertig, wenn: ein Abschnitt (eigenes Dokument) alle Eingriffe sammelt und als Ganzes beschreibt; die
+    betroffenen Aufgaben verweisen darauf und sind danach neu geschnitten.
+  - Sammeln: Konsolidieren T71–T73 (Berichtigungen, Ortsblatt, Ortsregel), Räume korrigieren T81,
+    Berufe nach Bezeichnung (Fehlschnitte), Schreibweisen von Orten (`curate.rs`), Anmerkungen und Gruppen
+    (E3, `usr_view`), Medienordner und Pfadersetzungen (`usr_media_root`), Linien (Zuordnung von Hand).
+  - Siehe: docs/konsolidierung.md, docs/raeume.md Abschnitt 4 (R4), docs/statistik.md (Berufe)
+- [ ] T86 Orte außerhalb des Auszugs: USA und weitere Länder in den mitgelieferten GeoNames-Auszug?
+  - Warum: Der Auszug enthält nur DE, PL, CZ, AT, NL, DK; die Regeln (docs/orte.md, Regelsatz) gelten
+    überall, finden ohne Einträge aber keinen Ort. Mehr Länder machen die Datei größer.
+  - Fertig, wenn: entschieden ist, welche Länder dazukommen (und ob als eigener Download wie das Mini-GOV).
+- [ ] T87 Staaten beim Zusammenführen: „Deutschland“ und „Österreich“ widersprechen sich nie
+  - Warum: „Österreich“ trifft im Ebenen-Verzeichnis auch historische Einträge im Heiligen Römischen Reich,
+    das zur deutschen Staatenfolge zählt (`SUCCESSIONS`, `Entry::agrees`); zwei gleichnamige Weiler in
+    beiden Staaten werden so ein Ort.
+  - Fertig, wenn: geklärt ist, ob ein heutiger Staatsname nur den heutigen Staat meint, wo ein heutiges
+    Land daneben steht, und der Test zwei Orte erwartet.
+- [ ] T88 Ebene im Widerspruch zum genannten Staat beim Zerlegen
+  - Warum: In „Ort, Friesland, Germany“ wird „Friesland“ als niederländische Provinz gelesen, obwohl der Text
+    Deutschland nennt; der Ort verliert dadurch seine Lage. Ein erster Versuch (Staatsfilter in der
+    Ortsbestimmung) verschob andere Orte und wurde zurückgenommen.
+  - Fertig, wenn: `split` von mehreren Ebenen eines Namens die wählt, die im genannten Staat liegt, ohne
+    dass sich andere Orte der Beispieldateien verschlechtern (Vergleich nur mit Zahlen).
 - [ ] T69 Windows-Installer signieren?
   - Ohne Signatur warnt SmartScreen bei der Installation. Ein Zertifikat kostet Geld; für Testnutzer geht es ohne. Entscheidung vor T68.
 - [ ] T2 Online-Dienste bestätigen: GOV-Webservice und Nominatim auf Knopfdruck (OpenFreeMap ist bestätigt und gebaut, D32)
@@ -14,7 +39,23 @@
   - Teilbefund: RootsMagic übernimmt dieselben IDs als `_AMTID`; das spricht für Stabilität.
 
 ## Aufgaben
+- [~] T84 Aufräumen: Hinweise „geplant“, toter Code, Übersetzungen, Durchgang durch alle Ansichten
+  - Warum: Eine fertige Fassung verspricht nichts, was es schon gibt, und zeigt keine Reste.
+  - Fertig, wenn: jeder Hinweis „geplant“ stimmt (oder zeigt die echte Funktion), „Geplantes zeigen“ ist
+    zu Beginn aus, toter Code und Warnungen sind weg, jeder Text hat seine Übersetzung, und jede Ansicht
+    läuft mit Demo-Projekt, leerem Projekt und wenigen Personen ohne Fehler.
+  - Gebaut: Hinweise „geplant“ geprüft (Lebensweg, „Auf der Karte“, Kacheln in den Einstellungen,
+    Orte ohne Koordinaten in „Prüfen“ sind jetzt echt; Stufen erledigter Etappen heißen „später“ oder E10;
+    Gruppen und Zeitleiste sagen bei einer Datei ohne Personen nichts Falsches mehr); „Geplantes zeigen“
+    zu Beginn aus; toter Code und clippy-Warnungen weg; 129 verwaiste Übersetzungen entfernt, keine fehlt;
+    Kompakt mit offener Seitenleiste zweispaltig; alle elf Ansichten im Demo-Projekt ohne Konsolenfehler.
+  - [ ] In der App: eine Datei ohne Personen und eines der echten Projekte einmal durch alle Ansichten
+- [ ] T85 Anleitung für Nutzer, Changelog und Version
+  - Warum: Wer FamilyDeck installiert, braucht eine kurze Anleitung und weiß gern, was sich geändert hat.
+  - Fertig, wenn: `README.md` nennt Installation, Projekt öffnen, was jede Ansicht beantwortet und den
+    Datenschutz; ein Changelog nennt die Fassung; die Version ist gesetzt.
 - [ ] T81 Räume korrigieren (R4)
+  - Wartet auf T83 (Konzept für manuelle Eingriffe).
   - Fertig, wenn: Räume lassen sich zusammenlegen, teilen und umbenennen (`usr_room`), die Korrektur
     übersteht einen Re-Import.
 - [ ] T24 `@@` im Wert und Unterschiede von GEDCOM 7.0 in der Bedeutungsschicht
@@ -25,18 +66,6 @@
   - Warum: Aus dem Konzept „Medien gliedern“ fehlen der Reiter Alben (Ancestry `_ALBU`, nur im Dialekt-Modul) und die Liste als Tabelle.
   - Fertig, wenn: Ein Ancestry-Export mit Alben zeigt den Reiter, ohne Alben fehlt er; jede Gruppe lässt sich als Tabelle zeigen.
   - Siehe: docs/konzept.md (Medien gliedern)
-- [~] T29 Steckbrief vervollständigen, alte Übersicht entfernen, Abnahme
-  - Warum: Erst mit Kopf, Inhaltszeile und Kapitel „Die Datei“ ist der Steckbrief ein Bericht; danach kann das Alte weg.
-  - Fertig, wenn: `docs/uebersicht.md` Abschnitt 7 erfüllt ist. Gebaut und geprüft: Demo-Projekt in beiden Darstellungen (Browser-Vorschau, 1280 × 760), die Datei mit wenigen Personen (Test), die Sätze auf beiden Beispieldateien (Rechnung, ohne Oberfläche).
-  - [ ] Sichtprüfung durch den Nutzer in der App: beide Darstellungen mit den echten Projekten, Absprung und Zurück, Bezugsperson benennen
-  - Siehe: docs/uebersicht.md#7-fertig-wenn
-- [~] T46 Karte mit echten Orten
-  - Warum: Die Karte zeigte bisher nur das Demo-Projekt.
-  - Fertig, wenn: Karte & Zeit zeigt Orte und Wanderungen eines echten Projekts; über 90 % der Ereignisse der Beispieldateien liegen auf der Karte.
-  - Gebaut: Karte ohne Kacheln mit mitgelieferten Umrissen (D29), Orte, Wanderungen, Zeitfenster, Ereignisart, Einfärben und Filtern wie im Baum, Filter nach Ort, Umkreis, Gebiet und Wanderung (Klick auf einen Bogen), Lebensweg der gewählten Person, Schalter Kuratiert/Original und Gegend/Land.
-  - [ ] Sichtprüfung und Abdeckung an beiden Beispieldateien in der App ablesen
-  - [ ] Kacheln und Kartenlinks in der App unter Linux und Windows ansehen (bisher nur im Browser geprüft)
-  - Siehe: docs/karte.md
 - [~] T64 Regionale Prüfregeln und Eigenschaften je Ort
   - Warum: Die Karte fragt anders als der Baum; was am Ort hängt statt an der Person, zeigt kaum ein anderes Werkzeug.
   - Fertig, wenn: die Kreise sich nach Angaben über den Ort einfärben und danach filtern lassen und „Prüfen“ geographische Befunde nennt, die an den Beispieldateien wenig Fehlalarm geben.
@@ -74,6 +103,7 @@
 - [ ] T67 Auf echtem Windows prüfen und nachbessern
   - Warum: Was die CI nicht sieht: Fenster, Schriften, Skalierung, Dialoge, Medien über das eigene Protokoll, angezeigte Pfade (kanonische Pfade tragen unter Windows den Vorsatz `\\?\`).
   - Fertig, wenn: Projekt aus einer GEDCOM-Datei mit Medienordner anlegen, öffnen, alle Ansichten, Medienbetrachter, Mini-GOV einrichten; Befunde behoben.
+  - [ ] Kacheln und Kartenlinks in der App ansehen (aus T46)
 - [ ] T68 Windows-Installer veröffentlichen
   - Warum: Die meisten Genealogie-Nutzer arbeiten unter Windows.
   - Fertig, wenn: ein Tag legt den Installer mit Prüfsumme in die Release; die Release-Seite nennt die Installation unter Windows.
