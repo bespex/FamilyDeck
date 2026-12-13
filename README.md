@@ -1,34 +1,17 @@
 # FamilyDeck
 
 Ein analytischer Betrachter für Familiendaten aus GEDCOM-Dateien. Statt eines großen Stammbaums zeigt
-FamilyDeck nach dem Import ein **Dashboard**: Wer lebte wann und wo, wie haben sich Lebensdauer, Heiratsalter
-und Familiengröße verändert, wohin sind die Menschen gezogen? Jede Zahl lässt sich anklicken und führt
-tiefer, bis zur einzelnen Person. Einen Stammbaum oder Verwandtschaftspfad erzeugt FamilyDeck nur, wenn man
-danach fragt.
+FamilyDeck nach dem Import, **wer wann und wo lebte**: Übersicht, Verlauf, Statistik, Karte und Zeit. Jede Zahl
+lässt sich anklicken und grenzt die Auswahl ein, bis zur einzelnen Person. Die GEDCOM-Datei bleibt dabei
+unverändert, FamilyDeck liest sie nur.
 
-- **Projekte:** mehrere Forschungsstände nebeneinander, jedes als eigener Ordner, als `.familydeck`-Archiv
-  weiterzugeben.
-- **Re-Import ohne Verlust:** Eine neue Fassung der GEDCOM-Datei ersetzt die Importdaten. Eigene
-  Anmerkungen, Tags, Forschungsstand und Ortskorrekturen bleiben, Personen werden wiedererkannt.
-- **Anmerkungen:** Beobachtungen zu Kennzahlen, Fakten, Beziehungen und Personen, exportierbar mit ihrem
-  Zusammenhang, auch als Vorlage für eine KI.
-- **Toleranter Import:** GEDCOM 5.5.1 und 7, Abweichungen werden verstanden oder aufbewahrt, nicht
-  abgelehnt. Ancestry-Exporte zuerst.
+## Installieren
 
-**Stand (0.1.0, Vorabversion):** FamilyDeck öffnet einen Ordner mit GEDCOM-Datei als Projekt oder legt für
-eine einzelne Datei einen an. Die Übersicht zeigt Wer, Wann, Wo, den Ahnenfächer ab dem Mittelpunkt des
-Stammbaums, wie die Menschen lebten, Offenes und einen Vergleich. Kombinierbare Bedingungen grenzen die Auswahl
-ein, Gruppen halten sie fest. Ortsangaben werden zusammengeführt, gegliedert und ohne Netzzugriff verortet:
-mit dem mitgelieferten Verzeichnis aus GeoNames und Wikidata, auf Wunsch ergänzt um das Mini-GOV, das man
-selbst lädt. Alle Medien haben einen Betrachter für Bilder, PDF und HTML. Ansichten, die mit eigenen
-Dateien noch nicht arbeiten (Karte, Anmerkungen), sind als geplant gekennzeichnet; im Demo-Projekt laufen
-alle. Was als Nächstes kommt: `ROADMAP.md`.
+Unter [Releases](https://github.com/bespex/FamilyDeck/releases) liegen ein Debian-Paket (`.deb`, für Debian,
+Ubuntu und Mint) und ein AppImage. Das AppImage läuft ohne Installation auf den meisten Linux-Systemen:
+herunterladen, ausführbar machen, starten. Windows folgt.
 
-**Installieren:** Unter [Releases](https://github.com/bespex/FamilyDeck/releases) liegen ein Debian-Paket
-(`.deb`, für Debian, Ubuntu und Mint) und ein AppImage (läuft ohne Installation auf den meisten
-Linux-Systemen: herunterladen, ausführbar machen, starten).
-
-**Aus dem Quelltext:**
+Aus dem Quelltext (Rust, Node.js mit npm, die Tauri-Abhängigkeiten für Linux mit WebKitGTK 4.1):
 
 ```
 ./run.sh                    # Entwicklung, mit Neuladen
@@ -36,17 +19,57 @@ Linux-Systemen: herunterladen, ausführbar machen, starten).
 ./run.sh --release          # optimiert bauen und starten
 ```
 
-Voraussetzungen: Rust, Node.js mit npm und die Tauri-Abhängigkeiten für Linux (WebKitGTK 4.1).
+## Ein Projekt öffnen
+
+1. **Projekt öffnen** wählt einen Ordner mit einer GEDCOM-Datei, oder eine einzelne Datei: Dann legt
+   FamilyDeck daneben einen Projektordner an. Medien, auf die die Datei verweist, findet FamilyDeck auch dann,
+   wenn die Pfade aus einem anderen Programm oder von einem anderen Rechner stammen (Dialog „Medienordner“).
+2. Der Import liest die Datei in `project.db` im Projektordner. Abweichungen vom Standard brechen ihn nicht
+   ab: Sie werden aufbewahrt und im Einlesebericht genannt.
+3. Beim ersten Start bietet FamilyDeck das **Mini-GOV** an, ein Ortsverzeichnis, das man selbst lädt.
+   Ohne es kennt FamilyDeck Orte in Deutschland, Polen, Tschechien, Österreich, den Niederlanden und
+   Dänemark; mit ihm auch die USA, Frankreich, Skandinavien und weitere Länder.
+4. Eine neue Fassung der Datei ersetzt die Importdaten; eigene Angaben bleiben.
+
+Ohne eigene Datei zeigt das **Demo-Projekt** alle Ansichten mit einer erfundenen Familie.
+
+## Was die Ansichten beantworten
+
+| Ansicht | Frage |
+|---|---|
+| Übersicht | Wer, wann, wo, wie lebten sie, was ist offen? Kompakt auf einer Seite oder als Steckbrief zum Lesen |
+| Verlauf | Wie veränderte sich das Bild von Jahrzehnt zu Jahrzehnt: Orte, Geburten, Umzüge, Linien? |
+| Personen | Wer gehört zur Auswahl? Liste mit Suche und Sortierung |
+| Statistik | Wie alt wurden sie, wann heirateten sie, wie groß waren die Familien, welche Berufe und Vornamen? Mit Median und Spannweite; zu kleine Gruppen zeigen die Fälle einzeln statt einer Zahl |
+| Vergleich | Wie unterscheiden sich zwei Gruppen, etwa zwei Linien oder zwei Jahrhunderte? |
+| Graph | Wie hängen zwei Personen zusammen? |
+| Baum | Der ganze Stammbaum auf einer Fläche, stufenlos zoombar, einfärbbar nach Eigenschaften |
+| Karte | Wo lebten sie, wohin zogen sie? Umrisse ohne Netzzugriff, Kacheln auf Wunsch |
+| Medien | Bilder, Dokumente und PDF nach Person, Art und Jahr, mit Betrachter |
+| Prüfen | Was in den Daten nicht stimmen kann, und wo Ortsangaben die Lage offen lassen |
+
+Bedingungen aus allen Ansichten lassen sich kombinieren und als Gruppe speichern.
+
+## Datenschutz
+
+- Personendaten verlassen den Rechner nie. FamilyDeck arbeitet ohne Konto und ohne Netz.
+- Ortsverzeichnisse liegen auf dem Rechner. Nach außen geht höchstens ein Ortsname, und nur bei einem Dienst,
+  den man selbst einschaltet (Kartenkacheln, Ortssuche, `docs/online-dienste.md`).
+- Die GEDCOM-Datei wird nie geändert. Eigene Angaben liegen getrennt in `project.db` und überstehen einen
+  neuen Import.
+
+## Mehr
 
 | Thema | Dokument |
 |---|---|
+| Was sich geändert hat | `CHANGELOG.md` |
 | Funktionen und Bedienung | `docs/konzept.md` |
+| Statistik und ihre Grenzen | `docs/statistik.md` |
+| Orte und Ortsverzeichnisse | `docs/orte.md` |
 | Aufbau, Datenmodell, Re-Import | `docs/architektur.md` |
 | GEDCOM und Dialekte | `docs/gedcom.md` |
-| Orte und Ortsverzeichnisse | `docs/orte.md` |
-| Karten und Ortsdienste | `docs/online-dienste.md` |
 | Entscheidungen | `docs/ENTSCHEIDUNGEN.md` |
 
-Technik: Tauri 2, Rust, React, be spex kit. Linux zuerst, Windows folgt. Lizenz: MIT (`LICENSE`).
-Ortsdaten: GeoNames (CC BY 4.0), Wikidata (CC0); das Mini-GOV (CC BY-ND 4.0) liefert FamilyDeck nicht mit. Teil
-der be-spex-Familie (CodeDeck, FileDeck, Tasqlet …).
+Technik: Tauri 2, Rust, React, be spex kit. Lizenz: MIT (`LICENSE`). Ortsdaten: GeoNames (CC BY 4.0),
+Wikidata (CC0), Umrisse von Natural Earth (gemeinfrei); das Mini-GOV (CC BY-ND 4.0) liefert FamilyDeck nicht
+mit. Teil der be-spex-Familie (CodeDeck, FileDeck, Tasqlet …).

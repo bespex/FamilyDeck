@@ -64,8 +64,8 @@ Voraussetzung: E2
 - [x] T28 Module `kin`, `where` und `media`
 - [x] T29 Steckbrief vervollständigen, alte Übersicht entfernen, Abnahme
 - [x] T45 Auswahl unten in der rechten Seitenleiste statt als Leiste über den Ansichten
-- [ ] T42 Statistik: Mindestzahlen, Fälle je Balken und Hinweis bei zu wenigen Fällen
-- [ ] T43 Statistik: Karten auf ehrliche Aussagen umstellen
+- [x] T42 Statistik: Mindestzahlen, Fälle je Balken und Hinweis bei zu wenigen Fällen
+- [x] T43 Statistik: Karten auf ehrliche Aussagen umstellen
 - [ ] T44 Statistik: Karte Vollständigkeit der Erfassung
 
 Prüfung: Jede Zahl führt per Klick zu den Personen dahinter; Unsicheres ist ausgewiesen; die Übersicht erfüllt `docs/uebersicht.md` Abschnitt 7.
@@ -166,11 +166,12 @@ Status: in Arbeit
 Ziel: Eine fertige Fassung ohne große neue Funktionen: Halbfertiges abgeschlossen, Oberfläche aufgeräumt, Statistik ehrlich, Windows ausgeliefert, Anleitung für Nutzer.
 
 - [~] T84 Aufräumen: Hinweise „geplant“, toter Code, Übersetzungen, Durchgang durch alle Ansichten
-- [ ] T42 Statistik: Mindestzahlen, Fälle je Balken und Hinweis bei zu wenigen Fällen
-- [ ] T43 Statistik: Karten auf ehrliche Aussagen umstellen
+- [x] T42 Statistik: Mindestzahlen, Fälle je Balken und Hinweis bei zu wenigen Fällen
+- [x] T43 Statistik: Karten auf ehrliche Aussagen umstellen
+- [x] T89 Befunde aus der Ortsbestimmung in „Prüfen“
 - [ ] T67 Auf echtem Windows prüfen und nachbessern
 - [ ] T68 Windows-Installer veröffentlichen
-- [ ] T85 Anleitung für Nutzer, Changelog und Version
+- [x] T85 Anleitung für Nutzer, Changelog und Version
 
 Prüfung: Ein frischer Rechner unter Linux und Windows installiert FamilyDeck und öffnet beide Beispieldateien; jede Ansicht läuft ohne Fehler, und kein Hinweis verspricht, was es schon gibt.
 

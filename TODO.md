@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T89, I19. -->
+<!-- Nächste Kennungen: T90, I19. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -34,10 +34,6 @@
     zu Beginn aus; toter Code und clippy-Warnungen weg; 129 verwaiste Übersetzungen entfernt, keine fehlt;
     Kompakt mit offener Seitenleiste zweispaltig; alle elf Ansichten im Demo-Projekt ohne Konsolenfehler.
   - [ ] In der App: eine Datei ohne Personen und eines der echten Projekte einmal durch alle Ansichten
-- [ ] T85 Anleitung für Nutzer, Changelog und Version
-  - Warum: Wer FamilyDeck installiert, braucht eine kurze Anleitung und weiß gern, was sich geändert hat.
-  - Fertig, wenn: `README.md` nennt Installation, Projekt öffnen, was jede Ansicht beantwortet und den
-    Datenschutz; ein Changelog nennt die Fassung; die Version ist gesetzt.
 - [ ] T81 Räume korrigieren (R4)
   - Wartet auf T83 (Konzept für manuelle Eingriffe).
   - Fertig, wenn: Räume lassen sich zusammenlegen, teilen und umbenennen (`usr_room`), die Korrektur
@@ -60,14 +56,6 @@
 - [ ] T48 Stationen nach Ereignisart wählen
   - Warum: Der Heiratsort ist oft der Ort der Braut und macht aus einer Heirat eine scheinbare Wanderung (D19, `docs/orte.md` Abschnitt 7).
   - Fertig, wenn: jede Ereignisart, die in der Datei vorkommt, ist einzeln an- und abwählbar (Schalter mit Anzahl), auf der Karte direkt neben der Karte, in der Statistik der Wanderungen im Kopf; eine gemeinsame Wahl für beide, Vorgabe alle.
-- [ ] T42 Statistik: Mindestzahlen, Fälle je Balken und Hinweis bei zu wenigen Fällen
-  - Warum: Ein Balken aus 4 Personen sieht aus wie einer aus 400 und legt einen Befund nahe, den es nicht gibt.
-  - Fertig, wenn: jede Karte zeigt die Fälle, Stufen tragfähig/dünn/zu wenig wie im Konzept; eine Karte ohne tragfähigen Abschnitt zeigt den Satz und die Einzelfälle als Punkte.
-  - Siehe: docs/statistik.md#3-zu-wenige-fälle-sagen-nicht-zeichnen
-- [ ] T43 Statistik: Karten auf ehrliche Aussagen umstellen
-  - Warum: Zählungen über die Zeit messen die Erfassung, nicht die Bevölkerung; Ø ohne Streuung täuscht.
-  - Fertig, wenn: die Karten folgen der Tabelle im Konzept (Median mit Bereich, Nenner, „erfasst“, Fußzeilen zur Verzerrung); in `when` entfallen die Todesfälle.
-  - Siehe: docs/statistik.md#4-die-karten-im-einzelnen
 - [ ] T44 Statistik: Karte Vollständigkeit der Erfassung
   - Warum: Zeigt, wie gut jede Zeit erfasst ist, statt es als Verlauf zu tarnen, und führt nach Prüfen.
   - Fertig, wenn: je Jahrzehnt gestapelte Anteile (Geburtsdatum, Sterbedatum, Eltern, Quelle), Klick wählt die Personen ohne das Merkmal; auch als Modul der Übersicht.
@@ -113,10 +101,6 @@
 
 ## Ideen
 <!-- Entwürfe. Nicht ohne ausdrückliche Freigabe umsetzen. -->
-- I17 Befunde aus der Ortsbestimmung in „Prüfen“
-  - Wo die Daten sich selbst widersprechen, ein eigener Befund statt nur „unsicher“: eine Schreibweise nennt
-    einen anderen Kreis als die übrigen (eine Landschaft woanders), ein Weiler liegt nur bei seinem Nachbarn,
-    ein Kreis passt zu keinem Ort des Namens. Je Befund der Satz, die Ortsangaben und die Kandidaten.
 - I18 Prüfreihe mit vielen GEDCOM-Dateien
   - Eine Reihe von Dateien verschiedener Programme und Länder (auch USA), lokal in `.scratch/`, gegen den
     Import (Dialekte, Bericht) und die Ortsbestimmung (Abdeckung, sicher, verschobene Orte) laufen lassen;
