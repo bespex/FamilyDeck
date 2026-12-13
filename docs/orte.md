@@ -293,6 +293,46 @@ auf der Karte; es fehlen vor allem Orte in den USA, die der Auszug nicht enthäl
 kuratierten Orts tragen seitdem den Namen des Verzeichnisses, wenn der Teil einen Eintrag eindeutig
 meint („Westerwald“, „Kreis Westerwald“ und „LK Westerwald“ sind eine Gegend).
 
+### Regelsatz (Regelstand 9)
+
+Ab Regelstand 9 folgt die Lage eines Orts einem Regelsatz in fester Reihenfolge statt Regeln für einzelne
+Formen. Er gilt in jedem Land gleich; Einzelfälle aus echten Dateien prüfen ihn, sie bekommen keine
+eigenen Regeln. Umgesetzt in `places/geo.rs` (`locate`).
+
+1. **Lesen.** Aus allen Schreibweisen eines Orts: der Name, ohne vorangestellte Wörter, die keinen Ort
+   meinen (Konfession, Kirche, Friedhof, in den Sprachen der Dateien, `NOT_PLACE_WORDS`); die
+   **Nachbarn**, nächster zuerst: „Weiler b./bei/near/nahe/bij Dorf“, „Weiler Dorf“ ohne Komma (nur
+   wenn das Ganze kein bekannter Ort ist, das erste Wort einer ist und das letzte kein Land und keine
+   Gegend), dann die Teile zwischen Name und erster erkannter Ebene; die **Ebenen** aus allen
+   Schreibweisen zusammen (sie widersprechen sich nicht, sonst wären sie nicht ein Ort).
+2. **Kandidaten.** Ein genannter Staat schließt aus, bei jeder Suche, auch der nach einem Nachbarn.
+   Land und Kreis bestätigen, widersprechen oder sagen nichts.
+3. **Nachbarn auflösen.** Mit denselben Regeln; jeder Nachbar liegt beim nächsten genannten
+   („Weiler, Dorf, Kirchspiel“), auch wenn ein genannter Kreis dagegen spräche.
+4. **Entscheiden**, die erste Regel, die greift:
+   - a. Ein Ort des Namens bis 20 km neben dem Nachbarn oder in der Einheit, die der Nachbar nennt
+     (Gemeinde, County, Kreis): dieser, sicher.
+   - b. Sonst ein Ort des Namens im genannten Kreis: dieser, sicher.
+   - c. Sonst liegt der Ort beim Nachbarn: sicher, wenn der Nachbar ein Ort ist; von mehreren Orten
+     seines Namens wählt die Familie, dann unsicher.
+   - d. Ohne Nachbarn: die Kandidaten mit den meisten Bestätigungen und ohne Widerspruch; an einer
+     Stelle sicher, sonst wählt die Familie.
+   - e. Kein passender Kandidat: der Kreis, den der Text nennt (die Stadt, nach der er heißt, oder die
+     Mitte seiner Orte).
+   - f. Sonst der Kandidat nächst der Familie, unsicher, mit Auswahl.
+
+Einheiten werden ohne ihr Artwort verglichen („Kreis X“, „X County“, „Politischer Bezirk X“, „X kraj“ =
+„X“), auch wo der Auszug sie nur über ihre Wikidata-Nummer kennt.
+
+Gemessen an den drei Beispieldateien gegen Regelstand 8 (nur Zahlen): Ereignisse mit Lage 90 → 92 %,
+89 → 89,5 % (die zweite Datei); sicher verortet 89 → 92 %, 76 → 84 %. Die geänderten Orte liegen jetzt bei ihrem
+genannten Nachbarn oder in ihrem genannten Kreis; eine Ortsangabe der dritten Datei verlor ihre Lage, weil
+das Zusammenführen sie anders gruppiert (offen, siehe `TODO.md`).
+
+Grenze: Der mitgelieferte Auszug enthält Deutschland, Polen, Tschechien, Österreich, die Niederlande und
+Dänemark (`tools/geonames.mjs`). Für Orte anderer Länder gelten dieselben Regeln, aber ohne Einträge
+findet keine einen Ort; dort hilft nur das Mini-GOV oder ein größerer Auszug.
+
 **Umschalten:** Ein Schalter **Orte: Kuratiert | Original** gilt für alle Ansichten zugleich und steht
 dort, wo Orte zählen: Kopf von Karte & Zeit und der Statistik der Wanderungen, Details eines Ortes,
 „Prüfen › Orte“. Vorgabe ist Kuratiert; die Wahl gilt für die Sitzung.

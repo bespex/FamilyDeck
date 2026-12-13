@@ -48,10 +48,25 @@ pub struct Gazetteer {
 }
 
 /// A unit's name as texts write it: without the word for its kind, "St" for "Saint".
+/// Words that say what kind of unit a name is, in the languages of the gazetteer and the records:
+/// a unit is compared without them ("Kreis Example", "Example County", "Examplský kraj").
+const UNIT_WORDS: &[&str] = &[
+    "county", "co", "parish", "township", "twp", "district", "province", "region", "municipality", "landkreis", "kreis",
+    "politischer", "bezirk", "amt", "gemeinde", "samtgemeinde", "stadt", "kraj", "okres", "obec", "provincie",
+    "gemeente", "kommune", "kommun", "lan", "powiat", "gmina", "wojewodztwo", "oblast", "departement",
+];
+
 fn ukey(name: &str) -> String {
-    let k = gkey(name);
-    let k = k.strip_suffix(" county").or_else(|| k.strip_suffix(" co")).or_else(|| k.strip_suffix(" parish")).unwrap_or(&k);
-    let k = k.strip_prefix("landkreis ").or_else(|| k.strip_prefix("kreis ")).unwrap_or(k);
+    let full = gkey(name);
+    let mut words: Vec<&str> = full.split_whitespace().collect();
+    // Never down to nothing: "Amt" alone stays
+    while words.len() > 1 && UNIT_WORDS.contains(&words[0]) {
+        words.remove(0);
+    }
+    while words.len() > 1 && UNIT_WORDS.contains(words.last().unwrap_or(&"")) {
+        words.pop();
+    }
+    let k = words.join(" ");
     match k.strip_prefix("st. ").or_else(|| k.strip_prefix("st ")).or_else(|| k.strip_prefix("st.")) {
         Some(rest) => format!("saint {}", rest.trim()),
         None => k.trim().to_owned(),
@@ -173,6 +188,20 @@ impl Gazetteer {
 
     /// The entries a spot lies in at a level: its units of that level and what they lie in, its
     /// country for the state.
+    /// Whether the gazetteer knows a name exactly as written (no shorter form of it).
+    pub fn knows(&self, name: &str) -> bool {
+        self.by_name.get(&gkey(name)).is_some_and(|l| !l.is_empty())
+    }
+
+    /// Whether a spot lies in a unit of the name (a municipality, a county), as the gazetteer
+    /// writes its units.
+    pub fn in_unit(&self, dir: &Directory, unit: &str, spot: usize) -> bool {
+        let k = ukey(unit);
+        self.by_unit.get(&k).is_some_and(|l| l.binary_search(&spot).is_ok())
+            // Units the gazetteer gives by their item, under the directory's name
+            || self.spots[spot].units.iter().any(|&e| ukey(&dir.entries[e].name) == k)
+    }
+
     fn at(&self, dir: &Directory, spot: &Spot, level: Level) -> Vec<usize> {
         if level == Level::State {
             return spot.country.into_iter().collect();

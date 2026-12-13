@@ -366,6 +366,27 @@ pub(super) const REGION_WORDS: &[&str] =
     &["kreis", "lk", "landkreis", "amt", "bezirk", "regierungsbezirk", "oberamt", "landdrostei", "county", "district", "powiat", "okres"];
 pub(super) const PLACE_WORDS: &[&str] = &["kirchspiel", "gemeinde", "parish", "pfarrei", "parafia", "farnost"];
 const PART_WORDS: &[&str] = &["ortsteil", "ot", "hof", "gut"];
+/// Words that name a congregation or a building, not where it stands ("Evangelisch, Village, …"):
+/// a part made of them alone is no place. The text itself stays in the import.
+const NOT_PLACE_WORDS: &[&str] = &[
+    "evangelisch", "evangelische", "evangelischer", "ev", "evang", "luth", "lutherisch", "lutherische", "katholisch",
+    "katholische", "kath", "roem", "rk", "reformiert", "reformierte", "ref", "kirche", "kirchengemeinde", "church",
+    "friedhof", "cemetery", "kapelle", "chapel", "krankenhaus", "hospital", "und", "st", "sankt",
+    // The same in the other languages of the records
+    "evangelical", "lutheran", "catholic", "reformed", "protestant", "methodist", "baptist", "presbyterian", "episcopal",
+    "kerk", "kirke", "kyrka", "eglise", "chiesa", "iglesia", "kerkhof", "begraafplaats", "kirkegard", "kyrkogard",
+    "graveyard", "burial", "ground", "and", "of", "the",
+];
+
+/// Whether a part names only a congregation or a building.
+fn not_a_place(part: &str) -> bool {
+    let k = key(part);
+    let words: Vec<&str> = k.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    // A saint's name alone may be a place (Sankt Augustin): a denomination or building word must be there
+    !words.is_empty()
+        && words.iter().all(|w| NOT_PLACE_WORDS.contains(w))
+        && words.iter().any(|w| !matches!(*w, "und" | "st" | "sankt" | "and" | "of" | "the" | "ground"))
+}
 
 fn marked(part: &str) -> Option<Level> {
     let k = key(part);
@@ -386,7 +407,11 @@ fn marked(part: &str) -> Option<Level> {
 /// one to its right, so a name the directory knows at several levels takes the widest one below its
 /// right neighbour. Empty parts ("Ort, , Land") are left out.
 pub fn split(text: &str, dir: &Directory) -> Vec<Part> {
-    let texts: Vec<&str> = text.split(',').map(str::trim).filter(|s| !s.is_empty()).collect();
+    let mut texts: Vec<&str> = text.split(',').map(str::trim).filter(|s| !s.is_empty()).collect();
+    // A congregation or building in front of its place: the place comes first then
+    while texts.len() > 1 && not_a_place(texts[0]) {
+        texts.remove(0);
+    }
     let n = texts.len();
     let mut out: Vec<Part> = Vec::with_capacity(n);
     // The widest level still free for the next part to the left
@@ -406,7 +431,10 @@ pub fn split(text: &str, dir: &Directory) -> Vec<Part> {
             found.entries = cands.iter().copied().filter(|&e| inside(&dir.entries[e])).collect();
         }
         let known = dir.levels_of(&found.entries);
-        let fitting = known.iter().copied().find(|&l| below(l, ceiling));
+        // A landscape beside a district: the two are separate orders ("Ostfriesland, Hannover, …"
+        // read with Hannover as a district), so the landscape may stand at the district's level
+        let landscape = ceiling == Some(Level::Region) && !found.entries.is_empty() && found.entries.iter().all(|&e| dir.entries[e].landscape);
+        let fitting = known.iter().copied().find(|&l| below(l, ceiling) || (landscape && l == Level::Region));
         let entries = |l: Level| found.entries.iter().copied().filter(|&e| dir.entries[e].levels.contains(&l)).collect::<Vec<_>>();
         let mut part = Part { text: (*t).into(), level: None, entries: vec![], could_be: None, approx: false };
         if i == 0 && n > 1 {
@@ -441,6 +469,18 @@ pub fn split(text: &str, dir: &Directory) -> Vec<Part> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_congregation_in_front_of_its_village_is_no_place() {
+        let dir = Directory::shipped();
+        let parts = split("Evangelisch, Erfundendorf, Hannover, Preußen", dir);
+        assert_eq!(parts[0].text, "Erfundendorf");
+        assert_eq!(parts[0].level, Some(Level::Place));
+        assert_eq!(split("Ev.-luth. Kirche, Erfundendorf", dir)[0].text, "Erfundendorf");
+        // A saint's name is a place; a single part stays what it is
+        assert_eq!(split("Sankt Augustin, Deutschland", dir)[0].text, "Sankt Augustin");
+        assert_eq!(split("Evangelisch", dir)[0].text, "Evangelisch");
+    }
+
     use super::*;
 
     #[test]
