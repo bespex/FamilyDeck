@@ -567,19 +567,40 @@ export async function storePreview(id: number, png: Uint8Array): Promise<void> {
   await raw("store_preview", png, { headers: { "familydeck-id": String(id), "familydeck-generation": String(generation) } });
 }
 
-/** File pickers of the system; in the preview a fixed invented path. */
-export async function pickFolder(title: string): Promise<string | null> {
+/** The folder a GEDCOM file or folder was last chosen in: the pickers open there next time. Kept in
+ *  the state of the program on this computer, not in the settings: it is where one was, not a choice. */
+async function lastGedcomDir(): Promise<string | undefined> {
+  try {
+    const st = await invoke<Record<string, unknown>>("ui_state");
+    return typeof st.lastGedcomDir === "string" ? st.lastGedcomDir : undefined;
+  } catch {
+    return undefined;
+  }
+}
+function rememberGedcomDir(dir: string) {
+  // Losing it only means the picker opens at home once more
+  void invoke("set_ui_state", { key: "lastGedcomDir", value: dir }).catch(() => undefined);
+}
+const parentOf = (path: string) => path.replace(/[\\/][^\\/]*[\\/]?$/, "") || path;
+
+/** File pickers of the system; in the preview a fixed invented path. `gedcom`: a folder with a
+ *  GEDCOM file, opened where the last one was chosen. */
+export async function pickFolder(title: string, gedcom = false): Promise<string | null> {
   if (!inTauri) return "/home/beispiel/Ahnen/Familie Beispiel";
   const { open } = await import("@tauri-apps/plugin-dialog");
-  const r = await open({ directory: true, title });
-  return typeof r === "string" ? r : null;
+  const r = await open({ directory: true, title, defaultPath: gedcom ? await lastGedcomDir() : undefined });
+  if (typeof r !== "string") return null;
+  if (gedcom) rememberGedcomDir(parentOf(r));
+  return r;
 }
 
 export async function pickGedcom(title: string): Promise<string | null> {
   if (!inTauri) return "/home/beispiel/Downloads/Familie Beispiel.ged";
   const { open } = await import("@tauri-apps/plugin-dialog");
-  const r = await open({ title, filters: [{ name: "GEDCOM", extensions: ["ged", "GED"] }] });
-  return typeof r === "string" ? r : null;
+  const r = await open({ title, filters: [{ name: "GEDCOM", extensions: ["ged", "GED"] }], defaultPath: await lastGedcomDir() });
+  if (typeof r !== "string") return null;
+  rememberGedcomDir(parentOf(r));
+  return r;
 }
 
 // ---- Mock: an invented project ----

@@ -112,7 +112,7 @@ pub fn first(conn: &mut Connection, bytes: &[u8], file: &str, source_dir: Option
     }
     let doc = gedcom::read(bytes);
     if !doc.is_gedcom() {
-        return Err(Error::NotGedcom);
+        return Err(if project::is_web_page(bytes) { Error::WebPage } else { Error::NotGedcom });
     }
     let tree = gedcom::interpret(&doc);
     let head = doc.head();

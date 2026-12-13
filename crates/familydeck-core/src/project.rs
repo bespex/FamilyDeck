@@ -80,7 +80,23 @@ fn is_gedcom(p: &Path) -> bool {
 /// Looks inside: the ending `.ged` alone does not make a GEDCOM file. Checked before a project is
 /// made of it, so no folder gets FamilyDeck's files for a letter someone renamed.
 fn readable(file: &Path) -> Result<()> {
-    if gedcom::read(&std::fs::read(file)?).is_gedcom() { Ok(()) } else { Err(Error::NotGedcom) }
+    let bytes = std::fs::read(file)?;
+    if gedcom::read(&bytes).is_gedcom() {
+        Ok(())
+    } else if is_web_page(&bytes) {
+        Err(Error::WebPage)
+    } else {
+        Err(Error::NotGedcom)
+    }
+}
+
+/// A download saved as `.ged` that is the page around the file (a code host's view, a check against
+/// robots): it says so, since the way out is to download the file itself.
+pub fn is_web_page(bytes: &[u8]) -> bool {
+    let head = &bytes[..bytes.len().min(1024)];
+    let text = String::from_utf8_lossy(head).to_ascii_lowercase();
+    let text = text.trim_start_matches('\u{feff}').trim_start();
+    text.starts_with("<!doctype html") || text.starts_with("<html") || (text.starts_with('<') && text.contains("<html"))
 }
 
 pub fn checksum(file: &Path) -> Result<String> {
@@ -265,8 +281,15 @@ impl Project {
 
     /// Reads the GEDCOM file. Deviations never fail (D6); only a file that is no GEDCOM at all does.
     pub fn scan(&self) -> Result<Scan> {
-        let scan = gedcom::scan(&std::fs::read(self.gedcom_path())?);
-        if scan.is_gedcom { Ok(scan) } else { Err(Error::NotGedcom) }
+        let bytes = std::fs::read(self.gedcom_path())?;
+        let scan = gedcom::scan(&bytes);
+        if scan.is_gedcom {
+            Ok(scan)
+        } else if is_web_page(&bytes) {
+            Err(Error::WebPage)
+        } else {
+            Err(Error::NotGedcom)
+        }
     }
 
     pub fn resolver(&self) -> Resolver {
@@ -398,6 +421,9 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         fs::write(d.path().join("Brief.ged"), "Liebe Tante,\nanbei die Liste.\n").unwrap();
         assert!(matches!(Project::init(d.path(), "Brief.ged"), Err(Error::NotGedcom)));
+        // A saved web page instead of the file says what it is
+        fs::write(d.path().join("Seite.ged"), "<!DOCTYPE html><html><head><title>x.ged</title></head><body>0 HEAD</body></html>").unwrap();
+        assert!(matches!(Project::init(d.path(), "Seite.ged"), Err(Error::WebPage)));
         assert!(!is_project(d.path()), "nothing was written into the folder");
         let target = d.path().join("neu");
         assert!(matches!(Project::create_from_file(&d.path().join("Brief.ged"), &target), Err(Error::NotGedcom)));

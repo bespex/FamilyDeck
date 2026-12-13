@@ -20,6 +20,7 @@ export const nouns: Record<string, [string, string]> = {
 };
 
 export const de: Record<string, string> = {
+  "This file is a web page, not a GEDCOM file. The download saved the page instead of the file. On GitHub choose “Raw” or “Download raw file”, elsewhere the download link of the file itself.": "Diese Datei ist eine Webseite, keine GEDCOM-Datei. Beim Herunterladen wurde die Seite gespeichert statt der Datei. Bei GitHub „Raw“ oder „Download raw file“ wählen, sonst den Download-Link der Datei selbst.",
   strongest: "stärkste",
   "from {n}": "ab {n}",
   "From the strongest ways down: each step adds the next weaker ones, and the stronger stand out more.": "Von den stärksten Wegen abwärts: Jede Stufe nimmt die nächstschwächeren dazu, und die stärkeren treten deutlicher hervor.",

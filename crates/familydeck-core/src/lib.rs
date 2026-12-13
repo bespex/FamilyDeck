@@ -21,6 +21,8 @@ pub enum Error {
     NoGedcom,
     #[error("Not a GEDCOM file")]
     NotGedcom,
+    #[error("This file is a web page, not a GEDCOM file. The download saved the page instead of the file. On GitHub choose “Raw” or “Download raw file”, elsewhere the download link of the file itself.")]
+    WebPage,
     #[error("Not a FamilyDeck project")]
     NoProject,
     #[error("{0}")]

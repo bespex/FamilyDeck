@@ -136,7 +136,7 @@ export async function openRecent(dir: string) {
 
 /** Way 1: a folder with a GEDCOM file (and its media) becomes the project itself. */
 export async function openFolder(path?: string) {
-  const dir = path ?? (await be.pickFolder(t("Folder with a GEDCOM file")));
+  const dir = path ?? (await be.pickFolder(t("Folder with a GEDCOM file"), true));
   if (!dir) return;
   const what = await be.inspectPath(dir);
   if (what.type === "project") return openRecent(what.dir);
