@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.4.0 (2026-12-13)
 
 - **Verlorene Umlaute:** Schreibt eine Datei selbst „�“, weil ein Programm Umlaute und Akzente vorher
   verloren hat, sagt der Einlesebericht das. Ortsnamen werden aus den Ortsverzeichnissen ergänzt
