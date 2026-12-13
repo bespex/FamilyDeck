@@ -38,9 +38,17 @@ Projektion ist Web-Mercator (`src/map/project.ts`), damit die Kachel-Ebene decku
   ihre Größe auf dem Bildschirm, nur die Karte wächst. Namen stehen bei den größten Orten zuerst, jeder dort,
   wo noch kein anderer steht.
 - **Wanderungen als Bögen** von Station zu Station (`Data.MOVES`), mit einer kurzen Spitze am Ziel. Die
-  Stärke hat drei Stufen, gemessen an allen gezeigten Umzügen (`arcStep` in `map/model.ts`): dünn für
-  wenige, mittel ab 2 %, dick ab 10 % und mindestens fünf Personen; die Fußzeile nennt die Grenzen. Eine
-  Breite nach dem größten Umzug ließ neben einem großen alle anderen gleich dünn aussehen. Der Bogen neigt sich nach rechts, so liegen Hin- und Rückweg nicht
+  Stärke hat vier Stufen nach der Zahl der Personen, die diesen Weg zogen (`arcStep` in `map/model.ts`):
+  schwach für eine Person (ein Einzelfall), dünn für zwei bis vier, mittel ab fünf (ab da zählt die
+  Statistik eine Wanderung als Aussage, `MIN_MOVE`), dick die stärksten zehn Prozent dieser Wege; gleiche
+  Zahlen bekommen immer dieselbe Stufe. Stärkere Pfeile sind auch kräftiger in der Farbe. Ein Anteil an allen
+  gezeigten Umzügen allein trug nicht: Je nach Ort sind es Hunderte Wege mit je einer oder zwei Personen, und
+  jeder Weg blieb unter jeder Schwelle. Gezählt werden Personen, nicht Wanderungen: Wer einen Weg zweimal ging, zählt einmal, so wie der
+  Filter „die X, die so gezogen sind“. Der Knopf „Wanderungen“ (`W`) zeigt die Stufe als Ziffer und öffnet
+  einen Schieberegler: aus, nur die stärksten, ab 5, ab 2 (Vorgabe), alle. Jede Stufe nimmt die nächstschwächeren dazu,
+  und dabei werden die stärkeren kräftiger und dunkler (`arcLook`): Allein sind die stärksten Wege zart,
+  im ganzen Netz heben sie sich ab. `W` schaltet aus und zurück auf die zuletzt gewählte Stufe. Die
+  Fußzeile nennt die gezeigten Stufen. Der Bogen neigt sich nach rechts, so liegen Hin- und Rückweg nicht
   aufeinander. Es sind erfasste Stationen, nicht der Reiseweg.
 - **Die Auswahl:** Die Karte zeigt die Ereignisse der Personen der gemeinsamen Auswahl. Anders als im Baum
   werden die anderen nicht grau, sondern fehlen: Ein Kreis ist eine Summe, kein Platz einer Person.

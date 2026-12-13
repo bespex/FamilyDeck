@@ -4,7 +4,7 @@ import { count } from "../select";
 import { update } from "../store";
 import { grown } from "../testdata/families";
 import { PLACE_FACTS, placeCtx, tonesOf } from "./facts";
-import { arcStep, frame, mapData } from "./model";
+import { arcLook, arcShown, arcStep, arcTop, frame, mapData } from "./model";
 import { km, latOf, lonLat, lonOf, MapView, wx, wy } from "./project";
 
 // The test family knows no coordinates: its places get invented ones, all but one, which stays off the map
@@ -40,6 +40,8 @@ test("the map counts every event with a place once, on the map or off it", () =>
   expect(all.spots.reduce((n, s) => n + s.n, 0)).toBe(all.onMap);
   expect(all.onMap + all.off.reduce((n, o) => n + o.n, 0)).toBe(events);
   expect(all.kinds.reduce((n, k) => n + k[1], 0)).toBe(events);
+  // A way counts its people, each once: never more than the moves on it
+  expect(all.arcs.every((a) => a.n >= 1 && a.n <= a.moves)).toBe(true);
   // One kind of event, a window of years: fewer, and only those
   const births = mapData(d, d.P, { kinds: new Set(["BIRT"]), window: null });
   expect(births.withPlace).toBe(d.P.reduce((n, p) => n + p.ev.filter((e) => e.pl && e.t === "BIRT").length, 0));
@@ -120,11 +122,21 @@ test("a step of the legend is a condition: the people with an event at its place
   expect(count({ spots: [fact.id, tones[0].label, ids] })).toBe(here);
 });
 
-test("arrows are measured against all moves shown, in three steps", () => {
-  // 100 moves shown: one person is few, 2 % is middle, 10 % and five people is strong
-  expect(arcStep(1, 100)).toBe(0);
-  expect(arcStep(2, 100)).toBe(1);
-  expect(arcStep(10, 100)).toBe(2);
-  // In a small family 10 % is not yet strong: it takes five people
-  expect(arcStep(4, 20)).toBe(1);
+test("arrows are measured by the people who took the way, in four steps", () => {
+  // One person is a single case, five people a pattern the statistics count
+  expect([1, 2, 4, 5].map((n) => arcStep(n))).toEqual([0, 1, 1, 2]);
+  // The strongest tenth of the ways from five people; equal numbers share their step
+  const arcs = [40, 30, 30, 12, 9, 8, 7, 6, 6, 5, 5, 1, 1, 1].map((n) => ({ n }));
+  const top = arcTop(arcs);
+  expect(top).toBe(30);
+  expect([40, 30, 12, 1].map((n) => arcStep(n, top))).toEqual([3, 3, 2, 0]);
+});
+
+test("each level of moves adds the next weaker step, and the stronger stand out more", () => {
+  expect([0, 1, 2, 3].filter((st) => arcShown(st, 1))).toEqual([3]);
+  expect([0, 1, 2, 3].filter((st) => arcShown(st, 3))).toEqual([1, 2, 3]);
+  expect([0, 1, 2, 3].filter((st) => arcShown(st, 0))).toEqual([]);
+  // Alone, the strongest are faint; with all the others they are the strongest drawn
+  expect(arcLook(3, 1).alpha).toBeLessThan(arcLook(3, 4).alpha);
+  expect(arcLook(0, 4).alpha).toBe(arcLook(3, 1).alpha);
 });

@@ -114,7 +114,10 @@ export interface MapState {
   whole: boolean;
   y: number;
   span: number;
-  moves: boolean;
+  /** How many steps of moves the map draws (`ArcLevel` in map/model.ts): 0 none … 4 all. */
+  arcs: 0 | 1 | 2 | 3 | 4;
+  /** The level W switches back on to. */
+  arcsLast: 1 | 2 | 3 | 4;
   places: boolean;
   /** The kind of events shown, or "all". */
   kind: string;
@@ -291,7 +294,7 @@ let state: AppState = {
   pq: "",
   sort: { k: "by", d: 1 },
   cmpB: {},
-  map: { whole: true, y: 1850, span: 25, moves: true, places: true, kind: "all", playing: false },
+  map: { whole: true, y: 1850, span: 25, arcs: 3, arcsLast: 3, places: true, kind: "all", playing: false },
   ctx: null,
   rev: 0,
 };

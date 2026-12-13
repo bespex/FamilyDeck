@@ -1,6 +1,7 @@
 // What the map shows of a project (docs/karte.md): the events of the people at their places, and
 // their moves between them. Pure: the view gives the people, the kinds of events and the years.
 import type { Data, Person } from "../data";
+import { MIN_MOVE } from "../overview/model";
 import { lonLat, wx, wy } from "./project";
 
 export interface Spot {
@@ -20,18 +21,42 @@ export interface Spot {
 export interface Arc {
   from: number;
   to: number;
+  /** The people who moved this way: what its width and the filter "who moved this way" count. */
   n: number;
+  /** The moves on it: one person can take a way twice. */
+  moves: number;
 }
-/** How strong a move between two places is, measured against all moves shown: thin (0) a few, middle
- *  (1) at least 2 % of them, strong (2) at least 10 % and five people. Three clear steps instead of a
- *  width by the largest move, where one great move makes all others look the same. */
-export const ARC_STEPS = { mid: 0.02, strong: 0.1, strongMin: 5 } as const;
-export function arcStep(n: number, total: number): 0 | 1 | 2 {
-  if (n >= ARC_STEPS.strongMin && n >= total * ARC_STEPS.strong) return 2;
-  if (n >= 2 && n >= total * ARC_STEPS.mid) return 1;
+/** How strong a move between two places is, by the people who took it: faint (0) one person, a
+ *  single case; thin (1) two to four; middle (2) from five, the number from which the statistics
+ *  count a migration as a statement (`MIN_MOVE`); strong (3) the top tenth of those ways. Equal
+ *  numbers always get the same step. A share of all moves alone failed: shown by place, hundreds of
+ *  ways of one or two people each leave every way under any share. */
+export const ARC_STEPS = { thin: 2, mid: MIN_MOVE, top: 0.1 } as const;
+/** The fewest people a way needs to be among the strongest tenth of the ways from five people. */
+export function arcTop(arcs: { n: number }[]): number {
+  const big = arcs.map((a) => a.n).filter((n) => n >= ARC_STEPS.mid).sort((a, b) => b - a);
+  if (!big.length) return Infinity;
+  return big[Math.max(0, Math.ceil(big.length * ARC_STEPS.top) - 1)];
+}
+export function arcStep(n: number, top = Infinity): 0 | 1 | 2 | 3 {
+  if (n >= ARC_STEPS.mid && n >= top) return 3;
+  if (n >= ARC_STEPS.mid) return 2;
+  if (n >= ARC_STEPS.thin) return 1;
   return 0;
 }
-export const ARC_WIDTH = [1.2, 2.6, 4.6] as const;
+export const ARC_WIDTH = [0.8, 1.8, 3.5, 6.5] as const;
+/** How many steps of moves the map shows (0 none … 4 all): each level adds the next weaker step,
+ *  from the strongest down. */
+export type ArcLevel = 0 | 1 | 2 | 3 | 4;
+export const ARC_LEVELS: ArcLevel[] = [0, 1, 2, 3, 4];
+export const arcShown = (step: number, level: ArcLevel) => level > 0 && step >= 4 - level;
+/** How strong a shown step is drawn, by its rank among the steps shown (0 the weakest shown): the
+ *  weakest stays faint at every level, and each level added lifts the stronger ones above the denser
+ *  net, so that they keep standing out. Alpha and how far the colour is deepened towards the ink. */
+export function arcLook(step: number, level: ArcLevel): { alpha: number; deep: number } {
+  const rank = step - (4 - level);
+  return { alpha: [0.28, 0.5, 0.72, 0.95][rank], deep: [0, 0.25, 0.45, 0.6][rank] };
+}
 
 export interface MapData {
   spots: Spot[];
@@ -94,16 +119,18 @@ export function mapData(d: Data, people: Person[], ask: MapAsk): MapData {
     }
   }
   spots.forEach((s, i) => (s.people = seen[i].size));
-  const arcs = new Map<string, Arc>();
+  const arcs = new Map<string, Arc>(), who = new Map<string, Set<string>>();
   for (const m of d.MOVES) {
     if (!ids.has(m.p) || (ask.window && (m.y < ask.window[0] || m.y > ask.window[1]))) continue;
     // A move between places the map does not show (another kind of event, no coordinates) has no ends
     const a = at.get(m.from), b = at.get(m.to);
     if (a == null || b == null || a === b) continue;
     const key = `${a}>${b}`, arc = arcs.get(key);
-    if (arc) arc.n++;
-    else arcs.set(key, { from: a, to: b, n: 1 });
+    if (arc) arc.moves++;
+    else arcs.set(key, { from: a, to: b, n: 0, moves: 1 });
+    (who.get(key) ?? who.set(key, new Set()).get(key)!).add(m.p);
   }
+  for (const [key, arc] of arcs) arc.n = who.get(key)!.size;
   return {
     spots, at, arcs: [...arcs.values()], withPlace, onMap,
     off: [...off].map(([id, n]) => ({ id, name: d.PLACES[id]?.name ?? id, n })).sort((a, b) => b.n - a.n),

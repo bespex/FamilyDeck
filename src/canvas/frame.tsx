@@ -1,6 +1,6 @@
 // What the canvases (tree, map) share around the drawing: the buttons of the floating bar, putting
 // the controls away, and which keys belong to the canvas at all.
-import { Check, Eye, EyeOff, Filter, Settings2 } from "lucide-react";
+import { Check, Eye, EyeOff, Filter, Info, RefreshCw, Settings2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { data, setPlaceMode, setRegionLevel, setRooms, type PlaceMode, type RegionLevel } from "../data";
 import type { RoomFine } from "../backend";
@@ -17,14 +17,20 @@ export function Tool({ k, title, on, run, children }: { k?: string; title: strin
   );
 }
 
-/** The last buttons of the bar: the panel "colour and filter", and all controls away. */
-export function PanelTools() {
+/** The first button of the bar: the panel "colour and filter" it opens lies on the left too. */
+export function PanelToggle() {
   const s = useApp();
   return (
+    <Tool k="K" title="Colour and filter" on={s.canvasPanel} run={() => update({ canvasPanel: !s.canvasPanel })}>
+      <Filter size={16} />
+    </Tool>
+  );
+}
+
+/** The last button of the bar: all controls away. */
+export function PanelTools() {
+  return (
     <>
-      <Tool k="K" title="Colour and filter" on={s.canvasPanel} run={() => update({ canvasPanel: !s.canvasPanel })}>
-        <Filter size={16} />
-      </Tool>
       <Tool k="B" title="Put all controls away" run={() => update({ canvasBare: true })}>
         <EyeOff size={16} />
       </Tool>
@@ -66,7 +72,7 @@ export function escapeCanvas() {
 
 /** Quick settings of a canvas: one button in the bar, under it a small menu. What is needed
  *  seldom lives here, so the bar stays short and every choice has room to say what it does. */
-export function Quick({ title, children }: { title: string; children: ReactNode }) {
+export function Quick({ title, children, icon, on, k, left }: { title: string; children: ReactNode; icon?: ReactNode; on?: boolean; k?: string; left?: boolean }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -79,23 +85,44 @@ export function Quick({ title, children }: { title: string; children: ReactNode 
   }, [open]);
   return (
     <span className="tquick" ref={box}>
-      <Tool title={title} on={open} run={() => setOpen(!open)}>
-        <Settings2 size={16} />
+      <Tool k={k} title={title} on={open || on} run={() => setOpen(!open)}>
+        {icon ?? <Settings2 size={16} />}
       </Tool>
-      {open && <div className="tfloat qmenu">{children}</div>}
+      {open && <div className={`tfloat qmenu ${left ? "left" : ""}`}>{children}</div>}
     </span>
   );
 }
 
-/** One category of the quick settings: its name, directly under it what it is about, then the
- *  choices. A line parts it from the category before. */
+/** One category of the quick settings: its name, then the choices; a line parts it from the
+ *  category before. What it is about sits behind a small sign beside the name, so that the menu
+ *  stays short. */
 export function QGroup({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <section className="qgroup">
-      <h4>{t(title)}</h4>
-      {note && <p>{t(note)}</p>}
+      <h4>
+        {t(title)}
+        {note && (
+          <span className="qnote" title={t(note)}>
+            <Info size={12} />
+          </span>
+        )}
+      </h4>
       {children}
     </section>
+  );
+}
+
+/** Choices of one kind in a row of buttons, where a list would be long for little: each with a
+ *  tooltip on what it does. */
+export function QSeg<K extends string>({ value, options, pick }: { value: K; options: [K, string, string][]; pick: (k: K) => void }) {
+  return (
+    <span className="seg qseg">
+      {options.map(([k, name, hint]) => (
+        <button key={k} className={value === k ? "on" : ""} title={t(hint)} onClick={() => pick(k)}>
+          {t(name)}
+        </button>
+      ))}
+    </span>
   );
 }
 
@@ -103,14 +130,13 @@ export function QGroup({ title, note, children }: { title: string; note?: string
  *  `k` is the key that switches it without the menu. */
 export function QRow({ on, off, title, hint, k, run }: { on: boolean; off?: boolean; title: string; hint: string; k?: string; run: () => void }) {
   return (
-    <button className={`qrow ${on ? "on" : ""}`} disabled={off} onClick={run}>
+    <button className={`qrow ${on ? "on" : ""}`} disabled={off} onClick={run} title={hint ? t(hint) : undefined}>
       <Check size={14} />
       <span>
         <b>
           {t(title)}
           {k && <kbd>{k}</kbd>}
         </b>
-        {hint && <em>{t(hint)}</em>}
       </span>
     </button>
   );
@@ -137,10 +163,21 @@ export function PlaceSettings({ children }: { children?: ReactNode }) {
       </QGroup>
       {s.regionLevel === "room" && (
         <QGroup title="Size of a room" note="Rooms are computed once and kept; compute them anew when places got coordinates.">
-          <QRow on={s.roomFine === "tight"} title="Tight" hint="Every place within 6 km of the main place" run={() => fine("tight")} />
-          <QRow on={s.roomFine === "mid"} title="Mid-sized" hint="Every place within 10 km of the main place" run={() => fine("mid")} />
-          <QRow on={s.roomFine === "wide"} title="Wide" hint="Every place within 18 km of the main place" run={() => fine("wide")} />
-          <QRow on={false} title={data().rooms?.stale ? "Compute anew: the places changed" : "Compute the rooms anew"} hint="Takes the coordinates as they are now" run={() => void recomputeRooms()} />
+          <div className="qline">
+            <QSeg
+              value={s.roomFine}
+              pick={fine}
+              options={[
+                ["tight", "Tight", "Every place within 6 km of the main place"],
+                ["mid", "Mid-sized", "Every place within 10 km of the main place"],
+                ["wide", "Wide", "Every place within 18 km of the main place"],
+              ]}
+            />
+            {/* A sign, not a text: the menu stays narrow; the tooltip says what it does */}
+            <button className={`ib qre ${data().rooms?.stale ? "warn" : ""}`} title={`${t(data().rooms?.stale ? "Compute anew: the places changed" : "Compute anew")} · ${t("Takes the coordinates as they are now")}`} onClick={() => void recomputeRooms()}>
+              <RefreshCw size={14} />
+            </button>
+          </div>
         </QGroup>
       )}
       {children}

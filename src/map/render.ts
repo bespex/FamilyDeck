@@ -1,8 +1,8 @@
 // Draws the map (docs/karte.md) on one canvas: the outlines of the world, the places as circles by
 // the number of events, the moves as bows. No tiles: the outlines come with FamilyDeck, so nothing
 // leaves the computer. Circles keep their size on the screen at every zoom; only the map grows.
-import { css, type RGB } from "../canvas/color";
-import { ARC_WIDTH, arcStep, type Arc, type Spot } from "./model";
+import { css, mix, type RGB } from "../canvas/color";
+import { ARC_WIDTH, arcLook, arcShown, arcStep, arcTop, type Arc, type ArcLevel, type Spot } from "./model";
 import { MapView, wx, wy, type Cam } from "./project";
 
 export interface World {
@@ -56,11 +56,14 @@ export class MapRenderer {
   pal: RGB[] = [];
   spots: Spot[] = [];
   arcs: Arc[] = [];
+  /** The fewest people of a way among the strongest tenth (`arcTop`). */
+  private topArc = Infinity;
   /** Coloured by a fact about the places: per spot the step it falls into (-1: none), and the colours. */
   tone: Int8Array | null = null;
   tonePal: RGB[] = [];
   showSpots = true;
-  showArcs = true;
+  /** How many steps of moves are drawn (`ArcLevel`). */
+  arcLevel: ArcLevel = 3;
   hover = -1;
   /** The move under the pointer, by its index in `arcs`. */
   hoverArc = -1;
@@ -88,7 +91,6 @@ export class MapRenderer {
   private order: number[] = [];
   /** Events of the largest circle; a map played through the years sets it for all of them. */
   max = 1;
-  private allArcs = 1;
   private raf = 0;
   private fly: { from: Cam; to: Cam; t0: number; ms: number } | null = null;
   private dpr = 1;
@@ -120,10 +122,10 @@ export class MapRenderer {
   setData(spots: Spot[], arcs: Arc[]) {
     this.spots = spots;
     this.arcs = arcs;
+    this.topArc = arcTop(arcs);
     // Large circles first, so that a small place on a large one can still be met
     this.order = spots.map((_, i) => i).sort((a, b) => spots[b].n - spots[a].n);
     this.max = Math.max(1, ...spots.map((s) => s.n));
-    this.allArcs = Math.max(1, arcs.reduce((sum, a) => sum + a.n, 0));
     this.hover = -1;
     this.hoverArc = -1;
     this.requestRender();
@@ -184,12 +186,13 @@ export class MapRenderer {
 
   /** The move under a point of the window: the bow that runs nearest, within reach; -1: none. */
   pickArc(px: number, py: number): number {
-    if (!this.showArcs) return -1;
+    if (!this.arcLevel) return -1;
     const v = this.view, sp = this.spots;
     let best = -1, bestD = Infinity;
     this.arcs.forEach((a, i) => {
+      if (!arcShown(arcStep(a.n, this.topArc), this.arcLevel)) return;
       const x0 = v.sx(sp[a.from].x), y0 = v.sy(sp[a.from].y), x1 = v.sx(sp[a.to].x), y1 = v.sy(sp[a.to].y);
-      const cx = (x0 + x1) / 2 + (y1 - y0) * 0.18, cy = (y0 + y1) / 2 - (x1 - x0) * 0.18, reach = 4 + ARC_WIDTH[arcStep(a.n, this.allArcs)] / 2;
+      const cx = (x0 + x1) / 2 + (y1 - y0) * 0.18, cy = (y0 + y1) / 2 - (x1 - x0) * 0.18, reach = 4 + ARC_WIDTH[arcStep(a.n, this.topArc)] / 2;
       if (px < Math.min(x0, x1, cx) - reach || px > Math.max(x0, x1, cx) + reach || py < Math.min(y0, y1, cy) - reach || py > Math.max(y0, y1, cy) + reach) return;
       // The bow as a row of points: near enough to one of them is on it
       for (let k = 1; k < 24; k++) {
@@ -273,34 +276,55 @@ export class MapRenderer {
 
     const spots = this.spots, X = (i: number) => v.sx(spots[i].x), Y = (i: number) => v.sy(spots[i].y);
     // ---- Moves: a bow from station to station, wider with the number of people ----
-    if (this.showArcs && this.arcs.length) {
-      ctx.strokeStyle = css(C.move);
+    if (this.arcLevel && this.arcs.length) {
+      // A flat end: a round one would reach half a width into the head and darken it there
+      ctx.lineCap = "butt";
       for (let ai = 0; ai < this.arcs.length; ai++) {
         const a = this.arcs[ai];
         const x0 = X(a.from), y0 = Y(a.from), x1 = X(a.to), y1 = Y(a.to), dx = x1 - x0, dy = y1 - y0;
         if (Math.max(x0, x1) < 0 || Math.min(x0, x1) > v.w || Math.max(y0, y1) < -200 || Math.min(y0, y1) > v.h + 200) continue;
         const on = this.hoverArc === ai || this.hover === a.from || this.hover === a.to;
-        // A way of one person is the subject then: the moves of all step back
-        ctx.globalAlpha = this.hover >= 0 || this.hoverArc >= 0 ? (on ? 0.95 : 0.12) : this.path ? 0.12 : 0.4;
-        ctx.lineWidth = ARC_WIDTH[arcStep(a.n, this.allArcs)];
+        const step = arcStep(a.n, this.topArc);
+        if (!arcShown(step, this.arcLevel)) continue;
+        const look = arcLook(step, this.arcLevel);
+        ctx.strokeStyle = css(mix(C.move, C.ink, look.deep));
+        // A pointed place or move, or the way of one person, is the subject then: the moves of all
+        // step back, but keep their order of strength
+        ctx.globalAlpha = this.hover >= 0 || this.hoverArc >= 0 ? (on ? 0.95 : look.alpha * 0.3) : this.path ? look.alpha * 0.3 : look.alpha;
+        ctx.lineWidth = ARC_WIDTH[step];
+        // The bow leans to the right of its way: there and back do not lie on each other
+        const cx = (x0 + x1) / 2 + dy * 0.18, cy = (y0 + y1) / 2 - dx * 0.18, w = ctx.lineWidth;
+        const bx = (u: number) => (1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * cx + u * u * x1;
+        const by = (u: number) => (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * cy + u * u * y1;
+        // Where it arrives: a slim filled head at the rim of the circle. The bow ends at its base, so
+        // that bow and head never lie on each other and the colour stays even
+        const r = this.radius(spots[a.to].n) + 2, hl = 9 + w * 1.6, hw = 4 + w * 0.8;
+        const back = (d: number) => {
+          let u = 1;
+          while (u > 0.02 && Math.hypot(bx(u) - x1, by(u) - y1) < d) u -= 0.01;
+          return u;
+        };
+        const head = Math.hypot(dx, dy) > 40;
+        const ut = head ? back(r) : 1, ub = head ? back(r + hl) : 1;
+        // The part of the bow from its start to ub (de Casteljau): control point moved along
         ctx.beginPath();
         ctx.moveTo(x0, y0);
-        // The bow leans to the right of its way: there and back do not lie on each other
-        ctx.quadraticCurveTo((x0 + x1) / 2 + dy * 0.18, (y0 + y1) / 2 - dx * 0.18, x1, y1);
+        ctx.quadraticCurveTo(x0 + (cx - x0) * ub, y0 + (cy - y0) * ub, bx(ub), by(ub));
         ctx.stroke();
-        // Where it arrives: a short head, so that the direction can be read
-        const len = Math.hypot(dx, dy);
-        if (len > 40) {
-          const tx = x1 - ((x0 + x1) / 2 + dy * 0.18), ty = y1 - ((y0 + y1) / 2 - dx * 0.18), tl = Math.hypot(tx, ty) || 1;
-          const ux = tx / tl, uy = ty / tl, r = this.radius(spots[a.to].n) + 2, hx = x1 - ux * r, hy = y1 - uy * r, h = 5 + ctx.lineWidth;
+        if (head) {
+          const tx = bx(ut), ty = by(ut), ex = bx(ub), ey = by(ub), l = Math.hypot(tx - ex, ty - ey) || 1;
+          const ux = (tx - ex) / l, uy = (ty - ey) / l;
+          ctx.fillStyle = ctx.strokeStyle;
           ctx.beginPath();
-          ctx.moveTo(hx - ux * h - uy * h * 0.5, hy - uy * h + ux * h * 0.5);
-          ctx.lineTo(hx, hy);
-          ctx.lineTo(hx - ux * h + uy * h * 0.5, hy - uy * h - ux * h * 0.5);
-          ctx.stroke();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(ex - uy * hw, ey + ux * hw);
+          ctx.lineTo(ex + uy * hw, ey - ux * hw);
+          ctx.closePath();
+          ctx.fill();
         }
       }
       ctx.globalAlpha = 1;
+      ctx.lineCap = "round";
     }
 
     // ---- Places ----

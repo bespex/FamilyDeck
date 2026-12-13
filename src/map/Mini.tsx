@@ -34,7 +34,7 @@ export function MiniMap({ md, mark, frameOf, maxN, onOpen, title }: { md: MapDat
     R.current = r;
     // A small map names only the place under the pointer, of which there is none here
     r.names = false;
-    r.showArcs = false;
+    r.arcLevel = 0;
     void loadWorld().then((w) => R.current === r && r.setWorld(w));
     const ro = new ResizeObserver(() => (r.resize(), fit()));
     ro.observe(cv.current!);

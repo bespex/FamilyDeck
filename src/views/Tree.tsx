@@ -17,7 +17,7 @@ import { treeModel } from "../tree/model";
 import { nameForms } from "../tree/name";
 import { css, mix } from "../canvas/color";
 import { useShow } from "../canvas/useShow";
-import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelTools, QGroup, QRow, Quick, Tool } from "../canvas/frame";
+import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelToggle, PanelTools, QGroup, QRow, Quick, Tool } from "../canvas/frame";
 import { TreeRenderer, type TreeText } from "../tree/render";
 import { ShowPanel } from "../canvas/Panel";
 
@@ -526,6 +526,7 @@ export function Tree() {
       <canvas ref={cv} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => !drag.current && point(-1)} onDoubleClick={(e) => (R.current!.remember(), R.current!.wheelZoom(...local(e), e.shiftKey ? 0.4 : 2.5))} onContextMenu={menu} />
       <BareBack />
       <div className="tfloat tbar2">
+        <PanelToggle />
         <i />
         <Tool k="0" title="The whole tree" run={act.fit}>
           <Maximize size={16} />

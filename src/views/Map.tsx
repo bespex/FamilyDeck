@@ -20,7 +20,7 @@ import { loadWorld } from "../map/world";
 import { get, toast, update, useApp, type MapState } from "../store";
 import { css, mix } from "../canvas/color";
 import { useShow } from "../canvas/useShow";
-import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelTools, PlaceSettings, QGroup, QRow, Tool } from "../canvas/frame";
+import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelToggle, PanelTools, PlaceSettings, QGroup, QRow, Quick, Tool } from "../canvas/frame";
 import { ShowPanel } from "../canvas/Panel";
 
 // The outlines are read once, however often the view is opened
@@ -73,7 +73,7 @@ export function MapCanvas() {
     const pal = out.tones.map((x) => (x.at == null ? quiet : fact.kind === "cat" ? roles.series[x.at % roles.series.length] : fact.kind === "flag" ? roles.warn : fact.diverging ? (x.at === 0 ? mix(roles.bg, roles.ink3, 0.8) : mix(mix(roles.bg, x.at < 0 ? roles.warn : roles.ok, 0.45), x.at < 0 ? roles.warn : roles.ok, Math.abs(x.at))) : mix(mix(roles.bg, base, 0.42), base, x.at)));
     return { ...out, pal };
   }, [fact, md, roles]);
-  const moved = md.arcs.reduce((a, b) => a + b.n, 0);
+  const moved = md.arcs.reduce((a, b) => a + b.moves, 0);
   const share = md.withPlace ? Math.round((md.onMap / md.withPlace) * 100) : 100;
 
   // ---- The canvas ----
@@ -108,10 +108,10 @@ export function MapCanvas() {
   useEffect(() => {
     const r = R.current!;
     r.showSpots = m.places;
-    r.showArcs = m.moves;
+    r.arcLevel = m.arcs;
     r.chosen = s.inspect?.type === "place" ? (md.at.get(s.inspect.id) ?? -1) : -1;
     r.requestRender();
-  }, [m.places, m.moves, s.inspect, md]);
+  }, [m.places, m.arcs, s.inspect, md]);
   // A place chosen elsewhere ("On the map"): bring it into view if it is not
   useEffect(() => {
     const r = R.current!;
@@ -306,7 +306,8 @@ export function MapCanvas() {
       a: () => setRect((on) => !on),
       f: () => findBox.current?.focus(),
       "/": () => findBox.current?.focus(),
-      w: () => update((st) => ({ map: { ...st.map, moves: !st.map.moves } })),
+      // Off and back to the level chosen last
+      w: () => update((st) => ({ map: { ...st.map, arcs: st.map.arcs ? 0 : st.map.arcsLast } })),
       p: () => keyPlay.current(),
       // Steps the tiles forward and back; never switches them on, that is the user's word in the menu
       m: () => update((st) => (st.mapTiles === "off" ? {} : { mapTiles: st.mapTiles === "clear" ? "back" : "clear" })),
@@ -380,6 +381,7 @@ export function MapCanvas() {
       <canvas ref={cv} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => !drag.current && point(-1)} onDoubleClick={(e) => R.current!.zoom(...local(e), e.shiftKey ? 0.4 : 2.5)} onContextMenu={menu} />
       <BareBack />
       <div className="tfloat tbar2">
+        <PanelToggle />
         <i />
         <Tool k="0" title="Where the people lived" run={() => fit(true)}>
           <Maximize size={16} />
@@ -394,9 +396,31 @@ export function MapCanvas() {
         <Tool k="A" title="Draw an area: filter the people with an event inside" on={rect} run={() => setRect(!rect)}>
           <SquareDashedMousePointer size={16} />
         </Tool>
-        <Tool k="W" title="Moves between the places" on={m.moves} run={() => set({ moves: !m.moves })}>
-          <Route size={16} />
-        </Tool>
+        <Quick
+          left
+          k="W"
+          title="Moves between the places"
+          on={m.arcs > 0}
+          icon={
+            <span className="arclvl">
+              <Route size={16} />
+              <sub>{m.arcs}</sub>
+            </span>
+          }
+        >
+          <QGroup title="Moves between the places" note="From the strongest ways down: each step adds the next weaker ones, and the stronger stand out more.">
+            <div className="qslide">
+              <input type="range" min={0} max={4} step={1} value={m.arcs} aria-label={t("Moves between the places")} onChange={(e) => { const v = Number(e.target.value) as 0 | 1 | 2 | 3 | 4; set(v ? { arcs: v, arcsLast: v } : { arcs: 0 }); }} />
+              <div className="qticks">
+                {[t("off"), t("strongest"), t("from {n}", { n: ARC_STEPS.mid }), t("from {n}", { n: ARC_STEPS.thin }), t("all")].map((n, i) => (
+                  <span key={i} className={m.arcs === i ? "on" : ""} onClick={() => set(i ? { arcs: i as 1, arcsLast: i as 1 } : { arcs: 0 })}>
+                    {n}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </QGroup>
+        </Quick>
         <label className="tsel" title={t("Which events the map shows")}>
           <select value={m.kind} onChange={(e) => set({ kind: e.target.value })}>
             <option value="all">{t("All events")}</option>
@@ -474,9 +498,12 @@ export function MapCanvas() {
           {t("{e} events at {p} places · {m} moves", { e: fmt(md.onMap), p: fmt(md.spots.length), m: fmt(moved) })}
           {narrowed && ` · ${t("{n} of {all}", { n: fmt(people.length), all: fmt(d.P.length) })} ${t("people")}`}
         </span>
-        {m.moves && moved > 0 && (
-          <span className="arcsteps" title={t("Width of the arrows, measured against all moves shown")}>
-            <i className="arcw w0" /> {t("few")} <i className="arcw w1" /> {t("from {p} %", { p: ARC_STEPS.mid * 100 })} <i className="arcw w2" /> {t("from {p} % and {n} people", { p: ARC_STEPS.strong * 100, n: ARC_STEPS.strongMin })}
+        {m.arcs > 0 && moved > 0 && (
+          <span className="arcsteps" title={t("Width of the arrows: the people who moved this way")}>
+            {m.arcs >= 4 && <><i className="arcw w0" /> {t("one person")} </>}
+            {m.arcs >= 3 && <><i className="arcw w1" /> {t("{a}–{b}", { a: ARC_STEPS.thin, b: ARC_STEPS.mid - 1 })} </>}
+            {m.arcs >= 2 && <><i className="arcw w2" /> {t("from {n} people", { n: ARC_STEPS.mid })} </>}
+            <i className="arcw w3" /> {t("the strongest tenth")}
           </span>
         )}
         {tilesOn && <span>{t(TILES_CREDIT)}</span>}
@@ -491,7 +518,7 @@ export function MapCanvas() {
               {md.spots[ha.from].name} → {md.spots[ha.to].name}
             </b>
             <br />
-            <span className="dim">{t("{n} moves · click: who moved this way", { n: fmt(ha.n) })}</span>
+            <span className="dim">{t("{n} people · click: who moved this way", { n: fmt(ha.n) })}</span>
           </>
         )}
         {hs && (

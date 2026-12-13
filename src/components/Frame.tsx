@@ -126,7 +126,7 @@ export function Side() {
   // Folded: a strip with the signs of the views, so changing the view stays one click
   if (!open)
     return (
-      <aside id="side" className="sx-chrome">
+      <aside id="side" className={`sx-chrome ${p ? "" : "noproj"}`}>
         <div className="shead">
           <button className="logo mark" onClick={fold} title={t("Unfold the navigation")}>
             <Mark size={22} />
@@ -154,7 +154,7 @@ export function Side() {
       </aside>
     );
   return (
-    <aside id="side" className="sx-chrome">
+    <aside id="side" className={`sx-chrome ${p ? "" : "noproj"}`}>
       <div className="shead">
         {/* The sign folds the bar, the name leads to the overview */}
         <button className="logo mark" onClick={fold} title={t("Fold the navigation")}>
@@ -344,6 +344,7 @@ function TimeChart() {
         <span>{t("Lifetime within span")}</span>
         <b>{range ? `${range[0]}–${range[1]}` : t("all years")}</b>
         <span>{t("Drag · double-click: all")}</span>
+        <span className="dim">{t("Births on record per decade")}</span>
       </div>
       <svg
         id="tb"
