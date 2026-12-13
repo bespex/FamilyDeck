@@ -135,6 +135,9 @@ pub struct Place {
     pub options: Option<serde_json::Value>,
     /// Missing in the gazetteer (a hamlet): it lies at this place its text names next
     pub near: Option<String>,
+    /// Why it lies where it lies, where the data leave it open: a finding for "Prüfen"
+    /// (`places::geo::Found::why`)
+    pub why: Option<String>,
     /// The room it lies in, by size (tight, mid, wide): the id of the room's main place
     pub rooms: HashMap<String, String>,
 }
@@ -172,7 +175,7 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
     let mut place_ids: HashMap<i64, String> = HashMap::new();
     let mut at: HashMap<String, usize> = HashMap::new();
     let mut stmt = conn.prepare(
-        "SELECT g.id, g.kind, g.levels, i.text, i.parts, g.approx, g.lat, g.lon, g.sure, g.options, g.near, g.name FROM geo_place g JOIN imp_place i ON i.entity = g.id ORDER BY i.id",
+        "SELECT g.id, g.kind, g.levels, i.text, i.parts, g.approx, g.lat, g.lon, g.sure, g.options, g.near, g.name, g.why FROM geo_place g JOIN imp_place i ON i.entity = g.id ORDER BY i.id",
     )?;
     let rows = stmt.query_map([], |r| {
         Ok((
@@ -189,19 +192,22 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
                 r.get::<_, Option<String>>(9)?,
                 r.get::<_, Option<String>>(10)?,
                 r.get::<_, String>(11)?,
+                r.get::<_, Option<String>>(12)?,
             ),
         ))
     })?;
     for row in rows {
-        let (id, kind, levels, name, parts, approx, (lat, lon, sure, options, near, curated)) = row?;
+        let (id, kind, levels, name, parts, approx, (lat, lon, sure, options, near, curated, why)) = row?;
         let options = options.and_then(|o| serde_json::from_str(&o).ok());
         at.insert(id.clone(), out.places.len());
         let mut parts: Vec<String> = serde_json::from_str(&parts).unwrap_or_default();
         // What stands before the curated name is no place (a congregation, a church): the views
         // name the place by its first part
         let key = crate::places::key(&curated);
-        if let Some(k) = parts.iter().position(|x| crate::places::key(x) == key) {
+        if let Some(k) = parts.iter().position(|x| crate::places::bare_key(x) == key) {
             parts.drain(..k);
+            // "Gemeinde Example" is named Example
+            parts[0] = curated.clone();
         }
         out.places.push(Place {
             id,
@@ -216,6 +222,7 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
             sure,
             options,
             near,
+            why,
             rooms: HashMap::new(),
         });
     }

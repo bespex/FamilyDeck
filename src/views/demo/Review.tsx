@@ -3,9 +3,10 @@
 // the decisions (same, different, assign) come with the re-import in E3.
 
 import { MapPin, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { govInfo, inTauri } from "../../backend";
 import { Card, HBars, NoteButton } from "../../components/Charts";
-import { data } from "../../data";
+import { data, type PlaceWhy } from "../../data";
 import { lonLat } from "../../map/project";
 import { REVIEW_HELP, REVIEW_KINDS, reviewItems } from "../../review";
 import { life, nm, person } from "../../select";
@@ -304,8 +305,10 @@ export function Review() {
       </Card>
       {!demo && <PlacesToCheck />}
       {!demo && <WhereItLies />}
+      {!demo && <PlaceFindings />}
       {!demo && <TextsAndPlaces />}
       <Card title={t("Places without coordinates")} span="s3" own>
+        {!demo && <GovHint off={off} />}
         {!demo && (
           <>
             <div className="unc">{off.length ? t("{n} places with {e} events are missing on the map.", { n: off.length, e: off.reduce((a, x) => a + x.n, 0) }) : t("Every place has coordinates.")}</div>
@@ -332,6 +335,72 @@ export function Review() {
           </div>
         ))}
       </Card>
+    </div>
+  );
+}
+
+/** What each finding says, in the order they are shown: where the data contradict themselves first. */
+const WHY: [PlaceWhy, string][] = [
+  ["contradicted", "The land or district the text names fits no place of this name: the text may name the wrong one."],
+  ["landscape", "Far from the other places naming the same landscape: one spelling may name a district elsewhere."],
+  ["unknown_district", "Found only a place whose district is unknown, while the text names one."],
+  ["beside", "Missing in the place directories: lies at the place its text names next."],
+  ["district", "Missing in the place directories: lies in the middle or the town of its district."],
+];
+
+/** Places whose position the data leave open, by why (docs/orte.md, "Regelsatz"): good findings,
+ *  since most of them say that the texts contradict themselves or name a place no directory knows. */
+function PlaceFindings() {
+  const { places, P } = data();
+  const people = (id: string) => P.filter((p) => p.places.has(id)).length;
+  const open = (id: string) => update({ inspect: { type: "place", id }, inspOpen: true });
+  const groups = WHY.map(([why, say]) => ({ why, say, rows: places.filter((p) => p.why === why).map((p) => ({ p, n: people(p.id) })).sort((a, b) => b.n - a.n) })).filter((g) => g.rows.length);
+  return (
+    <Card title={t("Findings on places")} span="s6" foot={t("A finding is no error: it shows where a text and the place directories leave the position open. Each place can be confirmed or moved in its details.")}>
+      {!groups.length && <div className="unc">{t("nothing found")}</div>}
+      {groups.map((g) => (
+        <div key={g.why} className="pfind">
+          <div className="unc">
+            {t(g.say)} <b>{g.rows.length}</b>
+          </div>
+          {g.rows.slice(0, 6).map(({ p, n }) => (
+            <div className="rrow" key={p.id}>
+              <span className="grow lnk" onClick={() => open(p.id)} title={p.full ?? p.name}>
+                {p.name}
+                {p.near && <span className="unc"> · {t("at {p}", { p: p.near })}</span>}
+              </span>
+              <span className="n" title={t("{n} people", { n })}>{n}</span>
+            </div>
+          ))}
+          {g.rows.length > 6 && <div className="unc">{t("and {n} more", { n: g.rows.length - 6 })}</div>}
+        </div>
+      ))}
+    </Card>
+  );
+}
+
+/** The countries of the gazetteer FamilyDeck ships (tools/geonames.mjs), by the directory's name. */
+const SHIPPED = ["Deutschland", "Polen", "Tschechien", "Österreich", "Niederlande", "Dänemark"];
+
+/** Without the Mini-GOV, places outside the shipped countries cannot be found: say so where they
+ *  are missing, with the way to set it up. */
+function GovHint({ off }: { off: { id: string }[] }) {
+  const [installed, setInstalled] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (inTauri) void govInfo().then((g) => setInstalled(!!g));
+  }, []);
+  if (installed !== false || !off.length) return null;
+  const { PLACES } = data();
+  const abroad = off.filter((x) => {
+    const c = PLACES[x.id]?.levels?.country ?? PLACES[x.id]?.levels?.state;
+    return !c || !SHIPPED.includes(c);
+  }).length;
+  return (
+    <div className="govhint">
+      {t("Without the Mini-GOV FamilyDeck knows places in Germany, Poland, Czechia, Austria, the Netherlands and Denmark only; {n} of the missing places may lie elsewhere (the USA, France, Sweden …).", { n: abroad })}{" "}
+      <button className="btn" onClick={() => update({ dialog: "gov" })}>
+        {t("Set up the place directory")}
+      </button>
     </div>
   );
 }

@@ -16,6 +16,11 @@ export type Quality = "exact" | "abt" | "bef" | "aft" | "none";
 /** `BIRT`, `MARR`, `RESI`, `DEAT`, `OCCU`, or the core's word for any other kind (`baptism` …). */
 export type EventType = string;
 
+/** Why a place lies where it lies, where its texts and the directories leave it open: at the
+ *  neighbour its text names, in the middle or town of its district, land or district fitting no
+ *  place of its name, far from the places naming its landscape, of unknown district. */
+export type PlaceWhy = "beside" | "district" | "contradicted" | "landscape" | "unknown_district";
+
 export interface Place {
   id: string;
   /** The smallest part: the village or town. */
@@ -39,6 +44,8 @@ export interface Place {
   options?: PlaceOption[];
   /** Missing in the gazetteer (a hamlet): it lies at this place its text names next. */
   near?: string;
+  /** Why it lies where it lies, where the data leave it open: a finding in "Prüfen" (`PlaceWhy`). */
+  why?: PlaceWhy;
   /** The main place of the room it lies in, at the size asked now (docs/raeume.md). */
   room?: string;
 }
@@ -335,6 +342,7 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
       unsure: (p.lat != null && !p.sure) || undefined,
       options: p.options ?? undefined,
       near: p.near ?? undefined,
+      why: (p.why ?? undefined) as PlaceWhy | undefined,
     };
   });
 

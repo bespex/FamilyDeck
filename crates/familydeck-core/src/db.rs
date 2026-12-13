@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 /// Raised with every change of the schema. `imp_*` can be rebuilt from the file at any time; a change
 /// to identity or `usr_*` needs a migration that keeps what is there.
-pub const SCHEMA: i32 = 4;
+pub const SCHEMA: i32 = 5;
 
 pub fn path(dir: &Path) -> PathBuf {
     dir.join(project::DIR).join("project.db")
@@ -54,9 +54,17 @@ fn prepare(mut conn: Connection) -> Result<Connection> {
             tx.commit()?;
         }
         3 => {
-            // 4 adds the rooms (docs/raeume.md); computed on the next read
+            // 4 adds the rooms (docs/raeume.md), 5 why a place lies where it lies; computed on the
+            // next read
             let tx = conn.transaction()?;
             tx.execute_batch(ROOMS)?;
+            tx.execute_batch("ALTER TABLE geo_place ADD COLUMN why TEXT;")?;
+            tx.pragma_update(None, "user_version", SCHEMA)?;
+            tx.commit()?;
+        }
+        4 => {
+            let tx = conn.transaction()?;
+            tx.execute_batch("ALTER TABLE geo_place ADD COLUMN why TEXT;")?;
             tx.pragma_update(None, "user_version", SCHEMA)?;
             tx.commit()?;
         }
@@ -338,7 +346,8 @@ CREATE TABLE geo_place (
   gn INTEGER,                       -- the GeoNames id of the gazetteer place
   sure INTEGER NOT NULL DEFAULT 0,  -- one place fits or the user chose; else the nearest of several
   options TEXT,                     -- JSON: the places it may be, when not sure
-  near TEXT                         -- missing in the gazetteer: lies at this place its text names next
+  near TEXT,                        -- missing in the gazetteer: lies at this place its text names next
+  why TEXT                          -- a finding for "Prüfen": beside, district, contradicted, landscape, unknown_district
 );
 CREATE TABLE geo_text (
   text TEXT PRIMARY KEY,            -- identity of a place text (imp_place.entity)

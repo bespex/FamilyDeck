@@ -377,6 +377,20 @@ pub(super) const REGION_WORDS: &[&str] =
     &["kreis", "lk", "landkreis", "amt", "bezirk", "regierungsbezirk", "oberamt", "landdrostei", "county", "district", "powiat", "okres"];
 pub(super) const PLACE_WORDS: &[&str] = &["kirchspiel", "gemeinde", "parish", "pfarrei", "parafia", "farnost"];
 const PART_WORDS: &[&str] = &["ortsteil", "ot", "hof", "gut"];
+
+/// A place's name without a word in front that says what kind of place it is, as written.
+pub fn bare_name(name: &str) -> &str {
+    match name.trim().split_once(' ') {
+        Some((w, rest)) if PLACE_WORDS.contains(&key(w).as_str()) || matches!(key(w).as_str(), "stadt" | "samtgemeinde") => rest.trim(),
+        _ => name.trim(),
+    }
+}
+
+/// The key of a place's name without a word in front that says what kind of place it is
+/// ("Gemeinde Example", "Stadt Example", "Kirchspiel Example" are Example): one place on the map.
+pub fn bare_key(name: &str) -> String {
+    key(bare_name(name))
+}
 /// Words that name a congregation or a building, not where it stands ("Evangelisch, Village, …"):
 /// a part made of them alone is no place. The text itself stays in the import.
 const NOT_PLACE_WORDS: &[&str] = &[

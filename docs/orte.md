@@ -178,6 +178,16 @@ für die Karte (Bögen) und die Prüfregeln.
 - Die Details eines Ortes zeigen alle Schreibweisen mit Anzahl, die erkannte Ebene je Teil und woher
   sie kommt („Verzeichnis“, „Zusatz ‚Kreis‘“, „vom Nutzer“).
 - Der Bericht des Imports nennt, wie viele Ortstexte zu wie vielen Orten zusammengeführt wurden.
+- **Befunde zu Orten** (Karte in „Prüfen“): Wo der Regelsatz (Abschnitt 10) die Lage offen lässt, hält der
+  Kern fest, warum (`geo_place.why`): `contradicted` Land oder Kreis im Text passen zu keinem Ort des Namens,
+  `landscape` weit weg von den übrigen Orten derselben Landschaft, `unknown_district` nur ein Ort mit
+  unbekanntem Kreis gefunden, `beside` fehlt im Verzeichnis und liegt beim Nachbarn im Text, `district` fehlt
+  und liegt in Mitte oder Stadt seines Kreises. Die ersten drei sind meist Widersprüche im Text selbst.
+- **Hinweis auf das Mini-GOV:** Fehlen Orte und ist das Mini-GOV nicht eingerichtet, sagt „Prüfen“ bei den
+  Orten ohne Koordinaten, wie viele davon außerhalb der mitgelieferten Länder liegen könnten, mit dem Weg
+  zur Einrichtung.
+- **Artwort vor dem Namen:** „Gemeinde X“, „Stadt X“, „Kirchspiel X“ und „X“ sind ein Ort (`bare_key` in
+  `places/mod.rs`); der Ort heißt X.
 
 ## 7. Festlegungen
 
@@ -293,7 +303,7 @@ auf der Karte; es fehlen vor allem Orte in den USA, die der Auszug nicht enthäl
 kuratierten Orts tragen seitdem den Namen des Verzeichnisses, wenn der Teil einen Eintrag eindeutig
 meint („Westerwald“, „Kreis Westerwald“ und „LK Westerwald“ sind eine Gegend).
 
-### Regelsatz (Regelstand 9)
+### Regelsatz (Regelstand 10)
 
 Ab Regelstand 9 folgt die Lage eines Orts einem Regelsatz in fester Reihenfolge statt Regeln für einzelne
 Formen. Er gilt in jedem Land gleich; Einzelfälle aus echten Dateien prüfen ihn, sie bekommen keine

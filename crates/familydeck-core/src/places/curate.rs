@@ -110,7 +110,7 @@ pub fn curate<'a>(texts: impl IntoIterator<Item = (&'a str, &'a str)>, dir: &Dir
                 Some(f) => f.could_be.is_some() && !parts[1..].iter().any(|p| key(&p.text) == key(&f.text)),
                 None => false,
             };
-            let name = first.map(|f| key(&f.text)).unwrap_or_default();
+            let name = first.map(|f| super::bare_key(&f.text)).unwrap_or_default();
             // Shifted: something of that name stands higher and cannot stand at this level (the
             // province Hannover as a district). A margraviate that is a land and a state is not. What
             // stands higher in another country than the text names does not count (a district named
@@ -197,7 +197,7 @@ pub fn curate<'a>(texts: impl IntoIterator<Item = (&'a str, &'a str)>, dir: &Dir
         }
         let place = Curated {
             id: rep.id.to_string(),
-            name: rep.parts[0].text.clone(),
+            name: super::bare_name(&rep.parts[0].text).to_owned(),
             kind: rep.kind,
             texts: c.texts.iter().map(|&t| reads[t].id.to_string()).collect(),
             levels,

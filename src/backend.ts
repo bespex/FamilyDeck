@@ -85,6 +85,7 @@ export interface Dataset {
     options?: PlaceOption[] | null;
     /** Missing in the gazetteer: lies at this place its text names next. */
     near?: string | null;
+    why?: string | null;
     /** The room it lies in, by size: the id of the room's main place. */
     rooms?: Partial<Record<RoomFine, string>> }[];
   /** Place texts that fit several places: they wait for the user in "Prüfen". */
