@@ -37,8 +37,10 @@ Projektion ist Web-Mercator (`src/map/project.ts`), damit die Kachel-Ebene decku
 - **Orte als Kreise:** die Fläche wächst mit der Zahl der Ereignisse dort. Die Kreise behalten beim Zoomen
   ihre Größe auf dem Bildschirm, nur die Karte wächst. Namen stehen bei den größten Orten zuerst, jeder dort,
   wo noch kein anderer steht.
-- **Wanderungen als Bögen** von Station zu Station (`Data.MOVES`), breiter mit der Zahl der Personen, mit
-  einer kurzen Spitze am Ziel. Der Bogen neigt sich nach rechts, so liegen Hin- und Rückweg nicht
+- **Wanderungen als Bögen** von Station zu Station (`Data.MOVES`), mit einer kurzen Spitze am Ziel. Die
+  Stärke hat drei Stufen, gemessen an allen gezeigten Umzügen (`arcStep` in `map/model.ts`): dünn für
+  wenige, mittel ab 2 %, dick ab 10 % und mindestens fünf Personen; die Fußzeile nennt die Grenzen. Eine
+  Breite nach dem größten Umzug ließ neben einem großen alle anderen gleich dünn aussehen. Der Bogen neigt sich nach rechts, so liegen Hin- und Rückweg nicht
   aufeinander. Es sind erfasste Stationen, nicht der Reiseweg.
 - **Die Auswahl:** Die Karte zeigt die Ereignisse der Personen der gemeinsamen Auswahl. Anders als im Baum
   werden die anderen nicht grau, sondern fehlen: Ein Kreis ist eine Summe, kein Platz einer Person.

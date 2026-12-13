@@ -22,6 +22,17 @@ export interface Arc {
   to: number;
   n: number;
 }
+/** How strong a move between two places is, measured against all moves shown: thin (0) a few, middle
+ *  (1) at least 2 % of them, strong (2) at least 10 % and five people. Three clear steps instead of a
+ *  width by the largest move, where one great move makes all others look the same. */
+export const ARC_STEPS = { mid: 0.02, strong: 0.1, strongMin: 5 } as const;
+export function arcStep(n: number, total: number): 0 | 1 | 2 {
+  if (n >= ARC_STEPS.strongMin && n >= total * ARC_STEPS.strong) return 2;
+  if (n >= 2 && n >= total * ARC_STEPS.mid) return 1;
+  return 0;
+}
+export const ARC_WIDTH = [1.2, 2.6, 4.6] as const;
+
 export interface MapData {
   spots: Spot[];
   /** By the place's id, the index in `spots`. */

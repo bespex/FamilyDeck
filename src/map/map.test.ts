@@ -4,7 +4,7 @@ import { count } from "../select";
 import { update } from "../store";
 import { grown } from "../testdata/families";
 import { PLACE_FACTS, placeCtx, tonesOf } from "./facts";
-import { frame, mapData } from "./model";
+import { arcStep, frame, mapData } from "./model";
 import { km, latOf, lonLat, lonOf, MapView, wx, wy } from "./project";
 
 // The test family knows no coordinates: its places get invented ones, all but one, which stays off the map
@@ -118,4 +118,13 @@ test("a step of the legend is a condition: the people with an event at its place
   const here = d.P.filter((p) => ids.some((id) => p.places.has(id))).length;
   expect(here).toBeGreaterThan(0);
   expect(count({ spots: [fact.id, tones[0].label, ids] })).toBe(here);
+});
+
+test("arrows are measured against all moves shown, in three steps", () => {
+  // 100 moves shown: one person is few, 2 % is middle, 10 % and five people is strong
+  expect(arcStep(1, 100)).toBe(0);
+  expect(arcStep(2, 100)).toBe(1);
+  expect(arcStep(10, 100)).toBe(2);
+  // In a small family 10 % is not yet strong: it takes five people
+  expect(arcStep(4, 20)).toBe(1);
 });

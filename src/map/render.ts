@@ -2,7 +2,7 @@
 // the number of events, the moves as bows. No tiles: the outlines come with FamilyDeck, so nothing
 // leaves the computer. Circles keep their size on the screen at every zoom; only the map grows.
 import { css, type RGB } from "../canvas/color";
-import type { Arc, Spot } from "./model";
+import { ARC_WIDTH, arcStep, type Arc, type Spot } from "./model";
 import { MapView, wx, wy, type Cam } from "./project";
 
 export interface World {
@@ -88,7 +88,7 @@ export class MapRenderer {
   private order: number[] = [];
   /** Events of the largest circle; a map played through the years sets it for all of them. */
   max = 1;
-  private maxArc = 1;
+  private allArcs = 1;
   private raf = 0;
   private fly: { from: Cam; to: Cam; t0: number; ms: number } | null = null;
   private dpr = 1;
@@ -123,7 +123,7 @@ export class MapRenderer {
     // Large circles first, so that a small place on a large one can still be met
     this.order = spots.map((_, i) => i).sort((a, b) => spots[b].n - spots[a].n);
     this.max = Math.max(1, ...spots.map((s) => s.n));
-    this.maxArc = Math.max(1, ...arcs.map((a) => a.n));
+    this.allArcs = Math.max(1, arcs.reduce((sum, a) => sum + a.n, 0));
     this.hover = -1;
     this.hoverArc = -1;
     this.requestRender();
@@ -189,7 +189,7 @@ export class MapRenderer {
     let best = -1, bestD = Infinity;
     this.arcs.forEach((a, i) => {
       const x0 = v.sx(sp[a.from].x), y0 = v.sy(sp[a.from].y), x1 = v.sx(sp[a.to].x), y1 = v.sy(sp[a.to].y);
-      const cx = (x0 + x1) / 2 + (y1 - y0) * 0.18, cy = (y0 + y1) / 2 - (x1 - x0) * 0.18, reach = 5 + (a.n / this.maxArc) * 2.5;
+      const cx = (x0 + x1) / 2 + (y1 - y0) * 0.18, cy = (y0 + y1) / 2 - (x1 - x0) * 0.18, reach = 4 + ARC_WIDTH[arcStep(a.n, this.allArcs)] / 2;
       if (px < Math.min(x0, x1, cx) - reach || px > Math.max(x0, x1, cx) + reach || py < Math.min(y0, y1, cy) - reach || py > Math.max(y0, y1, cy) + reach) return;
       // The bow as a row of points: near enough to one of them is on it
       for (let k = 1; k < 24; k++) {
@@ -282,7 +282,7 @@ export class MapRenderer {
         const on = this.hoverArc === ai || this.hover === a.from || this.hover === a.to;
         // A way of one person is the subject then: the moves of all step back
         ctx.globalAlpha = this.hover >= 0 || this.hoverArc >= 0 ? (on ? 0.95 : 0.12) : this.path ? 0.12 : 0.4;
-        ctx.lineWidth = 1 + (a.n / this.maxArc) * 5;
+        ctx.lineWidth = ARC_WIDTH[arcStep(a.n, this.allArcs)];
         ctx.beginPath();
         ctx.moveTo(x0, y0);
         // The bow leans to the right of its way: there and back do not lie on each other

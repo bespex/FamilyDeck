@@ -13,7 +13,7 @@ import { fmt, t } from "../i18n";
 import { PLACE_FACTS, placeCtx, tonesOf } from "../map/facts";
 import { openTiles, TILES_CREDIT, type TileColors, type Tiles } from "../map/tiles";
 import { reviewItems } from "../review";
-import { frame, mapData } from "../map/model";
+import { ARC_STEPS, frame, mapData } from "../map/model";
 import { latOf, lonLat, lonOf, wx, wy } from "../map/project";
 import { MapRenderer } from "../map/render";
 import { loadWorld } from "../map/world";
@@ -474,6 +474,11 @@ export function MapCanvas() {
           {t("{e} events at {p} places · {m} moves", { e: fmt(md.onMap), p: fmt(md.spots.length), m: fmt(moved) })}
           {narrowed && ` · ${t("{n} of {all}", { n: fmt(people.length), all: fmt(d.P.length) })} ${t("people")}`}
         </span>
+        {m.moves && moved > 0 && (
+          <span className="arcsteps" title={t("Width of the arrows, measured against all moves shown")}>
+            <i className="arcw w0" /> {t("few")} <i className="arcw w1" /> {t("from {p} %", { p: ARC_STEPS.mid * 100 })} <i className="arcw w2" /> {t("from {p} % and {n} people", { p: ARC_STEPS.strong * 100, n: ARC_STEPS.strongMin })}
+          </span>
+        )}
         {tilesOn && <span>{t(TILES_CREDIT)}</span>}
         <span className="lnk" title={offTip}>
           {md.off.length ? t("{share} % of the events with a place are on the map · {n} places without coordinates", { share, n: fmt(md.off.length) }) : t("Every event with a place is on the map")}

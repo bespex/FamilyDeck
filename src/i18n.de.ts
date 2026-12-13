@@ -20,6 +20,10 @@ export const nouns: Record<string, [string, string]> = {
 };
 
 export const de: Record<string, string> = {
+  "Width of the arrows, measured against all moves shown": "Stärke der Pfeile, gemessen an allen gezeigten Umzügen",
+  few: "wenige",
+  "from {p} %": "ab {p} %",
+  "from {p} % and {n} people": "ab {p} % und {n} Personen",
   // Overview: head of the profile
   "{people} in {generations}, {y0} until today.": "{people} in {generations}, {y0} bis heute.",
   "{people} in {generations}, {y0} to {y1}.": "{people} in {generations}, {y0} bis {y1}.",
