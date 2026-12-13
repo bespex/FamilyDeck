@@ -10,6 +10,8 @@ import type { MediaTab, Sel, View } from "../store";
 
 /** A statement about a group of people needs this many of them (P6): below, no sentence that sounds firm. */
 export const MIN_GROUP = 20;
+/** Below this, a bar is drawn as an outline only: thin, no statement (docs/statistik.md section 3). */
+export const MIN_THIN = 5;
 /** A migration between two regions needs this many people. */
 export const MIN_MOVE = 5;
 /** Below this change a figure "stayed the same". */

@@ -1,11 +1,12 @@
-// When: births and deaths per decade. The sentence names the decade with the most births, and says
+// When: births per decade (deaths are left out: a line of deaths reads like a death rate, which a
+// family file cannot give, docs/statistik.md section 4). The sentence names the decade with the most births, and says
 // when the early part of the span holds next to nobody.
 
 import type { Build, Sentence } from "../model";
 import { bornIn, counted, year } from "../model";
 
 export interface WhenPic {
-  decades: { d: number; births: number; deaths: number }[];
+  decades: { d: number; births: number }[];
   peak: number | null;
 }
 
@@ -14,15 +15,14 @@ export const when: Build<WhenPic> = (_d, s, c) => {
   const undated = s.people.length - births.length;
   // One mistyped year (185 for 1850) must not stretch the picture over a thousand years
   const first = births[Math.floor(births.length * 0.005)];
-  const count: Record<number, { births: number; deaths: number }> = {};
-  const at = (y: number) => (count[Math.floor(y / 10) * 10] ??= { births: 0, deaths: 0 });
+  const count: Record<number, { births: number }> = {};
+  const at = (y: number) => (count[Math.floor(y / 10) * 10] ??= { births: 0 });
   let outside = 0;
   births.forEach((y) => (y < Math.floor(first / 10) * 10 || y > c.thisYear ? outside++ : at(y).births++));
-  s.people.forEach((p) => p.dy != null && p.dq !== "none" && p.dy >= Math.floor(first / 10) * 10 && p.dy <= c.thisYear && at(p.dy).deaths++);
 
   const keys = Object.keys(count).map(Number).sort((a, b) => a - b);
   const decades: WhenPic["decades"] = [];
-  if (births.length) for (let d = Math.floor(first / 10) * 10; d <= keys[keys.length - 1]; d += 10) decades.push({ d, ...(count[d] ?? { births: 0, deaths: 0 }) });
+  if (births.length) for (let d = Math.floor(first / 10) * 10; d <= keys[keys.length - 1]; d += 10) decades.push({ d, ...(count[d] ?? { births: 0 }) });
   // The first of several decades with the same number: the earlier one is the more telling
   const peak = decades.reduce<WhenPic["decades"][number] | null>((a, x) => (!a || x.births > a.births ? x : a), null);
   const lived = (d: number) => ({ view: "stats" as const, sel: { range: [d, d + 9] as [number, number] } });

@@ -62,6 +62,9 @@ gelten für Statistik, Übersicht und Vergleich gleich.
 
 ## 4. Die Karten im Einzelnen
 
+Umgesetzt (T42, T43) bis auf die Vollständigkeit (T44): Stufen in `components/Charts.tsx` (`tier`, Mindestzahlen
+`MIN_GROUP` und `MIN_THIN` in `overview/model.ts`), Rechnungen in `stats/model.ts`, Karten in `views/demo/Stats.tsx`.
+
 | Karte heute | Problem | Künftig |
 |---|---|---|
 | Zeitleiste: Geburten je Jahrzehnt | Navigation, kein Befund; Beschriftung fehlt | bleibt; Titel „Erfasste Geburten“ |

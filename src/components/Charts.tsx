@@ -3,7 +3,8 @@
 
 import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { GripVertical, Maximize2, NotebookPen } from "lucide-react";
-import { annotate, filter, fmtN, jump } from "../select";
+import { annotate, filter, fmtN, jump, openPerson } from "../select";
+import { MIN_GROUP, MIN_THIN } from "../overview/model";
 import { get } from "../store";
 import { t } from "../i18n";
 import type { Sel, SelKey, View } from "../store";
@@ -33,7 +34,17 @@ export interface BarGroup {
   top?: string;
   /** Own gestures, for a condition `f` cannot name (a criterion of the register). */
   on?: { onClick?: (e: MouseEvent) => void; onContextMenu?: (e: MouseEvent) => void };
+  /** The cases behind each value (docs/statistik.md section 3): from 20 a bar, from 5 an outline,
+   *  below only "n = 3". Their sum stands under the label. */
+  ns?: number[];
+  /** The middle half of the cases around each value (a median): drawn as a whisker. */
+  range?: ([number, number] | null)[];
 }
+
+/** How far a number of cases carries: 2 a statement, 1 thin, 0 too few. */
+export const tier = (n: number): 0 | 1 | 2 => (n >= MIN_GROUP ? 2 : n >= MIN_THIN ? 1 : 0);
+/** Whether any value of the groups carries a statement. */
+export const carries = (groups: BarGroup[]) => groups.some((g) => !g.ns || g.ns.some((n) => tier(n) === 2));
 
 /** Vertical bars: stacked, or side by side with `grouped`. */
 export function BarChart({ groups, series, h = 150, grouped = false, format = (v) => fmtN(Math.round(v)), labelEvery = 0, to }: { groups: BarGroup[]; series: Series[]; h?: number; grouped?: boolean; format?: (v: number) => string; labelEvery?: number; to?: View }) {
@@ -41,10 +52,16 @@ export function BarChart({ groups, series, h = 150, grouped = false, format = (v
   const L = 34;
   const n = groups.length || 1;
   const bw = (W - L) / n;
-  const max = Math.max(1e-9, ...groups.map((g) => (grouped ? Math.max(...g.vals.map((v) => v ?? 0)) : g.vals.reduce<number>((a, b) => a + (b ?? 0), 0)))) * (groups.some((g) => g.top) ? 1.12 : 1);
+  // One number of cases for all values of a stacked bar, or one per value
+  const casesOf = (g: BarGroup, j: number) => (g.ns!.length === 1 ? g.ns![0] : (g.ns![j] ?? 0));
+  const shown = (g: BarGroup, j: number) => (g.ns ? tier(casesOf(g, j)) > 0 : true);
+  const reach = (g: BarGroup) =>
+    grouped || g.range ? Math.max(...g.vals.map((v, j) => (shown(g, j) ? Math.max(v ?? 0, g.range?.[j]?.[1] ?? 0) : 0))) : g.vals.reduce<number>((a, b, j) => a + (shown(g, j) ? (b ?? 0) : 0), 0);
+  const max = Math.max(1e-9, ...groups.map(reach)) * (groups.some((g) => g.top) ? 1.12 : 1);
   const step = labelEvery || Math.max(1, Math.ceil(n / 12));
+  const counts = groups.some((g) => g.ns);
   return (
-    <svg className="chart" viewBox={`0 0 ${W} ${h + 18}`}>
+    <svg className="chart" viewBox={`0 0 ${W} ${h + (counts ? 30 : 18)}`}>
       {[0, 0.5, 1].map((f) => {
         const y = h - f * (h - 6);
         return (
@@ -67,10 +84,35 @@ export function BarChart({ groups, series, h = 150, grouped = false, format = (v
             <rect className="hit" x={x} y={0} width={bw} height={h} fill="transparent" />
             {g.vals.map((v, j) => {
               if (v == null) return null;
+              const level = g.ns ? tier(casesOf(g, j)) : 2;
+              const bx = grouped ? x + 2 + j * sw : x + 1, bwid = grouped ? Math.max(1, sw - 1) : Math.max(1, bw - 2);
+              // Too few cases: no bar, only their number
+              if (level === 0)
+                return j > 0 && g.ns!.length === 1 ? null : (
+                  <text key={j} className="few" x={bx + bwid / 2} y={h - 3} textAnchor="middle">
+                    {`n=${casesOf(g, j)}`}
+                  </text>
+                );
               const bh = (v / max) * (h - 6);
-              if (grouped) return <rect key={j} x={x + 2 + j * sw} y={h - bh} width={Math.max(1, sw - 1)} height={bh} fill={series[j].color} rx={1.5} />;
+              const r = g.range?.[j];
+              const paint = level === 2 ? { fill: series[j].color } : { fill: "none", stroke: series[j].color, strokeWidth: 1.4 };
+              const whisker = r && (
+                <line className="whisker" x1={bx + bwid / 2} x2={bx + bwid / 2} y1={h - (r[0] / max) * (h - 6)} y2={h - (r[1] / max) * (h - 6)} />
+              );
+              if (grouped)
+                return (
+                  <g key={j}>
+                    <rect x={bx} y={h - bh} width={bwid} height={bh} rx={1.5} {...paint} />
+                    {whisker}
+                  </g>
+                );
               top -= bh;
-              return <rect key={j} x={x + 1} y={top} width={Math.max(1, bw - 2)} height={bh} fill={series[j].color} rx={1} />;
+              return (
+                <g key={j}>
+                  <rect x={bx} y={top} width={bwid} height={bh} rx={1} {...paint} />
+                  {whisker}
+                </g>
+              );
             })}
             {g.top && !grouped && (
               <text className="v" x={x + bw / 2} y={h - (g.vals.reduce<number>((a, b) => a + (b ?? 0), 0) / max) * (h - 6) - 4} textAnchor="middle">
@@ -82,10 +124,47 @@ export function BarChart({ groups, series, h = 150, grouped = false, format = (v
                 {g.label}
               </text>
             )}
+            {g.ns && (
+              <text className="cases" x={x + bw / 2} y={h + 26} textAnchor="middle">
+                {g.ns.length > 1 ? g.ns.join("/") : g.ns[0]}
+              </text>
+            )}
           </g>
         );
       })}
     </svg>
+  );
+}
+
+/** A card with no part that carries a statement: the sentence, and the cases one by one as dots on
+ *  the years, each a person to open (docs/statistik.md section 3). */
+export function Few({ text, points }: { text: string; points: { x: number; id: string; tip: string }[] }) {
+  const W = 640, H = 46, L = 10;
+  const xs = points.map((p) => p.x);
+  const lo = Math.min(...xs), hi = Math.max(...xs), span = Math.max(1, hi - lo);
+  const at = (v: number) => L + ((v - lo) / span) * (W - 2 * L);
+  // Dots of one year stack upwards, so each stays a target
+  const seen: Record<number, number> = {};
+  return (
+    <div className="few">
+      <p className="unc">{text}</p>
+      {points.length > 0 && (
+        <svg className="chart" viewBox={`0 0 ${W} ${H + 14}`}>
+          <line className="ax" x1={L} x2={W - L} y1={H} y2={H} />
+          {points.map((p) => {
+            const k = Math.round(p.x);
+            const up = (seen[k] = (seen[k] ?? -1) + 1);
+            return (
+              <circle key={p.id + up} className="g dot" cx={at(p.x)} cy={H - 6 - up * 9} r={4} onClick={() => openPerson(p.id)}>
+                <title>{p.tip}</title>
+              </circle>
+            );
+          })}
+          <text x={L} y={H + 13}>{lo}</text>
+          <text x={W - L} y={H + 13} textAnchor="end">{hi}</text>
+        </svg>
+      )}
+    </div>
   );
 }
 
