@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+## 0.3.3 (2026-12-14)
+
 - **Vollständigkeit der Erfassung:** Eine neue Karte in der Statistik zeigt je Jahrzehnt, wie viele Personen
   Geburtsdatum, Sterbedatum, beide Eltern und eine Quelle haben; ein Klick zeigt, wem es fehlt. Dasselbe Bild
   steht im Steckbrief unter „Wann“.
