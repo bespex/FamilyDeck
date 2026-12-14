@@ -62,7 +62,7 @@ gelten für Statistik, Übersicht und Vergleich gleich.
 
 ## 4. Die Karten im Einzelnen
 
-Umgesetzt (T42, T43) bis auf die Vollständigkeit (T44): Stufen in `components/Charts.tsx` (`tier`, Mindestzahlen
+Umgesetzt: Stufen in `components/Charts.tsx` (`tier`, Mindestzahlen
 `MIN_GROUP` und `MIN_THIN` in `overview/model.ts`), Rechnungen in `stats/model.ts`, Karten in `views/demo/Stats.tsx`.
 
 | Karte heute | Problem | Künftig |
@@ -83,7 +83,19 @@ Was heute fälschlich als Verlauf erscheint, wird als das gezeigt, was es ist: w
 ist. Je Jahrzehnt oder Generation gestapelt in Prozent: mit Geburtsdatum, mit Sterbedatum, mit beiden
 Eltern, mit Quelle. Das ist ein echter Befund für die Forschung („vor 1750 fehlen bei 80 % die Eltern“)
 und erklärt, warum andere Karten dort dünn werden. Klick auf ein Segment wählt die Personen, bei denen
-das Merkmal fehlt (Absprung nach Prüfen).
+das Merkmal fehlt, und öffnet „Personen“.
+
+So gebaut (`stats/complete.ts`, `components/Complete.tsx`):
+
+- Die Merkmale überschneiden sich (wer eine Quelle hat, kann ohne Eltern sein). Sie stehen deshalb als vier
+  Bänder übereinander, jedes von 0 bis 100 % gefüllt, statt sich zu einer Säule zu addieren.
+- Eine Person zählt im Jahrzehnt ihrer Geburt, ohne Geburtsjahr in dem ihres ersten datierten Ereignisses;
+  sonst wäre das Geburtsdatum immer zu 100 % erfasst. Wer gar kein Jahr hat, steht in der Fußzeile.
+- Ein Sterbedatum fehlt nur, wer nicht mehr leben kann. Unter 5 Personen ist ein Feld blass.
+- Über rund fünf Jahrhunderte hinaus werden die Schritte größer (20, 50, 100 Jahre).
+- In der Übersicht steht dasselbe Bild im Steckbrief unter „Wann“; Kompakt bleibt, wie es ist (D16).
+
+**Lebensspannen über 120 Jahre** zählen in keiner Karte (D45, `src/age.ts`); die Fußzeile nennt ihre Zahl.
 
 **Berufe zählen nach der Bezeichnung** (`jobTitles` in `src/data.ts`): Dateien tragen im Text des Berufs
 oft Zusätze (Schätzung des Jahres, Alter, Arbeitgeber, Ort mit Hausnummer). Gezählt wird nur, was vor dem

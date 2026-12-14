@@ -80,7 +80,7 @@ export function LevelSwitch() {
         {(["room", "region", "land"] as const).map((l) => {
           const no = off || (l === "room" && !rooms);
           return (
-            <button key={l} className={regionLevel === l && !off ? "on" : ""} disabled={no} onClick={() => set(l)} title={l === "room" ? (rooms ? t("Places close together, named after the most frequent: “around X”") : t("Rooms need places with coordinates")) : undefined}>
+            <button key={l} className={regionLevel === l && !off ? "on" : ""} disabled={no} onClick={() => set(l)} title={l === "room" ? (rooms ? t("Places close together, named after the most frequent: “~ X”") : t("Areas need places with coordinates")) : undefined}>
               {t(LEVEL_NAME[l])}
             </button>
           );
@@ -103,13 +103,13 @@ export function RoomFineSwitch() {
   return (
     <span className="seg">
       {(["tight", "mid", "wide"] as const).map((f) => (
-        <button key={f} className={roomFine === f ? "on" : ""} onClick={() => set(f)} title={t("Every place within {km} km of the main place of its room", { km: ROOM_KM[f] })}>
+        <button key={f} className={roomFine === f ? "on" : ""} onClick={() => set(f)} title={t("Every place within {km} km of the main place of its area", { km: ROOM_KM[f] })}>
           {t(ROOM_FINE[f])}
         </button>
       ))}
       {/* Computing anew lives in the project dialog; here only a word when the rooms are older than the places */}
       {st?.stale && (
-        <button className="ib warn" onClick={() => void recomputeRooms()} title={t("The places changed since the rooms were computed: compute them anew")}>
+        <button className="ib warn" onClick={() => void recomputeRooms()} title={t("The places changed since the areas were computed: compute them anew")}>
           <RefreshCw size={14} />
         </button>
       )}

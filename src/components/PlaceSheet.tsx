@@ -148,7 +148,7 @@ export function PlaceSheet({ id }: { id: string }) {
           {pl?.levels?.room && (
             <div className="kv">
               <span className="kvp">
-                <span>{t("Room")}</span>
+                <span>{t("Area")}</span>
                 <span>
                   <button className="lnk" {...filter("region", ["room", pl.levels.room])}>{pl.levels.room}</button>
                   <span className="unc"> · {t("{n} places", { n: Object.values(d.PLACES).filter((x) => x.room === pl.room).length })} · {t("computed from the coordinates, not named by the file")}</span>

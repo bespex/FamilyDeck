@@ -5,7 +5,8 @@
 use super::Encoding;
 use super::date::{self, Reading};
 use super::dialect::Id as Dialect;
-use super::records::{Document, Node, Problem, read};
+use super::read;
+use super::records::{Document, Node, Problem};
 use crate::model::{Citation, Dated, Event, MediaLink, Tree};
 use serde::Serialize;
 use std::collections::HashMap;

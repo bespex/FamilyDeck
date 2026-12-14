@@ -533,11 +533,11 @@ function AboutDlg() {
           <span className="mono">{p.id}</span>
           {rooms?.computed && (
             <>
-              <span>{t("Rooms")}</span>
+              <span>{t("Areas of places")}</span>
               <span>
                 {rooms.at ? t("computed {date}", { date: new Date(rooms.at * 1000).toLocaleDateString(LOCALE) }) : t("computed")}
                 {rooms.stale && <span className="warn-t"> · {t("the places changed since")}</span>}{" "}
-                <button className="lnk" onClick={() => void recomputeRooms()} title={t("Rooms are computed once and kept; compute them anew when places got coordinates.")}>
+                <button className="lnk" onClick={() => void recomputeRooms()} title={t("Areas are computed once and kept; compute them anew when places got coordinates.")}>
                   {t("Compute anew")}
                 </button>
               </span>
@@ -574,7 +574,7 @@ function Palette() {
       [t("Settings"), () => update({ dialog: "settings" })],
       [t("Keyboard shortcuts"), () => update({ dialog: "keys" })],
     ];
-    if (s.project && !s.demo) cmds.push([t("Compute the rooms anew"), () => void recomputeRooms()]);
+    if (s.project && !s.demo) cmds.push([t("Compute the areas anew"), () => void recomputeRooms()]);
     cmds.push([t("Demo project"), () => void openDemo()]);
     if (s.project) cmds.push([t("Close project"), () => void closeProject()]);
     if (s.people) cmds.push([t("Clear the filter"), () => setSelection({})]);

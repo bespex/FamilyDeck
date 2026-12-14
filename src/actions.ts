@@ -29,6 +29,18 @@ export function defaultLevel(raw: be.Dataset): RegionLevel {
   return can ? "room" : "region";
 }
 
+/** Groups saved before areas were called "~ X" name them "Raum um X" or "around X", in the language
+ *  of that day: read as today's name, or they would find nobody. */
+export function readSel(sel: Sel): Sel {
+  const named = <T,>(v: T): T => (typeof v === "string" ? (v.replace(/^(Raum um|around) /, "~ ") as T) : Array.isArray(v) ? (v.map(named) as T) : v);
+  const out: Sel = { ...sel };
+  if (out.region) out.region = named(out.region);
+  if (out.move) out.move = named(out.move);
+  const born = out.crit?.["birth-region"];
+  if (born) out.crit = { ...out.crit, "birth-region": { ...born, v: named(born.v) } };
+  return out;
+}
+
 /** The people from the project's database, for the views to work on (D15). Without them (the import
  *  failed) the project still opens with what the file says. */
 async function loadPeople(): Promise<Partial<AppState>> {
@@ -39,7 +51,7 @@ async function loadPeople(): Promise<Partial<AppState>> {
     update({ regionLevel: defaultLevel(raw) });
     const d = fromCore(raw, get().regionLevel);
     setData(d);
-    const groups = (await be.groups()).filter((g) => g.sel && typeof g.sel === "object").map((g) => ({ id: g.id, name: g.name, sel: g.sel as Sel }));
+    const groups = (await be.groups()).filter((g) => g.sel && typeof g.sel === "object").map((g) => ({ id: g.id, name: g.name, sel: readSel(g.sel as Sel) }));
     const values = await be.projectValues();
     // The comparison starts against the region most people lived in
     // The person looked at last is open again, so the work goes on where it stopped
@@ -85,7 +97,7 @@ export async function recomputeRooms() {
     const raw = await be.dataset();
     if (raw) setRooms(raw);
     update({});
-    toast(t("Rooms computed anew"));
+    toast(t("Areas computed anew"));
   } catch (e) {
     toast(tError(String(e)));
   }
@@ -118,7 +130,7 @@ const STEPS: Record<string, [() => string, () => string[]]> = {
   "Locating places": [() => t("Locating places"), () => [t("Putting places in their place"), t("Asking the way from village to village"), t("Looking for hamlets behind the hills")]],
   "Finding lost letters in place names …": [() => t("Finding lost letters in place names …"), () => [t("Filling in the faded letters …"), t("Guessing the smudged umlauts …"), t("Holding the page against the light …")]],
   "Writing the places …": [() => t("Writing the places …"), () => [t("Pushing pins into the map …"), t("Marking every village on the map …"), t("Drawing the parish boundaries …")]],
-  "Grouping places into rooms …": [() => t("Grouping places into rooms …"), () => [t("Seating neighbouring villages at one table …"), t("Walking to the next church tower …"), t("Gathering the hamlets round their village …")]],
+  "Grouping places into areas …": [() => t("Grouping places into areas …"), () => [t("Seating neighbouring villages at one table …"), t("Walking to the next church tower …"), t("Gathering the hamlets round their village …")]],
   "Reading people and places …": [() => t("Reading people and places …"), () => [t("Rounding up the relatives …"), t("Calling the family to the table …"), t("Counting the aunts and uncles …")]],
 };
 let drawn: { key: string; fun: string } | null = null;

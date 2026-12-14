@@ -1,5 +1,17 @@
 # Changelog
 
+## Unveröffentlicht
+
+- **Vollständigkeit der Erfassung:** Eine neue Karte in der Statistik zeigt je Jahrzehnt, wie viele Personen
+  Geburtsdatum, Sterbedatum, beide Eltern und eine Quelle haben; ein Klick zeigt, wem es fehlt. Dasselbe Bild
+  steht im Steckbrief unter „Wann“.
+- **Lebensspannen über 120 Jahre** sind ein eigener Befund in „Prüfen“ und zählen in keinem Diagramm und keinem
+  Mittelwert mehr.
+- **Räume** heißen überall kurz „~ Bremen“ statt „Raum um Bremen“; englisch heißt die Ebene „Area“.
+- **Verlauf:** Die Ziele der Auswanderer stehen hinter den Bändern ihrer Linie statt darüber.
+- **GEDCOM 7.0:** Notizen, Datumsbemerkungen, Medien und Kennungen der neuen Fassung werden gelesen wie in 5.5.1;
+  ein doppeltes `@@` im Text wird zu `@`.
+
 ## 0.3.2 (2026-12-13)
 
 - **Verlorene Umlaute:** Schreibt eine Datei selbst „�“, weil ein Programm Umlaute und Akzente vorher

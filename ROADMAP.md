@@ -5,7 +5,7 @@
 Ziel: Eine Desktop-App für Linux, die Ancestry-GEDCOM-Dateien tolerant einliest, über Dashboard,
 Statistik, Karte und Graph auf Anforderung erschließt und Re-Importe ohne Verlust eigener Daten übersteht.
 
-Stand: 2026-12-13
+Stand: 2026-12-14
 
 ## E1: Oberflächen-Gerüst
 
@@ -66,7 +66,7 @@ Voraussetzung: E2
 - [x] T45 Auswahl unten in der rechten Seitenleiste statt als Leiste über den Ansichten
 - [x] T42 Statistik: Mindestzahlen, Fälle je Balken und Hinweis bei zu wenigen Fällen
 - [x] T43 Statistik: Karten auf ehrliche Aussagen umstellen
-- [ ] T44 Statistik: Karte Vollständigkeit der Erfassung
+- [x] T44 Statistik: Karte Vollständigkeit der Erfassung
 
 Prüfung: Jede Zahl führt per Klick zu den Personen dahinter; Unsicheres ist ausgewiesen; die Übersicht erfüllt `docs/uebersicht.md` Abschnitt 7.
 
@@ -175,6 +175,58 @@ Ziel: Eine fertige Fassung ohne große neue Funktionen: Halbfertiges abgeschloss
 - [x] T85 Anleitung für Nutzer, Changelog und Version
 
 Prüfung: Ein frischer Rechner unter Linux und Windows installiert FamilyDeck und öffnet beide Beispieldateien; jede Ansicht läuft ohne Fehler, und kein Hinweis verspricht, was es schon gibt.
+
+## E13: Große Datenmengen
+
+Status: offen
+
+Ziel: Auch Dateien mit weit über 100.000 Personen bleiben benutzbar; was dafür zu teuer ist, ist ab einer Größe abgeschaltet oder begrenzt und sagt, warum.
+
+- [ ] T103 Leistung bei sehr großen Dateien
+- [ ] T98 Baum bei sehr großen Dateien
+- [ ] T99 „Prüfen“ bei sehr vielen Befunden
+
+Prüfung: Mit einer Datei von rund 200.000 Personen öffnet jede Ansicht in vertretbarer Zeit oder ist mit Grund abgeschaltet; nichts hängt.
+
+## E14: Unplausible Daten
+
+Status: in Arbeit
+
+Ziel: Frühe, sagenhafte, zukünftige und unglaubwürdige Angaben verzerren keine Achse, kein Diagramm und keinen Mittelwert; der Nutzer sieht, was ausgeblendet ist, und entscheidet darüber.
+
+- [ ] T106 Was die Auswertungen sonst noch stört: Bestandsaufnahme
+- [ ] T102 Frühe und sagenhafte Daten: beim Import hinweisen und eine Untergrenze wählen lassen
+- [x] T94 Unglaubwürdige Lebensspannen verzerren Diagramme und Mittelwerte
+- [ ] T93 Diagramme bei sehr langer Spanne von Jahren
+
+Prüfung: Eine erfundene Datei mit Jahren vor Christus, einem Jahr in der Zukunft und einer Lebensspanne von 1.500 Jahren zeigt lesbare Achsen und ehrliche Zahlen; der Dialog nach dem Import nennt die Fälle.
+
+## E15: Prüfen und Korrigieren
+
+Status: offen
+
+Ziel: Befunde aus „Prüfen“ lassen sich halbautomatisch und im Stapel berichtigen, und die Berichtigungen kommen, soweit das Zielsystem es zulässt, zurück nach Ancestry und in andere Programme.
+
+Voraussetzung: E10 (Berichtigungen als eigene Daten, T71)
+
+- [ ] T83 Manuelle Eingriffe jeder Art als Ganzes konzipieren
+- [ ] T104 Halbautomatische Korrekturen und Stapeländerungen
+- [ ] T105 Berichtigte Daten zurück in Zielsysteme (Ancestry und andere)
+
+Prüfung: Eine Gruppe gleichartiger Befunde einer Beispieldatei lässt sich mit Vorschau in einem Schritt berichtigen und zurücknehmen; ein Zielsystem nimmt die Kopie an; die GEDCOM-Datei ist unverändert.
+
+## E16: Erprobung mit Nutzern
+
+Status: offen
+
+Ziel: Echte Nutzer testen FamilyDeck mit ihren eigenen Dateien und melden zurück, was nicht geht.
+
+Voraussetzung: E9 (Windows-Installer), damit auch Windows-Nutzer mitmachen können
+
+- [ ] T107 Webseite um FamilyDeck erweitern
+- [ ] T108 Testnutzer gewinnen: in Foren um Unterstützung bitten
+
+Prüfung: Mehrere Tester außerhalb des Projekts haben FamilyDeck mit eigenen Dateien benutzt, und ihre Rückmeldungen stehen als Befunde in `TODO.md`.
 
 ## Später
 

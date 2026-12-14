@@ -2,6 +2,7 @@
 // of children in the first bar. A pale point is a step whose people may still live, or one with too
 // few people for a firm word. A bar leads to the people who died at that age.
 
+import { MAX_AGE } from "../../age";
 import { Legend, LineChart, StackBars, type LinePoint, type StackStep } from "../../components/Charts";
 import { one } from "../../select";
 import { t } from "../../i18n";
@@ -19,7 +20,7 @@ export function LifeFigure({ pic, large }: { pic: LifePic; large: boolean }) {
   const { bars, centuries } = pic.deaths;
   const series = centuries.map((c, i) => ({ name: t("born {c}–{d}", { c, d: c + 99 }), color: centuryColor(i, centuries.length) }));
   const deaths: StackStep[] = bars.map((x) => {
-    const range = x.hi >= 130 ? `${x.lo}+` : `${x.lo}–${x.hi}`;
+    const range = x.hi >= MAX_AGE ? `${x.lo}+` : `${x.lo}–${x.hi}`;
     const { title, ...on } = leap({ view: "people", sel: { crit: { age: { v: [x.lo, x.hi] } } } });
     const per = centuries.map((c, i) => (x.by[i] ? `${c}: ${x.by[i]}` : "")).filter(Boolean).join(", ");
     return { label: range, vals: x.by, tip: `${t("Died at {range} years: {n}", { range, n: x.n })}${per ? ` (${t("born")} ${per})` : ""} · ${title}`, on };

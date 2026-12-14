@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import { setData } from "./data";
 import { get, update } from "./store";
 import { grown } from "./testdata/families";
+import { readSel } from "./actions";
 import { reviewOf } from "./review";
 import { count, jump, match, regionPath, setSel, undo } from "./select";
 
@@ -76,6 +77,19 @@ test("the review finds what cannot be, and only where the dates are exact", () =
   father.famc = own.id;
   expect(kinds(a.id)).toContain("Own ancestor");
   expect(reviewOf(x).length).toBeGreaterThan(before);
+});
+
+test("the review names a life over 120 years apart from one over 100", () => {
+  const x = grown();
+  const p = x.P.find((q) => q.by != null && q.dy != null)!;
+  const kinds = (dy: number) => (Object.assign(p, { dy, dq: "exact" }), reviewOf(x).filter((r) => r.p === p.id).map((r) => r.kind).filter((k) => /100|120/.test(k)));
+  expect(kinds(p.by! + 121)).toEqual(["Life span over 120 years"]);
+  expect(kinds(p.by! + 120)).toEqual(["Older than 100 years"]);
+  expect(kinds(p.by! + 100)).toEqual([]);
+});
+
+test("a group saved under the old name of an area still finds its people", () => {
+  expect(readSel({ region: ["room", "Raum um Bremen"], move: ["around A", "around B"], surname: "around X" })).toEqual({ region: ["room", "~ Bremen"], move: ["~ A", "~ B"], surname: "around X" });
 });
 
 test("the review finds a place far off the way of a life, and leaves a real move alone", () => {

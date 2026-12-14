@@ -13,9 +13,10 @@ const LINES_KEPT: usize = 100;
 
 /// Standard tags FamilyDeck has no use for yet: record numbers, change stamps, restrictions, phonetic
 /// variants. Kept, not reported.
-const KEPT: [&str; 22] = [
+const KEPT: [&str; 31] = [
     "RIN", "REFN", "AFN", "RFN", "CHAN", "RESN", "SUBM", "ANCI", "DESI", "ALIA", "ASSO", "FONE", "ROMN", "ADDR", "PHON", "EMAIL", "FAX",
-    "WWW", "AGNC", "FORM", "MAP", "CREA",
+    "WWW", "AGNC", "FORM", "MAP", "CREA", // 7.0: ids at other services, remarks to a value, translations, "did not happen"
+    "UID", "EXID", "PHRASE", "TRAN", "LANG", "MIME", "NO", "TIME", "ROLE",
 ];
 
 fn individual(tag: &str) -> Option<EventKind> {
@@ -189,7 +190,10 @@ impl<'a> Reader<'a> {
         if let Some(p) = n.pointer() {
             l.xref = Some(p.to_owned());
             for k in &n.children {
-                if !common::media_link(k, &mut l) && !self.d.media_link(k, &mut l) {
+                // 7.0: a title for this one use; the medium has its own
+                if k.tag == "TITL" {
+                    *self.tree.reading.kept.entry(format!("{below}.TITL")).or_default() += 1;
+                } else if !common::media_link(k, &mut l) && !self.d.media_link(k, &mut l) {
                     self.rest(&below, k);
                 }
             }
@@ -279,6 +283,7 @@ impl<'a> Reader<'a> {
         for k in &n.children {
             match k.tag.as_str() {
                 "DATE" => e.date = dated(k),
+                "SDATE" => e.sort_date = dated(k),
                 "PLAC" => {
                     e.place = text(k);
                     self.leaf(&path, k);

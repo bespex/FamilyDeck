@@ -332,12 +332,12 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
       PLACES[x.id] = { id: x.id, name, full: x.text === name ? undefined : x.text, region: NO_REGION, lat: c?.lat ?? null, lon: c?.lon ?? null, levels: {} };
     });
   const event = (e: DatasetEvent): Ev => ({ ...eventOf(e), pl: original ? (e.placeText ?? null) : e.place });
-  // A room is named after its main place (docs/raeume.md): "Raum um X", at the size asked now
+  // A room is named after its main place (docs/raeume.md): "~ X", at the size asked now
   const fine = get().roomFine;
   if (!original) raw.places.forEach((p) => {
     const name = p.parts.find((x) => x) ?? p.name;
     const main = p.rooms?.[fine];
-    const levels: Place["levels"] = { ...(p.levels ?? {}), ...(main ? { room: t("around {place}", { place: curatedName[main] ?? main }) } : {}) };
+    const levels: Place["levels"] = { ...(p.levels ?? {}), ...(main ? { room: t("~ {place}", { place: curatedName[main] ?? main }) } : {}) };
     PLACES[p.id] = {
       id: p.id,
       name,

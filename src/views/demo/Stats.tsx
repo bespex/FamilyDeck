@@ -3,10 +3,15 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import { MAX_AGE, tooLong } from "../../age";
+import { Completeness } from "../../components/Complete";
 import { BarChart, Card, carries, Few, HBars, Legend, type BarGroup } from "../../components/Charts";
-import { data, NO_REGION } from "../../data";
+import { data, NO_REGION, THIS_YEAR } from "../../data";
 import { centuryColor, deathAges } from "../../overview/modules/life";
-import { MIN_GROUP, MIN_MOVE } from "../../overview/model";
+import { MIN_GROUP, MIN_MOVE, MIN_THIN } from "../../overview/model";
+import { leap } from "../../overview/Say";
+import { TOO_LONG } from "../../review";
+import { completeness } from "../../stats/complete";
 import { LevelSwitch, PlaceModeSwitch } from "../../components/Selection";
 import { addCrit, atLevel, filter, fmtN, nm, selected, startPerson } from "../../select";
 import { familySizes, lifeSpans, marriageAges, SIZES, spread, STEP } from "../../stats/model";
@@ -61,6 +66,15 @@ export function Stats() {
     f: range(x.b),
     tip: `${span(x.b)}: ${t("median {m} years, middle half {a}–{b}", { m: Math.round(x.mid ?? 0), a: Math.round(x.range?.[0] ?? 0), b: Math.round(x.range?.[1] ?? 0) })} · ${cases(x.people.length)}`,
   }));
+  // Lives too long to be true: no figure counts them, the review names them
+  const long = tooLong(ps);
+  const longNote = long > 0 && (
+    <>
+      {" · "}
+      <button className="lnk" {...leap({ review: TOO_LONG })}>{t("{n} lives over {max} years left out", { n: fmtN(long), max: MAX_AGE })}</button>
+    </>
+  );
+  const comp = completeness(d, ps, THIS_YEAR);
   const lifeAge = (id: string) => t("{n} years", { n: (PI[id]?.dy ?? 0) - (PI[id]?.by ?? 0) });
 
   // Ages at death as recorded: no rate of child mortality, the files seldom hold all children
@@ -139,7 +153,7 @@ export function Stats() {
     <div className="grid">
       <Card title={t("Life span (who reached the age of 5)")} span="s6" note={t("Life span")} foot={
           <>
-            {t("median and middle half, by year of birth · without uncertain dates of death · direct ancestors all lived to have children and lift the figures")}{" "}
+            {t("median and middle half, by year of birth · without uncertain dates of death · direct ancestors all lived to have children and lift the figures")}{longNote}{" "}
             <span className="seg mini">
               <button className={noAncestors ? undefined : "on"} onClick={() => setNoAncestors(false)}>{t("all")}</button>
               <button className={noAncestors ? "on" : undefined} onClick={() => setNoAncestors(true)}>{t("without direct ancestors")}</button>
@@ -152,9 +166,9 @@ export function Stats() {
           <Few text={t("Too few cases for a statement: {n} lives with both years. The cases one by one:", { n: fmtN(spans.reduce((n, x) => n + x.people.length, 0)) })} points={dots(spans.flatMap((x) => x.people), lifeAge)} />
         )}
       </Card>
-      <Card title={t("Age at death")} span="s6" note={t("Age at death")} foot={t("everyone whose years of birth and death are known")}>
+      <Card title={t("Age at death")} span="s6" note={t("Age at death")} foot={<>{t("everyone whose years of birth and death are known")}{longNote}</>}>
         {centuries.length > 1 && <Legend series={centuries} />}
-        <BarChart groups={deaths.bars.map((x) => { const range = x.hi >= 130 ? `${x.lo}+` : `${x.lo}–${x.hi}`; return { label: range, vals: x.by, on: { onClick: () => addCrit("age", [x.lo, x.hi]) }, tip: t("Died at {range} years: {n}", { range, n: x.n }) }; })} series={centuries} h={124} labelEvery={1} />
+        <BarChart groups={deaths.bars.map((x) => { const range = x.hi >= MAX_AGE ? `${x.lo}+` : `${x.lo}–${x.hi}`; return { label: range, vals: x.by, on: { onClick: () => addCrit("age", [x.lo, x.hi]) }, tip: t("Died at {range} years: {n}", { range, n: x.n }) }; })} series={centuries} h={124} labelEvery={1} />
       </Card>
       <Card title={t("Age at marriage")} span="s6" note={t("Age at marriage")} foot={t("median and middle half per sex, by year of the marriage · cases under each bar")}>
         {carries(marrBars) ? (
@@ -176,7 +190,10 @@ export function Stats() {
           <Few text={t("Too few cases for a statement: {n} families whose wife reached 45. The cases one by one:", { n: fmtN(famWives.length) })} points={dots(famWives, (id) => t("born {y}", { y: yearOf(id) }))} />
         )}
       </Card>
-      <Card title={t("Moves between regions")} span="s6" note={t("Moves between regions")} foot={`${t("from consecutive places of one person: stations on record, not the route")} · ${t("only moves of at least {n} people", { n: MIN_MOVE })}${fewMoves ? ` · ${t("{n} more ways with fewer", { n: fmtN(fewMoves) })}` : ""}`}>
+      <Card title={t("How complete the record is")} span="s6" note={t("How complete the record is")} foot={`${t("share of the people of each {n} years, by the first year on record · without death only who can no longer live · pale: fewer than {min} people · a click shows who lacks it", { n: comp.step, min: MIN_THIN })}${comp.outside ? ` · ${t("{n} people without a year", { n: fmtN(comp.outside) })}` : ""}`}>
+        <Completeness c={comp} />
+      </Card>
+      <Card title={t("Moves between regions")} span="s6" note={t("Moves between regions")} foot={`${t("from the parents' centre of life to the person's own, at most one move each")} · ${t("only moves of at least {n} people", { n: MIN_MOVE })}${fewMoves ? ` · ${t("{n} more ways with fewer", { n: fmtN(fewMoves) })}` : ""}`}>
         {bigMoves.length ? (
           <HBars items={bigMoves.slice(0, 10).map(([k, n]) => ({ label: k, n, f: ["region", atLevel(k.split(" → ")[1])], tip: t("Click: the region of arrival as filter") }))} />
         ) : (

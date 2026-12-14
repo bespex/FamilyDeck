@@ -1,6 +1,7 @@
 // Births on record per decade as an area. The picture takes the room the layout gives it;
 // the years stand below as text, so stretching it does not distort them.
 
+import { Completeness } from "../../components/Complete";
 import { Legend } from "../../components/Charts";
 import { t } from "../../i18n";
 import type { WhenPic } from "../modules/when";
@@ -34,6 +35,12 @@ export function WhenFigure({ pic, large }: { pic: WhenPic; large: boolean }) {
       <div className="axis">
         {ds.map((d, i) => (d.d % every === 0 ? <span key={d.d} className={i === 0 ? "first" : undefined} style={{ left: `${(x(i) / n) * 100}%` }}>{d.d}</span> : null))}
       </div>
+      {large && (
+        <>
+          <div className="cap">{t("How complete the record is")}</div>
+          <Completeness c={pic.complete} />
+        </>
+      )}
     </div>
   );
 }

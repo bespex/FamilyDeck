@@ -6,16 +6,24 @@
 mod ansel;
 pub mod date;
 pub mod dialect;
+mod forms;
 pub mod meaning;
 pub mod records;
 pub mod scan;
 
 pub use dialect::Id as Dialect;
 pub use meaning::interpret;
-pub use records::{Document, Node, Problem, Report, read};
+pub use records::{Document, Node, Problem, Report};
 pub use scan::{Dates, Family, Header, Meaning, MediaRef, Person, Scan, scan};
 
 use encoding_rs::{UTF_16BE, UTF_16LE, WINDOWS_1252};
+
+/// A file as records, whatever version of GEDCOM wrote it (`forms`).
+pub fn read(bytes: &[u8]) -> Document {
+    let mut doc = records::read(bytes);
+    forms::settle(&mut doc);
+    doc
+}
 
 /// How the bytes were turned into text; shown in the import report.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]

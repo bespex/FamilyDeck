@@ -1,6 +1,7 @@
 // The figures of the statistics view (docs/statistik.md section 4), as values: what is counted, how
 // many cases stand behind each part, and what is left out. Pure, so a test can ask an invented family.
 
+import { age } from "../age";
 import type { Data, Family, Person } from "../data";
 
 /** The middle of the values and the middle half around it: a median says more than a mean where a
@@ -31,9 +32,8 @@ export interface Span {
 export function lifeSpans(ps: Person[], without?: Set<string>): Span[] {
   const by: Record<number, { ages: number[]; people: string[] }> = {};
   ps.forEach((p) => {
-    if (without?.has(p.id) || p.by == null || p.dy == null || p.bq === "none" || p.dq === "none") return;
-    const a = p.dy - p.by;
-    if (a < 5) return;
+    const a = age(p);
+    if (without?.has(p.id) || p.by == null || a == null || a < 5) return;
     const o = (by[bucket(p.by)] ??= { ages: [], people: [] });
     o.ages.push(a);
     o.people.push(p.id);
@@ -92,7 +92,7 @@ export function familySizes(d: Pick<Data, "F" | "PI">, ids: Set<string>, thisYea
   d.F.forEach((f: Family) => {
     const w = f.w != null ? d.PI[f.w] : undefined;
     if (f.y == null || !w || w.by == null || w.bq === "none" || !ids.has(w.id)) return;
-    const reached = w.dy != null && w.dq !== "none" ? w.dy - w.by >= 45 : thisYear - w.by >= 45;
+    const reached = w.dy != null && w.dq !== "none" ? (age(w) ?? 0) >= 45 : thisYear - w.by >= 45;
     if (!reached) return;
     const o = (by[bucket(f.y)] ??= { b: bucket(f.y), n: [0, 0, 0, 0], wives: [] });
     o.n[SIZES.findIndex(([a, z]) => f.ch.length >= a && f.ch.length <= z)]++;

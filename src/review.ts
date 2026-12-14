@@ -1,11 +1,9 @@
 // What looks wrong in a project's data (view "Prüfen", the count in the side bar, the property
 // "Findings of the review"). Rules that speak only where the file is exact enough to prove
 // something: every item names whom it concerns, its kind, and the sentence that says it.
+import { MAX_AGE, yearsLived } from "./age";
 import { data, dataRev, type Data, type Person, type Quality } from "./data";
 import { km, lonLat } from "./map/project";
-
-// Years lived, where birth and death are both dated
-const age = (p: Person) => (p.by != null && p.dy != null && p.bq !== "none" && p.dq !== "none" ? p.dy - p.by : null);
 
 /** Something in the data that looks wrong: whom it concerns, of which kind it is, and the sentence
  *  that says it (a key for `t()` with its values). */
@@ -17,14 +15,17 @@ export interface ReviewItem {
   key: string;
   values: Record<string, number | string>;
 }
+/** A life no one has lived: the figures leave it out and lead here. */
+export const TOO_LONG = "Life span over 120 years";
 /** The kinds of review items, in the order the review lists them. */
-export const REVIEW_KINDS = ["Death before birth", "Born before the mother", "Age of the mother at the birth", "Older than 100 years", "Born after a parent's death", "Births too close together", "Sex does not fit the role", "Own ancestor", "Link without a source", "Detour to a far place", "Born far from the siblings", "Born far from the parents", "Back and forth over long distances"];
+export const REVIEW_KINDS = ["Death before birth", "Born before the mother", "Age of the mother at the birth", TOO_LONG, "Older than 100 years", "Born after a parent's death", "Births too close together", "Sex does not fit the role", "Own ancestor", "Link without a source", "Detour to a far place", "Born far from the siblings", "Born far from the parents", "Back and forth over long distances"];
 
 /** What each rule looks for, in a sentence: the tooltip of a kind says it before the click. */
 export const REVIEW_HELP: Record<string, string> = {
   "Death before birth": "The date of death lies before the date of birth; often digits are swapped.",
   "Born before the mother": "A child is born before its mother.",
   "Age of the mother at the birth": "The mother was under 15 or over 46 at the birth.",
+  [TOO_LONG]: "By the dates the person lived to more than 120: one of the dates is wrong, or two people are mixed up. No average and no chart counts such a life.",
   "Older than 100 years": "By the dates the person lived to more than 100.",
   "Born after a parent's death": "Born after the mother's death, or more than a year after the father's.",
   "Births too close together": "Two children of one mother born less than eight months apart, and not as twins.",
@@ -54,8 +55,9 @@ export function reviewOf(d: Data): ReviewItem[] {
     });
   });
   P.forEach((p) => {
-    const a = age(p);
-    if (a != null && a > 100) out.push({ p: p.id, kind: REVIEW_KINDS[3], key: "Lived to the age of {a}", values: { a } });
+    const a = yearsLived(p);
+    if (a != null && a > MAX_AGE) out.push({ p: p.id, kind: TOO_LONG, key: "{a} years between birth and death: a wrong date, or two people in one?", values: { a } });
+    else if (a != null && a > 100) out.push({ p: p.id, kind: REVIEW_KINDS[4], key: "Lived to the age of {a}", values: { a } });
   });
   // The rules below speak only where the dates are exact: a year that is "about" proves nothing
   const exact = (y: number | null | undefined, q: Quality | undefined) => (y != null && (q ?? "exact") === "exact" ? y : null);
@@ -68,18 +70,18 @@ export function reviewOf(d: Data): ReviewItem[] {
       const born = exact(c.by, c.bq);
       if (born == null) continue;
       const md = w ? exact(w.dy, w.dq) : null, fd = h ? exact(h.dy, h.dq) : null;
-      if (md != null && born > md) out.push({ p: c.id, kind: REVIEW_KINDS[4], key: "Born {n} years after the mother's death", values: { n: born - md } });
+      if (md != null && born > md) out.push({ p: c.id, kind: REVIEW_KINDS[5], key: "Born {n} years after the mother's death", values: { n: born - md } });
       // A father may die before the birth, but not more than a year before
-      else if (fd != null && born > fd + 1) out.push({ p: c.id, kind: REVIEW_KINDS[4], key: "Born {n} years after the father's death", values: { n: born - fd } });
+      else if (fd != null && born > fd + 1) out.push({ p: c.id, kind: REVIEW_KINDS[5], key: "Born {n} years after the father's death", values: { n: born - fd } });
     }
     // Two births of one mother need nine months between them; a day apart at most are twins
     const dated = kids.map((c) => [c, day(c)] as const).filter((x): x is readonly [Person, number] => x[1] != null).sort((a, b) => a[1] - b[1]);
     for (let i = 1; w && i < dated.length; i++) {
       const gap = dated[i][1] - dated[i - 1][1];
-      if (gap > 2 && gap < 240) out.push({ p: dated[i][0].id, kind: REVIEW_KINDS[5], key: "Born {n} months after a sibling", values: { n: Math.max(1, Math.round(gap / 30.44)) } });
+      if (gap > 2 && gap < 240) out.push({ p: dated[i][0].id, kind: REVIEW_KINDS[6], key: "Born {n} months after a sibling", values: { n: Math.max(1, Math.round(gap / 30.44)) } });
     }
     // Entered as the husband but a woman, as the wife but a man. Two of one sex are a couple, not a slip
-    if (h && w ? h.sex === "F" && w.sex === "M" : (h?.sex === "F" && !w) || (w?.sex === "M" && !h)) for (const q of [h, w]) if (q) out.push({ p: q.id, kind: REVIEW_KINDS[6], key: q === h ? "Entered as the husband, but female" : "Entered as the wife, but male", values: {} });
+    if (h && w ? h.sex === "F" && w.sex === "M" : (h?.sex === "F" && !w) || (w?.sex === "M" && !h)) for (const q of [h, w]) if (q) out.push({ p: q.id, kind: REVIEW_KINDS[7], key: q === h ? "Entered as the husband, but female" : "Entered as the wife, but male", values: {} });
   });
   // Somebody among the own ancestors: a loop no family can have
   const parents = (p: Person) => {
@@ -95,7 +97,7 @@ export function reviewOf(d: Data): ReviewItem[] {
       if (q === p) loop = true;
       else if (!seen.has(q.id) && !clean.has(q.id)) seen.add(q.id), todo.push(...parents(q));
     }
-    if (loop) out.push({ p: p.id, kind: REVIEW_KINDS[7], key: "Stands among the own ancestors", values: {} });
+    if (loop) out.push({ p: p.id, kind: REVIEW_KINDS[8], key: "Stands among the own ancestors", values: {} });
     else clean.add(p.id);
   });
   // Whose parents are named without a single source, with many ancestors hanging on that: where
@@ -112,7 +114,7 @@ export function reviewOf(d: Data): ReviewItem[] {
     };
     P.forEach((p) => {
       const n = p.cites === 0 && p.famc ? count(p, 0) : 0;
-      if (n >= 10) out.push({ p: p.id, kind: REVIEW_KINDS[8], key: "No source, and {n} ancestors hang on the link to the parents", values: { n } });
+      if (n >= 10) out.push({ p: p.id, kind: REVIEW_KINDS[9], key: "No source, and {n} ancestors hang on the link to the parents", values: { n } });
     });
   }
   // ---- Where: a place hundreds of kilometres from where the life went on before and after. Mostly
@@ -131,19 +133,19 @@ export function reviewOf(d: Data): ReviewItem[] {
     stopsOf.set(p.id, stops);
     for (let i = 1; i + 1 < stops.length; i++) {
       const a = stops[i - 1], b = stops[i], c = stops[i + 1], far = Math.min(km(a.at, b.at), km(b.at, c.at));
-      if (km(a.at, c.at) <= HOME && far >= FAR && c.y - a.y <= 5) out.push({ p: p.id, place: b.id, kind: REVIEW_KINDS[9], key: "{y}: an event in {place}, {km} km from where the life went on before and after. The wrong place of that name?", values: { y: b.y, place: name(b.id), km: Math.round(far) } });
+      if (km(a.at, c.at) <= HOME && far >= FAR && c.y - a.y <= 5) out.push({ p: p.id, place: b.id, kind: REVIEW_KINDS[10], key: "{y}: an event in {place}, {km} km from where the life went on before and after. The wrong place of that name?", values: { y: b.y, place: name(b.id), km: Math.round(far) } });
     }
     // Hundreds of kilometres there, back and there again: one who emigrates leaps once, one who
     // returns twice. More leaps are mostly two places of one name mixed up, or two people in one
     let leaps = 0;
     for (let i = 1; i < stops.length; i++) if (km(stops[i - 1].at, stops[i].at) >= FAR) leaps++;
-    if (leaps >= 3) out.push({ p: p.id, kind: REVIEW_KINDS[12], key: "{n} leaps of more than {km} km between the places of this life", values: { n: leaps, km: FAR } });
+    if (leaps >= 3) out.push({ p: p.id, kind: REVIEW_KINDS[13], key: "{n} leaps of more than {km} km between the places of this life", values: { n: leaps, km: FAR } });
   });
   F.forEach((f) => {
     const born = f.ch.map((c) => PI[c]).filter((c) => c && exact(c.by, c.bq) != null && lonLat(d.PLACES, c.bp)).map((c) => ({ c, at: lonLat(d.PLACES, c.bp)!, y: c.by! })).sort((a, b) => a.y - b.y);
     for (let i = 1; i + 1 < born.length; i++) {
       const a = born[i - 1], b = born[i], c = born[i + 1], far = Math.min(km(a.at, b.at), km(b.at, c.at));
-      if (km(a.at, c.at) <= HOME && far >= FAR && c.y - a.y <= 8) out.push({ p: b.c.id, place: b.c.bp!, kind: REVIEW_KINDS[10], key: "Born in {place}, {km} km from where the siblings before and after were born. The wrong place of that name?", values: { place: name(b.c.bp!), km: Math.round(far) } });
+      if (km(a.at, c.at) <= HOME && far >= FAR && c.y - a.y <= 8) out.push({ p: b.c.id, place: b.c.bp!, kind: REVIEW_KINDS[11], key: "Born in {place}, {km} km from where the siblings before and after were born. The wrong place of that name?", values: { place: name(b.c.bp!), km: Math.round(far) } });
     }
     // A child born far from where a parent was just before and just after, while the parent did
     // not move: no move explains it. Unless the other parent is on record near the birth
@@ -155,7 +157,7 @@ export function reviewOf(d: Data): ReviewItem[] {
       };
       const there = parents.some((stops) => stops.some((s) => Math.abs(s.y - b.y) <= 5 && km(s.at, b.at) <= HOME));
       const home = parents.map(around).find((s) => s && km(s.at, b.at) >= FAR);
-      if (home && !there && !out.some((r) => r.p === b.c.id && r.kind === REVIEW_KINDS[10])) out.push({ p: b.c.id, place: b.c.bp!, kind: REVIEW_KINDS[11], key: "Born in {place}, {km} km from where a parent was before and after, in {home}. The wrong place of that name?", values: { place: name(b.c.bp!), km: Math.round(km(home.at, b.at)), home: name(home.id) } });
+      if (home && !there && !out.some((r) => r.p === b.c.id && r.kind === REVIEW_KINDS[11])) out.push({ p: b.c.id, place: b.c.bp!, kind: REVIEW_KINDS[12], key: "Born in {place}, {km} km from where a parent was before and after, in {home}. The wrong place of that name?", values: { place: name(b.c.bp!), km: Math.round(km(home.at, b.at)), home: name(home.id) } });
     }
   });
   return out;

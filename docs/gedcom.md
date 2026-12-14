@@ -51,8 +51,25 @@ Der **Bericht** (`Report`) zählt jede Art von Abweichung und nennt die ersten 2
 
 Abgelehnt wird eine Datei nur, wenn sie weder einen Kopf noch einen einzigen Datensatz mit Kennung hat;
 dann legt FamilyDeck auch kein Projekt dafür an. Die Übersicht zeigt den Bericht im Kapitel „Die Datei“ des Steckbriefs (Karte „Einlesen“).
-Die erfundenen Problemdateien liegen in `testdata/problemdateien/`. `@@` im Wert (5.5.1) und die
-Unterschiede von GEDCOM 7.0 löst die Bedeutungsschicht noch nicht auf (`TODO.md`).
+Die erfundenen Problemdateien liegen in `testdata/problemdateien/`.
+
+### Fassungen: 5.5.1 und 7.0
+
+Zwischen Datensätzen und Bedeutung bringt `gedcom/forms.rs` beide Fassungen auf eine Form, für den Durchlauf
+(`scan`) und die Bedeutungsschicht zugleich. Die Originalzeilen (`imp_raw`, Kopie beim Konsolidieren) bleiben.
+Zwei erfundene Dateien mit demselben Inhalt (`testdata/fassungen/`) ergeben dasselbe Modell.
+
+| Form | Umgang |
+|---|---|
+| `@@` in 5.5.1 | jedes wird `@`; sähe der Wert danach wie ein Verweis aus, bleibt er stehen |
+| `@@` in 7.0 (`HEAD.GEDC.VERS` beginnt mit 7) | nur am Anfang einer Zeile verdoppelt, sonst wörtlich |
+| `SNOTE` | wie `NOTE` mit Kennung bzw. Verweis |
+| `PHRASE` | am Datum wie `INT … (…)` bzw. `(…)`; am leeren `AGE` und bei `OTHER` als Wert; sonst aufbewahrt |
+| Wertelisten in Großbuchstaben (`NAME.TYPE`, `PEDI`, `MEDI`) | klein, wie in 5.5.1 |
+| `FORM` als Medientyp (`image/jpeg`), `FILE` mit `%20` | `jpg`; örtliche Pfade entschlüsselt, Webadressen nicht |
+| `@VOID@` | kein Verweis und keine Abweichung im Bericht |
+| `UID`, `SDATE`, `CROP` | Schlüssel fürs Wiedererkennen, Datum zum Sortieren, Bildausschnitt |
+| `EXID`, `NO`, `TRAN`, `LANG`, `MIME` | bekannt und nur aufbewahrt |
 
 ### Bedeutung und Dialekt
 

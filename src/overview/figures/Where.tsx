@@ -20,7 +20,7 @@ const MOVE_TIP: Record<MoveKind, string> = {
   abroad: "Born at home, died or last living in another country",
   in: "Born in another country of today, ended up at home",
   far: "More than 50 km within a country, by province",
-  near: "From one room or district to the next one",
+  near: "From one area or district to the next one",
   line: "The way of a family line over its generations",
 };
 

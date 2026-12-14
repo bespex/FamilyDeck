@@ -10,6 +10,7 @@ import { openMap, type MapService } from "./backend";
 import { shownTwice } from "./tree/model";
 import { PLACE_FACTS } from "./map/facts";
 import { km, lonLat } from "./map/project";
+import { age } from "./age";
 import { criterion, holds, kinOf } from "./criteria/model";
 import { farMove, relocation } from "./moves";
 import { lineOf, lines } from "./lines";
@@ -80,7 +81,7 @@ export function regionPath(p: Person): string[] {
 export function regionName(r: string, level: RegionLevel = get().regionLevel): string {
   return r === NO_REGION ? t("without {level}", { level: t(LEVEL_NAME[level]) }) : r;
 }
-export const LEVEL_NAME: Record<RegionLevel, string> = { room: "Room", region: "District", land: "Province" };
+export const LEVEL_NAME: Record<RegionLevel, string> = { room: "Area", region: "District", land: "Province" };
 /** A region on the level the views ask now, as a condition keeps it. */
 export const atLevel = (r: string): [RegionLevel, string] => [get().regionLevel, r];
 /** A region condition as stored; groups saved before T39 hold the name alone, read on the land. */
@@ -303,7 +304,7 @@ export function chip<K extends SelKey>(k: K, v: NonNullable<Sel[K]>): [string, s
       return [t("Name"), v as string];
     case "region": {
       const [level, name] = regionCond(v as Sel["region"]);
-      // "Raum um X" says its level itself
+      // "~ X" says its level itself
       if (level === "room" && name !== NO_REGION) return [regionName(name, level), ""];
       return [t(LEVEL_NAME[level]), regionName(name, level)];
     }
@@ -596,8 +597,6 @@ export interface Metrics {
   occ: string;
 }
 
-/** Years between birth and death, where both are known. */
-export const age = (p: Person) => (p.by != null && p.dy != null && p.bq !== "none" && p.dq !== "none" ? p.dy - p.by : null);
 /** A partner's age at the marriage. */
 const marriedAt = (f: Family, id: string | null) => {
   const p = id != null ? data().PI[id] : undefined;
@@ -611,13 +610,13 @@ export function metrics(ps: Person[]): Metrics {
   const fs = F.filter((f) => has(set, f.h) || has(set, f.w));
   const ages = ps.map(age).filter(known);
   // Whose end is known: died at a known age, or alive
-  const fates = ps.filter((p) => p.by != null && p.bq !== "none" && (p.dy != null || p.living));
+  const fates = ps.filter((p) => p.by != null && p.bq !== "none" && (age(p) != null || p.living));
   return {
     n: ps.length,
     fam: fs.length,
     // Life span only of those who reached five: child mortality is a figure of its own (P6)
     life: avg(ages.filter((a) => a >= 5)),
-    infant: fates.length ? fates.filter((p) => p.dy != null && p.dy - p.by! < 5).length / fates.length : null,
+    infant: fates.length ? fates.filter((p) => (age(p) ?? 5) < 5).length / fates.length : null,
     marrM: avg(fs.filter((f) => has(set, f.h)).map((f) => marriedAt(f, f.h)).filter(known)),
     marrF: avg(fs.filter((f) => has(set, f.w)).map((f) => marriedAt(f, f.w)).filter(known)),
     kids: avg(fs.map((f) => f.ch.length)),

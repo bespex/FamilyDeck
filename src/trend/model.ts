@@ -2,6 +2,7 @@
 // means over a sliding 30 years, so that thin decades do not jump, pale under a minimum (P6). Pure:
 // gets the data and the filtered people, gives numbers.
 
+import { age } from "../age";
 import type { Data, Person } from "../data";
 import { NO_REGION, THIS_YEAR, jobTitles } from "../data";
 import { relocation } from "../moves";
@@ -140,8 +141,8 @@ export function trend(d: Data, people: Person[]): Trend {
 
   const life: [number, number][] = [];
   people.forEach((p) => {
-    const b = born(p);
-    if (b != null && p.dy != null && p.dq !== "none" && p.dy - b >= 5 && p.dy - b < 120) life.push([b, p.dy - b]);
+    const b = born(p), a = age(p);
+    if (b != null && a != null && a >= 5) life.push([b, a]);
   });
 
   const marriage: [number, number][] = [];

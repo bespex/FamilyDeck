@@ -8,9 +8,11 @@
 // families look complete; few children per family mean missing ones.
 
 import type { Data } from "../../data";
-import { age, type Selected } from "../../select";
+import { age, MAX_AGE, tooLong } from "../../age";
+import { TOO_LONG } from "../../review";
+import type { Selected } from "../../select";
 import type { Build, Sentence } from "../model";
-import { bornIn, MIN_GROUP, SAME, year } from "../model";
+import { bornIn, counted, MIN_GROUP, SAME, year } from "../model";
 
 export const STEP = 50;
 /** Before 1900 families had five to seven children; below four per family, children are missing. */
@@ -59,13 +61,13 @@ export interface LifePic {
 }
 
 /** Steps of the ages at death: the first five years apart, as there the deaths of children lie. */
-const DEATH_AGES: [number, number][] = [[0, 4], [5, 9], ...[1, 2, 3, 4, 5, 6, 7, 8].map((d): [number, number] => [d * 10, d * 10 + 9]), [90, 130]];
+const DEATH_AGES: [number, number][] = [[0, 4], [5, 9], ...[1, 2, 3, 4, 5, 6, 7, 8].map((d): [number, number] => [d * 10, d * 10 + 9]), [90, MAX_AGE]];
 
 /** The ages at death of a selection, split by the century of birth; also read by the statistics view. */
 export function deathAges(s: Selected): DeathAges {
   const dated = s.people.flatMap((p) => {
     const a = age(p);
-    return a == null || a < 0 ? [] : [{ a, c: Math.floor(p.by! / 100) * 100 }];
+    return a == null ? [] : [{ a, c: Math.floor(p.by! / 100) * 100 }];
   });
   const centuries = [...new Set(dated.map((x) => x.c))].sort((a, b) => a - b);
   const bars = DEATH_AGES.map(([lo, hi]) => ({ lo, hi, n: 0, by: centuries.map(() => 0) }));
@@ -93,9 +95,9 @@ export function lifeSteps(d: Data, s: Selected, thisYear: number): LifeStep[] {
     const a = age(p);
     if (a != null && a >= 5) o.ages.push(a);
     // Whose end is known: died at a known age, or alive
-    if (p.dy != null || p.living) {
+    if (a != null || p.living) {
       o.fates++;
-      if (p.dy != null && p.dy - y < 5) o.died++;
+      if (a != null && a < 5) o.died++;
     } else o.unknown++;
   });
   // A family belongs to the step of its first known child
@@ -132,7 +134,8 @@ export const life: Build<LifePic> = (d, s, c) => {
     { key: "Life span by year of birth, in steps of {n} years, of those who reached five; pale: too few people, or some may still live.", values: { n: STEP } },
     { key: "Age at death: everyone whose years of birth and death are known." },
   ];
-
+  const long = tooLong(s.people);
+  if (long) basis.push({ key: "{people} over {n} years by their dates not counted.", values: { people: counted(long, "person", "people", { review: TOO_LONG }), n: MAX_AGE } });
 
   // Life span: the first against the last step that says enough
   const firm = steps.filter((x) => !x.open && x.lifeN >= MIN_GROUP);

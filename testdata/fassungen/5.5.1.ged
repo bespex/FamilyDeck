@@ -1,0 +1,51 @@
+0 HEAD
+1 SOUR Beispielprogramm
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Anna /Beispiel/
+2 TYPE birth
+1 NAME Änne /Beispiel/
+2 TYPE Rufname
+1 SEX F
+1 _UID 1F2E3D4C
+1 BIRT
+2 DATE INT 14 MAR 1852 (laut Taufbuch)
+2 PLAC Musterdorf, Beispielland
+2 SOUR @S1@
+3 PAGE Seite 4
+1 BAPM
+2 DATE (am Ostersonntag)
+1 DEAT
+2 DATE @#DJULIAN@ 3 MAR 1900
+2 AGE etwa 48
+1 RESI
+2 ADDR Hof @@ Mühle
+2 NOTE @N1@
+1 FAMC @F1@
+2 PEDI adopted
+1 NOTE Schreiben an anna@@example.org
+2 CONT @@anna schreibt zurück
+1 NOTE @N1@
+1 OBJE @O1@
+0 @I2@ INDI
+1 NAME Karl /Beispiel/
+1 SEX M
+1 FAMS @F1@
+0 @F1@ FAM
+1 HUSB @I2@
+1 CHIL @I1@
+1 MARR
+2 DATE BET 1848 AND 1850
+0 @N1@ NOTE Gemeinsame Notiz
+1 CONT mit zweiter Zeile
+0 @S1@ SOUR
+1 TITL Taufbuch
+0 @O1@ OBJE
+1 FILE Medien/Taufe Anna.jpg
+2 FORM jpg
+3 TYPE photo
+2 TITL Taufe
+0 TRLR

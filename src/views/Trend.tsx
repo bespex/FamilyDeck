@@ -325,12 +325,24 @@ function Stack({ sh, pick, tall, ...axis }: Axis & { sh: Shares; pick: (name: st
   );
 }
 
+/** Where a line's emigrants went, as long as the room allows: every state, the first and how many
+ *  more, or only the number of people. */
+function abroadText(l: Line, room: number): string {
+  const [first, ...more] = l.abroad;
+  const all = `→ ${l.abroad.map((a) => `${a.to} ${a.n}`).join(", ")}`;
+  const fits = (s: string) => s.length * 6.3 <= room;
+  if (fits(all)) return all;
+  const short = `→ ${first.to} ${first.n}${more.length ? ` +${more.reduce((n, a) => n + a.n, 0)}` : ""}`;
+  return fits(short) ? short : `→ ${l.abroad.reduce((n, a) => n + a.n, 0)}`;
+}
+
 /** Each line as a row of bands on the axis of decades: one band per stretch of its way, from the
  *  start of its generations to the start of the next stretch. */
 function LineBands({ lines: ls, decs, at }: { lines: Line[]; decs: number[]; at: number }) {
   const [ref, { w }] = useSize<HTMLDivElement>();
-  const LABEL = 150, ROW = 26;
-  const y0 = decs[0], span = decs.length * STEP, inner = Math.max(1, w - LABEL);
+  // Emigrants stand behind the last band of their line; the margin holds at least their number
+  const LABEL = 150, ROW = 26, MARGIN = ls.some((l) => l.abroad.length) ? 44 : 0;
+  const y0 = decs[0], span = decs.length * STEP, inner = Math.max(1, w - LABEL - MARGIN);
   const x = (y: number) => LABEL + Math.max(0, Math.min(1, (y - y0) / span)) * inner;
   // One colour per region over all rows, so the same region looks the same in every line
   const regions = [...new Set(ls.flatMap((l) => l.way.map((s) => s.region)))];
@@ -342,6 +354,8 @@ function LineBands({ lines: ls, decs, at }: { lines: Line[]; decs: number[]; at:
           {ls.map((l, i) => {
             const top = i * ROW + 2;
             const way = l.way.filter((s) => s.y0 != null);
+            const last = way[way.length - 1];
+            const end = last ? x(Math.max(last.y1! + 30, last.y0! + 20)) : LABEL;
             return (
               <g key={l.id}>
                 <text x={0} y={top + 16} className="lname go" {...filter("line", l.id)}>
@@ -364,8 +378,9 @@ function LineBands({ lines: ls, decs, at }: { lines: Line[]; decs: number[]; at:
                   );
                 })}
                 {l.abroad.length > 0 && (
-                  <text x={Math.min(w - 4, x((l.abroad[0].y1 ?? way[way.length - 1]?.y1 ?? y0) + 10))} y={top + 16} className="labroad" textAnchor="end">
-                    {`→ ${l.abroad.map((a) => `${a.to} ${a.n}`).join(", ")}`}
+                  <text x={end + 5} y={top + 16} className="labroad">
+                    <title>{abroadText(l, Infinity)}</title>
+                    {abroadText(l, w - end - 5)}
                   </text>
                 )}
               </g>

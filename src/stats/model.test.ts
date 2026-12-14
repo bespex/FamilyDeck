@@ -1,5 +1,11 @@
 import { expect, test } from "vitest";
 import type { Family, Person } from "../data";
+import { MAX_AGE, tooLong } from "../age";
+import "../criteria/list";
+import { grown } from "../testdata/families";
+import { match } from "../select";
+import { setData } from "../data";
+import { completeness, lacking, MARKS } from "./complete";
 import { familySizes, lifeSpans, marriageAges, spread } from "./model";
 
 const person = (id: string, by: number | null, dy: number | null): Person => ({ id, by, dy, bq: by == null ? "none" : "exact", dq: dy == null ? "none" : "exact" }) as unknown as Person;
@@ -28,4 +34,41 @@ test("ages at marriage per partner and families only when the wife reached 45", 
   // The second wife died at 20: her family had no time to grow and is not counted
   const sizes = familySizes({ F, PI }, ids, 2026);
   expect(sizes).toEqual([{ b: 1800, n: [0, 0, 0, 1], wives: ["w"] }]);
+});
+
+test("a life over the limit, or one that ends before it began, counts in no figure", () => {
+  const ps = [person("a", 1800, 1860), person("b", 1800, 1800 + MAX_AGE), person("c", 1800, 1801 + MAX_AGE), person("d", -800, 700), person("e", 1800, 1750)];
+  expect(lifeSpans(ps).flatMap((s) => s.people)).toEqual(["a", "b"]);
+  expect(tooLong(ps)).toBe(2);
+});
+
+test("the completeness counts whom a click on the missing part finds", () => {
+  const d = grown();
+  setData(d);
+  // One without birth but with a death, one without any year
+  const gone = d.P.find((p) => p.by != null && p.dy != null)!;
+  const none = d.P.find((p) => p !== gone && p.by != null)!;
+  gone.ev = gone.ev.filter((e) => e.t !== "BIRT");
+  Object.assign(gone, { by: null, bq: "none" });
+  Object.assign(none, { by: null, bq: "none", dy: undefined, ev: [] });
+  const c = completeness(d, d.P, 2026);
+  expect(c.outside).toBe(1);
+  expect(c.all.birth.lack).toBe(1);
+  let seen = 0;
+  for (const { id } of MARKS)
+    for (const s of c.steps) {
+      const found = d.P.filter((p) => match(p, { crit: lacking(id, s.from, c.step) })).length;
+      expect(found, `${id} ${s.from}`).toBe(s.marks[id].lack);
+      seen += found;
+    }
+  expect(seen).toBeGreaterThan(0);
+  setData(null);
+});
+
+test("the steps grow with the span, so that each stays wide enough to hit", () => {
+  const d = { FI: {}, PI: {} };
+  const ps = [-550, 1200, 1999, 2850].map((y) => ({ ...person(String(y), y, null), ev: [] }) as unknown as Person);
+  const c = completeness(d, ps, 2026);
+  expect([c.step, c.steps[0].from, c.outside]).toEqual([100, -600, 1]);
+  expect(c.steps.length).toBeLessThanOrEqual(48);
 });

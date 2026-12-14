@@ -609,6 +609,15 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .say { font-size: 15px; line-height: 1.5; color: var(--sx-ink-2); margin: 0 0 12px }
 .basis { margin-top: 10px; font-size: 12px; color: var(--sx-ink-3) }
 .basis b { font-weight: 500; color: var(--sx-ink-2) }
+/* How well each time is on record: a band per mark, filled as far as it is there */
+.complete { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 12px }
+.complete .names { display: flex; flex-direction: column }
+.complete .names button { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px }
+.complete .names button:disabled { color: inherit; cursor: default; text-decoration: none }
+.complete .names b { font-variant-numeric: tabular-nums }
+.complete .lack { fill: color-mix(in srgb, var(--sx-ink-3) 22%, var(--sx-field)) }
+.complete .there { fill: var(--sx-accent) }
+.complete .g:hover .lack { fill: color-mix(in srgb, var(--sx-ink-3) 45%, var(--sx-field)) }
 .linebox { flex: 1; min-height: 0; position: relative }
 .linebox > svg { position: absolute; inset: 0; display: block }
 .chart.line text.v { fill: var(--sx-ink-2); font-size: 11px }

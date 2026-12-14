@@ -1,0 +1,61 @@
+0 HEAD
+1 GEDC
+2 VERS 7.0
+1 SOUR Beispielprogramm
+0 @I1@ INDI
+1 NAME Anna /Beispiel/
+2 TYPE BIRTH
+1 NAME Änne /Beispiel/
+2 TYPE OTHER
+3 PHRASE Rufname
+1 SEX F
+1 UID 1F2E3D4C
+1 EXID 4711
+2 TYPE https://example.org/person
+1 NO NATU
+1 BIRT
+2 DATE 14 MAR 1852
+3 PHRASE laut Taufbuch
+2 PLAC Musterdorf, Beispielland
+2 SOUR @S1@
+3 PAGE Seite 4
+1 BAPM
+2 DATE
+3 PHRASE am Ostersonntag
+1 DEAT
+2 DATE JULIAN 3 MAR 1900
+2 AGE
+3 PHRASE etwa 48
+1 RESI
+2 ADDR Hof @ Mühle
+2 SNOTE @N1@
+1 FAMC @F1@
+2 PEDI ADOPTED
+1 NOTE Schreiben an anna@example.org
+2 CONT @@anna schreibt zurück
+1 SNOTE @N1@
+1 OBJE @O1@
+2 TITL Anna als Täufling
+0 @I2@ INDI
+1 NAME Karl /Beispiel/
+1 SEX M
+1 FAMS @F1@
+1 OBJE @VOID@
+0 @F1@ FAM
+1 HUSB @I2@
+1 WIFE @VOID@
+2 PHRASE unbekannte Mutter
+1 CHIL @I1@
+1 CHIL @VOID@
+1 MARR
+2 DATE BET 1848 AND 1850
+0 @N1@ SNOTE Gemeinsame Notiz
+1 CONT mit zweiter Zeile
+0 @S1@ SOUR
+1 TITL Taufbuch
+0 @O1@ OBJE
+1 FILE Medien/Taufe%20Anna.jpg
+2 FORM image/jpeg
+3 MEDI PHOTO
+2 TITL Taufe
+0 TRLR

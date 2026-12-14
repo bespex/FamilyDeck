@@ -23,6 +23,11 @@ Je Hersteller eine erfundene Datei mit allen Eigenheiten, die `docs/gedcom.md` f
 | `ancestry.ged` | Ancestry-Export: eigene Ereignisse (`_EMPLOY`, `_DCAUSE`, `_MILT`, `_FUN`), `EVEN` mit `TYPE`, beide Formen von `_APID`, Tags (`_MTTAG`, `_MTCAT`), Weblink (`_WLNK`), Medium ohne Datei mit `_PRIM` und `_CROP`, `_FREL`/`_MREL`/`_SREL`, ein unbekanntes Tag |
 | `rootsmagic.ged` | RootsMagic-Export (BOM, CRLF): `_UID`, `_AMTID`, Ereignis mit `_PRIM`, `_PROOF`, `_SDATE` und Ortsdetail (`ADDR`), `EVEN` mit `TYPE`, `_DNA`, zwei Adressen, `_WEBTAG` an Person und Beleg, eingebettete Medien mit `_TYPE`, `_DATE`, `_SCBK` (ein Wine-Pfad `Z:\…`, ein relativer), Quelle mit `_SUBQ`, `_BIBL`, `_TMPLT`, Datensätze `_EVDEF` und `_STMPLT`, ein unbekanntes Tag |
 
+## `fassungen/`
+
+Dieselbe erfundene Familie als GEDCOM 5.5.1 (`5.5.1.ged`, mit `@@`) und 7.0 (`7.0.ged`, mit `SNOTE`, `PHRASE`, `EXID`,
+`@VOID@`, Medientypen). Beide müssen dasselbe Modell ergeben: `crates/familydeck-core/tests/versions.rs`.
+
 ## `orte/`
 
 `orte.ged`: invented people whose place texts mix levels the way real exports do (docs/orte.md section 1):

@@ -59,7 +59,7 @@ media (ganze Breite, niedrig)
 
 | Modul | Ansicht | Bild Kompakt | Bild Steckbrief | Elemente und ihre Eingrenzung |
 |---|---|---|---|---|
-| `when` Wann | Verlauf | Geburten je Jahrzehnt als Fläche, Sterbefälle als Linie | dasselbe, größer, mit Legende | Jahrzehnt → Lebenszeit im Jahrzehnt |
+| `when` Wann | Verlauf | Geburten je Jahrzehnt als Fläche, Sterbefälle als Linie | dasselbe, größer, mit Legende; darunter die Vollständigkeit der Erfassung (`docs/statistik.md`) | Jahrzehnt → Lebenszeit im Jahrzehnt |
 | `where` Wo | Karte & Zeit | Orte als Kreise, Wanderungen als Bögen (D12), darunter die Regionenfolge als Band | dasselbe, größer | Ort → Details des Ortes in der Seitenleiste (von dort „Personen“, „Auf der Karte“); Bogen → Wanderung; Band-Abschnitt → Region und Zeitraum |
 | `who` Wer | Personen | Personen, Familien, Nachnamen in Schriftgröße nach Häufigkeit | Nachnamen und Berufe als Balken | Zahl → Personen bzw. Familien; Name → Nachname; Beruf → Beruf |
 | `life` Wie sie lebten | Statistik | Lebensspanne ab 5 Jahren je 50 Jahre als Linie; daneben das Sterbealter (0–4, 5–9, dann je zehn Jahre, 90+) als Balken, gestapelt nach Jahrhundert der Geburt (älter heller). Keine Kindersterblichkeit als Bild: Stammbäume erfassen früh gestorbene Kinder selten (in den Beispieldateien 2 bis 3 Kinder je Familie statt 5 bis 7) | dasselbe, größer, mit Legende der Jahrhunderte | Punkt → Geburt im Abschnitt; Balken → Personen dieses Sterbealters |

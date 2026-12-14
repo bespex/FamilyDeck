@@ -24,7 +24,8 @@ erkennt, unabhängig von Verwaltungsgrenzen.
 ## 2. Grundsatz
 
 - **Ein Raum ist eine Gruppe nahe beieinander liegender Orte**, berechnet aus den Koordinaten der Orte
-  im Projekt. Benannt wird er nach dem Ort mit den meisten Ereignissen darin: **„Raum um X“**.
+  im Projekt. Benannt wird er nach dem Ort mit den meisten Ereignissen darin: **„~ X“** (D46), in
+  diesem Dokument auch „Raum um X“ genannt.
 - **Räume ergänzen die Verwaltungsebenen, sie ersetzen sie nicht.** Gegend und Provinz bleiben, was die
   Quelle und das Verzeichnis sagen: nachprüfbar und vertraut. Räume sind eine Auswertung der eigenen
   Daten. Sie sind fein genug für Wanderungen und kennen keine Grenzen.
@@ -197,7 +198,7 @@ gebündelt, was sie erzählt (`src/moves.ts`):
 
 ## 7. Darstellung
 
-- **Name:** „Raum um X“; in engen Feldern nur „um X“, mit Tooltip „Raum um X (Kreis Y), 14 Orte,
+- **Name:** überall „~ X“ (D46), mit Tooltip „~ X (Kreis Y), 14 Orte,
   2 300 Ereignisse“.
 - **Ortsblatt:** Der Raum steht unter Gegend und Provinz, mit seinen Orten und einem Link „Personen im
   Raum“.

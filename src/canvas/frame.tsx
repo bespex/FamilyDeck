@@ -157,12 +157,12 @@ export function PlaceSettings({ children }: { children?: ReactNode }) {
       <QRow on={s.placeMode === "original"} off={s.demo} title="As the file writes them" hint="Every spelling is a place of its own, without regions" run={() => mode("original")} />
       </QGroup>
       <QGroup title="What counts as a region" note="Regions are what “Region of birth”, the filter by region and the moves between regions count. Both choices hold in every view.">
-      <QRow on={s.regionLevel === "room"} off={original || !data().places.some((p) => p.room)} title="Room around a place" hint="Places close together, named after the most frequent; across borders" run={() => level("room")} />
+      <QRow on={s.regionLevel === "room"} off={original || !data().places.some((p) => p.room)} title="Area around a place" hint="Places close together, named after the most frequent; across borders" run={() => level("room")} />
       <QRow on={s.regionLevel === "region"} off={original} title="District or landscape" hint="The narrower level, such as a Landkreis" run={() => level("region")} />
       <QRow on={s.regionLevel === "land"} off={original} title="Province" hint="The wider level: a federal state or province, such as Niedersachsen or Silesia" run={() => level("land")} />
       </QGroup>
       {s.regionLevel === "room" && (
-        <QGroup title="Size of a room" note="Rooms are computed once and kept; compute them anew when places got coordinates.">
+        <QGroup title="Size of an area" note="Areas are computed once and kept; compute them anew when places got coordinates.">
           <div className="qline">
             <QSeg
               value={s.roomFine}

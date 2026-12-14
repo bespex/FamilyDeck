@@ -2,15 +2,19 @@
 // family file cannot give, docs/statistik.md section 4). The sentence names the decade with the most births, and says
 // when the early part of the span holds next to nobody.
 
+import { completeness, type Complete } from "../../stats/complete";
 import type { Build, Sentence } from "../model";
 import { bornIn, counted, year } from "../model";
 
 export interface WhenPic {
   decades: { d: number; births: number }[];
   peak: number | null;
+  /** How well each time is on record; the profile draws it below the births. */
+  complete: Complete;
 }
 
-export const when: Build<WhenPic> = (_d, s, c) => {
+export const when: Build<WhenPic> = (d, s, c) => {
+  const complete = completeness(d, s.people, c.thisYear);
   const births = s.people.map(bornIn).filter((y): y is number => y != null).sort((a, b) => a - b);
   const undated = s.people.length - births.length;
   // One mistyped year (185 for 1850) must not stretch the picture over a thousand years
@@ -31,7 +35,7 @@ export const when: Build<WhenPic> = (_d, s, c) => {
   if (undated) basis.push({ key: "{people} without a date of birth not counted.", values: { people: counted(undated, "person", "people", { view: "people", sel: { quality: "nobirth" } }) } });
   if (outside) basis.push({ key: "{births} outside the years shown.", values: { births: counted(outside, "birth") } });
 
-  if (!peak || !peak.births) return { id: "when", head: { key: "No birth with a year" }, say: [], basis, pic: { decades: [], peak: null } };
+  if (!peak || !peak.births) return { id: "when", head: { key: "No birth with a year" }, say: [], basis, pic: { decades: [], peak: null, complete } };
 
   const say: Sentence[] = [{ key: "{births} at the peak.", values: { births: counted(peak.births, "birth", "births", lived(peak.d)) } }];
   // The early tenth of the span with under 3 % of the people: the file thins out there
@@ -41,5 +45,5 @@ export const when: Build<WhenPic> = (_d, s, c) => {
   if (span >= 100 && early / (births.length - outside) < 0.03)
     say.push({ key: "Before {year} the file knows only {people}.", values: { year: year(cut), people: counted(early, "person", "people", { view: "people", sel: { born: [decades[0].d, cut - 1] } }) } });
 
-  return { id: "when", head: { key: "Most births in the {decade}s", values: { decade: year(peak.d, lived(peak.d)) } }, say, basis, pic: { decades, peak: peak.d } };
+  return { id: "when", head: { key: "Most births in the {decade}s", values: { decade: year(peak.d, lived(peak.d)) } }, say, basis, pic: { decades, peak: peak.d, complete } };
 };

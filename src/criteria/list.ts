@@ -1,6 +1,7 @@
 // The criteria themselves, by the question they answer (docs/baum-filter.md section 2). Each reads
 // one value per person from what the project holds; nothing here knows how it is shown.
 
+import { age } from "../age";
 import { dataRev, regionAt, THIS_YEAR, type Person } from "../data";
 import { reviewOf } from "../review";
 import { regionName, startPerson, STATUS, twice } from "../select";
@@ -8,11 +9,11 @@ import { t } from "../i18n";
 import { get } from "../store";
 import { km, lonLat } from "../map/project";
 import { treeModel } from "../tree/model";
+import { firstYear, lacksBirth, lacksDeath, lacksParent, lacksSource } from "../stats/complete";
 import { partNames } from "../tree/parts";
 import { kinSteps, register, type Criterion, type Ctx } from "./model";
 
 const known = (p: Person) => (p.by != null && p.bq !== "none" ? p.by : null);
-const age = (p: Person) => (known(p) != null && p.dy != null && p.dq !== "none" ? p.dy - p.by! : null);
 const diff = (a: number | null | undefined, b: number | null) => (a != null && b != null ? a - b : null);
 const least = (xs: (number | null)[]) => xs.reduce<number | null>((m, x) => (x != null && (m == null || x < m) ? x : m), null);
 const most = (xs: (number | null)[]) => xs.reduce<number | null>((m, x) => (x != null && (m == null || x > m) ? x : m), null);
@@ -181,6 +182,7 @@ const LIST: Criterion[] = [
   // ---- When and how many? ----
   { id: "born", group: "when", name: "Year of birth", kind: "num", num: known, fixed: (v) => ({ born: v as [number, number] }) },
   { id: "died", group: "when", name: "Year of death", kind: "num", num: (p) => (p.dy != null && p.dq !== "none" ? p.dy : null) },
+  { id: "first-year", group: "when", name: "First year on record", kind: "num", num: firstYear },
   { id: "age", group: "when", name: "Age reached", kind: "num", num: age },
   { id: "children", group: "when", name: "Number of children", kind: "num", num: (p, c) => (p.fams.length ? c.kin.children(p).length : null) },
   { id: "marriages", group: "when", name: "Number of marriages", kind: "num", num: (p) => p.fams.length || null },
@@ -235,13 +237,14 @@ const LIST: Criterion[] = [
   { id: "born-before-marriage", group: "life", name: "Born before the parents married", kind: "flag", flag: (p, c) => known(p) != null && !!p.famc && c.d.FI[p.famc]?.y != null && p.by! < c.d.FI[p.famc].y! },
 
   // ---- What is missing? ----
-  { id: "no-birth", group: "gaps", name: "No date of birth", kind: "flag", flag: (p) => known(p) == null, fixed: () => ({ quality: "nobirth" }) },
+  { id: "no-birth", group: "gaps", name: "No date of birth", kind: "flag", flag: lacksBirth, fixed: () => ({ quality: "nobirth" }) },
   { id: "no-birth-place", group: "gaps", name: "No place of birth", kind: "flag", flag: (p) => !p.bp, fixed: () => ({ quality: "noplace" }) },
-  { id: "no-death", group: "gaps", name: "No date of death", kind: "flag", flag: (p) => p.dy == null && !p.living && (p.by == null || p.by < THIS_YEAR - 100) },
+  { id: "no-death", group: "gaps", name: "No date of death", kind: "flag", flag: (p) => lacksDeath(p, THIS_YEAR) },
   { id: "no-father", group: "gaps", name: "No father", kind: "flag", flag: (p, c) => !c.kin.father(p) },
   { id: "no-mother", group: "gaps", name: "No mother", kind: "flag", flag: (p, c) => !c.kin.mother(p) },
+  { id: "no-parent", group: "gaps", name: "Father or mother missing", kind: "flag", flag: (p, c) => lacksParent(p, c.d) },
   { id: "ends", group: "gaps", name: "Ends of research among the ancestors of", kind: "flag", ref: true, flag: (p, c) => !!c.ref && c.kin.ancestors(c.ref.id).has(p.id) && !c.kin.parents(p).length },
-  { id: "no-citation", group: "gaps", name: "No citation", kind: "flag", flag: (p) => p.cites === 0 },
+  { id: "no-citation", group: "gaps", name: "No citation", kind: "flag", flag: lacksSource },
   { id: "has-media", group: "gaps", name: "With media", kind: "flag", flag: (p) => (p.media ?? 0) > 0 },
   { id: "birth-date-quality", group: "gaps", name: "How exact the date of birth is", kind: "cat", cat: (p) => p.bq, label: (v) => t(QUALITY[v] ?? v) },
 

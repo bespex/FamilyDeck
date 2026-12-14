@@ -244,6 +244,8 @@ fn check_pointers(records: &[Node], report: &mut Report) {
     for r in records {
         for n in r.walk().skip(1) {
             if let Some(p) = n.pointer()
+                // 7.0: says itself that the record is not in the file
+                && p != "@VOID@"
                 && !known.contains(p)
             {
                 report.add(n.line, "Pointer to a record that is not in the file");
