@@ -266,6 +266,37 @@ function build(): Demo {
     }
   }
 
+  // Marriages between the branches: so far whoever married in had no parents in the file, and nothing
+  // in the tree stood twice. A few wives get a family of another branch, so the tree canvas has family
+  // trees to tell apart (D27). Without a draw of chance: the rest of the invented family stays as it was.
+  const founders = (p: Person): string => {
+    let f = p.famc;
+    for (let up = f; up; up = PI[FI[up].h].famc ?? PI[FI[up].w].famc) f = up;
+    return f ?? p.id;
+  };
+  const fitsParents = (g: Family, f: Family, w: Person, far: boolean): boolean => {
+    const v = PI[g.h], m = PI[g.w];
+    return (
+      g !== f && g.y > 1690 && w.by > g.y && w.by < g.y + 18 && w.by - m.by < 43 &&
+      (m.dy ?? 3000) > w.by && (v.dy ?? 3000) > w.by &&
+      g.ch.length > 1 && g.ch.length < 8 && g.ch.every((c) => PI[c].by !== w.by) &&
+      !!v.famc && founders(v) !== founders(PI[f.h]) && (far || reg(g.place) === reg(f.place))
+    );
+  };
+  let joined = 0;
+  F.filter((f) => PI[f.h].famc && !PI[f.w].famc && f.y >= 1720).forEach((f, i) => {
+    if (i % 9 || joined >= 8) return;
+    const w = PI[f.w];
+    const home = F.find((g) => fitsParents(g, f, w, joined % 3 === 0));
+    if (!home) return;
+    w.sur = PI[home.h].sur;
+    w.famc = home.id;
+    w.bp = home.place;
+    home.ch.push(w.id);
+    home.ch.sort((a, b) => PI[a].by - PI[b].by);
+    joined++;
+  });
+
   // Events, flight, residences, death
   const lastPlace = (p: Person, y: number) => {
     let last: string | null = null;

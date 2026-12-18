@@ -97,7 +97,7 @@ testdata/              nur erfundene GEDCOM-Dateien und Medien
 - **Starten:** `./run.sh [Ordner|Datei]` (Entwicklung mit Neuladen), `./run.sh --release`. Ohne Tauri
   läuft die Oberfläche mit erfundenen Daten im Browser: `npx vite`, Port 1450.
 - **Demo-Projekt (D11):** `src/demo/data.ts` erzeugt aus festem Startwert immer dieselbe erfundene Familie
-  (rund 1 900 Personen), `src/select.ts` rechnet darauf Auswahl, Chips, Zurück, Gruppen und
+  (rund 1 900 Personen; einige Ehen verbinden Zweige, damit der Baum in fünf Stammbäume zerfällt, D27), `src/select.ts` rechnet darauf Auswahl, Chips, Zurück, Gruppen und
   Kennzahlen, `src/views/demo/` zeichnet die Ansichten. `backend.ts` beantwortet im Demo-Projekt alle
   Fragen zum Projekt aus den Attrappen statt aus dem Kern; nichts wird gespeichert. Die Karte ist bis E5
   eine eigene SVG-Zeichnung ohne Kacheln und ohne Netz (D12).
