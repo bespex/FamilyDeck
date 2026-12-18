@@ -3,7 +3,7 @@
 
 import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { GripVertical, Maximize2, NotebookPen } from "lucide-react";
-import { annotate, filter, fmtN, jump, openPerson } from "../select";
+import { annotate, filter, fmtN, jump, openPerson, tipWith } from "../select";
 import { MIN_GROUP, MIN_THIN } from "../overview/model";
 import { get } from "../store";
 import { t } from "../i18n";
@@ -80,7 +80,7 @@ export function BarChart({ groups, series, h = 150, grouped = false, format = (v
         const sw = (bw - 4) / g.vals.length;
         return (
           <g key={i} className={g.f || g.on ? "g" : undefined} opacity={g.pale ? 0.45 : undefined} {...on}>
-            <title>{[g.tip ?? g.label, tip].filter(Boolean).join(" · ")}</title>
+            <title>{g.tip ? tipWith(g.tip, tip) : [g.label, tip].filter(Boolean).join("\n")}</title>
             <rect className="hit" x={x} y={0} width={bw} height={h} fill="transparent" />
             {g.vals.map((v, j) => {
               if (v == null) return null;
@@ -199,7 +199,7 @@ export function HBars({ items, max, to }: { items: HBar[]; max?: number; to?: Vi
         // A bar that stands for one thing opens it instead of narrowing the selection
         const { tip, ...on } = i.open ? { tip: undefined, onClick: i.open } : gestures(i.f, to);
         return (
-        <div key={i.label} className="hbr" {...on} title={[i.tip, tip].filter(Boolean).join(" · ") || (i.f ? t("Click: narrow down · right click: more") : undefined)} style={i.f || i.open ? undefined : { cursor: "default" }}>
+        <div key={i.label} className="hbr" {...on} title={(i.tip ? tipWith(i.tip, tip) : tip) || (i.f ? t("Click: narrow down · right click: more") : undefined)} style={i.f || i.open ? undefined : { cursor: "default" }}>
           <span className="hbl">{i.label}</span>
           <span className="hbt">
             <span style={{ width: `${Math.min(100, (i.n / m) * 100)}%`, background: i.color }} />

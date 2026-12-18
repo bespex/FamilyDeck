@@ -6,6 +6,7 @@ import { Legend } from "../../components/Charts";
 import { t } from "../../i18n";
 import type { WhenPic } from "../modules/when";
 import { leap } from "../Say";
+import { tipWith } from "../../select";
 
 export function WhenFigure({ pic, large }: { pic: WhenPic; large: boolean }) {
   const ds = pic.decades;
@@ -27,7 +28,7 @@ export function WhenFigure({ pic, large }: { pic: WhenPic; large: boolean }) {
           const { title, ...on } = leap({ view: "stats", sel: { range: [d.d, d.d + 9] } });
           return (
             <rect key={d.d} className={`hit ${d.d === pic.peak ? "peak" : ""}`} x={i} y={0} width={1} height={H} {...on}>
-              <title>{`${t("{d}s: {b} births on record", { d: d.d, b: d.births })} · ${title}`}</title>
+              <title>{tipWith(t("{d}s: {b} births on record", { d: d.d, b: d.births }), title)}</title>
             </rect>
           );
         })}

@@ -5,6 +5,7 @@ import { fmt, plural, t } from "../../i18n";
 import type { Target } from "../model";
 import type { CheckPic } from "../modules/check";
 import { leap } from "../Say";
+import { tipWith } from "../../select";
 
 function Row({ label, n, to, warn }: { label: string; n: number; to: Target; warn?: boolean }) {
   return (
@@ -26,7 +27,7 @@ export function CheckFigure({ pic, large }: { pic: CheckPic; large: boolean }) {
           const pct = r.share == null ? null : Math.round(r.share * 100);
           const color = pct == null ? "var(--sx-ink-3)" : pct >= 80 ? "var(--sx-ok)" : pct >= 50 ? "var(--sx-warn)" : "var(--sx-danger)";
           return (
-            <div key={r.label} className="recf go" {...on} title={title && `${t("{q} % of {n}", { q: pct ?? "–", n: fmt(r.of) })} · ${title}`}>
+            <div key={r.label} className="recf go" {...on} title={title && tipWith(t("{q} % of {n}", { q: pct ?? "–", n: fmt(r.of) }), title)}>
               <span className="v">
                 {pct ?? "–"}
                 <small> %</small>

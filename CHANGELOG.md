@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+- **Steckbrief „Wo“ lesbarer:** Jeder Satz hat höchstens einen Verweis, auf der Zahl. Lange Wege einer Linie
+  stehen kurz da („erster → 5 weitere → letzter“), der ganze Weg im Tooltip. Das Band der Regionen beschriftet
+  nur breite Abschnitte. Unter jedem Bild steht nur noch, was gezählt ist; wie gezählt wird, klappt auf.
+- **Tooltips überall nach einem Muster:** erst was das Element ist, dann in eigener Zeile einmal, was der Klick
+  tut. Nichts steht mehr doppelt.
+
 ## 0.3.4 (2026-12-18)
 
 - **Farbthemen, zweite Runde:** Sonne und Venus sind neu, „Automatisch“ zeigt Sonne im hellen und Venus im dunklen

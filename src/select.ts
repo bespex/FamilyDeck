@@ -515,11 +515,24 @@ export const VIEW_NAME: Record<View, string> = { dash: "Overview", trend: "Over 
 
 /** What makes an element of the overview a jump: a click narrows the selection and opens the view
  *  the element belongs to, Back returns in one step. Several conditions narrow together. */
+/** A tooltip in one pattern everywhere: what it is (what · when · how many) first, the hint what a
+ *  click does on a line of its own and once. */
+export function tip(what: string, hint?: string): string {
+  return hint ? (what ? `${what}\n${hint}` : hint) : what;
+}
+
+/** An element's own description with the click hint of a jump or leap. The title of a jump starts
+ *  with the condition (the same "what" in the words of the chips); an element that says what it is
+ *  itself keeps only the hint, so nothing is said twice. */
+export function tipWith(own: string, title?: string): string {
+  return tip(own, title?.split("\n").pop());
+}
+
 export function jump(view: View, cond: Sel) {
   const label = chips(cond).map(chipText).join(" · ");
   const narrow = (to?: View) => setSel({ ...get().sel, ...cond }, to);
   return {
-    title: t("Click for more details in {view} · {what}", { view: t(VIEW_NAME[view]), what: label }),
+    title: tip(label, t("Click for more details in {view}", { view: t(VIEW_NAME[view]) })),
     onClick: (e: MouseEvent) => {
       e.stopPropagation();
       narrow(e.shiftKey ? "people" : view);

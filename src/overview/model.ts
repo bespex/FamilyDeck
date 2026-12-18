@@ -50,6 +50,8 @@ export interface Part {
   /** A person, by name; `v` stays empty. */
   person?: string;
   to?: Target;
+  /** What the value stands for in full, when the sentence names it short: the tooltip says it. */
+  tip?: string;
 }
 
 /** A sentence: the English template (the key for `t()`) and its values. A year is a string, so it

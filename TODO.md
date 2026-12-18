@@ -130,16 +130,6 @@
     Zeile, D27) die Lücken erzeugt; mit erfundener Familie gleicher Form nachstellen; was die Bezugsperson
     dabei ausmacht.
   - Fertig, wenn: Ursache benannt und ein Vorschlag mit dem Nutzer abgestimmt ist.
-- [ ] T96 Steckbrief „Wo“: zu viel Information zerstört die Lesbarkeit (Befund 5)
-  - Beobachtet: Der Text links reiht Umzugsarten, Linien mit jeder Station ihres Wegs, Abstechern und
-    Auswanderern aneinander, fast jedes Wort ist ein Verweis. Unter der Karte ein Band aus Dutzenden
-    Abschnitten, die meisten auf „a…“ gekürzt, darunter lange Erklärsätze. Der Tooltip eines Abschnitts
-    wiederholt sich („around X · Jahre · Click for more details … · around X · lived Jahre“).
-  - Zu klären: Was der Steckbrief je Modul höchstens sagt (Sätze, Verweise, Linien), was in die Ansicht
-    dahinter gehört (Verlauf, Karte); ob das Band unter der Karte schmale Abschnitte zusammenfasst oder
-    weglässt; ein Muster für Tooltips (Was · wann · wie viele, Hinweis auf den Klick einmal); ob die
-    Erklärsätze unter die Info-Taste gehören. Gilt wohl für alle Module des Steckbriefs (`docs/uebersicht.md`).
-  - Fertig, wenn: Ursache benannt und ein Vorschlag mit dem Nutzer abgestimmt ist.
 - [ ] T2 Online-Dienste bestätigen: GOV-Webservice und Nominatim auf Knopfdruck (OpenFreeMap ist bestätigt und gebaut, D32)
   - Siehe: docs/online-dienste.md
 - [ ] T3 Bleiben Ancestry-Personen-IDs (XREF) zwischen zwei Exporten desselben Baums gleich?

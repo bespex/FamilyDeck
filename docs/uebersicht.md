@@ -37,7 +37,7 @@ Ein Modul wird einmal beschrieben und von beiden Darstellungen gezeichnet. Es gi
 | `say` | ein bis zwei erklärende Sätze; nur im Steckbrief |
 | `small`, `large` | Bild für Kompakt und für den Steckbrief |
 | `figures` | anklickbare Elemente des Bildes, jedes mit seiner Eingrenzung (Abschnitt 5) |
-| `basis` | worauf die Aussage beruht und was nicht mitgezählt ist (P6), als Fußzeile im Steckbrief und als Tooltip in Kompakt |
+| `basis` | worauf die Aussage beruht und was nicht mitgezählt ist (P6), als Fußzeile im Steckbrief und als Tooltip in Kompakt; im Steckbrief steht nur der erste Satz (was gezählt ist), die übrigen (wie gezählt wird) klappen unter „Wie gezählt wird“ auf (D47) |
 
 Im Code (`src/overview/model.ts`) trägt ein Modul `head`, `say`, `basis` und `pic` (die Daten seines Bildes);
 `label`, `question` und `view` stehen in der Liste `MODULES`, das kleine und das große Bild zeichnet eine
@@ -137,7 +137,7 @@ eine englische Fassung (D4).
 | `when` | head | Die meisten Geburten in den {decade}ern | sonst „Keine Geburt mit Jahr“ |
 | `when` | say | {peak} Geburten auf dem Höhepunkt. Vor {year} kennt die Datei nur {few} Personen. | zweiter Satz nur, wenn die ersten 10 % der Zeitspanne unter 3 % der Personen haben und die Spanne mindestens 100 Jahre misst |
 | `where` | head | Auswanderung: {n} Personen nach {state} · Zuzug aus dem heutigen {state}: {n} · Weiter Umzug: {from} → {to} · Häufigster Umzug: {from} → {to} | die prägnanteste der vier Arten nach Personen mal Kilometer (`docs/raeume.md` Abschnitt 6a); Reiter über der kleinen Karte wählen die Art, die sie zeigt: einen Weg von Mitte zu Mitte, bei der Auswanderung die Herkunft der Ausgewanderten; sonst „Häufigster Ort: {place}“; ohne Orte „Die Datei nennt keine Orte“ |
-| `where` | say | Jahre und Entfernung der Art der Überschrift, dann je ein Satz zu den anderen Arten, dann die zwei bemerkenswertesten Linien („Linie N: …“) | je ein Satz, wo es ihn gibt; ohne Umzug „{events} Ereignisse nennen ihn.“ |
+| `where` | say | Jahre und Entfernung der Art der Überschrift, dann je ein Satz zu den anderen Arten mit einem Verweis auf der Zahl der Personen, dann die zwei bemerkenswertesten Linien („Linie N: …“): bis drei Abschnitte ganz, längere als „erster → n weitere → letzter“, Auswanderer als eine Zahl mit dem häufigsten Ziel; der ganze Weg im Tooltip des Namens (D47) | je ein Satz, wo es ihn gibt; ohne Umzug „{events} Ereignisse nennen ihn.“ |
 | `who` | head | Häufigster Name: {name} | Nachname bei Geburt; sonst „Die Datei nennt keine Nachnamen“ |
 | `who` | say | {share} % tragen ihn bei Geburt. Häufigster Beruf: {occ} ({n}). | zweiter Satz nur mit Berufsangaben |
 | `life` | head | Lebensspanne ab 5 Jahren stieg von {a} auf {b} Jahre (geboren {from}–{to}) | „stieg“, „fiel“ oder „blieb gleich: {a} Jahre“ (Schwelle 5 %); der Satz nennt, was er misst und welche Geburtsjahre er umfasst: erster gegen letzten 50-Jahres-Abschnitt mit mindestens 20 Personen; Abschnitte, deren Menschen noch leben können (jünger als 100 Jahre), zählen nicht. Sonst „Lebensspanne Ø {v} Jahre“ ab 20 Personen insgesamt, sonst „Zu wenige Daten für eine Lebensspanne“ |
@@ -167,7 +167,7 @@ zogen …“ als eigene Liste) sind ausdrücklich nicht Teil der Übersicht; sie
 | Umschalt+Klick | grenzt ein und zeigt die Personen (wie P3) |
 | Rechtsklick | Menü wie P3, dazu „Nur eingrenzen“, das auf der Übersicht bleibt |
 | Zurück (Strg+Z, Knopf) | nimmt Absprung und Eingrenzung in einem Schritt zurück und kehrt zur Übersicht zurück |
-| Überfahren | Tooltip nennt Ziel und Eingrenzung („öffnet Statistik · lebte 1850–1859“) |
+| Überfahren | Tooltip nach einem Muster (D47): erst was das Element ist („was · wann · wie viele“), in eigener Zeile einmal, was der Klick tut („Klick für mehr Details in Statistik“); nennt das Element sich selbst, entfällt die Eingrenzung, damit nichts doppelt steht (`tip`, `tipWith` in `src/select.ts`) |
 | Kompakt: „Im Steckbrief weiterlesen“ (Symbol im Kopf des Moduls, beim Überfahren sichtbar) | schaltet auf Steckbrief und springt zum Kapitel |
 | Steckbrief: Inhaltszeile | springt zum Kapitel; „Als Bericht exportieren“ als geplant (E6) |
 

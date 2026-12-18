@@ -77,3 +77,19 @@ test("lines: the overview tells the way of a line, the detour in brackets, emigr
   expect(told[0].values!.way).toBe(`Altland (${from(1650)}) (${t("detour to {x}", { x: "Moorland" })}) → Neuland (${from(1771)}); ${t("{n} to {state}", { n: 1, state: "Vereinigte Staaten" })}`);
   expect((told[0].values!.line as { to: unknown }).to).toEqual({ view: "people", sel: { line: lines(d).find((l) => l.name.includes("Altland"))!.id } });
 });
+
+test("lines: a long way stands short in the sentence, in full in the tooltip of the line", async () => {
+  const { wayShort } = await import("./overview/modules/where");
+  const st = (region: string, y0: number, detour?: boolean) => ({ region, g0: 1, g1: 1, y0, y1: y0 + 29, at: null, detour });
+  const line = {
+    id: "x", surname: "Hinrichs", name: "Hinrichs", people: [], generations: 6, spread: [], km: 0,
+    way: [st("Altland", 1650), st("Moorland", 1680, true), st("Altland", 1710), st("Neuland", 1740), st("Fernland", 1770), st("Weitland", 1800)],
+    abroad: [{ to: "Polen", n: 3, y0: null, y1: null }, { to: "Spanien", n: 1, y0: null, y1: null }],
+  };
+  const from = (y: number) => t("from {y}", { y });
+  expect(wayShort(line)).toBe(
+    `${t("{first} → {n} more → {last}", { first: `Altland (${from(1650)})`, n: 2, last: `Weitland (${from(1800)})` })}; ${t("{n} abroad, most to {state}", { n: 4, state: "Polen" })}`,
+  );
+  // Short ways stay in full
+  expect(wayShort({ ...line, way: line.way.slice(0, 4), abroad: [] })).toBe(`Altland (${from(1650)}) (${t("detour to {x}", { x: "Moorland" })}) → Neuland (${from(1740)})`);
+});

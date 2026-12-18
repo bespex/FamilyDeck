@@ -37,6 +37,11 @@ export interface WherePic {
   moves?: PicMove[];
 }
 
+/** Up to this many stretches a line's way stands in the sentence in full; a longer one by its first
+ *  and last stretch, the full way in the tooltip of the line (finding 5: a sentence that names every
+ *  station of a way of eight is no longer read). */
+const WAY_IN_FULL = 3;
+
 /** A line's way in words: its stretches, detours in brackets, emigrants at the end. Composed of
  *  translated pieces, as the number of stretches varies. */
 function wayText(l: Line): string {
@@ -54,6 +59,25 @@ function wayText(l: Line): string {
   }
   let s = parts.join(" → ");
   if (l.abroad.length) s += `; ${l.abroad.map((a) => t("{n} to {state}", { n: a.n, state: a.to })).join(", ")}`;
+  return s;
+}
+
+/** The way short: in full while it is short, else first and last stretch with the number between;
+ *  emigrants as one number with the country most went to. */
+export function wayShort(l: Line): string {
+  // As wayText counts them: detours left out, the way back from one goes on in the same stretch
+  const stretches: Line["way"] = [];
+  for (const w of l.way) if (!w.detour && w.region !== stretches[stretches.length - 1]?.region) stretches.push(w);
+  const named = (w: Line["way"][number]) => (w.y0 != null ? `${w.region} (${t("from {y}", { y: w.y0 })})` : w.region);
+  let s =
+    stretches.length <= WAY_IN_FULL
+      ? wayText({ ...l, abroad: [] })
+      : t("{first} → {n} more → {last}", { first: named(stretches[0]), n: stretches.length - 2, last: named(stretches[stretches.length - 1]) });
+  if (l.abroad.length === 1) s += `; ${t("{n} to {state}", { n: l.abroad[0].n, state: l.abroad[0].to })}`;
+  else if (l.abroad.length > 1) {
+    const most = [...l.abroad].sort((a, b) => b.n - a.n)[0];
+    s += `; ${t("{n} abroad, most to {state}", { n: l.abroad.reduce((n, a) => n + a.n, 0), state: most.to })}`;
+  }
   return s;
 }
 
@@ -115,7 +139,7 @@ export const where: Build<WherePic> = (d, s, c) => {
     .sort((a, b) => telling(b.l) * Math.sqrt(b.here) - telling(a.l) * Math.sqrt(a.here))
     .slice(0, 2)
     .map((x) => x.l);
-  const lineSay = (): Sentence[] => told.map((l) => ({ key: "Line {line}: {way}.", values: { line: { v: l.name, to: { view, sel: { line: l.id } } }, way: wayText(l) } }));
+  const lineSay = (): Sentence[] => told.map((l) => ({ key: "Line {line}: {way}.", values: { line: { v: l.name, to: { view, sel: { line: l.id } }, tip: wayText(l) }, way: wayShort(l) } }));
   if (!lead) {
     const head: Sentence = { key: "Most frequent place: {place}", values: { place } };
     say.push({ key: "{events} name it.", values: { events: counted(top.n, "event") } }, ...lineSay());
@@ -141,10 +165,12 @@ export const where: Build<WherePic> = (d, s, c) => {
   for (const [k, f] of [...found].sort((a, b) => tell(b[0], b[1]) - tell(a[0], a[1]))) {
     if (k === lk) continue;
     const to = toOf(k, f);
-    if (k === "near") say.push({ key: "Next door, most often: {from} → {to}, {people}.", values: { from: { v: f.from, to }, to: { v: f.to, to }, people: people(f, to) } });
-    if (k === "far") say.push({ key: "Far: {from} → {to}, about {km} km, {people}.", values: { from: { v: f.from, to }, to: { v: f.to, to }, km: Math.round(f.km ?? 0), people: people(f, to) } });
-    if (k === "in") say.push({ key: "From today's {state}: {people}.", values: { state: { v: f.from, to }, people: people(f, to) } });
-    if (k === "abroad") say.push({ key: "Abroad: {people}, most to {state} ({n}).", values: { people: counted(abroadAll, "person", "people"), state: { v: f.to, to }, n: f.moves.length } });
+    // One entry per sentence, on the number of people: places named beside it lead to the same
+    // people, and a sentence where every word is a link is no longer read (finding 5)
+    if (k === "near") say.push({ key: "Next door, most often: {from} → {to}, {people}.", values: { from: f.from, to: f.to, people: people(f, to) } });
+    if (k === "far") say.push({ key: "Far: {from} → {to}, about {km} km, {people}.", values: { from: f.from, to: f.to, km: Math.round(f.km ?? 0), people: people(f, to) } });
+    if (k === "in") say.push({ key: "From today's {state}: {people}.", values: { state: f.from, people: people(f, to) } });
+    if (k === "abroad") say.push({ key: "Abroad: {people}, most to {state} ({n}).", values: { people: counted(abroadAll, "person", "people"), state: f.to, n: { v: f.moves.length, to } } });
   }
   say.push(...lineSay());
   // Every kind for the map to show, the head's first

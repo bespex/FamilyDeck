@@ -143,7 +143,15 @@ export function Profile({ contents, hero }: { contents: Partial<Record<ModuleId,
               <Figure pic={c.pic} large />
               {c.basis.length > 0 && (
                 <div className="basis">
-                  <Says list={c.basis} />
+                  {/* The first sentence says what was counted; how it was counted is there on
+                      request, so long explanations do not bury the picture (finding 5) */}
+                  <Say s={c.basis[0]} />
+                  {c.basis.length > 1 && (
+                    <details>
+                      <summary>{t("How it is counted")}</summary>
+                      <Says list={c.basis.slice(1)} />
+                    </details>
+                  )}
                 </div>
               )}
             </div>

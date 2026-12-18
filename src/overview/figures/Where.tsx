@@ -9,11 +9,14 @@ import { data, dataRev } from "../../data";
 import { MiniMap } from "../../map/Mini";
 import { mapData } from "../../map/model";
 import { lonLat, wx, wy } from "../../map/project";
-import { atLevel, openPlace, selected } from "../../select";
+import { atLevel, openPlace, selected, tipWith } from "../../select";
 import { t } from "../../i18n";
 import { useApp } from "../../store";
 import type { MoveKind, WherePic } from "../modules/where";
 import { leap } from "../Say";
+
+/** The share of the band's years from which a stretch shows its name. */
+const MIN_NAMED = 0.12;
 
 const MOVE_TAB: Record<MoveKind, string> = { abroad: "Emigration", in: "Came from", far: "Far", near: "Next door", line: "Line" };
 const MOVE_TIP: Record<MoveKind, string> = {
@@ -55,7 +58,7 @@ export function WhereFigure({ pic, large }: { pic: WherePic; large: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mv]);
   const view = onMap ? "map" : "people";
-  const first = pic.epochs[0]?.from ?? 0;
+  const span = pic.epochs.length ? pic.epochs[pic.epochs.length - 1].to - pic.epochs[0].from + 1 : 1;
   const open = leap({ view: "map" });
   return (
     <div className={`fig where ${large ? "large" : ""}`}>
@@ -71,7 +74,7 @@ export function WhereFigure({ pic, large }: { pic: WherePic; large: boolean }) {
       {onMap ? (
         <div className="mapbox">
           {abroad && <div className="mapnote">{t("Where the {n} emigrants came from · to {state}", { n: mv.n, state: mv.to })}</div>}
-          <MiniMap md={origin ?? md} mark={mark} onOpen={() => go("map")} title={`${t("{n} places on the map", { n: md.spots.length })} · ${open.title ?? ""}`} />
+          <MiniMap md={origin ?? md} mark={mark} onOpen={() => go("map")} title={tipWith(t("{n} places on the map", { n: md.spots.length }), open.title)} />
         </div>
       ) : (
         <div className="bars">
@@ -82,10 +85,13 @@ export function WhereFigure({ pic, large }: { pic: WherePic; large: boolean }) {
       {pic.epochs.length > 0 && (
         <div className="band" title={t("The most frequent region of each generation")}>
           {pic.epochs.map((e, i) => {
-            const { title, ...on } = leap({ view, sel: { region: atLevel(e.region), range: [e.from, e.to] } });
+            // The condition names region and years itself: the tooltip is its title, nothing twice
+            const on = leap({ view, sel: { region: atLevel(e.region), range: [e.from, e.to] } });
+            // A narrow stretch carries no name: a band of names cut to "a…" says nothing (finding 5)
+            const named = (e.to - e.from + 1) / span >= MIN_NAMED;
             return (
-              <span key={e.from} style={{ flexGrow: e.to - e.from + 1, background: `var(--sx-series-${(i % 6) + 1})` }} title={`${e.region} · ${e.from === first ? "" : `${e.from}–`}${e.to} · ${title}`} {...on}>
-                {e.region}
+              <span key={e.from} style={{ flexGrow: e.to - e.from + 1, background: `var(--sx-series-${(i % 6) + 1})` }} {...on}>
+                {named ? e.region : ""}
               </span>
             );
           })}
