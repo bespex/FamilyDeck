@@ -2,6 +2,13 @@
 
 ## Unveröffentlicht
 
+## 0.3.4 (2026-12-18)
+
+- **Farbthemen, zweite Runde:** Sonne und Venus sind neu, „Automatisch“ zeigt Sonne im hellen und Venus im dunklen
+  System. Schiefer ersetzt Vulkan und bleibt die Vorgabe, Dämmerung ersetzt Fjord. Klippe ist ruhiger, Wald weniger
+  grün mit goldgelbem Akzent, die Schrift von Mond weicher. Düne, Bernstein und Fjord entfallen; wer eines davon
+  gewählt hatte, folgt wieder hell oder dunkel des Systems.
+
 ## 0.3.3 (2026-12-14)
 
 - **Vollständigkeit der Erfassung:** Eine neue Karte in der Statistik zeigt je Jahrzehnt, wie viele Personen

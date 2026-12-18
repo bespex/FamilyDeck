@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/familydeck-core", "src-tauri"]
 
 [workspace.package]
-version = "0.3.3"
+version = "0.3.4"
 authors = ["Skrrytch <skrrytch@speckels.net>"]
 edition = "2024"
 license = "MIT"
