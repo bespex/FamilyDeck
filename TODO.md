@@ -59,7 +59,7 @@
 - [ ] T102 Frühe und sagenhafte Daten: beim Import hinweisen und eine Untergrenze wählen lassen (Befund 11)
   - Beobachtet: In einer Datei mit Königshäusern reichen die Jahre bis -2342; im Steckbrief „-2342–1953“.
     Rund 340 Datumsangaben vor Christus („ABT N BC“, „N BC“, „AFT N BC“, auch „abt. N BC (or …)“), dazu
-    rund 400 vor dem Jahr 500. Sie ziehen alle Diagramme in die Länge (T93) und verzerren die Statistik; Lebensspannen über 120 Jahre zählen schon nirgends mehr (D45).
+    rund 400 vor dem Jahr 500. Sie ziehen alle Diagramme in die Länge (Achsen seit D48 lesbar) und verzerren die Statistik; Lebensspannen über 120 Jahre zählen schon nirgends mehr (D45).
   - Vorschlag des Nutzers: Der Dialog nach dem Import (D42, `QualityDlg`) nennt Geburten vor Christus und
     lässt wählen, ab welchem Jahr die Daten übernommen werden; wer früher liegt, ist ein stiller Filter, der
     überall gilt.
@@ -67,21 +67,8 @@
     in `usr_*`, nie in der GEDCOM-Datei, D2); wie sichtbar er ist (Kopfleiste, Steckbrief „n Personen vor
     Jahr X ausgeblendet“) und wie man ihn wieder ändert; was mit Personen ohne eigenes Datum geschieht,
     deren Vorfahren davor liegen; Vorschlag für die Grenze (Jahr 500? erste Lücke in den Geburten?);
-    Darstellung der Jahre vor Christus (T93).
+    Jahre vor Christus heißen schon „v. Chr.“ (D48).
   - Fertig, wenn: Vorschlag mit dem Nutzer abgestimmt ist.
-- [ ] T93 Diagramme bei sehr langer Spanne von Jahren (Befund 1)
-  - Beobachtet: Übersicht „Wann“ einer Datei mit Geburten von etwa -550 bis 2000: die Jahreszahlen der
-    x-Achse überlagern sich zu einem unlesbaren Band; im Satz steht das Jahr vor Christus als „-320“.
-  - Zu klären: Wie wählen die Diagramme Schritte und Abstand der Beschriftungen (fester Abstand statt
-    Mindestbreite?), welche Diagramme sind betroffen (Übersicht, Verlauf, Statistik, Zeitleiste der
-    Fußzeile, Medien), wie werden Jahre vor Christus genannt (Sprache, D4).
-  - Auch in der Statistik (Befund 6): „Heiratsalter“ und „Kinder je Familie“ mit Jahrgängen von etwa 300 bis
-    2850; Jahreszahlen und die Zahlen „n=…“ darunter überlagern sich; ein Jahrgang 2850 liegt in der Zukunft
-    (wohl ein falsches Datum, siehe T106).
-  - Noch ungeklärt (Befund 2): In „Wie sie lebten“ endete die Achse bei -50, obwohl die Datei bis in die
-    Gegenwart reicht; mit erfundenen Daten nicht nachgestellt.
-  - Fertig, wenn: Ursache je Diagramm benannt und ein Vorschlag mit dem Nutzer abgestimmt ist; danach eine
-    Aufgabe zum Bauen.
 
 ### Prüfen und Korrigieren
 - [ ] T83 Manuelle Eingriffe jeder Art als Ganzes konzipieren (später, vor jeder Umsetzung)

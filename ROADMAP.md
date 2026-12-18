@@ -5,7 +5,7 @@
 Ziel: Eine Desktop-App für Linux, die Ancestry-GEDCOM-Dateien tolerant einliest, über Dashboard,
 Statistik, Karte und Graph auf Anforderung erschließt und Re-Importe ohne Verlust eigener Daten übersteht.
 
-Stand: 2026-12-14
+Stand: 2026-12-18
 
 ## E1: Oberflächen-Gerüst
 
@@ -197,7 +197,7 @@ Ziel: Frühe, sagenhafte, zukünftige und unglaubwürdige Angaben verzerren kein
 - [ ] T106 Was die Auswertungen sonst noch stört: Bestandsaufnahme
 - [ ] T102 Frühe und sagenhafte Daten: beim Import hinweisen und eine Untergrenze wählen lassen
 - [x] T94 Unglaubwürdige Lebensspannen verzerren Diagramme und Mittelwerte
-- [ ] T93 Diagramme bei sehr langer Spanne von Jahren
+- [x] T93 Diagramme bei sehr langer Spanne von Jahren
 
 Prüfung: Eine erfundene Datei mit Jahren vor Christus, einem Jahr in der Zukunft und einer Lebensspanne von 1.500 Jahren zeigt lesbare Achsen und ehrliche Zahlen; der Dialog nach dem Import nennt die Fälle.
 

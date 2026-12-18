@@ -6,6 +6,7 @@
 import type { MediaList, ProjectInfo } from "../backend";
 import type { Data } from "../data";
 import type { Selected } from "../select";
+import { yearText } from "../i18n";
 import type { MediaTab, Sel, View } from "../store";
 
 /** A statement about a group of people needs this many of them (P6): below, no sentence that sounds firm. */
@@ -61,7 +62,7 @@ export interface Sentence {
   values?: Record<string, Part | string | number>;
 }
 
-export const year = (y: number, to?: Target): Part => ({ v: String(y), to });
+export const year = (y: number, to?: Target): Part => ({ v: yearText(y), to });
 export const counted = (n: number, one: string, many?: string, to?: Target): Part => ({ v: n, noun: [one, many], to });
 
 /** What a module says. `pic` is what its picture draws, different for every module. */

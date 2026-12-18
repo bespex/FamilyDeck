@@ -6,10 +6,10 @@ import { Pause, Play } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { lines, MIN_LINE, type Line } from "../lines";
 import { go } from "../actions";
-import { Card, useSize } from "../components/Charts";
+import { Card, useSize, yearEvery } from "../components/Charts";
 import { LevelSwitch, PlaceModeSwitch } from "../components/Selection";
 import { data, dataRev } from "../data";
-import { t } from "../i18n";
+import { t, yearSpan, yearText } from "../i18n";
 import { MiniMap } from "../map/Mini";
 import { mapData } from "../map/model";
 import { atLevel, filter, LEVEL_NAME, one, selected } from "../select";
@@ -26,7 +26,7 @@ export function TrendTools() {
 }
 
 const SERIES = (i: number, of: number, other: boolean) => (other && i === of - 1 ? "color-mix(in srgb, var(--sx-ink-3) 45%, var(--sx-field))" : `var(--sx-series-${(i % 6) + 1})`);
-const span = (d: number) => `${d}–${d + STEP - 1}`;
+const span = (d: number) => yearSpan(d, d + STEP - 1);
 
 export function Trend() {
   const s = useApp();
@@ -76,14 +76,14 @@ export function Trend() {
         </button>
         <b className="dec">{span(d)}</b>
         <input type="range" min={0} max={decs.length - 1} value={at} onChange={(e) => pick(Number(e.target.value))} aria-label={t("Decade")} />
-        <span className="ends">{decs[0]}–{decs[decs.length - 1] + STEP - 1}</span>
-        <button className="btn" {...filter("range", [d, d + STEP - 1])} title={t("Narrow down: lived {a}–{b}", { a: d, b: d + STEP - 1 })}>
-          {t("Narrow down: lived {a}–{b}", { a: d, b: d + STEP - 1 })}
+        <span className="ends">{yearSpan(decs[0], decs[decs.length - 1] + STEP - 1)}</span>
+        <button className="btn" {...filter("range", [d, d + STEP - 1])} title={t("Narrow down: lived {a}–{b}", { a: yearText(d), b: yearText(d + STEP - 1) })}>
+          {t("Narrow down: lived {a}–{b}", { a: yearText(d), b: yearText(d + STEP - 1) })}
         </button>
       </div>
       <div className="grid">
         {onMap ? (
-          <Card title={t("Where they lived {a}–{b}", { a: d, b: d + STEP - 1 })} span="s8" note={t("Where they lived {a}–{b}", { a: d, b: d + STEP - 1 })} foot={t("Events with a place in the decade; the size of a circle compares across all decades.")} fixed>
+          <Card title={t("Where they lived {a}–{b}", { a: yearText(d), b: yearText(d + STEP - 1) })} span="s8" note={t("Where they lived {a}–{b}", { a: yearText(d), b: yearText(d + STEP - 1) })} foot={t("Events with a place in the decade; the size of a circle compares across all decades.")} fixed>
             <div className="mapbox trendmap">
               <MiniMap md={md} frameOf={all} maxN={maxN} onOpen={() => go("map")} title={t("Open in Map & time")} />
             </div>
@@ -93,7 +93,7 @@ export function Trend() {
             <Stack sh={tr.regions} {...axis} pick={(r) => filter("region", atLevel(r))} tall />
           </Card>
         )}
-        <Card title={t("The decade {a}–{b}", { a: d, b: d + STEP - 1 })} span="s4" fixed>
+        <Card title={t("The decade {a}–{b}", { a: yearText(d), b: yearText(d + STEP - 1) })} span="s4" fixed>
           <dl className="decade">
             <Row k={t("Born")} v={tr.births.n[at]} />
             {/* The line below always stands, so the card does not change its height between decades */}
@@ -192,8 +192,9 @@ function Frame({ decs, at, onHover, onPick, children, label }: Axis & { children
   const [ref, { w }] = useSize<HTMLDivElement>();
   const bw = w / Math.max(1, decs.length);
   const idx = (e: React.MouseEvent) => Math.max(0, Math.min(decs.length - 1, Math.floor((e.clientX - e.currentTarget.getBoundingClientRect().left) / bw)));
-  // Labels at the centuries, or every fifty years where there are few
-  const marks = decs.map((d, i) => [d, i] as const).filter(([d]) => d % (decs.length > 25 ? 100 : 50) === 0);
+  // Labels where they have room, at round years
+  const every = yearEvery(bw / STEP, decs[0] < 0, 50);
+  const marks = decs.map((d, i) => [d, i] as const).filter(([d]) => d % every === 0);
   return (
     <div className="tchart" ref={ref}>
       {label}
@@ -203,7 +204,7 @@ function Frame({ decs, at, onHover, onPick, children, label }: Axis & { children
           <line x1={0} x2={w} y1={H - BOT} y2={H - BOT} className="base" />
           {marks.map(([d, i]) => (
             <text key={d} x={i * bw + 1} y={H - 3} className="tick">
-              {d}
+              {yearText(d)}
             </text>
           ))}
           <rect x={at * bw} y={0} width={Math.max(2, bw)} height={H - BOT} className="cursor" />

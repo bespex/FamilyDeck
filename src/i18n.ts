@@ -115,5 +115,22 @@ export function plural(n: number, one: string, many = `${one}s`): string {
   return `${fmt(n)} ${n === 1 ? one : many}`;
 }
 
+/** A year as the language writes it: years before our era are negative in the data (there is no year
+ *  0) and read "44 BC", in German "44 v. Chr.", never "-44" (finding 1). No thousands separator. */
+export function yearText(y: number): string {
+  return y < 0 ? t("{y} BC", { y: -y }) : String(y);
+}
+
+/** A span of years: "1850–1859", or "100 BC–50" across the turn of the era. */
+export function yearSpan(a: number, b: number): string {
+  return `${yearText(a)}–${yearText(b)}`;
+}
+
+/** A decade ("1850s", "1850er") or, with `len` 100, a century by its first year; before our era as
+ *  a span ("600 BC–501 BC"), since "-600s" reads as nothing. */
+export function decadeText(d: number, len = 10): string {
+  return d < 0 ? yearSpan(d, d + len - 1) : t("{d}s", { d });
+}
+
 /** A number in the form of the language (1.234 or 1,234). */
 export const fmt = (n: number) => n.toLocaleString(LOCALE);

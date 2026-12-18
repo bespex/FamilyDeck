@@ -7,6 +7,10 @@
   nur breite Abschnitte. Unter jedem Bild steht nur noch, was gezählt ist; wie gezählt wird, klappt auf.
 - **Tooltips überall nach einem Muster:** erst was das Element ist, dann in eigener Zeile einmal, was der Klick
   tut. Nichts steht mehr doppelt.
+- **Lange Zeitspannen:** Achsen beschriften nur so dicht, wie Platz ist, auch bei Dateien, die vor Christus
+  beginnen; in der Statistik überlagern sich Jahreszahlen und Fallzahlen nicht mehr. Jahre vor Christus heißen
+  „320 v. Chr.“ statt „-320“.
+
 
 ## 0.3.4 (2026-12-18)
 

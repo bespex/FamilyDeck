@@ -19,6 +19,14 @@ function gestures(f?: F, to?: View): { onClick?: (e: MouseEvent) => void; onCont
   return { ...on, tip: title };
 }
 
+/** Years between two labels of a time axis with this many pixels per year: a round step that gives
+ *  each label room, however long the span (finding 1). Years before our era read "550 BC" and need
+ *  more room. `least`: the smallest step that makes sense for the chart. */
+export function yearEvery(pxPerYear: number, early: boolean, least = 20): number {
+  const room = early ? 72 : 42;
+  return [10, 20, 50, 100, 200, 250, 500, 1000, 2000].find((y) => y >= least && y * pxPerYear >= room) ?? 5000;
+}
+
 export interface Series {
   name?: string;
   color: string;
@@ -58,7 +66,17 @@ export function BarChart({ groups, series, h = 150, grouped = false, format = (v
   const reach = (g: BarGroup) =>
     grouped || g.range ? Math.max(...g.vals.map((v, j) => (shown(g, j) ? Math.max(v ?? 0, g.range?.[j]?.[1] ?? 0) : 0))) : g.vals.reduce<number>((a, b, j) => a + (shown(g, j) ? (b ?? 0) : 0), 0);
   const max = Math.max(1e-9, ...groups.map(reach)) * (groups.some((g) => g.top) ? 1.12 : 1);
-  const step = labelEvery || Math.max(1, Math.ceil(n / 12));
+  // Labels and cases where they have room (finding 6: forty bars of years ran together below the
+  // chart). The widths are estimates in units of the view box at the sizes of index.css (11 px for
+  // labels, 9.5 px for cases); a label needs its width, an every-bar `labelEvery` is only a wish
+  const wide = (chars: number, px: number) => chars * px * 0.58 + 6;
+  const labelW = wide(Math.max(1, ...groups.map((g) => g.label.length)), 11);
+  const casesText = (g: BarGroup) => (g.ns!.length > 1 ? g.ns!.join("/") : String(g.ns![0]));
+  // Cases under every bar while they fit, else under the labelled ones only; the tooltip has them all
+  const casesW = Math.max(0, ...groups.map((g) => (g.ns ? wide(casesText(g).length, 9.5) : 0)));
+  const casesAll = casesW <= bw;
+  const fit = Math.ceil(Math.max(labelW, casesAll ? 0 : casesW) / bw);
+  const step = [1, 2, 4, 5, 10, 20, 25, 50, 100].find((k) => k >= Math.max(fit, labelEvery || Math.ceil(n / 12))) ?? 100;
   const counts = groups.some((g) => g.ns);
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${h + (counts ? 30 : 18)}`}>
@@ -86,12 +104,14 @@ export function BarChart({ groups, series, h = 150, grouped = false, format = (v
               if (v == null) return null;
               const level = g.ns ? tier(casesOf(g, j)) : 2;
               const bx = grouped ? x + 2 + j * sw : x + 1, bwid = grouped ? Math.max(1, sw - 1) : Math.max(1, bw - 2);
-              // Too few cases: no bar, only their number
+              // Too few cases: no bar, only their number; where that does not fit, a short tick
               if (level === 0)
-                return j > 0 && g.ns!.length === 1 ? null : (
+                return j > 0 && g.ns!.length === 1 ? null : wide(`n=${casesOf(g, j)}`.length, 9.5) <= (grouped ? sw : bw) ? (
                   <text key={j} className="few" x={bx + bwid / 2} y={h - 3} textAnchor="middle">
                     {`n=${casesOf(g, j)}`}
                   </text>
+                ) : (
+                  <line key={j} className="few" x1={bx + bwid / 2} x2={bx + bwid / 2} y1={h - 5} y2={h} stroke={series[j].color} strokeWidth={1.4} />
                 );
               const bh = (v / max) * (h - 6);
               const r = g.range?.[j];
@@ -124,9 +144,9 @@ export function BarChart({ groups, series, h = 150, grouped = false, format = (v
                 {g.label}
               </text>
             )}
-            {g.ns && (
+            {g.ns && (casesAll || i % step === 0) && (
               <text className="cases" x={x + bw / 2} y={h + 26} textAnchor="middle">
-                {g.ns.length > 1 ? g.ns.join("/") : g.ns[0]}
+                {casesText(g)}
               </text>
             )}
           </g>

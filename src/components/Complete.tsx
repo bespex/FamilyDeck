@@ -7,7 +7,7 @@ import { MIN_THIN } from "../overview/model";
 import { fmtN } from "../select";
 import { lacking, MARKS, type Complete, type Share } from "../stats/complete";
 import { get } from "../store";
-import { t } from "../i18n";
+import { t, yearSpan, yearText } from "../i18n";
 import { useSize } from "./Charts";
 
 const BAND = 30, GAP = 8, AXIS = 16;
@@ -22,7 +22,9 @@ export function Completeness({ c }: { c: Complete }) {
   const bw = w / c.steps.length;
   const h = marks.length * (BAND + GAP) + AXIS;
   // Labels at round years, as close as their text allows
-  const every = [20, 50, 100, 200, 500, 1000].find((y) => y % c.step === 0 && (y / c.step) * bw >= 44) ?? 1000;
+  // Room per label: years before our era read "550 BC" and need more
+  const room = c.steps[0]?.from < 0 ? 72 : 44;
+  const every = [20, 50, 100, 200, 250, 500, 1000, 2000].find((y) => y % c.step === 0 && (y / c.step) * bw >= room) ?? 5000;
   const go = (crit: ReturnType<typeof lacking>) => leap({ view: "people", sel: { crit: { ...get().sel.crit, ...crit } } });
   return (
     <div className="complete">
@@ -48,14 +50,14 @@ export function Completeness({ c }: { c: Complete }) {
                 const { title, ...on } = go(lacking(m.id, x.from, c.step));
                 return (
                   <g key={`${m.id}${x.from}`} className={s.lack ? "g" : undefined} {...(s.lack ? on : {})} opacity={s.of < MIN_THIN ? 0.45 : undefined}>
-                    <title>{[`${x.from}–${x.from + c.step - 1}`, `${t(m.name)}: ${t("{n} of {of} people", { n: fmtN(s.of - s.lack), of: fmtN(s.of) })} (${pct(s)} %)`, s.lack ? t("{n} without: {go}", { n: fmtN(s.lack), go: title ?? "" }) : ""].filter(Boolean).join(" · ")}</title>
+                    <title>{[yearSpan(x.from, x.from + c.step - 1), `${t(m.name)}: ${t("{n} of {of} people", { n: fmtN(s.of - s.lack), of: fmtN(s.of) })} (${pct(s)} %)`, s.lack ? t("{n} without: {go}", { n: fmtN(s.lack), go: title ?? "" }) : ""].filter(Boolean).join(" · ")}</title>
                     <rect className="lack" x={i * bw + 0.5} y={y} width={Math.max(1, bw - 1)} height={BAND} />
                     <rect className="there" x={i * bw + 0.5} y={y + BAND - there} width={Math.max(1, bw - 1)} height={there} />
                   </g>
                 );
               }),
             )}
-            {c.steps.map((x, i) => (x.from % every === 0 && i * bw + 30 < w ? <text key={x.from} x={i * bw} y={h - 3}>{x.from}</text> : null))}
+            {c.steps.map((x, i) => (x.from % every === 0 && i * bw + 30 < w ? <text key={x.from} x={i * bw} y={h - 3}>{yearText(x.from)}</text> : null))}
           </svg>
         )}
       </div>

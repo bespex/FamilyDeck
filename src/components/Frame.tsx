@@ -22,8 +22,9 @@ import {
   type LucideIcon, Combine } from "lucide-react";
 import { go, openFolder } from "../actions";
 import { SelBar } from "./Selection";
-import { fmt, keyLabel, plural, t } from "../i18n";
+import { fmt, keyLabel, plural, t, yearSpan, yearText } from "../i18n";
 import { data, timeSpan } from "../data";
+import { yearEvery } from "./Charts";
 import { reviewItems } from "../review";
 import { addFilter, contextMenu, count as countOf, deleteGroup, removeFilter, sameSel, saveGroup, selected, setSel, VIEW_NAME } from "../select";
 import { CANVAS_VIEWS, update, useApp, VIEWS, type View } from "../store";
@@ -310,6 +311,8 @@ function TimeChart() {
   const [T0, T1] = timeSpan();
   const n = (T1 - T0) / 10;
   const bw = width / n;
+  // Labels where they have room, at round years (finding 1)
+  const every = yearEvery(bw / 10, T0 < 0, 50);
   const all = new Array<number>(n).fill(0);
   const sel = new Array<number>(n).fill(0);
   const { ids } = selected();
@@ -362,9 +365,9 @@ function TimeChart() {
             <g key={i}>
               <rect x={i * bw + 0.5} y={H - 14 - ha} width={Math.max(0, bw - 1)} height={ha} fill="var(--sx-line-strong)" opacity={0.5} rx={1} />
               <rect x={i * bw + 0.5} y={H - 14 - hs} width={Math.max(0, bw - 1)} height={hs} fill="var(--sx-accent)" rx={1} />
-              {y % 50 === 0 && (
+              {y % every === 0 && (
                 <text x={i * bw} y={H - 2}>
-                  {y}
+                  {yearText(y)}
                 </text>
               )}
             </g>
@@ -405,6 +408,8 @@ function MediaTimeChart() {
   }
   const n = (T1 - T0) / 10;
   const bw = width / n;
+  // Labels where they have room, at round years (finding 1)
+  const every = yearEvery(bw / 10, T0 < 0, 50);
   const chosen = Array.isArray(s.mediaYears) ? s.mediaYears : null;
   const all = new Array<number>(n).fill(0);
   const sel = new Array<number>(n).fill(0);
@@ -454,12 +459,12 @@ function MediaTimeChart() {
           const y = T0 + i * 10;
           return (
             <g key={i}>
-              <title>{`${y}–${y + 9}: ${plural(v, "medium", "media")}`}</title>
+              <title>{`${yearSpan(y, y + 9)}: ${plural(v, "medium", "media")}`}</title>
               <rect x={i * bw + 0.5} y={H - 14 - ha} width={Math.max(0, bw - 1)} height={ha} fill="var(--sx-line-strong)" opacity={0.5} rx={1} />
               <rect x={i * bw + 0.5} y={H - 14 - hs} width={Math.max(0, bw - 1)} height={hs} fill="var(--sx-accent)" rx={1} />
-              {y % 50 === 0 && (
+              {y % every === 0 && (
                 <text x={i * bw} y={H - 2}>
-                  {y}
+                  {yearText(y)}
                 </text>
               )}
             </g>

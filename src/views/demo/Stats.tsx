@@ -15,7 +15,7 @@ import { completeness } from "../../stats/complete";
 import { LevelSwitch, PlaceModeSwitch } from "../../components/Selection";
 import { addCrit, atLevel, filter, fmtN, nm, selected, startPerson } from "../../select";
 import { familySizes, lifeSpans, marriageAges, SIZES, spread, STEP } from "../../stats/model";
-import { fmt, t } from "../../i18n";
+import { decadeText, fmt, t, yearSpan, yearText } from "../../i18n";
 
 export function StatsTools() {
   return (
@@ -50,7 +50,7 @@ export function Stats() {
   const { people: ps, ids } = selected();
   const [noAncestors, setNoAncestors] = useState(false);
   const range = (b: number): ["range", [number, number]] => ["range", [b, b + STEP - 1]];
-  const span = (b: number) => `${b}–${b + STEP - 1}`;
+  const span = (b: number) => yearSpan(b, b + STEP - 1);
   const cases = (n: number) => t("{n} cases", { n: fmtN(n) });
   const yearOf = (id: string) => PI[id]?.by ?? 0;
   const dots = (people: string[], tip: (id: string) => string) => people.map((id) => ({ x: yearOf(id), id, tip: `${PI[id] ? nm(PI[id]) : id} · ${tip(id)}` }));
@@ -59,7 +59,7 @@ export function Stats() {
   const anc = noAncestors ? ancestorsOf(startPerson()?.id) : undefined;
   const spans = lifeSpans(ps, anc);
   const spanBars: BarGroup[] = spans.map((x) => ({
-    label: String(x.b),
+    label: yearText(x.b),
     vals: [x.mid],
     range: [x.range],
     ns: [x.people.length],
@@ -79,7 +79,7 @@ export function Stats() {
 
   // Ages at death as recorded: no rate of child mortality, the files seldom hold all children
   const deaths = deathAges(selected());
-  const centuries = deaths.centuries.map((c, i) => ({ name: t("born {c}–{d}", { c, d: c + 99 }), color: centuryColor(i, deaths.centuries.length) }));
+  const centuries = deaths.centuries.map((c, i) => ({ name: t("born {c}–{d}", { c: yearText(c), d: yearText(c + 99) }), color: centuryColor(i, deaths.centuries.length) }));
 
   // Age at marriage: median and middle half per sex, by year of the marriage
   const sexes = [
@@ -90,7 +90,7 @@ export function Stats() {
   const marrBars: BarGroup[] = marr.map((x) => {
     const [m, w] = [spread(x.men.ages), spread(x.women.ages)];
     return {
-      label: String(x.b),
+      label: yearText(x.b),
       vals: [m?.mid ?? null, w?.mid ?? null],
       range: [m ? [m.lo, m.hi] : null, w ? [w.lo, w.hi] : null],
       ns: [x.men.ages.length, x.women.ages.length],
@@ -106,7 +106,7 @@ export function Stats() {
   const sizeBars: BarGroup[] = sizes.map((x) => {
     const all = x.n.reduce((a, b) => a + b, 0);
     return {
-      label: String(x.b),
+      label: yearText(x.b),
       vals: x.n.map((k) => (100 * k) / all),
       ns: [all],
       f: range(x.b),
@@ -232,7 +232,7 @@ export function Stats() {
           {Object.keys(names).sort().map((c) => (
             <div key={c}>
               <div className="cap" style={{ marginBottom: 4 }} title={cases(namesIn(c))}>
-                {t("{c}s", { c })} <span className={`cases ${namesIn(c) < MIN_GROUP ? "thin" : ""}`}>n={fmt(namesIn(c))}{namesIn(c) < MIN_GROUP ? ` · ${t("thin")}` : ""}</span>
+                {decadeText(Number(c), 100)} <span className={`cases ${namesIn(c) < MIN_GROUP ? "thin" : ""}`}>n={fmt(namesIn(c))}{namesIn(c) < MIN_GROUP ? ` · ${t("thin")}` : ""}</span>
               </div>
               {Object.entries(names[Number(c)]).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([g, n]) => (
                 <div key={g}>
