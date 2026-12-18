@@ -25,11 +25,21 @@ interface Journey {
   end: { pl: string; y: number | null };
   km: number | null;
 }
+// Kept per data set (by its index of people): the module "where", the view "Over time" and the
+// filter "move" ask for the same journeys several times each (finding 13). A journey reads only
+// people, families and the places' coordinates, which stay with the data set. A person whose events
+// were replaced (only tests do that) is worked out again
+const journeys = new WeakMap<object, Map<string, { ev: Person["ev"]; j: Journey | null }>>();
 function journey(p: Person, d: Kin): Journey | null {
+  let known = journeys.get(d.PI);
+  if (!known) journeys.set(d.PI, (known = new Map()));
+  const had = known.get(p.id);
+  if (had && had.ev === p.ev) return had.j;
   const w = wayOf(p, d.PI, d.FI, d.PLACES);
-  if (!w) return null;
-  const [ca, cb] = [lonLat(d.PLACES, w.from.pl), lonLat(d.PLACES, w.to.pl)];
-  return { start: w.from, end: { pl: w.to.pl, y: w.to.y }, km: ca && cb ? km(ca, cb) : null };
+  const [ca, cb] = w ? [lonLat(d.PLACES, w.from.pl), lonLat(d.PLACES, w.to.pl)] : [null, null];
+  const j = w ? { start: w.from, end: { pl: w.to.pl, y: w.to.y }, km: ca && cb ? km(ca, cb) : null } : null;
+  known.set(p.id, { ev: p.ev, j });
+  return j;
 }
 
 /** A person who lived in another region than the parents did (or, without parents, than the one

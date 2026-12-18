@@ -11,7 +11,7 @@ import { LevelSwitch, PlaceModeSwitch } from "../components/Selection";
 import { data, dataRev } from "../data";
 import { t, yearSpan, yearText } from "../i18n";
 import { MiniMap } from "../map/Mini";
-import { mapData } from "../map/model";
+import { mapData, mapDecades } from "../map/model";
 import { atLevel, filter, LEVEL_NAME, one, selected } from "../select";
 import { useApp } from "../store";
 import { MIN_MEAN, MIN_SHARE, STEP, trend, WINDOW, type Counts, type Means, type Shares } from "../trend/model";
@@ -37,7 +37,7 @@ export function Trend() {
   const decs = tr.decades;
   // The map of every decade at once: playing is a step through them, and circles compare across them
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const maps = useMemo(() => decs.map((d) => mapData(data(), sel.people, { kinds: null, window: [d, d + STEP - 1] })), [tr]);
+  const maps = useMemo(() => mapDecades(data(), sel.people, decs, STEP), [tr]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const all = useMemo(() => mapData(data(), sel.people, { kinds: null, window: null }), [tr]);
   const maxN = Math.max(1, ...maps.flatMap((m) => m.spots.map((sp) => sp.n)));

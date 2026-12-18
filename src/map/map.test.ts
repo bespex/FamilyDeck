@@ -4,7 +4,7 @@ import { count } from "../select";
 import { update } from "../store";
 import { grown } from "../testdata/families";
 import { PLACE_FACTS, placeCtx, tonesOf } from "./facts";
-import { arcLook, arcShown, arcStep, arcTop, frame, mapData } from "./model";
+import { arcLook, arcShown, arcStep, arcTop, frame, mapData, mapDecades } from "./model";
 import { km, latOf, lonLat, lonOf, MapView, wx, wy } from "./project";
 
 // The test family knows no coordinates: its places get invented ones, all but one, which stays off the map
@@ -139,4 +139,19 @@ test("each level of moves adds the next weaker step, and the stronger stand out 
   // Alone, the strongest are faint; with all the others they are the strongest drawn
   expect(arcLook(3, 1).alpha).toBeLessThan(arcLook(3, 4).alpha);
   expect(arcLook(0, 4).alpha).toBe(arcLook(3, 1).alpha);
+});
+
+test("map of each decade: one pass gives what one map per decade gives", () => {
+  const ys = d.P.flatMap((p) => p.ev.map((e) => e.y)).filter((y): y is number => y != null);
+  const first = Math.floor(Math.min(...ys) / 10) * 10, last = Math.floor(Math.max(...ys) / 10) * 10;
+  const decades = Array.from({ length: (last - first) / 10 + 1 }, (_, i) => first + i * 10);
+  const fast = mapDecades(d, d.P, decades, 10);
+  const shape = (m: ReturnType<typeof mapData>) => ({
+    spots: m.spots.map((s) => `${s.id}:${s.n}:${s.people}`).sort(),
+    arcs: m.arcs.map((a) => `${m.spots[a.from].id}>${m.spots[a.to].id}:${a.n}:${a.moves}`).sort(),
+    withPlace: m.withPlace, onMap: m.onMap, years: m.years,
+  });
+  decades.forEach((y, i) => expect(shape(fast[i])).toEqual(shape(mapData(d, d.P, { kinds: null, window: [y, y + 9] }))));
+  // Some decade has moves, or the comparison says little
+  expect(fast.some((m) => m.arcs.length)).toBe(true);
 });

@@ -12,7 +12,7 @@
   - Ohne Signatur warnt SmartScreen bei der Installation. Ein Zertifikat kostet Geld; für Testnutzer geht es ohne. Entscheidung vor T68.
 
 ### Große Datenmengen
-- [ ] T103 Leistung bei sehr großen Dateien (Befund 13)
+- [~] T103 Leistung bei sehr großen Dateien (Befund 13)
   - Beobachtet mit rund 200.000 Personen, 90.000 Familien, 79.000 Ortsnamen: Karte & Zeit gut benutzbar;
     Übersicht langsam, geht; Verlauf braucht sehr lange bis zum ersten Bild, danach flüssig; Prüfen
     (rund 26.000 Befunde) lädt so lange, dass der Nutzer abbrach; Baum nicht versucht.
@@ -23,6 +23,16 @@
     T99 und I21.
   - Richtung des Nutzers: ab einer bestimmten Größe Teure abschalten (etwa den Baum) oder begrenzen (etwa
     die Prüfregeln), damit die App benutzbar bleibt, statt an der falschen Stelle zu optimieren.
+  - Gemessen 2026-12-18 mit einer erfundenen Datei (200.000 Personen, 54.000 Familien, 31.000 Ortstexte;
+    Erzeuger und Messskripte in `.scratch/t103-gross/`, Kern: `examples/timing.rs`): Import 13 s; erstes
+    Öffnen 6,5 min, fast alles in „Schreibweisen zusammenführen“ (Tippfehlersuche je unbekanntem Ortsteil
+    gegen alle Länder- und Provinznamen), behoben: jetzt rund 1 min für Import und erstes Öffnen. Oberfläche:
+    `fromCore` 3–6 s, Übersicht rund 10 s („Wo“ 5 s, „Offen“ 2–5 s), Verlauf 20 s, davon 16 s Karten je
+    Jahrzehnt, behoben: rund 3 s; Prüfen 2,5–6 s Rechnung, dazu das Zeichnen von 26.000 Befunden (T99);
+    Baum 57 s nur für die Anordnung (T98); Karte 1–3 s.
+  - Noch zu messen: wie lange das Fenster für Übersicht und Prüfen zeichnet (nur in der App).
+  - Nebenbefund: dieselbe Datei ergibt von Lauf zu Lauf leicht verschieden viele Orte (15.485, 15.502,
+    15.513), schon vor den Änderungen; vermutlich eine Reihenfolge, die von einer HashMap abhängt.
   - Fertig, wenn: Messwerte je Ansicht vorliegen und ein Vorschlag mit dem Nutzer abgestimmt ist.
 - [ ] T98 Baum bei sehr großen Dateien (Befund 8)
   - Beobachtet: Bei rund 30.000 Personen hat der Baum Probleme. Vorschlag des Nutzers: ab 10.000 Personen
@@ -35,10 +45,14 @@
     Abschnitt Zeichentechnik reichen bis 50.000 nur fürs Zeichnen), Grenze 10.000 als Sofortmaßnahme,
     Wege: nur die Auswahl anordnen (Baum zerfällt in Teile), Generationen um die Bezugsperson begrenzen,
     Anordnung im Hintergrund.
+  - Gemessen (T103, erfundene Datei mit 200.000 Personen): die Anordnung allein (`treeModel`) dauert 57 s,
+    vor dem ersten Zeichnen.
   - Fertig, wenn: Ursache gemessen und ein Weg mit dem Nutzer entschieden ist.
 - [ ] T99 „Prüfen“ bei sehr vielen Befunden (Befund 9)
   - Beobachtet: Mit vielen Befunden wird die Seite unübersichtlich. Vorschlag des Nutzers: je Kachel nur
     die ersten zehn zeigen.
+  - Gemessen (T103, 200.000 Personen): die Befunde zu rechnen (`reviewItems`) dauert 2,5 bis 6 s; der
+    Rest der Wartezeit ist das Zeichnen von rund 26.000 Befunden.
   - Zu klären: Reihenfolge (was zuerst: schwerste, jüngste, nach Person), wie man an den Rest kommt („alle
     N zeigen“, als Auswahl in „Personen“), ob die Kachel die Gesamtzahl nennt; gilt auch für die
     Ortsbefunde (`PlaceFindings`). Einstieg: `src/views/demo/Review.tsx`, `src/review.ts`.

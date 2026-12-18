@@ -78,7 +78,21 @@ export function originOf(p: Who, PLACES: Places): { pl: string; y: number | null
 
 /** Where a person lived as a grown-up: where the children were born, else where the person lived,
  *  else where the life ended, else where the wedding was. */
+// Kept per data set (by its index of people): a parent's centre is asked once for the parent and once
+// for each child's move, which made it the largest cost of the moves of 200,000 people (finding 13).
+// A person whose events were replaced (only tests do that) is worked out again
+const centres = new WeakMap<object, Map<string, { ev: Ev[]; c: Centre | null }>>();
 export function centreOf(p: Who, PI: Record<string, Who | undefined>, FI: Record<string, Fam | undefined>, PLACES: Places): Centre | null {
+  let known = centres.get(PI);
+  if (!known) centres.set(PI, (known = new Map()));
+  const had = known.get(p.id);
+  if (had && had.ev === p.ev) return had.c;
+  const c = centreNow(p, PI, FI, PLACES);
+  known.set(p.id, { ev: p.ev, c });
+  return c;
+}
+
+function centreNow(p: Who, PI: Record<string, Who | undefined>, FI: Record<string, Fam | undefined>, PLACES: Places): Centre | null {
   const children = p.fams.flatMap((f) => FI[f]?.ch ?? []).flatMap((c) => {
     const child = PI[c];
     const o = child && originOf(child, PLACES);

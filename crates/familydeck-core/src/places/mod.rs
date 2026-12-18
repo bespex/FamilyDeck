@@ -16,7 +16,7 @@ pub mod mend;
 pub mod rooms;
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use unicode_normalization::UnicodeNormalization;
 
 /// The level a part of a place text stands for, from the widest down (docs/orte.md section 3).
@@ -106,8 +106,12 @@ pub struct Directory {
     /// Abbreviations ("USA", "DDR", "IA"): only the right end of a text is read as one, elsewhere two
     /// capitals are as likely a district's or a parish's mark.
     by_abbr: HashMap<String, Vec<usize>>,
-    /// Names of states and lands, for the near matches of section 3 (typing errors, additions).
-    wide: Vec<(String, usize)>,
+    /// Names of states and lands, for the near matches of section 3 (typing errors, additions), as
+    /// letters: compared with every unknown part of every text, they are split into letters once.
+    wide: Vec<(Vec<char>, usize)>,
+    /// The near matches found so far, by key: the same unknown village name stands in many texts, and
+    /// comparing it with every wide name again cost minutes on a file of 30,000 place texts (T103).
+    near: Mutex<HashMap<String, Option<Vec<usize>>>>,
     by_item: HashMap<String, Vec<usize>>,
     /// The words of its names with a letter beyond ASCII, as written (`mend`)
     pub marked: Vec<(String, u32)>,
@@ -127,8 +131,13 @@ fn is_abbr(name: &str) -> bool {
 
 /// The edit distance of two short strings, two swapped letters counting as one error ("Germnay");
 /// `None` once it exceeds `max`.
+#[cfg(test)]
 fn distance(a: &str, b: &str, max: usize) -> Option<usize> {
     let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    distance_chars(&a, &b, max)
+}
+
+fn distance_chars(a: &[char], b: &[char], max: usize) -> Option<usize> {
     if a.len().abs_diff(b.len()) > max {
         return None;
     }
@@ -207,7 +216,7 @@ impl Directory {
                     list.push(i);
                 }
                 if !is_abbr(n) && levels.iter().any(|l| *l >= Level::Land) && k.chars().count() >= 5 {
-                    wide.push((k, i));
+                    wide.push((k.chars().collect(), i));
                 }
             }
             by_item.entry(col[0].to_string()).or_default().push(i);
@@ -222,7 +231,7 @@ impl Directory {
                 within,
             });
         }
-        Directory { entries, by_name, by_abbr, wide, by_item, marked: marked.into_iter().collect() }
+        Directory { entries, by_name, by_abbr, wide, near: Mutex::new(HashMap::new()), by_item, marked: marked.into_iter().collect() }
     }
 
     /// The entry of a Wikidata item.
@@ -278,12 +287,34 @@ impl Directory {
                 return Found { entries: e, approx: true };
             }
         }
-        let n = k.chars().count();
+        if let Some(e) = self.near_match(&k) {
+            return Found { entries: e, approx: true };
+        }
+        Found { entries: vec![], approx: false }
+    }
+
+    /// A wide name (state or land) one or two typing errors away, remembered per key.
+    fn near_match(&self, k: &str) -> Option<Vec<usize>> {
+        if let Some(had) = self.near.lock().unwrap_or_else(|e| e.into_inner()).get(k) {
+            return had.clone();
+        }
+        let found = self.near_now(k);
+        self.near.lock().unwrap_or_else(|e| e.into_inner()).insert(k.to_string(), found.clone());
+        found
+    }
+
+    fn near_now(&self, k: &str) -> Option<Vec<usize>> {
+        let a: Vec<char> = k.chars().collect();
+        let n = a.len();
         if n >= 5 {
             let max = if n >= 8 { 2 } else { 1 };
             let mut best: Option<(usize, Vec<usize>)> = None;
             for (name, i) in &self.wide {
-                if let Some(d) = distance(&k, name, max) {
+                // Lengths further apart than the errors allowed: no need to compare the letters
+                if name.len().abs_diff(n) > max {
+                    continue;
+                }
+                if let Some(d) = distance_chars(&a, name, max) {
                     match &mut best {
                         Some((bd, list)) if d == *bd => {
                             if !list.contains(i) {
@@ -296,10 +327,10 @@ impl Directory {
                 }
             }
             if let Some((_, e)) = best {
-                return Found { entries: e, approx: true };
+                return Some(e);
             }
         }
-        Found { entries: vec![], approx: false }
+        None
     }
 
     /// The levels some entries can stand for, widest first.

@@ -10,7 +10,9 @@
 - **Lange Zeitspannen:** Achsen beschriften nur so dicht, wie Platz ist, auch bei Dateien, die vor Christus
   beginnen; in der Statistik überlagern sich Jahreszahlen und Fallzahlen nicht mehr. Jahre vor Christus heißen
   „320 v. Chr.“ statt „-320“.
-
+- **Große Dateien schneller:** Das erste Öffnen einer Datei mit vielen Ortsnamen dauert einen Bruchteil der
+  Zeit (bei 200.000 Personen rund 1 Minute statt über 6). Der Verlauf rechnet seine Karten je Jahrzehnt in
+  einem Durchgang, und die Umzüge rechnen jeden Lebensmittelpunkt nur einmal.
 
 ## 0.3.4 (2026-12-18)
 

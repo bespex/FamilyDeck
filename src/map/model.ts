@@ -82,20 +82,27 @@ export interface MapAsk {
   cats?: number;
   /** Arcs from every station of a life (`d.TRIPS`) instead of the moves of the generations. */
   stations?: boolean;
+  /** Who the moves may belong to, where `people` is only a part of them (the people with an event
+   *  in a decade, `mapDecades`); default the people given. */
+  ids?: Set<string>;
+  /** The moves to look at, where the caller sorted them already; default all of the data. */
+  moves?: { p: string; from: string; to: string; y: number }[];
 }
 
 // An occupation names a place at times, but nobody lived an event there
 const SKIP = new Set(["OCCU"]);
 
 export function mapData(d: Data, people: Person[], ask: MapAsk): MapData {
-  const index = new Map(d.P.map((p, i) => [p.id, i]));
+  // The index of every person only where a category is asked: built for 200,000 people it costs
+  // more than the rest of a small map
+  const index = ask.cat ? new Map(d.P.map((p, i) => [p.id, i])) : null;
   const spots: Spot[] = [], at = new Map<string, number>(), off = new Map<string, number>(), kinds = new Map<string, number>();
   const seen: Set<string>[] = [];
   let withPlace = 0, onMap = 0, y0 = Infinity, y1 = -Infinity;
-  const ids = new Set<string>();
+  const ids = ask.ids ?? new Set<string>();
   for (const p of people) {
-    ids.add(p.id);
-    const k = ask.cat ? ask.cat[index.get(p.id)!] : 0;
+    if (!ask.ids) ids.add(p.id);
+    const k = ask.cat ? ask.cat[index!.get(p.id)!] : 0;
     for (const e of p.ev) {
       if (!e.pl || SKIP.has(e.t)) continue;
       kinds.set(e.t, (kinds.get(e.t) ?? 0) + 1);
@@ -124,7 +131,7 @@ export function mapData(d: Data, people: Person[], ask: MapAsk): MapData {
   const arcs = new Map<string, Arc>(), who = new Map<string, Set<string>>();
   // The moves of the generations by default: from the parents' centre of life to the person's own
   // (D44); a wedding elsewhere makes none. The stations of a life only when asked for
-  for (const m of ask.stations ? d.TRIPS : d.MOVES) {
+  for (const m of ask.moves ?? (ask.stations ? d.TRIPS : d.MOVES)) {
     if (!ids.has(m.p) || (ask.window && (m.y < ask.window[0] || m.y > ask.window[1]))) continue;
     // A move between places the map does not show (another kind of event, no coordinates) has no ends
     const a = at.get(m.from), b = at.get(m.to);
@@ -142,6 +149,41 @@ export function mapData(d: Data, people: Person[], ask: MapAsk): MapData {
     years: y0 <= y1 ? [y0, y1] : null,
   };
 }
+
+/** The map of each decade (the view "Over time"): the same as `mapData` with the decade as window,
+ *  but in one pass over the people instead of one per decade. Each decade looks only at the people
+ *  with an event in it and at its own moves (finding 13: fifty decades of 200,000 people took 16 s).
+ *  `kinds` counts the people of the decade only. */
+export function mapDecades(d: Data, people: Person[], decades: number[], step: number): MapData[] {
+  const first = decades[0] ?? 0;
+  const slot = (y: number) => {
+    const i = Math.floor((y - first) / step);
+    return i >= 0 && i < decades.length && decades[i] === first + i * step ? i : -1;
+  };
+  const who: Person[][] = decades.map(() => []);
+  const ids = new Set<string>();
+  for (const p of people) {
+    ids.add(p.id);
+    let last = -1;
+    for (const e of p.ev) {
+      if (e.y == null || !e.pl) continue;
+      const i = slot(e.y);
+      // Events come in order of time mostly; a set guards the rest
+      if (i < 0 || i === last) continue;
+      if (!who[i].length || who[i][who[i].length - 1] !== p) who[i].push(p);
+      last = i;
+    }
+  }
+  const moves: GenMoveLike[][] = decades.map(() => []);
+  for (const m of d.MOVES) {
+    const i = slot(m.y);
+    if (i >= 0) moves[i].push(m);
+  }
+  // A person with events in two decades that alternate (an undated order) may stand twice in one
+  // list; the map would count their events twice, so lists are made unique
+  return decades.map((y, i) => mapData(d, [...new Set(who[i])], { kinds: null, window: [y, y + step - 1], ids, moves: moves[i] }));
+}
+type GenMoveLike = { p: string; from: string; to: string; y: number };
 
 /** The box around spots, in the world square; `null` without any. Far outliers (one emigrant among
  *  a thousand at home) do not set the frame: the box leaves out `cut` of the events at each side, a

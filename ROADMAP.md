@@ -178,11 +178,11 @@ Prüfung: Ein frischer Rechner unter Linux und Windows installiert FamilyDeck un
 
 ## E13: Große Datenmengen
 
-Status: offen
+Status: in Arbeit
 
 Ziel: Auch Dateien mit weit über 100.000 Personen bleiben benutzbar; was dafür zu teuer ist, ist ab einer Größe abgeschaltet oder begrenzt und sagt, warum.
 
-- [ ] T103 Leistung bei sehr großen Dateien
+- [~] T103 Leistung bei sehr großen Dateien
 - [ ] T98 Baum bei sehr großen Dateien
 - [ ] T99 „Prüfen“ bei sehr vielen Befunden
 
