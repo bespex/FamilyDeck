@@ -60,6 +60,7 @@ export function leap(to: Target): Gestures {
         setSel(to.compare[0], "compare");
       },
     };
+  if ("window" in to) return { title: t("Click: change the time window"), onClick: () => update({ dialog: "window" }) };
   return { title: t("Shows the import report"), onClick: () => update({ view: "dash", overviewLayout: "profile", overviewAnchor: "file" }) };
 }
 

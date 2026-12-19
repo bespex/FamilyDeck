@@ -9,6 +9,7 @@ import { get } from "./store";
 import { demo, THIS_YEAR, type Status } from "./demo/data";
 import { genMoves, type GenMove } from "./centre";
 import { placeholder } from "./age";
+import { windowed } from "./window";
 
 export { FLIGHT, THIS_YEAR, type Status } from "./demo/data";
 
@@ -282,6 +283,32 @@ export function stations(p: Person, PLACES: Record<string, Place>): Ev[] {
 
 export type PlaceMode = "curated" | "original";
 
+// The time window (T111, D49): who was born before `windowFrom` stays out of the data every view
+// works on. "Prüfen" alone reads all (`fullData`).
+let windowFrom: number | null = null;
+let windowHidden = 0;
+/** The year the open project's data start from, and how many people lie before it; `null` without a window. */
+export const timeWindow = (): { from: number; hidden: number } | null => (windowFrom != null && real ? { from: windowFrom, hidden: windowHidden } : null);
+/** Sets the window; with a project open its data are worked out anew, unless `rebuild` is false
+ *  (a project is about to load). */
+export function setWindow(from: number | null, rebuild = true) {
+  windowFrom = from;
+  if (rebuild && rawData) setData(fromCore(rawData, get().regionLevel));
+}
+/** The open project's data as the core sent them, without the window; `null` for the demo. */
+export const projectRaw = () => (real ? rawData : null);
+let full: { rev: number; out: Data } | null = null;
+/** The open project's data without the time window, for "Prüfen"; the same as `data()` without one. */
+export function fullData(): Data {
+  if (windowFrom == null || !rawData || !real) return data();
+  if (full?.rev !== dataRev()) {
+    const keep = rawData;
+    const out = fromCore(keep, get().regionLevel, get().placeMode, true);
+    full = { rev: dataRev(), out };
+  }
+  return full.out;
+}
+
 /** Rebuilds the open project's data for another region level or place view; the demo keeps its own. */
 let rawData: Dataset | null = null;
 export function setRegionLevel(level: RegionLevel) {
@@ -320,8 +347,13 @@ function inOrder(ev: Ev[]): Ev[] {
   return keyed.sort((a, b) => a.key - b.key || a.i - b.i).map((k) => k.e);
 }
 
-export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, mode: PlaceMode = get().placeMode): Data {
+export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, mode: PlaceMode = get().placeMode, all = false): Data {
   rawData = raw;
+  if (!all && windowFrom != null) {
+    const within = windowed(raw, windowFrom);
+    windowHidden = raw.people.length - within.people.length;
+    raw = within;
+  }
   // "Original" needs the texts; a project read before they came has curated places only
   const original = mode === "original" && !!raw.placeTexts?.length;
   const PLACES: Record<string, Place> = {};

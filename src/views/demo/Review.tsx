@@ -3,14 +3,14 @@
 // the decisions (same, different, assign) come with the re-import in E3.
 
 import { MapPin, TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { govInfo, inTauri } from "../../backend";
 import { Card, HBars, NoteButton } from "../../components/Charts";
-import { data, type PlaceWhy } from "../../data";
+import { data, dataRev, fullData, timeWindow, type PlaceWhy } from "../../data";
 import { lonLat } from "../../map/project";
-import { REVIEW_HELP, REVIEW_KINDS, reviewItems } from "../../review";
+import { REVIEW_HELP, REVIEW_KINDS, reviewItems, reviewOf } from "../../review";
 import { life, nm, person } from "../../select";
-import { t } from "../../i18n";
+import { t, yearText } from "../../i18n";
 import { update, useApp } from "../../store";
 import { decidePlace, locatePlace } from "../../actions";
 import { PlaceModeSwitch } from "../../components/Selection";
@@ -293,6 +293,7 @@ export function Review() {
         )}
         {items.length > SHOWN && <div className="foot">{t("and {n} more", { n: items.length - SHOWN })}</div>}
       </Card>
+      <BeforeWindow />
       <Card title={t("Gaps")} span="s3" foot={t("Click: as filter")}>
         <HBars
           max={P.length / 4}
@@ -336,6 +337,40 @@ export function Review() {
         ))}
       </Card>
     </div>
+  );
+}
+
+/** The findings about people the time window hides (T111): "Prüfen" alone sees everyone. They are
+ *  not in the views, so their names lead nowhere; the window can be changed from here. */
+function BeforeWindow() {
+  const w = timeWindow();
+  const rev = dataRev();
+  const found = useMemo(() => {
+    if (!w) return null;
+    const all = fullData();
+    const shown = data().PI;
+    return { items: reviewOf(all).filter((i) => !shown[i.p]), PI: all.PI };
+  }, [w?.from, rev]);
+  if (!w || !found) return null;
+  const SHOWN = 30;
+  const kinds = REVIEW_KINDS.map((k) => [k, found.items.filter((i) => i.kind === k).length] as const).filter(([, n]) => n);
+  return (
+    <Card title={t("Before {year} (hidden)", { year: yearText(w.from) })} span="s6" foot={<button className="lnk" onClick={() => update({ dialog: "window" })}>{t("Change the time window …")}</button>}>
+      <div className="unc" style={{ marginBottom: 8 }}>
+        {found.items.length ? t("{n} findings about people the time window hides:", { n: found.items.length }) : t("Nothing found about the people the time window hides.")}{" "}
+        {kinds.map(([k, n]) => `${t(k)} ${n}`).join(" · ")}
+      </div>
+      {found.items.slice(0, SHOWN).map((i, n) => (
+        <div className="rrow" key={n}>
+          <span className="grow">
+            {nm(found.PI[i.p])} <span className="unc">{life(found.PI[i.p])}</span>
+            <br />
+            {t(i.key, i.values)}
+          </span>
+        </div>
+      ))}
+      {found.items.length > SHOWN && <div className="foot">{t("and {n} more", { n: found.items.length - SHOWN })}</div>}
+    </Card>
   );
 }
 

@@ -323,6 +323,10 @@ export interface ProjectValues {
   overviewLayout?: "compact" | "profile";
   /** The person whose details were open last. */
   lastPerson?: string;
+  /** The time window (T111): who was born before this year stays out of the views. */
+  fromYear?: number;
+  /** The window was offered once; it is not set again by itself. */
+  windowAsked?: boolean;
 }
 
 export function projectValues(): Promise<ProjectValues> {

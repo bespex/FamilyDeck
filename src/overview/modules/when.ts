@@ -5,6 +5,7 @@
 import { completeness, type Complete } from "../../stats/complete";
 import type { Build, Sentence } from "../model";
 import { bornIn, counted, year } from "../model";
+import { timeWindow } from "../../data";
 
 export interface WhenPic {
   decades: { d: number; births: number }[];
@@ -34,8 +35,11 @@ export const when: Build<WhenPic> = (d, s, c) => {
   const basis: Sentence[] = [{ key: "{births} with a year.", values: { births: counted(births.length - outside, "birth") } }];
   if (undated) basis.push({ key: "{people} without a date of birth not counted.", values: { people: counted(undated, "person", "people", { view: "people", sel: { quality: "nobirth" } }) } });
   if (outside) basis.push({ key: "{births} outside the years shown.", values: { births: counted(outside, "birth") } });
+  // The time window of the project (T111): who lies before it is in no figure, and the profile says so
+  const w = c.demo ? null : timeWindow();
+  const hidden: Sentence | null = w && w.hidden ? { key: "Hidden, born before {year}: {people}.", values: { people: counted(w.hidden, "person", "people", { window: true }), year: year(w.from) } } : null;
 
-  if (!peak || !peak.births) return { id: "when", head: { key: "No birth with a year" }, say: [], basis, pic: { decades: [], peak: null, complete } };
+  if (!peak || !peak.births) return { id: "when", head: { key: "No birth with a year" }, say: hidden ? [hidden] : [], basis, pic: { decades: [], peak: null, complete } };
 
   const say: Sentence[] = [{ key: "{births} at the peak.", values: { births: counted(peak.births, "birth", "births", lived(peak.d)) } }];
   // The early tenth of the span with under 3 % of the people: the file thins out there
@@ -44,6 +48,7 @@ export const when: Build<WhenPic> = (d, s, c) => {
   const early = decades.filter((x) => x.d < cut).reduce((n, x) => n + x.births, 0);
   if (span >= 100 && early / (births.length - outside) < 0.03)
     say.push({ key: "Before {year} the file knows only {people}.", values: { year: year(cut), people: counted(early, "person", "people", { view: "people", sel: { born: [decades[0].d, cut - 1] } }) } });
+  if (hidden) say.push(hidden);
 
   return { id: "when", head: { key: "Most births in the {decade}s", values: { decade: year(peak.d, lived(peak.d)) } }, say, basis, pic: { decades, peak: peak.d, complete } };
 };

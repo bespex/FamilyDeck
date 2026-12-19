@@ -198,7 +198,7 @@ Ziel: Frühe, sagenhafte, zukünftige und unglaubwürdige Angaben verzerren kein
 - [x] T102 Frühe und sagenhafte Daten: beim Import hinweisen und eine Untergrenze wählen lassen
 - [x] T109 Datumsleser: Wörter und weitere Formen
 - [x] T110 Grenzen für Eltern- und Heiratsalter, Zukunft, Platzhalter, vermutlich verstorben
-- [ ] T111 Zeitfenster für frühe Daten
+- [x] T111 Zeitfenster für frühe Daten
 - [ ] T112 Eigenarten einer Datei im Steckbrief und als Kriterien
 - [x] T94 Unglaubwürdige Lebensspannen verzerren Diagramme und Mittelwerte
 - [x] T93 Diagramme bei sehr langer Spanne von Jahren

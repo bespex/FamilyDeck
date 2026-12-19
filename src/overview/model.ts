@@ -36,7 +36,9 @@ export type Target =
   /** The comparison of these two groups. */
   | { compare: [Sel, Sel] }
   /** The import report: the chapter "The file" of the profile. */
-  | { report: true };
+  | { report: true }
+  /** The dialog of the time window (T111). */
+  | { window: true };
 
 /** A value of a sentence. Drawn in the form of the language; with `to` it is an entry like the
  *  figures of the picture (rule 6). */

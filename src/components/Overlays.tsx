@@ -2,7 +2,7 @@
 // palette and the toast. Floating panels use the kit's overlay roles (`--sx-overlay`).
 
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronRight, LoaderCircle, Database, FolderInput, History, Info, Keyboard, Layers, MapPin, FolderOpen, FolderPlus, Globe, Monitor, Palette as Swatch, Settings as Gear, Trash2, X } from "lucide-react";
+import { CalendarClock, Check, ChevronRight, LoaderCircle, Database, FolderInput, History, Info, Keyboard, Layers, MapPin, FolderOpen, FolderPlus, Globe, Monitor, Palette as Swatch, Settings as Gear, Trash2, X } from "lucide-react";
 import { Ways } from "../views/Start";
 import "@bespex/themes/appearance";
 import type { Appearance } from "@bespex/themes";
@@ -19,12 +19,13 @@ import { Mark, VIEW_NAME } from "./Frame";
 import { size } from "./Viewer";
 import { GovSetup } from "./GovSetup";
 import { PlaceSheet } from "./PlaceSheet";
+import { DecideDlg, WindowDlg } from "./TimeWindow";
 
-export function Dlg({ title, wide, children, foot, onClose }: { title: string; wide?: boolean; children: React.ReactNode; foot?: React.ReactNode; onClose?: () => void }) {
+export function Dlg({ title, wide, className, children, foot, onClose }: { title: string; wide?: boolean; className?: string; children: React.ReactNode; foot?: React.ReactNode; onClose?: () => void }) {
   const close = onClose ?? (() => update({ dialog: null, ask: null }));
   return (
     <div className="veil" onClick={close}>
-      <section className={`dlg ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <section className={`dlg ${wide ? "wide" : ""} ${className ?? ""}`} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="dh">
           <h2>{title}</h2>
           <span className="sp" />
@@ -766,6 +767,10 @@ function Menus() {
           </button>
           <RecentMenu close={() => update({ menu: null })} />
           <hr />
+          <button disabled={!s.project || !s.people} onClick={close(() => update({ dialog: "window" }))}>
+            <CalendarClock size={15} />
+            {t("Time window …")}
+          </button>
           <button disabled={!s.project} onClick={close(() => void closeProject())}>
             <X size={15} />
             {t("Close project")}
@@ -878,19 +883,13 @@ function LoadingVeil({ name, step, fun, n, of, tally }: { name: string; step: st
 
 /** After the import of a new file: what was read and how good it is for the views (`quality.ts`). */
 function QualityDlg() {
-  const p = useApp().project;
+  const { project: p, windowAsk } = useApp();
   const a = assessed();
   if (!p || !a) return null;
   const c = p.import!.counts;
-  return (
-    <Dlg
-      title={t("{name} is read", { name: p.name })}
-      foot={
-        <button className="btn pri" autoFocus onClick={() => update({ dialog: null })}>
-          {t("Close")}
-        </button>
-      }
-    >
+  const title = t("{name} is read", { name: p.name });
+  const summary = (
+    <>
       <p className="unc" style={{ marginTop: 0 }}>
         {t("{people} people, {families} families, {places} place names, {media} media references.", {
           people: fmt(c.people),
@@ -903,6 +902,24 @@ function QualityDlg() {
       <p className="unc" style={{ marginBottom: 0 }}>
         {t("The file stays as it is. The summary stays in the profile under “Quality”.")}
       </p>
+    </>
+  );
+  if (windowAsk)
+    return (
+      <DecideDlg Dlg={Dlg} title={title}>
+        {summary}
+      </DecideDlg>
+    );
+  return (
+    <Dlg
+      title={title}
+      foot={
+        <button className="btn pri" autoFocus onClick={() => update({ dialog: null })}>
+          {t("Close")}
+        </button>
+      }
+    >
+      {summary}
     </Dlg>
   );
 }
@@ -1006,6 +1023,7 @@ export function Overlays() {
       {s.dialog === "place" && s.sheetPlace && <PlaceSheet id={s.sheetPlace} />}
       {s.dialog === "takein" && <TakeInDlg />}
       {s.dialog === "mediaroots" && <MediaRootsDlg />}
+      {s.dialog === "window" && <WindowDlg Dlg={Dlg} />}
       {s.dialog === "keys" && <KeysDlg />}
       {s.dialog === "about" && <AboutDlg />}
       {s.dialog === "palette" && <Palette />}

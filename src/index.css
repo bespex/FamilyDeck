@@ -139,6 +139,18 @@ kbd { font: 10.5px ui-monospace, monospace; border: 1px solid var(--kd-line); bo
 .selsum > svg { color: var(--sx-ink-3) }
 .selsum.none { border: 1px dashed var(--sx-line-strong); background: none; color: var(--sx-ink-3); font-size: 12.5px; gap: 4px }
 .selsum.none:hover, .selsum.none.on { border-color: var(--sx-accent); color: var(--sx-accent-ink) }
+/* Time window (T111): a fixed condition before all others, beside the selection */
+.twin-chip { display: inline-flex; align-items: center; gap: 5px; height: 26px; margin-left: 6px; padding: 0 9px; border: 1px solid var(--sx-line-strong); border-radius: 999px; background: none; color: var(--sx-ink-2); font: inherit; font-size: 12.5px; cursor: pointer; flex: none }
+.twin-chip .of { color: var(--sx-ink-3) }
+.twin-chip > svg { color: var(--sx-ink-3) }
+.twin-chip:hover { border-color: var(--sx-accent); color: var(--sx-accent-ink) }
+.twin { display: flex; flex-direction: column; gap: 4px }
+.twin-bars { display: flex; align-items: flex-end; gap: 1px; height: 48px; margin-bottom: 2px }
+.twin-bars > span { flex: 1; min-width: 2px; background: var(--sx-series-1); border-radius: 1px 1px 0 0 }
+.twin-bars > span.out { background: var(--sx-line-strong) }
+.twin-axis { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 6px }
+.twin-step { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer }
+.twin-step .grow { flex: 1 }
 .selp.pop { position: absolute; top: calc(100% + 9px); left: 50%; transform: translateX(-50%); width: 340px; max-height: 70vh; z-index: 40; border: 1px solid var(--sx-overlay-line, var(--kd-line)); border-radius: var(--sx-radius-l, 10px); background: var(--sx-overlay, var(--sx-raised)); box-shadow: var(--kd-shadow) }
 /* The start person in the head of the right column */
 .startp { display: inline-flex; align-items: center; gap: 2px; min-width: 0 }
@@ -359,6 +371,16 @@ input[type=range] { width: 100% }
 .veil { position: fixed; inset: 0; background: color-mix(in oklab, #000 45%, transparent); z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding-top: 7vh }
 .dlg { background: var(--sx-overlay, var(--sx-raised)); border: 1px solid var(--sx-overlay-line, var(--kd-line)); border-radius: var(--sx-radius-l, 10px); box-shadow: var(--kd-shadow); width: min(580px, 94vw); max-height: 84vh; display: flex; flex-direction: column }
 .dlg.wide { width: min(760px, 94vw) }
+.dlg .df .btn:disabled { opacity: .4; cursor: default }
+.dlg.split { width: min(940px, 94vw) }
+.dlg.split .db { display: grid; grid-template-columns: 1fr 1fr; padding: 0 }
+.dlg.split .db > div { padding: 16px 20px; min-width: 0 }
+.dlg.split .db > div + div { border-left: 1px solid var(--kd-sep); background: var(--kd-band) }
+.dlg.split h3 { margin: 0 0 6px; font-size: 13.5px }
+@media (max-width: 760px) {
+  .dlg.split .db { grid-template-columns: 1fr }
+  .dlg.split .db > div + div { border-left: 0; border-top: 1px solid var(--kd-sep) }
+}
 .dlg .dh { display: flex; align-items: center; gap: 10px; padding: 13px 14px 13px 18px; background: var(--kd-band); border-bottom: 1px solid var(--kd-sep) }
 .dlg .dh h2 { margin: 0; font-size: 14.5px; font-weight: 600 }
 .dlg .db { padding: 16px 18px; overflow: auto }

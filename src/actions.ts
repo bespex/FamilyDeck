@@ -3,7 +3,8 @@
 
 import * as be from "./backend";
 import { t, tError, plural } from "./i18n";
-import { data, fromCore, setData, setRooms, type RegionLevel } from "./data";
+import { data, fromCore, setData, setRooms, setWindow, type RegionLevel } from "./data";
+import { offer } from "./window";
 import type { Sel } from "./store";
 import { get, toast, update, type AppState, type View } from "./store";
 
@@ -43,20 +44,25 @@ export function readSel(sel: Sel): Sel {
 
 /** The people from the project's database, for the views to work on (D15). Without them (the import
  *  failed) the project still opens with what the file says. */
-async function loadPeople(): Promise<Partial<AppState>> {
+async function loadPeople(fresh = false): Promise<Partial<AppState>> {
   setData(null);
   try {
     const raw = await be.dataset();
     if (!raw) return {};
     update({ regionLevel: defaultLevel(raw) });
+    const values = await be.projectValues();
+    // The time window (T111, D49): for files with early data the user is asked; until a step is
+    // confirmed nothing is hidden
+    const from = values.fromYear ?? null;
+    const windowAsk = !values.windowAsked && offer(raw);
+    setWindow(from, false);
     const d = fromCore(raw, get().regionLevel);
     setData(d);
     const groups = (await be.groups()).filter((g) => g.sel && typeof g.sel === "object").map((g) => ({ id: g.id, name: g.name, sel: readSel(g.sel as Sel) }));
-    const values = await be.projectValues();
     // The comparison starts against the region most people lived in
     // The person looked at last is open again, so the work goes on where it stopped
     const last = values.lastPerson && d.PI[values.lastPerson] ? values.lastPerson : null;
-    return { people: true, groups, ...(last ? { inspect: { type: "person" as const, id: last } } : {}), start: values.start ?? null, overviewLayout: values.overviewLayout === "profile" ? "profile" : "compact", cmpB: d.regions[0] ? { region: ["region", d.regions[0]] } : {} };
+    return { people: true, groups, windowAsk, ...(windowAsk && !fresh ? { dialog: "window" as const } : {}), ...(last ? { inspect: { type: "person" as const, id: last } } : {}), start: values.start ?? null, overviewLayout: values.overviewLayout === "profile" ? "profile" : "compact", cmpB: d.regions[0] ? { region: ["region", d.regions[0]] } : {} };
   } catch (e) {
     setData(null);
     toast(tError(String(e)));
@@ -164,10 +170,10 @@ void be.onProgress((step, n, of, tally) => {
 
 async function loaded(info: be.ProjectInfo) {
   if (info.import) loading(info.dir, "Reading people and places …");
-  const people = info.import ? await loadPeople() : (setData(null), {});
   // A file imported just now: the summary of what was read and how good it is (quality.ts)
   const fresh = !!info.import?.fresh && !!info.import.counts.people;
-  update({ ...FRESH, ...people, project: info, busy: false, loading: null, error: null, view: "dash", ask: null, ...(fresh ? { dialog: "quality" as const } : {}) });
+  const people = info.import ? await loadPeople(fresh) : (setWindow(null, false), setData(null), {});
+  update({ ...FRESH, windowAsk: false, ...people, project: info, busy: false, loading: null, error: null, view: "dash", ask: null, ...(fresh ? { dialog: "quality" as const } : {}) });
   await loadMedia();
   if (info.changed) toast(t("The GEDCOM file has changed since the last import."));
 }

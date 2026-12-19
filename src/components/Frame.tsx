@@ -22,6 +22,7 @@ import {
   type LucideIcon, Combine } from "lucide-react";
 import { go, openFolder } from "../actions";
 import { SelBar } from "./Selection";
+import { WindowChip } from "./TimeWindow";
 import { fmt, keyLabel, plural, t, yearSpan, yearText } from "../i18n";
 import { data, timeSpan } from "../data";
 import { yearEvery } from "./Charts";
@@ -286,6 +287,7 @@ export function DeckHead({ tools }: { tools?: ReactNode }) {
       <div id="dtools">{tools}</div>
       <span className="sp" />
       <SelBar />
+      <WindowChip />
       <span className="sp" />
       <span className="q">{t(VIEW_QUESTION[s.view])}</span>
     </div>

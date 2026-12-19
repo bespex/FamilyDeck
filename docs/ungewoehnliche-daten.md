@@ -203,8 +203,8 @@ weiter. Ohne Grenze ist alles da wie heute.
   geboren ist; sonst bleiben sie. Ereignisse einer Familie folgen den Partnern.
 - **Sichtbar, nicht still:** In der Kopfleiste steht rechts neben der Auswahl ein fester Chip „ab 1000“
   mit der Zahl der ausgeblendeten Personen; ein Klick öffnet den Dialog zum Ändern. Im Steckbrief steht
-  unter „Wann“ ein Satz („1.162 Personen vor 1000 sind ausgeblendet“). Die Personenliste kann sie mit
-  einem Schalter zeigen (grau).
+  unter „Wann“ ein Satz („1.162 Personen vor 1000 sind ausgeblendet“). Später: Die Personenliste kann
+  sie mit einem Schalter zeigen (grau); noch nicht gebaut.
 - **Prüfen** prüft alle Personen, auch die ausgeblendeten, und nennt sie getrennt.
 
 ### 5.2 Wann FamilyDeck es anbietet und mit welchem Wert
@@ -225,14 +225,26 @@ ausblendet:
 | ab 1000 | 1.162 | 965 | 125 |
 | ab 1500 | 5.129 | 2.145 | 153.537 |
 
-Vorgewählt ist: nichts vor Christus, und darüber hinaus die späteste Stufe, die höchstens 2 % der
-datierten Geburten ausblendet. Das ergibt F „ab 500“ (1,6 %; „ab 1000“ wären 5,3 %), G „ab Jahr 1“ (6 %,
-weiter ginge zu weit: „ab 500“ wären 14 %), H „ab 1000“ (0,1 %; „ab 1500“ wären 90 %). Eine Rechenregel aus der Lücke vor der dichten Überlieferung habe ich
-geprüft (Perzentile, Mindestzahl je 25 oder 50 Jahre): Sie gibt für G Unsinn (−1892 oder 1925) und für H
-900; feste runde Stufen sind lesbarer und genauso gut.
+Nichts ist vorgewählt, und nichts wird ausgeblendet, bevor der Nutzer eine Stufe mit „Bestätigen“
+gewählt hat. Der Dialog ist dann zweispaltig (links die Zusammenfassung, rechts die Entscheidung).
+Wer ihn schließt, sieht alle Personen und wird beim nächsten Öffnen wieder gefragt.
 
-Ohne diese Bedingungen erscheint der Abschnitt nicht; das Zeitfenster bleibt in den Projekteinstellungen
-erreichbar.
+Ohne diese Bedingungen erscheint der Abschnitt nicht; das Zeitfenster bleibt über das Menü
+(„Zeitfenster …“) erreichbar.
+
+### 5.3 Umsetzung (T111)
+
+- `src/window.ts` (rein): wer vor der Grenze liegt (`hiddenBefore`), die ausgedünnten Daten (`windowed`),
+  Stufen mit Anzahlen, Bedingung (`offer`); Test `src/window.test.ts`.
+- `src/data.ts`: `fromCore` wendet das Fenster auf die Daten des Kerns an, bevor etwas daraus gerechnet
+  wird; `timeWindow()` sagt Grenze und Zahl, `fullData()` rechnet die Daten ohne Fenster nur für „Prüfen“.
+- Gespeichert als Projektwerte `fromYear` und `windowAsked` (`usr_view`, Art `project`), erst mit der
+  Bestätigung. Nach einem frischen Import fragt der Dialog nach dem Import, bei einem schon importierten
+  Projekt öffnet sich der Dialog „Zeitfenster“.
+- `src/components/TimeWindow.tsx`: Wahl mit Geburten je Jahrhundert (Höhe nach der Wurzel, damit die
+  wenigen frühen sichtbar bleiben), Abschnitt „Frühe Daten“, Dialog, Chip in der Kopfleiste.
+- „Prüfen“ zeigt die Befunde der ausgeblendeten Personen in einer eigenen Karte „Vor {Jahr}
+  (ausgeblendet)“; ihre Namen führen nirgends hin, weil sie in keiner Ansicht sind.
 
 ## 6. Eigenarten einer Datei erkennen
 

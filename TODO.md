@@ -135,10 +135,6 @@
   - Siehe: docs/baum-leinwand.md#5-zeichentechnik
 
 ### Unplausible Daten
-- [ ] T111 Zeitfenster für frühe Daten
-  - Warum: In Dateien mit Adels- und Sagenlinien belegt das früheste 1 % der Geburten bis zu drei Viertel der Zeitachse (Befund 11).
-  - Fertig, wenn: Untergrenze je Projekt in `usr_*`, gilt in allen Ansichten außer „Prüfen“; Chip in der Kopfleiste mit Zahl und Dialog zum Ändern; Abschnitt „Frühe Daten“ im Dialog nach dem Import mit Stufen und Vorwahl nach 5.2; Satz im Steckbrief; erfundene Datei mit Jahren vor Christus als Test.
-  - Siehe: docs/ungewoehnliche-daten.md Abschnitt 5
 - [ ] T112 Eigenarten einer Datei im Steckbrief und als Kriterien
   - Warum: Ahnenschwund, Adel und große Tiefe sind keine Fehler, sondern Aussagen über die Datei.
   - Fertig, wenn: Modul „Eigenart“ im Steckbrief nur bei Dateien mit Eigenart (A bis E zeigen es nicht); Kriterien „Titel“, „Ahnenschwund“, „Paar ist verwandt“; Nachnamen-Auswertungen sagen, wenn Nachnamen fehlen.

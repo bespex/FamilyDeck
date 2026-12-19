@@ -27,7 +27,7 @@ export interface Show {
 export type MapTiles = "off" | "back" | "clear";
 export type TreeParts = "off" | "soft" | "strong";
 
-export type Dialog = "quality" | "settings" | "new" | "gov" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "pick-start" | "pick-graph" | "pick-branch" | "export-md" | "export-ai" | "place" | null;
+export type Dialog = "quality" | "window" | "settings" | "new" | "gov" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "pick-start" | "pick-graph" | "pick-branch" | "export-md" | "export-ai" | "place" | null;
 export type Menu = { kind: "quick" | "app"; x: number; y: number } | null;
 /** What an annotation hangs on; `value` is the figure as it was, `ref` the person it belongs to. */
 export interface NoteDraft {
@@ -183,6 +183,8 @@ export interface AppState {
   /** A medium shown large over the Deck (D10). */
   viewer: number | null;
   dialog: Dialog;
+  /** The file has early data and the user has not yet decided on a time window. */
+  windowAsk: boolean;
   /** The place the sheet "About this place" shows (dialog `place`). */
   sheetPlace: string | null;
   ask: Ask | null;
@@ -265,6 +267,7 @@ let state: AppState = {
   placeMode: "curated",
   viewer: null,
   dialog: null,
+  windowAsk: false,
   sheetPlace: null,
   ask: null,
   menu: null,
