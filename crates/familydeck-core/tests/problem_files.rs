@@ -83,3 +83,10 @@ fn missing_frame_broken_bytes_and_no_gedcom() {
         assert!(s.people.is_empty());
     }
 }
+
+#[test]
+fn words_and_short_forms_of_dates_are_understood() {
+    // Words in place of a date, spans written short, two years, eras, codes after the date
+    let d = scan("datumsworte.ged").dates;
+    assert_eq!((d.total, d.text, d.text_with_year), (11, 0, 0), "{:?}", d.text_lines);
+}

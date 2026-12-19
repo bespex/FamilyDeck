@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T109, I23. -->
+<!-- Nächste Kennungen: T113, I23. -->
 <!-- Cluster: Windows (E9), Große Datenmengen (E13), Unplausible Daten (E14), Prüfen und Korrigieren
      (E10, E15), Erprobung mit Nutzern (E16), Weitere. -->
 
@@ -59,29 +59,6 @@
   - Weitere Idee des Nutzers: je Prüfung eine Kachel nur mit Statistik (Zahl, Anteil, Verteilung), ohne die
     Befunde selbst; die Befunde öffnen sich in einem Popup oder einer Detailseite. Mit der Top-10-Lösung
     vergleichen.
-  - Fertig, wenn: Vorschlag mit dem Nutzer abgestimmt ist.
-
-### Unplausible Daten
-- [ ] T106 Was die Auswertungen sonst noch stört: Bestandsaufnahme
-  - Warum: Frühe Daten (T102) und unglaubwürdige Lebensspannen (erledigt, D45) sind nur zwei Fälle.
-  - Sammeln: Jahre in der Zukunft, Eltern bei der Geburt zu jung oder zu alt,
-    Ereignisse nach dem Tod, Platzhalter statt Namen oder Daten, Dubletten, Daten nur als Text,
-    sagenhafte Linien; was die Beispieldateien und die Dateien der Befunde sonst zeigen.
-  - Zu klären: je Fall zählen (lokal, nur Zahlen) und entscheiden: ausblenden, kennzeichnen oder in
-    „Prüfen“ melden; ein Muster zusammen mit T102 (Untergrenze) und T62.
-  - Fertig, wenn: die Liste mit Anzahlen steht und je Fall ein Vorschlag mit dem Nutzer abgestimmt ist.
-- [ ] T102 Frühe und sagenhafte Daten: beim Import hinweisen und eine Untergrenze wählen lassen (Befund 11)
-  - Beobachtet: In einer Datei mit Königshäusern reichen die Jahre bis -2342; im Steckbrief „-2342–1953“.
-    Rund 340 Datumsangaben vor Christus („ABT N BC“, „N BC“, „AFT N BC“, auch „abt. N BC (or …)“), dazu
-    rund 400 vor dem Jahr 500. Sie ziehen alle Diagramme in die Länge (Achsen seit D48 lesbar) und verzerren die Statistik; Lebensspannen über 120 Jahre zählen schon nirgends mehr (D45).
-  - Vorschlag des Nutzers: Der Dialog nach dem Import (D42, `QualityDlg`) nennt Geburten vor Christus und
-    lässt wählen, ab welchem Jahr die Daten übernommen werden; wer früher liegt, ist ein stiller Filter, der
-    überall gilt.
-  - Zu klären: Wo der Filter wirkt (Datensatz in `src/data.ts` vor allen Ansichten, gespeichert je Projekt
-    in `usr_*`, nie in der GEDCOM-Datei, D2); wie sichtbar er ist (Kopfleiste, Steckbrief „n Personen vor
-    Jahr X ausgeblendet“) und wie man ihn wieder ändert; was mit Personen ohne eigenes Datum geschieht,
-    deren Vorfahren davor liegen; Vorschlag für die Grenze (Jahr 500? erste Lücke in den Geburten?);
-    Jahre vor Christus heißen schon „v. Chr.“ (D48).
   - Fertig, wenn: Vorschlag mit dem Nutzer abgestimmt ist.
 
 ### Prüfen und Korrigieren
@@ -156,6 +133,20 @@
   - Fertig, wenn: Zeichenzeiten für beide Beispieldateien in der App stehen im Konzept (nur Zahlen), auch mit Bildschirmskalierung.
   - [ ] In der App je Beispieldatei die Ansicht „Baum“ öffnen, unten rechts auf die Zeichenzeit klicken (oder Umschalt+M), Zahlen notieren
   - Siehe: docs/baum-leinwand.md#5-zeichentechnik
+
+### Unplausible Daten
+- [ ] T110 Grenzen für Eltern- und Heiratsalter, Zukunft, Platzhalter, vermutlich verstorben
+  - Warum: Harte Grenzen sollen wie die Lebensspanne (D45) aus den Diagrammen fallen, weiche als Hinweis bleiben (D49).
+  - Fertig, wenn: die Grenzen stehen an einer Stelle (`src/age.ts`); neue Befunde in „Prüfen“ (Vater zu jung oder zu alt, Heirat vor der Geburt, unter 12 oder nach dem Tod, Jahr in der Zukunft); Elternalter, Heiratsalter und Zukunft zählen in keinem Diagramm, die Fußzeile nennt die Zahl; Platzhalter-Namen gelten als fehlender Name; ohne Tod und vor über 110 Jahren geboren gilt als verstorben ohne Alter; Tests mit erfundener Familie.
+  - Siehe: docs/ungewoehnliche-daten.md Abschnitte 4 und 7
+- [ ] T111 Zeitfenster für frühe Daten
+  - Warum: In Dateien mit Adels- und Sagenlinien belegt das früheste 1 % der Geburten bis zu drei Viertel der Zeitachse (Befund 11).
+  - Fertig, wenn: Untergrenze je Projekt in `usr_*`, gilt in allen Ansichten außer „Prüfen“; Chip in der Kopfleiste mit Zahl und Dialog zum Ändern; Abschnitt „Frühe Daten“ im Dialog nach dem Import mit Stufen und Vorwahl nach 5.2; Satz im Steckbrief; erfundene Datei mit Jahren vor Christus als Test.
+  - Siehe: docs/ungewoehnliche-daten.md Abschnitt 5
+- [ ] T112 Eigenarten einer Datei im Steckbrief und als Kriterien
+  - Warum: Ahnenschwund, Adel und große Tiefe sind keine Fehler, sondern Aussagen über die Datei.
+  - Fertig, wenn: Modul „Eigenart“ im Steckbrief nur bei Dateien mit Eigenart (A bis E zeigen es nicht); Kriterien „Titel“, „Ahnenschwund“, „Paar ist verwandt“; Nachnamen-Auswertungen sagen, wenn Nachnamen fehlen.
+  - Siehe: docs/ungewoehnliche-daten.md Abschnitt 6
 
 ### Prüfen und Korrigieren
 - [ ] T70 Konsolidieren: zählen, wie weit die Verzeichnisse die Zugehörigkeit zur Zeit tragen

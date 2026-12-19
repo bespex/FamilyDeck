@@ -68,6 +68,8 @@ export interface Ev {
   label?: string;
   /** The date as written, when it says more than a year can. */
   text?: string;
+  /** A word in place of the date that says something: died, died young (docs/ungewoehnliche-daten.md). */
+  says?: "dead" | "young" | "unknown" | "status";
 }
 
 export interface Person {
@@ -300,6 +302,7 @@ function eventOf(e: DatasetEvent): Ev {
     v: e.value ?? undefined,
     label: e.label ?? undefined,
     text: e.text ?? undefined,
+    says: e.says,
   };
 }
 

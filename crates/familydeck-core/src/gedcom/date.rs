@@ -44,6 +44,22 @@ pub enum Kind {
     To,
     /// Not understood; `first` holds the year if the text names exactly one.
     Text,
+    /// A word in place of a date that still says something; `says` tells what. No day.
+    Word,
+}
+
+/// What a word in place of a date says (`Kind::Word`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Says {
+    /// "deceased", "dead", "verstorben": died, the day unknown
+    Dead,
+    /// "young", "infant", "stillborn", "als Kind": died as a child
+    Young,
+    /// "?", "unknown", "unbekannt": whoever wrote it did not know
+    Unknown,
+    /// States of LDS ordinances ("SUBMITTED", "COMPLETED", "BIC" …): nothing about the family's time
+    Status,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -84,6 +100,8 @@ pub struct Date {
     pub interpreted: bool,
     /// Text in brackets that came with the date.
     pub phrase: Option<String>,
+    /// What a word in place of a date says (`Kind::Word`).
+    pub says: Option<Says>,
 }
 
 /// How wide the uncertain forms are read.
@@ -190,6 +208,10 @@ enum Tok {
     Dash,
     /// Before our era
     Bc,
+    /// Our era, said out loud: `800 AD`
+    Ad,
+    /// `1750 or 1751`
+    Or,
     Month(u8),
     /// A number and how many digits it had
     Num(i32, usize),
@@ -213,6 +235,8 @@ fn keyword(w: &str) -> Option<Tok> {
         "int" => Tok::Int,
         "-" => Tok::Dash,
         "bc" | "bce" | "b.c" | "b.c.e" => Tok::Bc,
+        "ad" | "a.d" | "ce" | "c.e" => Tok::Ad,
+        "or" | "oder" => Tok::Or,
         _ => return None,
     })
 }
@@ -248,7 +272,7 @@ fn is_year(len: usize) -> bool {
 /// The later one is how we count today.
 fn double_year(a: (i32, usize), b: (i32, usize)) -> Option<i32> {
     let next = a.0 + 1;
-    (is_year(a.1) && ((b.1 == 2 && b.0 == next % 100) || (is_year(b.1) && b.0 == next))).then_some(next)
+    (is_year(a.1) && ((b.1 == 1 && b.0 == next % 10) || (b.1 == 2 && b.0 == next % 100) || (is_year(b.1) && b.0 == next))).then_some(next)
 }
 
 /// A date in one word. `None` if it is none, or if day and month cannot be told apart (3/4/1852).
@@ -284,7 +308,11 @@ fn whole(w: &str) -> Option<Vec<Tok>> {
 
 /// The words of a date, lower case, as tokens. `uncertain` is set by a question mark or a tilde.
 fn tokens(text: &str, uncertain: &mut bool) -> Vec<Tok> {
-    let text = text.to_lowercase().replace([',', ';'], " ").replace(['–', '—'], " - ");
+    let mut text = text.to_lowercase().replace([',', ';'], " ").replace(['–', '—'], " - ");
+    // German names of the eras, two words with dots: `44 v. Chr.`, `800 n. Chr.`
+    for (from, to) in [("v. chr.", " bc "), ("v.chr.", " bc "), ("v. chr", " bc "), ("v.chr", " bc "), ("n. chr.", " ad "), ("n.chr.", " ad "), ("n. chr", " ad "), ("n.chr", " ad ")] {
+        text = text.replace(from, to);
+    }
     let mut out = Vec::new();
     let mut words: Vec<&str> = Vec::new();
     for w in text.split_whitespace() {
@@ -335,16 +363,17 @@ fn tokens(text: &str, uncertain: &mut bool) -> Vec<Tok> {
 }
 
 fn point(toks: &[Tok]) -> Option<Point> {
-    let (toks, sign) = match toks {
-        [rest @ .., Tok::Bc] => (rest, -1),
-        _ => (toks, 1),
+    let (toks, sign, era) = match toks {
+        [rest @ .., Tok::Bc] => (rest, -1, true),
+        [rest @ .., Tok::Ad] | [Tok::Ad, rest @ ..] => (rest, 1, true),
+        _ => (toks, 1, false),
     };
     let p = match *toks {
-        // Before our era years are short: 44 B.C.
-        [Tok::Num(y, len)] if is_year(len) || sign < 0 => Point::year(y),
-        [Tok::Month(m), Tok::Num(y, len)] if is_year(len) => Point { year: y, month: Some(m), day: None },
+        // With an era named, years may be short: 44 B.C., 80 AD
+        [Tok::Num(y, len)] if is_year(len) || era => Point::year(y),
+        [Tok::Month(m), Tok::Num(y, len)] if is_year(len) || era => Point { year: y, month: Some(m), day: None },
         [Tok::Num(d, dl), Tok::Month(m), Tok::Num(y, len)] | [Tok::Month(m), Tok::Num(d, dl), Tok::Num(y, len)]
-            if dl <= 2 && is_year(len) =>
+            if dl <= 2 && (is_year(len) || era) =>
         {
             Point { year: y, month: Some(m), day: Some(u8::try_from(d).ok()?) }
         }
@@ -355,11 +384,63 @@ fn point(toks: &[Tok]) -> Option<Point> {
     p.valid().then_some(p)
 }
 
+/// The first end of a span written short, completed from the second: `BET 12 AND 15 JAN 1800`
+/// means the 12th of January, `BET JAN AND MAR 1800` January 1800, `BET 50 AND 44 BC` the year 50 BC.
+fn borrow(a: &[Tok], b: &[Tok]) -> Vec<Tok> {
+    let era = match b.last() {
+        Some(t @ (Tok::Bc | Tok::Ad)) => Some(*t),
+        _ => None,
+    };
+    let core = if era.is_some() { &b[..b.len() - 1] } else { b };
+    let Some(&year @ Tok::Num(_, len)) = core.last() else { return a.to_vec() };
+    let month = core.iter().find(|t| matches!(t, Tok::Month(_))).copied();
+    let mut out = a.to_vec();
+    match a {
+        // A lone number before a year with an era is a year of that era
+        [Tok::Num(..)] if era.is_some() && month.is_none() => {}
+        [Tok::Num(_, l)] if *l <= 2 && is_year(len) => match month {
+            Some(m) => out.extend([m, year]),
+            None => return out,
+        },
+        [Tok::Month(_)] | [Tok::Num(..), Tok::Month(_)] if is_year(len) || era.is_some() => out.push(year),
+        _ => return out,
+    }
+    out.extend(era);
+    out
+}
+
+/// `1750 or 1751`, `870 or 71`: one of two years, so somewhere in the span between them.
+fn either(toks: &[Tok], at: usize) -> Option<(Kind, Point, Option<Point>)> {
+    let a = point(&toks[..at])?;
+    let b = point(&toks[at + 1..]).or_else(|| match toks[at + 1..] {
+        // Only the last digits of the second year written: 1750 or 51
+        [Tok::Num(n, len)] if len < 3 && a.month.is_none() => {
+            let unit = 10i32.pow(len as u32);
+            let mut y = a.year - a.year.rem_euclid(unit) + n;
+            if y < a.year {
+                y += unit;
+            }
+            Some(Point::year(y))
+        }
+        _ => None,
+    })?;
+    Some((Kind::Between, a, Some(b)))
+}
+
 /// What the tokens say: kind and one or two points.
 fn sentence(toks: &[Tok]) -> Option<(Kind, Point, Option<Point>)> {
     let one = |kind, rest: &[Tok]| point(rest).map(|p| (kind, p, None));
-    let two = |kind, rest: &[Tok], at: usize| Some((kind, point(&rest[..at])?, Some(point(&rest[at + 1..])?)));
+    let two = |kind, rest: &[Tok], at: usize| {
+        let second = point(&rest[at + 1..])?;
+        let first = point(&rest[..at]).or_else(|| point(&borrow(&rest[..at], &rest[at + 1..])))?;
+        Some((kind, first, Some(second)))
+    };
     let find = |rest: &[Tok], what: &[Tok]| rest.iter().position(|t| what.contains(t));
+    if let Some(at) = find(toks, &[Tok::Or]) {
+        // "abt 1750 or 1751" is no less uncertain than the span between the two
+        let skip = usize::from(matches!(toks.first(), Some(Tok::About | Tok::Est | Tok::Cal)));
+        return either(&toks[skip..], at - skip);
+    }
     match toks {
         [Tok::About, rest @ ..] => one(Kind::About, rest),
         [Tok::Est, rest @ ..] => one(Kind::Estimated, rest),
@@ -419,6 +500,35 @@ fn calendar(text: &str) -> (Calendar, &str, bool) {
     (cal, rest, true)
 }
 
+/// What a word (or a few) in place of a date says: `deceased`, `died young`, `?`, `SUBMITTED`.
+/// Every word must be one of these, or a filler; the strongest meaning wins.
+fn says(text: &str) -> Option<Says> {
+    let text = text.to_lowercase();
+    let words: Vec<&str> = text.split(|c: char| !(c.is_alphanumeric() || c == '\'' || c == '-')).filter(|w| !w.is_empty()).collect();
+    if words.is_empty() {
+        // "?", "????", a lone comma: nothing known
+        return (!text.trim().is_empty()).then_some(Says::Unknown);
+    }
+    let mut out: Option<Says> = None;
+    for w in words {
+        let s = match w {
+            "deceased" | "dead" | "died" | "decd" | "dec'd" | "dcd" | "verstorben" | "gestorben" | "verst" | "gest" | "tot" | "verschieden"
+            | "fallecido" | "fallecida" | "décédé" | "décédée" | "decede" | "overleden" | "död" => Says::Dead,
+            "young" | "infant" | "infancy" | "child" | "childhood" | "stillborn" | "baby" | "jung" | "kind" | "kindesalter"
+            | "säugling" | "totgeboren" | "totgeburt" | "klein" => Says::Young,
+            "unknown" | "unk" | "unbekannt" | "unbek" | "nn" => Says::Unknown,
+            "submitted" | "cleared" | "uncleared" | "completed" | "qualified" | "dns" | "bic" | "canceled" | "cancelled" | "pre-1970" => Says::Status,
+            "als" | "as" | "a" | "e" | "an" | "in" | "im" | "the" | "very" | "sehr" | "noch" | "ein" | "eine" | "früh" | "early" => continue,
+            _ => return None,
+        };
+        let rank = |s: Says| [Says::Unknown, Says::Status, Says::Dead, Says::Young].iter().position(|x| *x == s);
+        if out.is_none_or(|o| rank(s) > rank(o)) {
+            out = Some(s);
+        }
+    }
+    out
+}
+
 /// The only year a text names, if it names exactly one.
 fn lone_year(text: &str) -> Option<i32> {
     let mut found: Option<i32> = None;
@@ -456,19 +566,36 @@ pub fn parse_with(raw: &str, o: &Options) -> Date {
         _ => (rest, None),
     };
     let mut uncertain = false;
-    let toks = tokens(body, &mut uncertain);
-    let (interpreted, toks) = match toks.as_slice() {
-        [Tok::Int, rest @ ..] => (true, rest),
-        all => (false, all),
+    let read = |body: &str, uncertain: &mut bool| {
+        let toks = tokens(body, uncertain);
+        let (interpreted, toks) = match toks.as_slice() {
+            [Tok::Int, rest @ ..] => (true, rest.to_vec()),
+            all => (false, all.to_vec()),
+        };
+        (interpreted, if cal == Calendar::Other { None } else { sentence(&toks) })
     };
-
-    let understood = if cal == Calendar::Other { None } else { sentence(toks) };
+    let (mut interpreted, mut understood) = read(body, &mut uncertain);
+    let mut phrase = phrase;
+    let mut code = false;
+    if understood.is_none()
+        && let Some((head, last)) = body.rsplit_once(' ')
+        && (1..=5).contains(&last.len())
+        && last.chars().all(|c| c.is_ascii_uppercase())
+    {
+        // A short code after the date, as LDS ordinances carry their temple: `12 APR 1750 SL`
+        (interpreted, understood) = read(head, &mut uncertain);
+        if understood.is_some() {
+            phrase = Some(last.to_owned());
+            code = true;
+        }
+    }
     let Some((mut kind, mut first, mut second)) = understood else {
-        let year = if cal == Calendar::Other { None } else { lone_year(rest) };
+        let says = if cal == Calendar::Other { None } else { says(rest) };
+        let year = if cal == Calendar::Other || says.is_some() { None } else { lone_year(rest) };
         let first = year.map(Point::year);
         return Date {
-            kind: Kind::Text,
-            reading: Reading::Text,
+            kind: if says.is_some() { Kind::Word } else { Kind::Text },
+            reading: if says.is_some() { Reading::Tolerant } else { Reading::Text },
             calendar: cal,
             first,
             second: None,
@@ -476,10 +603,11 @@ pub fn parse_with(raw: &str, o: &Options) -> Date {
             latest: first.map(Point::last),
             interpreted,
             phrase,
+            says,
         };
     };
 
-    let mut tolerant = !strict(body) || (phrase.is_some() && !interpreted);
+    let mut tolerant = code || !strict(body) || (phrase.is_some() && !interpreted);
     if uncertain && kind == Kind::Exact {
         kind = Kind::About;
     }
@@ -508,6 +636,7 @@ pub fn parse_with(raw: &str, o: &Options) -> Date {
         latest: Some(latest),
         interpreted,
         phrase,
+        says: None,
     }
 }
 
@@ -607,6 +736,7 @@ mod tests {
         assert_eq!(read("bis 1855").0, To);
         // The turn of the year in March: both years are one
         assert_eq!(read("11 FEB 1699/00"), (Exact, Reading::Standard, day(1700, 2, 11), day(1700, 2, 11)));
+        assert_eq!(read("11 FEB 1700/1").2, day(1701, 2, 11));
         assert_eq!(read("14/3/1852"), (Exact, T, day(1852, 3, 14), day(1852, 3, 14)));
         assert_eq!(read("3/14/1852"), (Exact, T, day(1852, 3, 14), day(1852, 3, 14)));
         assert_eq!(read("3-14-1852"), (Exact, T, day(1852, 3, 14), day(1852, 3, 14)));
@@ -632,16 +762,81 @@ mod tests {
         assert_eq!(text("31 FEB 1852"), Some(1852));
         assert_eq!(text("3/4/1852"), Some(1852));
         assert_eq!(text("3-4-1852"), Some(1852));
+        assert_eq!(text("gestorben 1852 oder so"), Some(1852));
         assert_eq!(text("14-Mar-52 10:20:30"), None);
         assert_eq!(read("Ostern 1852").2, day(1852, 1, 1));
         // Two years, or none: undated
-        assert_eq!(text("1852 oder 1853"), None);
-        assert_eq!(text("unbekannt"), None);
-        assert_eq!(text("(gestorben als Kind)"), None);
+        assert_eq!(text("1852 und Ostern 1853"), None);
         assert_eq!(text("5 MAR 52"), None);
+        assert_eq!(text("12"), None);
         assert_eq!(text("@#DHEBREW@ 2 TVT 5758"), None);
         assert_eq!(text(""), None);
         assert_eq!(parse("@#DFRENCH R@ 3 VEND 8").calendar, Calendar::Other);
+    }
+
+    #[test]
+    fn spans_written_short_and_two_years() {
+        use Kind::*;
+        use Reading::Tolerant as T;
+        assert_eq!(read("BET 12 AND 15 JAN 1800"), (Between, Reading::Standard, day(1800, 1, 12), day(1800, 1, 15)));
+        assert_eq!(read("BET JAN AND MAR 1800"), (Between, Reading::Standard, day(1800, 1, 1), day(1800, 3, 31)));
+        assert_eq!(read("zwischen 3. und 9. Mai 1800"), (Between, T, day(1800, 5, 3), day(1800, 5, 9)));
+        assert_eq!(read("BET 50 AND 44 B.C."), (Between, Reading::Standard, day(-50, 1, 1), day(-44, 12, 31)));
+        for raw in ["1750 OR 1751", "1750 or 51", "1750 oder 1751", "abt. 1750 or 1751"] {
+            assert_eq!(read(raw), (Between, T, day(1750, 1, 1), day(1751, 12, 31)), "{raw}");
+        }
+        assert_eq!(read("1759 or 60"), (Between, T, day(1759, 1, 1), day(1760, 12, 31)));
+        assert_eq!(read("870 OR 71"), (Between, T, day(870, 1, 1), day(871, 12, 31)));
+    }
+
+    #[test]
+    fn eras_said_out_loud() {
+        use Kind::*;
+        use Reading::Tolerant as T;
+        assert_eq!(read("800 AD"), (Exact, T, day(800, 1, 1), day(800, 12, 31)));
+        assert_eq!(read("AD 80"), (Exact, T, day(80, 1, 1), day(80, 12, 31)));
+        assert_eq!(read("25 DEC 800 A.D."), (Exact, T, day(800, 12, 25), day(800, 12, 25)));
+        assert_eq!(read("44 v. Chr."), (Exact, T, day(-44, 1, 1), day(-44, 12, 31)));
+        assert_eq!(read("um 44 v.Chr."), (About, T, day(-49, 1, 1), day(-39, 12, 31)));
+        assert_eq!(read("80 n. Chr."), (Exact, T, day(80, 1, 1), day(80, 12, 31)));
+        assert_eq!(read("abt 44 bc").0, About);
+    }
+
+    #[test]
+    fn words_in_place_of_a_date() {
+        let says = |raw: &str| {
+            let d = parse(raw);
+            assert!(d.first.is_none() && d.earliest.is_none(), "{raw}");
+            if d.says.is_some() {
+                assert_eq!((d.kind, d.reading), (Kind::Word, Reading::Tolerant), "{raw}");
+            }
+            d.says
+        };
+        for raw in ["deceased", "DECEASED", "Dead", "died", "verstorben", "dec'd", "dcd", "fallecido(a)", "décédé(e)"] {
+            assert_eq!(says(raw), Some(Says::Dead), "{raw}");
+        }
+        for raw in ["young", "infant", "died young", "Stillborn", "(gestorben als Kind)", "CHILD", "in infancy"] {
+            assert_eq!(says(raw), Some(Says::Young), "{raw}");
+        }
+        for raw in ["?", "????", "unknown", "Unbekannt", "(?)", "NN", ","] {
+            assert_eq!(says(raw), Some(Says::Unknown), "{raw}");
+        }
+        for raw in ["SUBMITTED", "COMPLETED", "BIC", "PRE-1970"] {
+            assert_eq!(says(raw), Some(Says::Status), "{raw}");
+        }
+        // A word among others says nothing for sure
+        assert_eq!(says("Ostern"), None);
+        assert_eq!(says("dead or alive"), None);
+        assert_eq!(parse("deceased 1850").kind, Kind::Text);
+    }
+
+    #[test]
+    fn a_code_after_the_date() {
+        let d = parse("12 APR 1750 SL");
+        assert_eq!((d.kind, d.reading, d.earliest, d.phrase.as_deref()), (Kind::Exact, Reading::Tolerant, day(1750, 4, 12), Some("SL")));
+        assert_eq!(parse("3 NOV 1890 IF").earliest, day(1890, 11, 3));
+        // Lower case is a word, not a code
+        assert_eq!(parse("12 APR 1750 sl").kind, Kind::Text);
     }
 
     #[test]

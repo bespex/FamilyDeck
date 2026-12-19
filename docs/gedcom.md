@@ -96,27 +96,36 @@ Hersteller und entspricht den geplanten `imp_*`-Tabellen (`docs/architektur.md` 
 ## 3. Datumsleser
 
 `gedcom::date::parse` liest zuerst die Standardform, dann tolerant. Jedes Datum bekommt eine **Art**
-(genau, um, geschätzt, berechnet, vor, nach, zwischen, Zeitraum, ab, bis, nur Text) und eine **Lesart**:
+(genau, um, geschätzt, berechnet, vor, nach, zwischen, Zeitraum, ab, bis, Wort, nur Text) und eine **Lesart**:
 Standard, tolerant (anders geschrieben, trotzdem verstanden) oder Text.
 
 | Form | Beispiele |
 |---|---|
 | Monate englisch und deutsch, kurz und lang, jede Schreibung | `MAR`, `Mar`, `March`, `Mär`, `März`, `Maerz`, `Sept`, `Okt`, `Dez.` |
 | Zusätze englisch und deutsch | `ABT`/`Abt.`/`um`/`etwa`/`ca.`/`circa`/`vermutlich`/`maybe`, `1850?`, `~1850`; `BEF`/`vor`; `AFT`/`nach`; `EST`; `CAL` |
-| Spannen | `BET … AND …`/`zwischen … und …`, `1850-1855`, `1850 – 1855`; `FROM … TO …`/`von … bis …`, `seit`, `ab`, `bis` |
+| Spannen | `BET … AND …`/`zwischen … und …`, `1850-1855`, `1850 – 1855`; `FROM … TO …`/`von … bis …`, `seit`, `ab`, `bis`; vorn verkürzt `BET 12 AND 15 JAN 1800`, `BET JAN AND MAR 1800` |
+| Zwei Jahre | `1750 OR 1751`, `1750 oder 51`, `abt. 1750 or 1751`: gelesen als Spanne zwischen beiden |
+| Zeitrechnung | `800 AD`, `AD 80`, `A.D.`, `80 n. Chr.`; `44 v. Chr.` wie `44 B.C.`; mit Zeitrechnung gelten auch kurze Jahre |
+| Kürzel dahinter | `12 APR 1750 SL`: ein bis fünf Großbuchstaben nach einem ganzen Datum (Tempel der LDS-Verordnungen) werden zur Bemerkung |
+| Wort statt Datum (Art „Wort“, `Says`) | tot ohne Datum: `deceased`, `dead`, `died`, `dcd`, `verstorben`, `fallecido`, `décédé`; jung gestorben: `young`, `infant`, `child`, `stillborn`, „als Kind“; unbekannt: `?`, `unknown`, `unbekannt`, `NN`; Stand einer LDS-Verordnung: `SUBMITTED`, `COMPLETED`, `BIC` … Jedes Wort muss dazugehören (Füllwörter erlaubt), sonst bleibt es Text; das stärkere gewinnt („died young“ heißt jung gestorben) |
 | Zahlen | `14.3.1852`, `10.1852`, `1852-03-14`, `1852-10`, `14.Mär.1852`; `3/14/1852` und `3-14-1852` nur, wenn eine Zahl über 12 Tag und Monat unterscheidet |
 | Reihenfolge und Beiwerk | `March 14, 1852`, `14th March 1852`, Uhrzeit dahinter (`3/14/1952 4:05:06 PM`), Bemerkung in Klammern |
-| Sonderfälle des Standards | `INT 1852 (laut Taufbuch)`, Doppeljahr `11 FEB 1699/00` (gelesen als 1700), `44 B.C.`, Kalender `@#DJULIAN@` bzw. `JULIAN` (Tage wie geschrieben, nicht umgerechnet) |
+| Sonderfälle des Standards | `INT 1852 (laut Taufbuch)`, Doppeljahr `11 FEB 1699/00` und `1700/1` (gelesen als das spätere Jahr), `44 B.C.`, Kalender `@#DJULIAN@` bzw. `JULIAN` (Tage wie geschrieben, nicht umgerechnet) |
 
 Alles andere bleibt **Text**, nichts wird geraten: Nennt der Text genau ein Jahr (`Ostern 1852`), zählt
 das Ereignis für dieses Jahr, sonst als undatiert. Text bleiben auch unmögliche Tage (`31 FEB`),
-zweistellige Jahre, `3/4/1852` (Tag oder Monat?) und hebräische oder französische Kalenderdaten. Der
+zweistellige Jahre und bloße Zahlen bis 99 (Jahr oder Tag?), `3/4/1852` (Tag oder Monat?) und hebräische oder französische Kalenderdaten. Der
 29. Februar gilt in jedem vierten Jahr, weil Dateien julianische Daten ohne Kennzeichnung enthalten.
 
 Jedes verstandene Datum ergibt frühesten und spätesten Tag: „um 1850“ und `EST` heißen 1845–1855, „vor
 1790“ heißt 1740 bis Ende 1789, „nach“ entsprechend 50 Jahre vorwärts (`date::Options`; die Einstellung
 in der Oberfläche folgt mit dem Import). `CAL` gilt so genau wie geschrieben; ein offener Zeitraum
 (`FROM 1850`) wird nach dem genannten Ende datiert.
+
+Ein Wort statt eines Datums hat kein Jahr; der Datensatz der Ansichten gibt mit, was es sagt (`says` am
+Ereignis), und die Güte zählt es als verstanden. Was die Auswertungen daraus machen, steht in
+`docs/ungewoehnliche-daten.md`. Gemessen an acht Dateien bleiben danach statt 650 nur 21 und statt
+1.599 nur 210 Daten Text.
 
 Der Durchlauf zählt die Daten je Lesart (ohne `HEAD`, Änderungsstempel `CHAN` und programmeigene
 Datensätze) und nennt die Zeilen, die Text blieben; die Übersicht zeigt das in „Einlesen“ und den

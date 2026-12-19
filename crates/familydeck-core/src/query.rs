@@ -93,6 +93,9 @@ pub struct Event {
     pub day: Option<(u8, u8)>,
     /// The date as written, when it is more than a year can say
     pub text: Option<String>,
+    /// A word in place of the date that says something: dead, young (docs/ungewoehnliche-daten.md)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub says: Option<date::Says>,
     pub place: Option<String>,
     /// The place text as the file writes it (its identity)
     pub place_text: Option<String>,
@@ -144,15 +147,16 @@ pub struct Place {
     pub rooms: HashMap<String, String>,
 }
 
-/// Year, quality, day and month, and the words where they say more.
-type When = (Option<i32>, Quality, Option<(u8, u8)>, Option<String>);
+/// Year, quality, day and month, the words where they say more, and what a word in place of the
+/// date says.
+type When = (Option<i32>, Quality, Option<(u8, u8)>, Option<String>, Option<date::Says>);
 
 fn dated(text: Option<String>) -> When {
-    let Some(text) = text else { return (None, Quality::None, None, None) };
+    let Some(text) = text else { return (None, Quality::None, None, None, None) };
     let d = date::parse(&text);
     let Some(first) = d.first else {
         // Not read as a date; a year found in the text still places the event
-        return (d.earliest.map(|e| e.year), if d.earliest.is_some() { Quality::Abt } else { Quality::None }, None, Some(text));
+        return (d.earliest.map(|e| e.year), if d.earliest.is_some() { Quality::Abt } else { Quality::None }, None, Some(text), d.says);
     };
     let quality = match d.kind {
         Kind::Exact => Quality::Exact,
@@ -165,7 +169,7 @@ fn dated(text: Option<String>) -> When {
     let plain = matches!(d.kind, Kind::Exact | Kind::About | Kind::Before | Kind::After)
         && d.phrase.is_none()
         && d.calendar == date::Calendar::Gregorian;
-    (Some(first.year), quality, day, (!plain).then_some(text))
+    (Some(first.year), quality, day, (!plain).then_some(text), None)
 }
 
 pub fn dataset(conn: &Connection) -> Result<Dataset> {
@@ -334,7 +338,8 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
     let mut stmt = conn.prepare(
         "SELECT family, person, role, to_father, to_mother, pedigree FROM imp_member WHERE person IS NOT NULL ORDER BY family, seq",
     )?;
-    let plain = |v: &Option<String>| v.as_deref().is_none_or(|t| t.is_empty() || t.eq_ignore_ascii_case("birth"));
+    // `PEDI birth`, and `_FREL`/`_MREL Natural` as Family Tree Maker writes it
+    let plain = |v: &Option<String>| v.as_deref().is_none_or(|t| t.is_empty() || t.eq_ignore_ascii_case("birth") || t.eq_ignore_ascii_case("natural"));
     for row in stmt.query_map([], |r| {
         Ok((
             r.get::<_, i64>(0)?,
@@ -387,7 +392,7 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
     })?;
     for row in rows {
         let (person, family, kind, label, date_text, place, value, citations) = row?;
-        let (year, quality, day, text) = dated(date_text);
+        let (year, quality, day, text, says) = dated(date_text);
         let event = Event {
             kind,
             label,
@@ -395,6 +400,7 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
             quality,
             day,
             text,
+            says,
             place: place.and_then(|p| place_ids.get(&p).cloned()),
             place_text: place.and_then(|p| text_ids.get(&p).cloned()),
             value,
@@ -548,6 +554,24 @@ mod tests {
         assert_eq!((ev("military").year, ev("military").text.as_deref()), (Some(1872), Some("FROM 1872 TO 1875")));
         assert_eq!((ev("cause-of-death").year, ev("cause-of-death").quality), (None, Quality::None));
         assert_eq!(ev("occupation").value.as_deref(), Some("Schmied"));
+    }
+
+    #[test]
+    fn words_and_short_forms_of_dates() {
+        let (_, d) = data("../problemdateien/datumsworte.ged");
+        let who = |xref: &str| d.people.iter().find(|p| p.xref == xref).unwrap();
+        let ev = |xref: &str, kind: &str| who(xref).events.iter().find(|e| e.kind == kind).unwrap().clone();
+        assert_eq!((ev("@I1@", "birth").year, ev("@I1@", "birth").quality), (Some(1800), Quality::Abt));
+        // A word in place of the date: no year, but what it says
+        assert_eq!((ev("@I1@", "death").year, ev("@I1@", "death").says), (None, Some(date::Says::Dead)));
+        assert_eq!(ev("@I2@", "death").says, Some(date::Says::Unknown));
+        assert_eq!(ev("@I3@", "death").says, Some(date::Says::Young));
+        assert_eq!(ev("@I2@", "birth").year, Some(1771));
+        assert_eq!(ev("@I4@", "birth").year, Some(-44));
+        assert_eq!(ev("@I4@", "death").year, Some(800));
+        // The family by birth comes first, though the file names the other one first
+        let f1 = d.families.iter().find(|f| f.xref == "@F1@").unwrap();
+        assert_eq!(who("@I3@").child_of[0], f1.id);
     }
 
     #[test]

@@ -66,6 +66,8 @@ export interface DatasetEvent {
   quality: "exact" | "abt" | "bef" | "aft" | "none";
   day: [number, number] | null;
   text: string | null;
+  /** A word in place of the date that says something (docs/ungewoehnliche-daten.md). */
+  says?: "dead" | "young" | "unknown" | "status";
   place: string | null;
   /** The place text as the file writes it (its identity). */
   placeText?: string | null;

@@ -514,8 +514,9 @@ mod tests {
 1 RESI\n2 DATE Ostern 1890\n1 EVEN\n2 DATE unbekannt\n1 BURI\n2 DATE\n1 CHAN\n2 DATE 2 FEB 2025\n0 @F1@ FAM\n1 MARR\n2 DATE BET 1870 AND 1875\n\
 0 @S1@ SOUR\n1 DATA\n2 EVEN BIRT\n3 DATE FROM 1600 TO 1650\n0 @X1@ _EVDEF\n1 DATE Y\n0 TRLR\n";
         let d = scan(text.as_bytes()).dates;
-        assert_eq!((d.total, d.standard, d.tolerant, d.text_with_year, d.text), (7, 4, 1, 1, 1));
-        assert_eq!(d.text_lines, [12, 14]);
+        // "unbekannt" says something: understood, as a word
+        assert_eq!((d.total, d.standard, d.tolerant, d.text_with_year, d.text), (7, 4, 2, 1, 0));
+        assert_eq!(d.text_lines, [12]);
         // Only what people and families lived through; not the dates of sources, changes or the file
         assert_eq!(d.years, Some((1852, 1920)));
     }
