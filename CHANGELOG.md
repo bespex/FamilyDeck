@@ -1,7 +1,18 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.4.0 (2026-12-19)
 
+- **Zeitfenster für frühe Daten:** Reicht eine Datei weit zurück (Adels- und Sagenlinien), bietet FamilyDeck
+  nach dem Einlesen an, wer vor einem gewählten Jahr geboren ist, auszublenden. Alle Ansichten außer „Prüfen“
+  rechnen dann ohne diese Personen; ein Chip in der Kopfleiste zeigt das Zeitfenster und ändert es.
+- **Ungewöhnliche Daten:** Wörter statt eines Datums („verstorben“, „jung gestorben“, „unbekannt“) werden
+  gelesen und verstanden, ebenso kurze Spannen, „1750 oder 51“, „1700/1“, „n. Chr.“ und „v. Chr.“.
+- **Alter, die nicht stimmen können,** zählen in keiner Zahl mehr: Heirat vor 12 oder vor der Geburt, Eltern
+  zu jung oder zu alt, Jahre in der Zukunft. „Prüfen“ nennt sie; Platzhalter wie „NN“ oder „Unbekannt“ gelten
+  nicht als Name.
+- **Baum:** Fürstenhäuser mit vielen Ehen unter Verwandten zerreißen nicht mehr in weit getrennte Teile, und
+  die Anordnung ist dort doppelt so schnell. Über 10.000 Personen ist der Baum ausgegraut und sagt warum.
+- **Ladeanzeige** beim Wechsel der Ansicht nur noch, wo eine Ansicht länger als eine Sekunde braucht.
 - **Steckbrief „Wo“ lesbarer:** Jeder Satz hat höchstens einen Verweis, auf der Zahl. Lange Wege einer Linie
   stehen kurz da („erster → 5 weitere → letzter“), der ganze Weg im Tooltip. Das Band der Regionen beschriftet
   nur breite Abschnitte. Unter jedem Bild steht nur noch, was gezählt ist; wie gezählt wird, klappt auf.
