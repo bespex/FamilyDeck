@@ -13,7 +13,8 @@ import { addCrit, addFilter, contextMenu, life, nm, openPerson, setStart, startP
 import { fmt, plural, t } from "../i18n";
 import { get, toast, update, useApp, type TreeParts, type Show } from "../store";
 import { GEO, PLACE, type TreeModel } from "../tree/layout";
-import { treeModel } from "../tree/model";
+import { TREE_MAX, treeModel } from "../tree/model";
+import { VIEW_ICON } from "../components/Frame";
 import { nameForms } from "../tree/name";
 import { css, mix } from "../canvas/color";
 import { useShow } from "../canvas/useShow";
@@ -41,6 +42,23 @@ function textOf(d: Data): TreeText {
 }
 
 const MINI_W = 230, MINI_H = 84;
+
+/** In place of the tree when the file has more people than it can lay out (T98): says why and how
+ *  to get it back, instead of freezing the window for minutes. */
+export function TreeTooLarge() {
+  const Icon = VIEW_ICON.tree;
+  return (
+    <div className="card" style={{ maxWidth: 720, margin: "4vh auto 0" }}>
+      <div className="empty" style={{ textAlign: "left", padding: "22px 10px 16px", display: "flex", alignItems: "center", gap: 12 }}>
+        <Icon size={22} />
+        <span className="grow">{t("The tree lays out every person of the file at once; with {n} people that would take minutes. It is offered up to {max} people. A time window that hides the early centuries can bring it below that.", { n: fmt(data().P.length), max: fmt(TREE_MAX) })}</span>
+        <button className="btn" onClick={() => update({ dialog: "window" })}>
+          {t("Time window …")}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export function Tree() {
   const s = useApp();

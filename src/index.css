@@ -109,6 +109,9 @@ kbd { font: 10.5px ui-monospace, monospace; border: 1px solid var(--kd-line); bo
 .row .s { display: block; font-size: 11.5px; color: var(--sx-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .row > svg { color: var(--sx-ink-3) }
 .row.on > svg { color: var(--sx-accent-ink) }
+/* A view the file is too large for (T98): greyed out, the title says why */
+#side .row.off > svg, #side .ib.off, #side .ib.off > svg { color: var(--sx-ink-3); opacity: .6 }
+#side .row.off .l { color: var(--sx-ink-3) !important }
 /* The groups of the navigation carry a colour each, so the folded strip reads by colour too */
 .ng1 > svg, .row.on.ng1 > svg { color: var(--sx-accent) }
 .ng2 > svg, .row.on.ng2 > svg { color: var(--sx-series-1) }
@@ -813,6 +816,7 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .menu.submenu .l .s { margin: 0; font-size: 11.5px; color: var(--sx-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 /* While a project loads: the window stays visible, dimmed, with what is under way */
 .veil.loading { cursor: progress; align-items: center; padding-top: 0; animation: kd-fade .25s ease-out }
+.veil.switching { cursor: progress; align-items: center; padding-top: 0 }
 .ldbox { display: flex; align-items: center; gap: 14px; background: var(--sx-overlay, var(--sx-raised)); border: 1px solid var(--sx-overlay-line, var(--kd-line)); border-radius: var(--sx-radius-l, 10px); box-shadow: var(--kd-shadow); padding: 18px 22px; min-width: 300px }
 .ldbox .spin { color: var(--sx-accent-ink); flex: none }
 .ldbox div { display: flex; flex-direction: column; gap: 3px }

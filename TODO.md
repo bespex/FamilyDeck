@@ -47,6 +47,10 @@
     Anordnung im Hintergrund.
   - Gemessen (T103, erfundene Datei mit 200.000 Personen): die Anordnung allein (`treeModel`) dauert 57 s,
     vor dem ersten Zeichnen.
+  - Sofortmaßnahme gebaut (2026-12-19): über 10.000 Personen (nach dem Zeitfenster) ist „Baum“ in der
+    Navigation ausgegraut, der Tooltip und die Ansicht sagen warum und bieten das Zeitfenster an
+    (`TREE_MAX` in `src/tree/model.ts`). Offen: ob die Grenze niedriger liegen soll (ein Fürstenhaus mit
+    4.700 Personen braucht rund 6 s für die Anordnung) und welcher Weg auf Dauer gilt.
   - Fertig, wenn: Ursache gemessen und ein Weg mit dem Nutzer entschieden ist.
 - [ ] T99 „Prüfen“ bei sehr vielen Befunden (Befund 9)
   - Beobachtet: Mit vielen Befunden wird die Seite unübersichtlich. Vorschlag des Nutzers: je Kachel nur

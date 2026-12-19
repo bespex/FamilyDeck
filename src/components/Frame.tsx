@@ -25,6 +25,7 @@ import { SelBar } from "./Selection";
 import { WindowChip } from "./TimeWindow";
 import { fmt, keyLabel, plural, t, yearSpan, yearText } from "../i18n";
 import { data, timeSpan } from "../data";
+import { TREE_MAX, treeTooLarge } from "../tree/model";
 import { yearEvery } from "./Charts";
 import { reviewItems } from "../review";
 import { addFilter, contextMenu, count as countOf, deleteGroup, removeFilter, sameSel, saveGroup, selected, setSel, VIEW_NAME } from "../select";
@@ -124,6 +125,8 @@ export function Side() {
   };
   // Views that show something now; the others are visible but marked as planned (AGENTS.md)
   const ready: View[] = s.demo ? VIEWS : s.people ? VIEWS.filter((v) => v !== "notes") : ["dash", "media"];
+  // A view the file is too large for: greyed out with the reason; a click shows the reason in full
+  const off = (v: View) => (v === "tree" && s.people && treeTooLarge(data()) ? t("Too many people for the tree: {n}, it is offered up to {max}", { n: fmt(data().P.length), max: fmt(TREE_MAX) }) : null);
   const canvas = CANVAS_VIEWS.includes(s.view);
   const open = canvas ? s.canvasSide : s.sideOpen;
   const fold = () => update(canvas ? { canvasSide: !open } : { sideOpen: !open });
@@ -147,8 +150,9 @@ export function Side() {
               .filter((v) => ready.includes(v))
               .map((v) => {
                 const Icon = VIEW_ICON[v];
+                const why = off(v);
                 return (
-                  <button key={v} className={`ib ng${i + 1} ${s.view === v && p ? "on" : ""}`} disabled={!p} onClick={() => p && go(v)} title={`${t(VIEW_NAME[v])}${keyOf(v)}`}>
+                  <button key={v} className={`ib ng${i + 1} ${s.view === v && p ? "on" : ""} ${why ? "off" : ""}`} disabled={!p} onClick={() => p && go(v)} title={why ? `${t(VIEW_NAME[v])} · ${why}` : `${t(VIEW_NAME[v])}${keyOf(v)}`}>
                     <Icon size={16} />
                   </button>
                 );
@@ -206,18 +210,19 @@ export function Side() {
           const row = (v: View) => {
             const Icon = VIEW_ICON[v];
             const planned = !ready.includes(v);
+            const why = off(v);
             return (
               <button
                 key={v}
-                className={`row ng${navGroup(v)} ${s.view === v && p ? "on" : ""}`}
+                className={`row ng${navGroup(v)} ${s.view === v && p ? "on" : ""} ${why ? "off" : ""}`}
                 onClick={() => p && go(v)}
                 disabled={!p}
                 // A view still to come in a project with people (annotations): hidden with the planned
                 data-plan={planned && s.people ? `${t(VIEW_NAME[v])} · ${t("planned")}` : undefined}
-                title={`${t(VIEW_NAME[v])}${keyOf(v)}${planned ? " · " + t("planned") : ""}`}
+                title={why ? `${t(VIEW_NAME[v])} · ${why}` : `${t(VIEW_NAME[v])}${keyOf(v)}${planned ? " · " + t("planned") : ""}`}
               >
                 <Icon size={16} />
-                <span className="l" style={planned ? { color: "var(--sx-ink-2)" } : undefined}>
+                <span className="l" style={planned || why ? { color: "var(--sx-ink-2)" } : undefined}>
                   {t(VIEW_NAME[v])}
                 </span>
                 {count(v)}

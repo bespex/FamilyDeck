@@ -2,7 +2,8 @@
 // (docs/konzept.md section 3). The look follows CodeDeck and FileDeck.
 
 import { Trend, TrendTools } from "./views/Trend";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { LoaderCircle } from "lucide-react";
 import { DeckHead, Side, TimeBar } from "./components/Frame";
 import { Inspector } from "./components/Inspector";
 import { Overlays } from "./components/Overlays";
@@ -13,7 +14,7 @@ import { Consolidate } from "./views/Consolidate";
 import { Overview, OverviewTools } from "./views/Overview";
 import { Planned } from "./views/Planned";
 import { Start } from "./views/Start";
-import { Tree } from "./views/Tree";
+import { Tree, TreeTooLarge } from "./views/Tree";
 import { Compare, CompareTools } from "./views/demo/Compare";
 import { Graph, GraphTools } from "./views/demo/Graph";
 import { MapCanvas } from "./views/Map";
@@ -22,7 +23,46 @@ import { People, PeopleTools } from "./views/demo/People";
 import { Review, ReviewTools } from "./views/demo/Review";
 import { Stats, StatsTools } from "./views/demo/Stats";
 import type { ReactNode } from "react";
-import { CANVAS_VIEWS, useApp } from "./store";
+import { CANVAS_VIEWS, useApp, type View } from "./store";
+import { data, dataRev } from "./data";
+import { treeTooLarge } from "./tree/model";
+import { VIEW_NAME } from "./select";
+import { t } from "./i18n";
+
+/** A view that took longer than this the last time gets the loading screen; a faster one changes
+ *  without it, else the screen would flash up on every change. */
+const SLOW_MS = 1000;
+/** A view not yet measured: from this many people on it is taken as slow. */
+const SLOW_FROM = 2000;
+/** How long each view took to appear the last time, per open project. */
+const took = new Map<string, number>();
+const tookKey = (v: View) => `${dataRev()}:${v}`;
+
+/** True while a change to a slow view waits for the loading screen to be painted. A view is worked
+ *  out in one go, which would otherwise leave the old page standing without a sign. Whether a view is
+ *  slow is measured on each change, so the screen only comes where it is needed. */
+function useSlowSwitch(view: View, large: boolean) {
+  const [shown, setShown] = useState(view);
+  const known = took.get(tookKey(view));
+  const slow = known != null ? known > SLOW_MS : large;
+  useEffect(() => {
+    if (view === shown) return;
+    if (!slow) return setShown(view);
+    // Two frames: the first paints the screen, only then may the work start
+    let id = requestAnimationFrame(() => (id = requestAnimationFrame(() => setShown(view))));
+    return () => cancelAnimationFrame(id);
+  }, [view, shown, slow]);
+  return slow && view !== shown;
+}
+
+/** Measures how long a view takes from the render that brings it to its effects having run. */
+function useTook(view: View | null) {
+  const mark = useRef<{ v: View | null; at: number }>({ v: null, at: 0 });
+  if (mark.current.v !== view) mark.current = { v: view, at: performance.now() };
+  useEffect(() => {
+    if (view) took.set(tookKey(view), performance.now() - mark.current.at);
+  }, [view]);
+}
 
 export default function App() {
   const s = useApp();
@@ -39,13 +79,15 @@ export default function App() {
     stats: [<Stats />, <StatsTools />],
     compare: [<Compare />, <CompareTools />],
     graph: [<Graph />, <GraphTools />],
-    tree: [<Tree />, null],
+    tree: s.people && treeTooLarge(data()) ? [<TreeTooLarge />, null] : [<Tree />, null],
     review: [<Review />, <ReviewTools />],
     consolidate: [<Consolidate />, null],
     map: [<MapCanvas />, null],
     ...(s.demo ? { notes: [<Notes />, <NotesTools />] } : {}),
   };
   const computed = s.people ? views[s.view] : undefined;
+  const waiting = useSlowSwitch(s.view, s.people && data().P.length >= SLOW_FROM);
+  useTook(s.people && !waiting ? s.view : null);
   const body = !s.project ? <Start /> : s.view === "media" ? <Media /> : computed ? computed[0] : s.view === "dash" ? <FileCards /> : <Planned />;
   // A canvas fills its column; the side bars start folded there, and the details open over its edge
   const canvas = CANVAS_VIEWS.includes(s.view) && !!computed;
@@ -56,14 +98,24 @@ export default function App() {
         <Side />
         <section id="deckcol">
           <div id="deck">
-            <DeckHead tools={tools} />
-            <main className={canvas ? "full" : undefined}>{body}</main>
+            <DeckHead tools={waiting ? null : tools} />
+            <main className={canvas ? "full" : undefined}>{waiting ? null : body}</main>
             <Viewer />
           </div>
           <TimeBar />
         </section>
         <Inspector />
       </div>
+      {waiting && (
+        <div className="veil switching" role="status">
+          <div className="ldbox">
+            <LoaderCircle size={26} className="spin" />
+            <div>
+              <b>{t("Loading {view} …", { view: t(VIEW_NAME[s.view]) })}</b>
+            </div>
+          </div>
+        </div>
+      )}
       <Overlays />
     </>
   );

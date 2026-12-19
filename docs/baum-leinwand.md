@@ -24,6 +24,9 @@ zuerst in einer Probe mit erfundenen Daten erprobt (`.scratch/tree-canvas/`, nic
 - Auf der Leinwand schweben: Werkzeuge (oben links), die Tafel „Einfärben und Filtern“ (darunter),
   Tooltip, kleine Karte mit dem Ausschnitt (unten rechts, Klick und Ziehen springt dorthin). Die Auswahl
   steht in der Kopfleiste.
+- Über 10.000 Personen (gezählt nach dem Zeitfenster) ist „Baum“ in der Navigation ausgegraut; der
+  Tooltip und die Ansicht sagen warum und bieten das Zeitfenster an (T98, `TREE_MAX` in
+  `src/tree/model.ts`). Die Anordnung bräuchte dort Minuten und hielte das Fenster so lange an.
 
 ## 3. Bedienung
 
