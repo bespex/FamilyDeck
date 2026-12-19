@@ -14,7 +14,7 @@ import { TOO_LONG } from "../../review";
 import { completeness } from "../../stats/complete";
 import { LevelSwitch, PlaceModeSwitch } from "../../components/Selection";
 import { addCrit, atLevel, filter, fmtN, nm, selected, startPerson } from "../../select";
-import { familySizes, lifeSpans, marriageAges, SIZES, spread, STEP } from "../../stats/model";
+import { familySizes, lifeSpans, marriageAges, marriagesOff, SIZES, spread, STEP } from "../../stats/model";
 import { decadeText, fmt, t, yearSpan, yearText } from "../../i18n";
 
 export function StatsTools() {
@@ -87,6 +87,14 @@ export function Stats() {
     { name: t("Women"), color: "var(--sx-series-2)" },
   ];
   const marr = marriageAges(d, ids);
+  // Marriages at an age that cannot be true: no figure counts them, the review names them
+  const off = marriagesOff(d, ids);
+  const marrNote = off > 0 && (
+    <>
+      {" · "}
+      <button className="lnk" {...leap({ review: "Age at marriage" })}>{t("{n} ages at marriage left out", { n: fmtN(off) })}</button>
+    </>
+  );
   const marrBars: BarGroup[] = marr.map((x) => {
     const [m, w] = [spread(x.men.ages), spread(x.women.ages)];
     return {
@@ -170,7 +178,7 @@ export function Stats() {
         {centuries.length > 1 && <Legend series={centuries} />}
         <BarChart groups={deaths.bars.map((x) => { const range = x.hi >= MAX_AGE ? `${x.lo}+` : `${x.lo}–${x.hi}`; return { label: range, vals: x.by, on: { onClick: () => addCrit("age", [x.lo, x.hi]) }, tip: t("Died at {range} years: {n}", { range, n: x.n }) }; })} series={centuries} h={124} labelEvery={1} />
       </Card>
-      <Card title={t("Age at marriage")} span="s6" note={t("Age at marriage")} foot={t("median and middle half per sex, by year of the marriage · cases under each bar")}>
+      <Card title={t("Age at marriage")} span="s6" note={t("Age at marriage")} foot={<>{t("median and middle half per sex, by year of the marriage · cases under each bar")}{marrNote}</>}>
         {carries(marrBars) ? (
           <>
             <Legend series={sexes} />

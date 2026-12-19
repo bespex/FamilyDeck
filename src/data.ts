@@ -8,6 +8,7 @@ import { t } from "./i18n";
 import { get } from "./store";
 import { demo, THIS_YEAR, type Status } from "./demo/data";
 import { genMoves, type GenMove } from "./centre";
+import { placeholder } from "./age";
 
 export { FLIGHT, THIS_YEAR, type Status } from "./demo/data";
 
@@ -89,6 +90,8 @@ export interface Person {
   dq?: Quality;
   dd?: [number, number];
   living?: boolean;
+  /** Died young by the file's word, without a date ("young", "infant", "stillborn"). */
+  young?: boolean;
   occ: string;
   ev: Ev[];
   places: Set<string>;
@@ -363,7 +366,8 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
   const PI: Record<string, Person> = {};
   const P: Person[] = raw.people.map((r) => {
     const p: Person = {
-      id: r.id, xref: r.xref, sex: r.sex, sur: r.surname, given: r.given, famc: r.childOf[0] ?? null, fams: r.partnerIn, tags: r.tags,
+      // "Unknown", "NN", "Mrs." stand in for a name the file does not know: none (D49)
+      id: r.id, xref: r.xref, sex: r.sex, sur: placeholder(r.surname) ? "" : r.surname, given: placeholder(r.given) ? "" : r.given, famc: r.childOf[0] ?? null, fams: r.partnerIn, tags: r.tags,
       by: null, bp: null, bq: "none", occ: "", ev: r.events.map(event), places: new Set(), regions: new Set(), emig: false, status: "open",
       media: r.media, cites: r.citations + r.events.reduce((n, e) => n + e.citations, 0),
     };
@@ -382,8 +386,9 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
       else if (!w) w = id;
     });
     const ev = r.events.map(event);
-    const marr = ev.find((e) => e.t === "MARR" && e.y != null) ?? ev.find((e) => e.t === "MARR");
-    const f: Family = { id: r.id, h, w, y: marr?.y ?? null, place: marr?.pl ?? null, ch: r.children };
+    // A year in the future cannot be true: it dates nothing, "Prüfen" names it (D49)
+    const marr = ev.find((e) => e.t === "MARR" && e.y != null && e.y <= THIS_YEAR) ?? ev.find((e) => e.t === "MARR");
+    const f: Family = { id: r.id, h, w, y: marr?.y != null && marr.y <= THIS_YEAR ? marr.y : null, place: marr?.pl ?? null, ch: r.children };
     FI[f.id] = f;
     // What happened to the couple happened to each of them
     [h, w].forEach((id) => id && PI[id]?.ev.push(...ev.map((e) => ({ ...e, f: f.id }))));
@@ -394,11 +399,12 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
   const anomalies: Data["anomalies"] = [];
   P.forEach((p) => {
     p.ev = inOrder(p.ev);
-    const dated = (types: string[]) => p.ev.find((e) => types.includes(e.t) && e.y != null);
+    // A year in the future cannot be true: it dates nothing, "Prüfen" names it (D49)
+    const dated = (types: string[]) => p.ev.find((e) => types.includes(e.t) && e.y != null && e.y <= THIS_YEAR);
     const birth = dated(["BIRT"]) ?? p.ev.find((e) => e.t === "BIRT");
     // Without a birth, a baptism says roughly when
-    const baptism = birth?.y == null ? dated(["baptism"]) : undefined;
-    if (birth?.y != null) Object.assign(p, { by: birth.y, bq: birth.q ?? "exact", bd: birth.d });
+    const baptism = birth?.y == null || birth.y > THIS_YEAR ? dated(["baptism"]) : undefined;
+    if (birth?.y != null && birth.y <= THIS_YEAR) Object.assign(p, { by: birth.y, bq: birth.q ?? "exact", bd: birth.d });
     else if (baptism) Object.assign(p, { by: baptism.y, bq: "abt" });
     p.bp = birth?.pl ?? baptism?.pl ?? null;
 
@@ -407,6 +413,7 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
     if (death) Object.assign(p, { dy: death.y, dq: death.q ?? "exact", dd: death.d });
     else if (burial) Object.assign(p, { dy: burial.y, dq: "abt" });
     const dead = p.ev.some((e) => DEATH.has(e.t));
+    if (p.ev.some((e) => DEATH.has(e.t) && e.says === "young")) p.young = true;
     // Nobody says who is alive: no death on record and born within the last hundred years
     p.living = !dead && p.by != null && p.by > THIS_YEAR - 100;
 

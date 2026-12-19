@@ -142,14 +142,14 @@ test("check: counts the review items of the selection by kind", () => {
 
 test("check: an implausible date is an item, and leads into the review of its kind", () => {
   const d = tiny();
-  // Emma, born 1835, becomes a mother of someone born 1820
+  // Emma, born 1835, becomes a mother of someone born 1820; so does Carl, born 1830, as the father
   const child = d.P.find((p) => p.given === "Fritz")!;
   child.by = 1820;
   child.dy = 1880;
   const c = ask(check, d);
   expect(c.head.key).toBe("{points} to review");
-  expect(value(c.head.values!.points)).toBe(1);
-  expect(c.pic.kinds).toEqual([["Born before the mother", 1]]);
+  expect(value(c.head.values!.points)).toBe(2);
+  expect(c.pic.kinds).toEqual([["Born before the mother", 1], ["Born before the father", 1]]);
 });
 
 // ---- cmp ----

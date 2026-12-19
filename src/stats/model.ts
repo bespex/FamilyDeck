@@ -1,7 +1,7 @@
 // The figures of the statistics view (docs/statistik.md section 4), as values: what is counted, how
 // many cases stand behind each part, and what is left out. Pure, so a test can ask an invented family.
 
-import { age } from "../age";
+import { age, marriageAge, marriageOff } from "../age";
 import type { Data, Family, Person } from "../data";
 
 /** The middle of the values and the middle half around it: a median says more than a mean where a
@@ -53,7 +53,8 @@ export interface Marriages {
   women: { ages: number[]; people: string[] };
 }
 
-/** Age at marriage of each partner whose year of birth is known, by year of the marriage. */
+/** Age at marriage of each partner whose year of birth is known, by year of the marriage; ages that
+ *  cannot be true count not (`marriageAge`, D49). */
 export function marriageAges(d: Pick<Data, "F" | "PI">, ids: Set<string>): Marriages[] {
   const by: Record<number, Marriages> = {};
   d.F.forEach((f) => {
@@ -61,12 +62,20 @@ export function marriageAges(d: Pick<Data, "F" | "PI">, ids: Set<string>): Marri
     const o = (by[bucket(f.y)] ??= { b: bucket(f.y), men: { ages: [], people: [] }, women: { ages: [], people: [] } });
     for (const [id, side] of [[f.h, o.men], [f.w, o.women]] as const) {
       const p = id != null ? d.PI[id] : undefined;
-      if (!p || !ids.has(p.id) || p.by == null || p.bq === "none") continue;
-      side.ages.push(f.y - p.by);
+      const a = p && ids.has(p.id) ? marriageAge(p, f.y) : null;
+      if (a == null || !p) continue;
+      side.ages.push(a);
       side.people.push(p.id);
     }
   });
   return Object.values(by).sort((a, b) => a.b - b.b);
+}
+
+/** Marriages of the given people at an age that cannot be true: no figure counts them (D49). */
+export function marriagesOff(d: Pick<Data, "F" | "PI">, ids: Set<string>) {
+  let n = 0;
+  d.F.forEach((f) => [f.h, f.w].forEach((id) => id != null && ids.has(id) && marriageOff(d.PI[id], f.y) && n++));
+  return n;
 }
 
 /** Sizes of family counted: none, 1–2, 3–5, 6 and more. */

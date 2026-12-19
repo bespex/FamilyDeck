@@ -53,7 +53,7 @@ export const check: Build<CheckPic> = (d, s, c) => {
   const say: Sentence[] = [];
   if (n) say.push({ key: "{q} % of the people have date and place of birth.", values: { q: Math.round(full * 100) } });
   if (problems) say.push({ key: "Reading the file met {problems}.", values: { problems: counted(problems, "problem", "problems", { report: true }) } });
-  const basis: Sentence[] = [{ key: "Looked for: death before birth, a child born before the mother or when she was under 15 or over 46, an age over 100." }];
+  const basis: Sentence[] = [{ key: "Looked for: death before birth, a year in the future, unusual or impossible ages of the parents at a birth and at a marriage, an age over 100." }];
   if (!c.demo) basis.push({ key: "Uncertain matches after a new version of the file follow with the re-import (E3)." });
   return {
     id: "check",

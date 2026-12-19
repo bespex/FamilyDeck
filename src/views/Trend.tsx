@@ -9,12 +9,14 @@ import { go } from "../actions";
 import { Card, useSize, yearEvery } from "../components/Charts";
 import { LevelSwitch, PlaceModeSwitch } from "../components/Selection";
 import { data, dataRev } from "../data";
-import { t, yearSpan, yearText } from "../i18n";
+import { fmt, t, yearSpan, yearText } from "../i18n";
 import { MiniMap } from "../map/Mini";
 import { mapData, mapDecades } from "../map/model";
 import { atLevel, filter, LEVEL_NAME, one, selected } from "../select";
 import { useApp } from "../store";
 import { MIN_MEAN, MIN_SHARE, STEP, trend, WINDOW, type Counts, type Means, type Shares } from "../trend/model";
+import { marriagesOff } from "../stats/model";
+import { leap } from "../overview/Say";
 
 export function TrendTools() {
   return (
@@ -34,6 +36,7 @@ export function Trend() {
   const sel = selected();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const tr = useMemo(() => trend(data(), sel.people), [sel, rev, s.regionLevel]);
+  const marrOff = useMemo(() => marriagesOff(data(), sel.ids), [tr]);
   const decs = tr.decades;
   // The map of every decade at once: playing is a step through them, and circles compare across them
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -147,7 +150,7 @@ export function Trend() {
         </Card>
       </div>
       <div className="grid">
-        <Card title={t("Age at marriage")} span="s6" note={t("Age at marriage")} foot={t("Age of both partners at the marriage, by its year, over {w} years. Pale: fewer than {n}.", { w: WINDOW, n: MIN_MEAN })} fixed>
+        <Card title={t("Age at marriage")} span="s6" note={t("Age at marriage")} foot={<>{t("Age of both partners at the marriage, by its year, over {w} years. Pale: fewer than {n}.", { w: WINDOW, n: MIN_MEAN })}{marrOff > 0 && <>{" "}<button className="lnk" {...leap({ review: "Age at marriage" })}>{t("{n} ages at marriage left out", { n: fmt(marrOff) })}</button></>}</>} fixed>
           <Line m={tr.marriage} {...axis} unit={t("years")} />
         </Card>
         <Card title={t("Children per family")} span="s6" note={t("Children per family")} foot={t("Children of families with at least one on record, by the year of the marriage, over {w} years. Pale: fewer than {n} families.", { w: WINDOW, n: MIN_MEAN })} fixed>

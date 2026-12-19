@@ -10,7 +10,7 @@ import { openMap, type MapService } from "./backend";
 import { shownTwice } from "./tree/model";
 import { PLACE_FACTS } from "./map/facts";
 import { km, lonLat } from "./map/project";
-import { age } from "./age";
+import { age, marriageAge } from "./age";
 import { criterion, holds, kinOf } from "./criteria/model";
 import { farMove, relocation } from "./moves";
 import { lineOf, lines } from "./lines";
@@ -610,11 +610,8 @@ export interface Metrics {
   occ: string;
 }
 
-/** A partner's age at the marriage. */
-const marriedAt = (f: Family, id: string | null) => {
-  const p = id != null ? data().PI[id] : undefined;
-  return p?.by != null && p.bq !== "none" && f.y != null ? f.y - p.by : null;
-};
+/** A partner's age at the marriage, where it can be true (`src/age.ts`). */
+const marriedAt = (f: Family, id: string | null) => marriageAge(id != null ? data().PI[id] : undefined, f.y);
 const known = <T,>(x: T | null): x is T => x != null;
 
 export function metrics(ps: Person[]): Metrics {

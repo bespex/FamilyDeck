@@ -1,7 +1,7 @@
 // The criteria themselves, by the question they answer (docs/baum-filter.md section 2). Each reads
 // one value per person from what the project holds; nothing here knows how it is shown.
 
-import { age } from "../age";
+import { age, marriageAge, parentAge } from "../age";
 import { dataRev, regionAt, THIS_YEAR, type Person } from "../data";
 import { reviewOf } from "../review";
 import { regionName, startPerson, STATUS, twice } from "../select";
@@ -187,9 +187,9 @@ const LIST: Criterion[] = [
   { id: "children", group: "when", name: "Number of children", kind: "num", num: (p, c) => (p.fams.length ? c.kin.children(p).length : null) },
   { id: "marriages", group: "when", name: "Number of marriages", kind: "num", num: (p) => p.fams.length || null },
   { id: "siblings", group: "when", name: "Number of siblings", kind: "num", num: (p, c) => (p.famc && c.d.FI[p.famc] ? c.d.FI[p.famc].ch.length - 1 : null) },
-  { id: "marriage-age", group: "when", name: "Age at marriage", kind: "num", num: (p, c) => diff(least(c.kin.families(p).map((f) => f.y)), known(p)) },
-  { id: "first-child-age", group: "when", name: "Age at the first child", kind: "num", num: (p, c) => diff(least(c.kin.children(p).map(known)), known(p)) },
-  { id: "last-child-age", group: "when", name: "Age at the last child", kind: "num", num: (p, c) => diff(most(c.kin.children(p).map(known)), known(p)) },
+  { id: "marriage-age", group: "when", name: "Age at marriage", kind: "num", num: (p, c) => marriageAge(p, least(c.kin.families(p).map((f) => f.y))) },
+  { id: "first-child-age", group: "when", name: "Age at the first child", kind: "num", num: (p, c) => parentAge(p, least(c.kin.children(p).map(known))) },
+  { id: "last-child-age", group: "when", name: "Age at the last child", kind: "num", num: (p, c) => parentAge(p, most(c.kin.children(p).map(known))) },
   {
     id: "partner-gap", group: "when", name: "Years between the partners", kind: "num",
     num: (p, c) => {
@@ -224,7 +224,7 @@ const LIST: Criterion[] = [
 
   // ---- What is special? ----
   { id: "emigrated", group: "life", name: "Emigrated", kind: "flag", flag: (p) => p.emig },
-  { id: "died-child", group: "life", name: "Died as a child", kind: "flag", flag: (p) => (age(p) ?? 99) < 15 },
+  { id: "died-child", group: "life", name: "Died as a child", kind: "flag", flag: (p) => p.young || (age(p) ?? 99) < 15 },
   { id: "childless", group: "life", name: "No children on record", kind: "flag", flag: (p, c) => (age(p) ?? 0) >= 40 && !c.kin.children(p).length },
   { id: "remarried", group: "life", name: "Married more than once", kind: "flag", flag: (p) => p.fams.length > 1 },
   { id: "half-siblings", group: "life", name: "Has half-siblings", kind: "flag", flag: (p, c) => c.kin.parents(p).some((q) => c.kin.families(q).filter((f) => f.ch.length).length > 1) },

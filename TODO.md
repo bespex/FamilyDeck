@@ -135,10 +135,6 @@
   - Siehe: docs/baum-leinwand.md#5-zeichentechnik
 
 ### Unplausible Daten
-- [ ] T110 Grenzen für Eltern- und Heiratsalter, Zukunft, Platzhalter, vermutlich verstorben
-  - Warum: Harte Grenzen sollen wie die Lebensspanne (D45) aus den Diagrammen fallen, weiche als Hinweis bleiben (D49).
-  - Fertig, wenn: die Grenzen stehen an einer Stelle (`src/age.ts`); neue Befunde in „Prüfen“ (Vater zu jung oder zu alt, Heirat vor der Geburt, unter 12 oder nach dem Tod, Jahr in der Zukunft); Elternalter, Heiratsalter und Zukunft zählen in keinem Diagramm, die Fußzeile nennt die Zahl; Platzhalter-Namen gelten als fehlender Name; ohne Tod und vor über 110 Jahren geboren gilt als verstorben ohne Alter; Tests mit erfundener Familie.
-  - Siehe: docs/ungewoehnliche-daten.md Abschnitte 4 und 7
 - [ ] T111 Zeitfenster für frühe Daten
   - Warum: In Dateien mit Adels- und Sagenlinien belegt das früheste 1 % der Geburten bis zu drei Viertel der Zeitachse (Befund 11).
   - Fertig, wenn: Untergrenze je Projekt in `usr_*`, gilt in allen Ansichten außer „Prüfen“; Chip in der Kopfleiste mit Zahl und Dialog zum Ändern; Abschnitt „Frühe Daten“ im Dialog nach dem Import mit Stufen und Vorwahl nach 5.2; Satz im Steckbrief; erfundene Datei mit Jahren vor Christus als Test.

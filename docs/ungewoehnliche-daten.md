@@ -159,7 +159,7 @@ mit einem Klick zu sehen.
 | Fall | Vorschlag | Heute |
 |---|---|---|
 | Geburten vor Christus, sagenhafte Linien | Zeitfenster (Abschnitt 5) | Achsen lesbar (D48), sonst nichts |
-| Jahre in der Zukunft | nicht zählen, melden | nichts |
+| Jahre in der Zukunft | nicht zählen, melden | umgesetzt (T110): datiert nichts, Befund „Jahr in der Zukunft“ |
 | Datum nur als Wort „deceased“, „dead“, „died“ | lesen: Person ist tot, ohne Datum (zählt nicht als „vielleicht lebend“) | gelesen (T109) |
 | „young“, „infant“, „child“ als Sterbedatum | lesen: jung gestorben, ohne Jahr; zählt in der Kindersterblichkeit nur als Anzahl | gelesen (T109), Auswertung offen |
 | „?“, „unknown“ als Datum | lesen: kein Datum (kein Befund „nur als Text“) | gelesen (T109) |
@@ -167,15 +167,15 @@ mit einem Klick zu sehen.
 | LDS-Verordnungen mit Tempelkürzel, „SUBMITTED“ | lesen: Datum ohne Kürzel, „SUBMITTED“ ohne Datum; ohne Befund | gelesen (T109) |
 | Tod vor Geburt | wie heute | nicht zählen (D45) |
 | Lebensspanne über 120 | wie heute | nicht zählen (D45) |
-| Ohne Tod, geboren vor über 110 Jahren | zählt als verstorben, ohne Befund (für „lebt noch?“ und Lebende) | als lebend möglich |
-| Ohne Tod, geboren in den letzten 100 Jahren | kennzeichnen als „vielleicht lebend“ (für spätere Weitergabe, E6) | nichts |
-| Eltern unter 13 oder jünger als das Kind | nicht zählen in Elternalter-Diagrammen, melden | Mutter: melden ab unter 15 |
-| Mutter über 55, Vater über 75 | nicht zählen in Elternalter-Diagrammen, melden | Mutter: melden ab über 46 |
-| Mutter 47 bis 55, Mutter 13 bis 14, Vater 61 bis 75 | melden, zählen | Mutter: melden |
-| Heirat vor der eigenen Geburt, unter 12 | nicht zählen im Heiratsalter, melden | nichts |
-| Heirat 12 bis 14 | melden, zählen | nichts |
-| Heirat über ein Jahr nach dem eigenen Tod | melden | nichts |
-| Platzhalter als Name | lesen: Name fehlt; zählt nicht in Namensauswertungen, Anzeige „(ohne Vornamen)“ | als Name |
+| Ohne Tod, geboren vor über 110 Jahren | zählt als verstorben, ohne Befund (für „lebt noch?“ und Lebende) | so schon vor T110: wer ohne Tod vor über 100 Jahren geboren ist, gilt als nicht lebend, ohne Sterbejahr und Alter (`living` in `src/data.ts`); bleibt bei 100 |
+| Ohne Tod, geboren in den letzten 100 Jahren | kennzeichnen als „vielleicht lebend“ (für spätere Weitergabe, E6) | ist `living` (Kriterium „Lebend“) |
+| Eltern unter 13 oder jünger als das Kind | nicht zählen in Elternalter-Diagrammen, melden | umgesetzt (T110) |
+| Mutter über 55, Vater über 75 | nicht zählen in Elternalter-Diagrammen, melden | umgesetzt (T110) |
+| Mutter 47 bis 55, Mutter 13 bis 14, Vater 61 bis 75 | melden, zählen | umgesetzt (T110) |
+| Heirat vor der eigenen Geburt, unter 12 | nicht zählen im Heiratsalter, melden | umgesetzt (T110), Fußzeile in Statistik und Verlauf |
+| Heirat 12 bis 14 | melden, zählen | umgesetzt (T110) |
+| Heirat über ein Jahr nach dem eigenen Tod | melden | umgesetzt (T110) |
+| Platzhalter als Name | lesen: Name fehlt; zählt nicht in Namensauswertungen | umgesetzt (T110): Vor- oder Nachname leer, ohne beides „(ohne Namen)“ |
 | Nur Vorname bei Titel oder vor 1500 | zeigen: Eigenart der Datei, kein Befund | nichts |
 | Titel im Namen | zeigen (Steckbrief „Adel“, Kriterium) | nichts |
 | Gleicher Name und Geburtsjahr | melden als „vielleicht doppelt“ (T62), nachbenannte Kinder (früh gestorbenes Geschwister) ausgenommen | nichts |
@@ -184,7 +184,10 @@ mit einem Klick zu sehen.
 | Große Tiefe | zeigen im Steckbrief; Grenzen wie in E13 | nichts |
 | Verweise auf fehlende Datensätze | wie heute | Bericht des Imports |
 
-Schwellen der Elternalter gelten mit dem Datum, das die Datei hat; „um“ und „zwischen“ prüfen mit dem
+Alle Grenzen stehen in `src/age.ts` (`MARRY_HARD`, `MARRY_SOFT`, `PARENT`, `placeholder`); Heirats- und
+Elternalter lesen die Auswertungen und Kriterien über `marriageAge` und `parentAge`, die Prüfregeln über
+`parentAgeIs` (`src/review.ts`). Ein Wort „young“ statt des Sterbedatums macht `young` (Kriterium „Als Kind
+gestorben“). Schwellen der Elternalter gelten mit dem Datum, das die Datei hat; „um“ und „zwischen“ prüfen mit dem
 günstigsten Tag der Spanne, damit ungefähre Daten keinen Fehlalarm geben (wie die übrigen Regeln).
 
 ## 5. Zeitfenster (T102)
