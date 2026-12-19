@@ -721,6 +721,14 @@ export function layout(d: TreeInput, start?: string | null, { twice = true }: Tr
   };
   // `undo`: takes down what moved and where it stood, to put it back
   let undo: number[] | null = null;
+  // No tree that keeps the rules is wider than all units side by side: whoever stands beyond that
+  // was pushed round a circle. The try ends there instead of after all sweeps. In a royal house with
+  // many marriages among kin each try found one circle only after millions of steps, the work ran
+  // out after a dozen tries, and the tree stayed as far as it had wandered (Queen: 448,000 boxes
+  // wide for 4,700 people; with the limit 5,100 and twice as fast)
+  let total = 0;
+  for (let u = 0; u < U; u++) total += uw[u] + GAP;
+  let bound = Infinity;
   const settle = (s: Side) => {
     let changed = true, sweeps = 0;
     for (; changed && sweeps < SWEEPS; sweeps++) {
@@ -760,6 +768,7 @@ export function layout(d: TreeInput, start?: string | null, { twice = true }: Tr
             rule[u] = by;
             from[u] = by === -1 ? list[j - 1] : -1;
             latest = u;
+            if (x > bound) return false;
           }
         }
       }
@@ -773,6 +782,7 @@ export function layout(d: TreeInput, start?: string | null, { twice = true }: Tr
       stirLo.fill(0);
       stirHi.fill(1 << 30);
       if (floor && leftSide) for (let u = 0; u < U; u++) if (!leftSide[u] && s.x[u] < floor) s.x[u] = floor;
+      bound = floor + total;
       stamp.fill(0);
       tick = 0;
       latest = -1;

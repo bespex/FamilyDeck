@@ -283,3 +283,40 @@ test("siblings stand side by side: nobody but their partners between them", () =
     }
   }
 });
+
+test("a house that marries among its kin for generations stays as wide as its people, not wider", () => {
+  // Invented: 80 generations of a house whose men marry women of their own and the generation above,
+  // with now and then a child listed in a second family. Families the rules cannot hold for push
+  // round a circle; without a bound each try wandered off to the right until the work ran out, and
+  // the tree stayed as far as it had come (here 673 boxes wide for 644 people, in a real royal house
+  // a hundred times its width)
+  let r = 7;
+  const rnd = () => (r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const P: TreeInput["P"] = [], F: TreeInput["F"] = [];
+  const person = (sex: "M" | "F") => (P.push({ id: `p${P.length}`, sex, famc: null, fams: [] }), P.length - 1);
+  const rows: number[][] = [[...Array(30)].map((_, i) => person(i % 2 ? "F" : "M"))];
+  for (let g = 1; g < 80; g++) {
+    const prev = rows[g - 1], older = rows[g - 2] ?? prev;
+    const men = prev.filter((p) => P[p].sex === "M");
+    const women = [...prev, ...older].filter((p) => P[p].sex === "F");
+    const kids: number[] = [];
+    for (const h of men) {
+      const w = women[Math.floor(rnd() * women.length)];
+      const id = `f${F.length}`;
+      F.push({ id, h: P[h].id, w: P[w].id, ch: [] });
+      P[h].fams.push(id);
+      P[w].fams.push(id);
+      for (let k = 0; k < 2; k++) {
+        const c = person(rnd() < 0.5 ? "M" : "F");
+        F[F.length - 1].ch.push(P[c].id);
+        P[c].famc ??= id;
+        kids.push(c);
+      }
+      if (rnd() < 0.2 && F.length > 2) F[Math.floor(rnd() * (F.length - 1))].ch.push(P[kids[kids.length - 1]].id);
+    }
+    rows.push(kids.slice(0, 30));
+  }
+  const m = layout({ P, F });
+  sound({ P, F }, m);
+  expect(m.width).toBeLessThanOrEqual(P.length * GEO.PITCH);
+});

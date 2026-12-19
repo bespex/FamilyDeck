@@ -190,7 +190,13 @@ Gelesen wird der Baum von der Bezugsperson aus (der vom Nutzer benannten, sonst 
      Eltern, Halbgeschwister mit einer fremden Familie dazwischen). Vorab werden je Zeile die meisten
      Familien behalten, die zueinander passen; was sich erst beim Rechnen als Kreis zeigt, wird
      zurückverfolgt und die Familie mit den wenigsten Kindern ausgenommen. Deren Linie läuft so weit wie
-     nötig.
+     nötig. Ein Kreis zeigt sich daran, dass jemand weiter rechts steht als alle Einheiten nebeneinander:
+     Breiter wird kein Baum, der die Regeln hält. Dort endet der Versuch, statt erst nach allen Durchläufen.
+     Ohne diese Grenze fand in einem Fürstenhaus mit vielen Ehen unter Verwandten jeder Versuch erst nach
+     Millionen Schritten einen Kreis, die Arbeit war nach einem Dutzend Versuchen aufgebraucht, und der Baum
+     blieb so breit, wie er gewandert war (gut 4.700 Personen, 448.000 Kästen breit; mit der Grenze
+     5.100 und doppelt so schnell). Bleibt die Arbeit dennoch aus, wäre eine einfache Ersatzanordnung
+     denkbar (T100).
    - *Seiten:* Alles außer der Vaterseite beginnt rechts von deren Ende. Sonst stünde die Linie der
      Bezugsperson unter einer Vaterseite, die in den unteren Zeilen niemanden hat, am linken Rand.
    - *Geschwister rücken zusammen:* Nach der Rechnung steht jeder so weit links wie möglich; von einer

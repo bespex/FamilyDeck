@@ -108,6 +108,10 @@
     Zeile, D27) die Lücken erzeugt; mit erfundener Familie gleicher Form nachstellen; was die Bezugsperson
     dabei ausmacht.
   - Fertig, wenn: Ursache benannt und ein Vorschlag mit dem Nutzer abgestimmt ist.
+  - Gefunden (2026-12-19): Ein Baum mit vielen Ehen unter Verwandten zerriss, weil jeder Versuch der
+    Anordnung erst nach Millionen Schritten einen Kreis fand und die Arbeit ausging; behoben durch die
+    Breitengrenze (`docs/baum-leinwand.md`, „Ausgenommen“). Es bleiben breite leere Läufe in derselben
+    Datei. Später möglich: einfache Ersatzanordnung, wenn die Arbeit trotzdem ausgeht.
 - [ ] T2 Online-Dienste bestätigen: GOV-Webservice und Nominatim auf Knopfdruck (OpenFreeMap ist bestätigt und gebaut, D32)
   - Siehe: docs/online-dienste.md
 - [ ] T3 Bleiben Ancestry-Personen-IDs (XREF) zwischen zwei Exporten desselben Baums gleich?
