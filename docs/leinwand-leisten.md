@@ -23,7 +23,7 @@ Die eine schwebende Leiste oben links wird zu drei Leisten in einer Zeile:
 
 | Leiste | Karte | Baum |
 |---|---|---|
-| **links: Filtern** | Knopf „Filtern“ (Tafel an/aus, Taste `K`), „Gebiet aufziehen“ (`A`) | Knopf „Filtern“ (`K`) |
+| **links: Filtern** | Knopf „Filtern“ (Tafel an/aus, Taste `K`); „Gebiet aufziehen“ (`A`) steht oben in der Filter-Tafel | Knopf „Filtern“ (`K`) |
 | **Mitte: Darstellung** | − +, „Ereignisse“ (Menü), „Wanderungen“ (Menü, `W`), Personensuche, Kartengrund, Einstellungen, alles ausblenden (`B`) | ganzer Baum (`0`), − +, 1:1, Rechteck zoomen (`Z`), vorige Ansicht, Linien (`L`), Personensuche, „Wie der Baum gezeichnet wird“, alles ausblenden (`B`) |
 | **rechts: Einfärben** | Knopf „Einfärben“ (Tafel an/aus, Taste `E`) | Knopf „Einfärben“ (`E`) |
 
@@ -81,7 +81,7 @@ eine Person anklickt.
 | Knopf „Einfärben und Filtern“ und eine Tafel | Knopf „Filtern“ links, Knopf „Einfärben“ rechts, je eine Tafel |
 | Klick auf eine Zeile färbt, Trichter grenzt ein; zwei Hinweiszeilen | links grenzt der Klick ein, rechts färbt er; keine Hinweiszeilen nötig |
 | „Kreise: …“ oben in der Kartenleiste | Gruppe „Der Ort selbst“ in der Färbe-Tafel, als Filter in der Filter-Tafel |
-| „Gebiet aufziehen“ in der Mitte der Leiste | linke Leiste und Zeile in der Filter-Tafel |
+| „Gebiet aufziehen“ in der Mitte der Leiste | Zeile oben in der Filter-Tafel (Taste `A`); der Knopf in der linken Leiste entfiel als doppelt |
 | „Alle Ereignisse“ als Auswahlfeld | Menüknopf „Ereignisse“ |
 | „Stammbäume farbig“ im Menü des Baums | erste Zeile der Färbe-Tafel |
 

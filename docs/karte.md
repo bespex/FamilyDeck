@@ -92,8 +92,7 @@ Dieselben zwei Tafeln wie in der Baum-Leinwand (`FilterPanel` links, `ColourPane
 es auch auf der Karte. Dazu kommt in beiden Tafeln die Gruppe **„Der Ort selbst“** mit den Angaben zum
 Ort (`PLACE_FACTS`): in der Färbe-Tafel färbt eine davon den ganzen Kreis (statt der Anteile der
 Personen), in der Filter-Tafel öffnet sie ihre Werte, und ein Wert grenzt auf die Personen mit einem
-Ereignis an diesen Orten ein (`Sel.spots`). „Gebiet aufziehen“ steht in der linken Leiste und oben in der
-Filter-Tafel. „Ereignisse“ und „Wanderungen“ sind Menüknöpfe der mittleren Leiste.
+Ereignis an diesen Orten ein (`Sel.spots`). „Gebiet aufziehen“ (Taste `A`) steht oben in der Filter-Tafel. „Ereignisse“ und „Wanderungen“ sind Menüknöpfe der mittleren Leiste.
 
 - **Einfärben nach** einer Eigenschaft teilt jeden Kreis in Tortenstücke nach den Werten der Personen
   seiner Ereignisse. Der Tooltip nennt die Zahlen.

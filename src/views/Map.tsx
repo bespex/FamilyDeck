@@ -484,14 +484,8 @@ export function MapCanvas() {
       <canvas ref={cv} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => !drag.current && point(-1)} onDoubleClick={(e) => R.current!.zoom(...local(e), e.shiftKey ? 0.4 : 2.5)} onContextMenu={menu} />
       <BareBack />
       <Bars
-        left={
-          <>
-            <FilterToggle />
-            <Tool k="A" title="Draw an area: filter the people with an event inside" on={rect} run={() => setRect(!rect)}>
-              <SquareDashedMousePointer size={16} />
-            </Tool>
-          </>
-        }
+        // Drawing an area stands in the filter panel (key A); a second button here said the same
+        left={<FilterToggle />}
         mid={
           <>
             <Tool k="-" title="Smaller" run={act.out}>
