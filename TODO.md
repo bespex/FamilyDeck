@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T113, I24. -->
+<!-- Nächste Kennungen: T113, I25. -->
 <!-- Cluster: Windows (E9), Große Datenmengen (E13), Unplausible Daten (E14), Prüfen und Korrigieren
      (E10, E15), Erprobung mit Nutzern (E16), Weitere. -->
 
@@ -236,6 +236,11 @@
   - Aus „unbekannten Eltern“, fehlenden Daten und Anmerkungen werden Aufgaben mit Vorschlag der Quelle.
 
 ### Weitere
+- I24 Leinwände: Filtern links, Einfärben rechts
+  - Karte und Baum bekommen drei Leisten: links Filtern (Tafel und „Gebiet aufziehen“), Mitte die
+    Darstellung, rechts Einfärben (Tafel neben der Detailspalte). Klick grenzt links ein und färbt rechts;
+    die Angaben zum Ort wandern aus der Kartenleiste in die Färbe-Tafel.
+  - Siehe: docs/leinwand-leisten.md
 - I20 Verlauf: Kartenausschnitt verschieben und zoomen (Befund 3)
   - Die Karten je Jahrzehnt im Verlauf haben einen festen Ausschnitt (`frameOf`). Verschieben und Zoomen,
     am besten für alle Jahrzehnte gemeinsam, damit sie vergleichbar bleiben. Machbarkeit in der Analyse
