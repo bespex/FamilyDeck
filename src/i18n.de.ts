@@ -277,6 +277,7 @@ export const de: Record<string, string> = {
   "Shows everybody: the filter does not hold here": "Zeigt alle: der Filter gilt hier nicht",
   "Acts in": "Wirkt in",
   "Not in": "Nicht in",
+  "The places changed since the areas were computed: compute them anew.": "Die Orte haben sich seit der Berechnung der Räume geändert: neu berechnen.",
   "only with the filtered people": "nur mit den Gefilterten",
   "as a list": "als Liste",
   "only their media": "nur ihre Medien",

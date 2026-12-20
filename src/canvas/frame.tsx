@@ -163,6 +163,7 @@ export function RoomSize() {
           <RefreshCw size={14} />
         </button>
       </div>
+      {data().rooms?.stale && <div className="qwarn">{t("The places changed since the areas were computed: compute them anew.")}</div>}
     </QGroup>
   );
 }

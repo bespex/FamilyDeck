@@ -374,6 +374,20 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
   const event = (e: DatasetEvent): Ev => ({ ...eventOf(e), pl: original ? (e.placeText ?? null) : e.place });
   // A room is named after its main place (docs/raeume.md): "~ X", at the size asked now
   const fine = get().roomFine;
+  // Rooms are computed on demand; places changed since (one split in two, say) can leave a room
+  // whose main place is gone. Its id must never stand as a name: the room takes the name of its
+  // place with the most events, and the menu says the rooms are out of date
+  const lost = new Set(raw.places.map((p) => p.rooms?.[fine]).filter((m): m is string => !!m && !(m in curatedName)));
+  if (lost.size) {
+    const uses: Record<string, number> = {};
+    for (const x of [...raw.people, ...raw.families]) for (const e of x.events) if (e.place) uses[e.place] = (uses[e.place] ?? 0) + 1;
+    const best: Record<string, string> = {};
+    for (const p of raw.places) {
+      const m = p.rooms?.[fine];
+      if (m && lost.has(m) && (!best[m] || (uses[p.id] ?? 0) > (uses[best[m]] ?? 0))) best[m] = p.id;
+    }
+    for (const m of lost) curatedName[m] = curatedName[best[m]] ?? "?";
+  }
   if (!original) raw.places.forEach((p) => {
     const name = p.parts.find((x) => x) ?? p.name;
     const main = p.rooms?.[fine];

@@ -96,7 +96,10 @@ nicht unter der Hand anders heißen.
   „Wie Orte gelesen werden“, aber nicht dauerhaft in den Kopfleisten.
 - `geo_state` merkt sich, aus welchem Stand der Orte sie stammen. Haben sich die Orte seitdem geändert
   (neue Koordinaten, zusammengeführte Orte, Re-Import), sagt es der Projektdialog. In der Kopfleiste
-  erscheint dann neben den drei Größen ein farbiger Knopf zum Neuberechnen.
+  erscheint dann neben den drei Größen ein farbiger Knopf zum Neuberechnen. Die Tafel „Größe eines Raums“ sagt es
+  in Worten. Ist der Hauptort eines Raums seitdem verschwunden (etwa weil ein Ort in zwei getrennt wurde),
+  heißt der Raum bis zum Neuberechnen nach seinem Ort mit den meisten Ereignissen; eine Kennung erscheint
+  nie als Name.
 - Die Größe gilt für die Sitzung. Das Demo-Projekt hat keine Räume.
 
 **Eigene Korrekturen (R4):** Räume zusammenlegen, teilen, umbenennen oder einen Ort einem anderen Raum

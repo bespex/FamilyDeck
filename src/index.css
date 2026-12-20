@@ -1161,3 +1161,4 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
   .selsum.fxglow, .selsum.fxglow .of, .fxnote { animation-duration: 1ms }
   #side .fxlit { animation: none }
 }
+.qwarn { margin-top: 6px; font-size: 12px; line-height: 1.4; color: var(--sx-warn-ink, var(--sx-warn)); white-space: normal }
