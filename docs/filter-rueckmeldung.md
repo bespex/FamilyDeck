@@ -1,0 +1,162 @@
+# Filter: Rückmeldung und Wirkung (Entwurf)
+
+Stand 2026-12-20, Entwurf zur Abstimmung (I23). Ergänzt P2 „Eine Auswahl für alles“ in `docs/konzept.md`
+und die Bausteine der Kopfleiste in `docs/abschnitte.md`. Ein späteres Tutorial zum Durchklicken baut
+darauf auf, ersetzt es aber nicht.
+
+## 1. Befund
+
+Ein Filter entsteht an vielen Stellen: im Kontextmenü einer Wanderung („Eingrenzen: die 2, die so
+gezogen sind“), eines Balkens, eines Ortes, in den Details („Als Filter“), in der Tafel „Einfärben und
+Filtern“, über eine Gruppe. Danach geschieht heute:
+
+- Die Kopfleiste zeigt ein Zeichen mehr und „2 von 1.424“, ohne Bewegung und ohne Wort.
+- Der Zähler „Personen“ in der Leiste links springt auf 2.
+- Die Ansicht ändert sich, je nach Art verschieden: Auf der Karte fehlen die anderen, im Baum sind sie
+  grau, in der Statistik sind die Diagramme kleiner oder sagen „zu wenig“.
+- „Prüfen“, „Konsolidieren“ und die Karten zur Datei zeigen weiter alle, ohne das zu sagen.
+
+Wer nicht weiß, was die Kopfleiste ist, merkt nur, dass sich das Bild verändert hat. Er erfährt nicht,
+**was** er eingegrenzt hat, **wo** er die Personen als Liste sieht, **welche** Ansichten jetzt anders
+rechnen und **wie** er es zurücknimmt.
+
+## 2. Grundsätze
+
+- **G1 Jede Änderung wird beantwortet, dort wo sie entsteht und dort, wo der Filter steht.** Die
+  Antwort führt den Blick von der Hand (Klickpunkt) zur Kopfleiste.
+- **G2 Die Antwort sagt in Worten, was geschah,** mit Zahl: „2 Personen: von ~ Musterfehn nach
+  ~ Neudorf gezogen“, nicht nur ein Zeichen.
+- **G3 Der nächste Schritt wird angeboten, nicht aufgedrängt:** „Als Liste zeigen“ und „Zurück“ stehen
+  in der Antwort. Die Ansicht wechselt nie von selbst.
+- **G4 Wo der Filter wirkt, steht er; wo er nicht wirkt, steht das auch.** Jede Ansicht sagt es
+  selbst, nicht nur die Kopfleiste.
+- **G5 Ruhig:** Bewegung höchstens einmal und unter einer Sekunde, kein Dauerblinken, keine Töne, keine
+  Dialoge. Mit „Bewegung reduzieren“ des Systems (`prefers-reduced-motion`) nur Farbe statt Bewegung.
+- **G6 Einmal erklären, dann still:** Ausführliche Hinweise kommen beim ersten Mal und hängen an der
+  Einstellung „Bedienhinweise zeigen“ (`showHints`); danach bleibt nur die kurze Antwort.
+
+## 3. Bausteine
+
+### B1 Flug zur Kopfleiste
+
+Beim Setzen von außerhalb der Kopfleiste fliegt das Zeichen der Bedingung (`SEL_ICON`) vom Klickpunkt in
+die Zusammenfassung der Kopfleiste (rund 400 ms, eine Kurve, kein Nachfedern). Dort leuchtet das neue
+Zeichen einmal in der Akzentfarbe auf, die Zahl zählt sichtbar von der alten zur neuen („1.424 → 2“,
+300 ms). Entfernen läuft ohne Flug: Das Zeichen verblasst, die Zahl zählt hoch.
+
+Warum: Der Blick folgt der Bewegung und lernt so beim ersten Mal, wo der Filter wohnt, ohne Text.
+
+### B2 Quittung mit Handlungen
+
+Unter der Kopfleiste, an der Zusammenfassung angesetzt, erscheint eine schmale Sprechblase:
+
+```
+ ▲
+ Gefiltert: 2 von 1.424 Personen
+ von ~ Musterfehn nach ~ Neudorf gezogen
+ [Als Liste zeigen]  [Wo wirkt das?]  [Zurück  Strg+Z]
+```
+
+- Steht 6 Sekunden, bleibt unter dem Zeiger stehen, geht mit Esc oder einem Klick daneben.
+- Text aus dem Chip der Bedingung (`chip()` in `select.ts`), dieselben Worte wie in der Kopfleiste.
+- „Als Liste zeigen“ öffnet „Personen“ mit dem Filter; „Wo wirkt das?“ klappt die Zusammenfassung mit
+  der Wirkungsübersicht (B4) auf; „Zurück“ ist `undo()`.
+- Bei 0 Personen statt der Liste: „Niemand passt. Die letzte Bedingung leert den Filter.“ und „Zurück“
+  zuerst.
+- Ersetzt den bisherigen schlichten Toast für Filteränderungen; andere Meldungen bleiben Toasts.
+- Nicht bei Änderungen in der Kopfleiste selbst: Dort sieht man, was man tut.
+
+### B3 Merkmal in der Navigation
+
+Solange ein Filter gesetzt ist, tragen in der Leiste links die Ansichten, die ihm folgen, ein kleines
+Trichterzeichen neben dem Namen; „Personen“ zeigt die gefilterte Zahl (wie heute). Beim Setzen leuchten
+diese Zeichen einmal nacheinander von oben nach unten auf (ein Lauf, 600 ms): Man sieht auf einen
+Blick, welche Ansichten jetzt anders rechnen. Ansichten, die dem Filter nicht folgen, bleiben ohne
+Zeichen.
+
+### B4 Wirkungsübersicht im aufgeklappten Filter
+
+Unter den Bedingungen der aufgeklappten Zusammenfassung (`SelBar`) steht eine Zeile je Ansicht, wie der
+Filter dort wirkt, jede klickbar:
+
+| Ansicht | Wirkung, wie sie dort steht |
+|---|---|
+| Übersicht, Verlauf, Statistik | rechnen nur mit den gefilterten Personen |
+| Personen | zeigt sie als Liste (n) |
+| Vergleich | die gefilterten Personen sind Gruppe A |
+| Graph | schlägt Personen aus dem Filter vor; der Graph selbst zeigt alle |
+| Karte | zeigt nur ihre Ereignisse und Wanderungen |
+| Baum | zeigt alle, die übrigen grau |
+| Medien | nur Medien dieser Personen (n) |
+| Prüfen, Konsolidieren | zeigen immer alle: Fehler sollen nicht hinter einem Filter verschwinden |
+
+Die Zeilen kommen aus einem Register neben `VIEW_NAME` (je Ansicht `filter: "only" | "grey" | "a" |
+"suggest" | "none"` und ein Satz), damit eine neue Ansicht ihre Wirkung mitbringt und sie hier nicht vergessen wird.
+
+### B5 Jede Ansicht sagt es selbst
+
+- **Ansichten, die filtern:** Neben der Frage im Kopf der Ansicht steht ein schmales Band „Gefiltert ·
+  2 von 1.424“ mit dem Trichterzeichen; Klick öffnet die Zusammenfassung, × setzt zurück. Es ersetzt
+  nicht die Kopfleiste, es verbindet den Inhalt mit ihr.
+- **Leinwände:** Die Fußzeile der Karte nennt es schon („2 von 1.424 Personen“), der Baum sagt in seiner
+  Fußzeile „1.422 grau: nicht im Filter“.
+- **Ansichten, die nicht filtern:** ein ruhiger Satz an derselben Stelle: „Zeigt alle Personen; der
+  Filter gilt hier nicht.“
+- **Zu wenige Personen:** Die Statistik sagt es schon je Diagramm (`tier`, „zu wenig“); zusätzlich nennt
+  das Band die Grenze: „Tragfähig ab 20 Personen.“ (`MIN_GROUP`)
+
+### B6 Erstes Mal
+
+Beim ersten Filter in einer Installation (und wieder, wenn „Bedienhinweise zeigen“ neu eingeschaltet
+wird) hängt an der Zusammenfassung zusätzlich eine größere Blase mit drei Sätzen:
+
+> Das ist der Filter. Er gilt in allen Ansichten mit dem Trichterzeichen, bis du ihn zurücksetzt.
+> Hier klappst du ihn auf, × setzt ihn zurück, Strg+Z nimmt den letzten Schritt zurück.
+
+„Verstanden“ schließt sie für immer (eine Einstellung `seen.filter`). Das spätere Tutorial nutzt dieselbe
+Blase (Anker, Text, Weiter) für seine Schritte, sodass es keine zweite Hinweis-Technik gibt.
+
+## 4. Was wann geschieht
+
+| Auslöser | B1 Flug | B2 Quittung | B3 Navigation | B6 erstes Mal |
+|---|---|---|---|---|
+| Kontextmenü „Eingrenzen“, Details „Als Filter“, Klick auf Zahl oder Balken | ja | ja | ja | ja |
+| Tafel „Einfärben und Filtern“ (Trichter) | ja | ja | ja | ja |
+| Gruppe gewählt | nein | ja (Name der Gruppe) | ja | ja |
+| „+ Eingrenzen“ und Änderungen in der Kopfleiste | nein | nein | ja | ja |
+| Zurück, Zurücksetzen | nein | kurz: „Filter zurückgesetzt: alle 1.424“ | ja | nein |
+| Zeitleiste ziehen | nein | nein | nein | nein: sie ist eine eigene, sichtbare Bedingung |
+
+Mehrere Änderungen kurz hintereinander (unter einer Sekunde) ergeben eine Quittung mit dem letzten
+Stand, nicht eine Kette.
+
+## 5. Bewusst nicht
+
+- **Automatisch zu „Personen“ wechseln:** Wer auf der Karte eingrenzt, will meist die Karte sehen.
+- **Dauerhafte Banner oder blinkende Kopfleiste:** Ein gesetzter Filter ist ein normaler Zustand.
+- **Dialog „Filter gesetzt“:** unterbricht die Arbeit.
+- **Die ganze Ansicht animieren** (Überblenden alt zu neu): teuer bei großen Dateien und lenkt vom Ort
+  der Antwort ab.
+
+## 6. Offene Entscheidungen
+
+1. **Flug (B1):** ja, oder nur Aufleuchten in der Kopfleiste? Vorschlag: Flug, weil er den Weg zeigt.
+2. **Quittung (B2):** 6 Sekunden, oder bis zur nächsten Handlung stehen lassen? Vorschlag: 6 Sekunden.
+3. **„Als Liste zeigen“:** Ansicht „Personen“ öffnen, oder die Liste in der rechten Leiste, damit man
+   in der Ansicht bleibt? Vorschlag: Ansicht „Personen“, mit „Zurück“ in die vorige Ansicht (wie heute
+   der Sprung aus den Details).
+4. **Band in jeder Ansicht (B5):** zusätzlich zur Kopfleiste, oder genügt das Trichterzeichen in der
+   Navigation? Vorschlag: Band, weil der Blick beim Lesen im Inhalt ist, nicht oben.
+5. **Erstes Mal (B6):** jetzt bauen oder mit dem Tutorial? Vorschlag: jetzt, als erster Baustein des
+   Tutorials.
+
+## 7. Umsetzung (nach Freigabe)
+
+1. Register der Wirkung je Ansicht neben `VIEW_NAME`; B4 und B5 lesen es.
+2. B2 Quittung mit Handlungen, ausgelöst in `setSel` mit dem Anlass (von außen, Gruppe, Kopfleiste).
+3. B3 Zeichen in der Navigation, B1 Flug und Zählen (CSS-Übergänge, `prefers-reduced-motion`).
+4. B5 Band und Sätze in den Ansichten; Fußzeilen von Karte und Baum.
+5. B6 Blase für das erste Mal, als Baustein für das Tutorial.
+
+Prüfung: Wer auf der Karte „Eingrenzen“ wählt, kann ohne Vorwissen sagen, wie viele Personen er hat,
+wo er sie als Liste sieht, welche Ansichten sich geändert haben und wie er zurückkommt.

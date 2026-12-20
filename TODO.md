@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T113, I23. -->
+<!-- Nächste Kennungen: T113, I24. -->
 <!-- Cluster: Windows (E9), Große Datenmengen (E13), Unplausible Daten (E14), Prüfen und Korrigieren
      (E10, E15), Erprobung mit Nutzern (E16), Weitere. -->
 
@@ -236,6 +236,11 @@
   - Aus „unbekannten Eltern“, fehlenden Daten und Anmerkungen werden Aufgaben mit Vorschlag der Quelle.
 
 ### Weitere
+- I23 Rückmeldung beim Filtern: was geschah und wo es wirkt
+  - Wer einen Filter setzt (etwa „Eingrenzen“ an einer Wanderung), sieht heute nur ein Zeichen mehr in der
+    Kopfleiste. Entwurf: Flug zur Kopfleiste, Quittung mit „Als Liste zeigen“ und „Zurück“, Zeichen in der
+    Navigation, Wirkung je Ansicht, Hinweis beim ersten Mal als Baustein des späteren Tutorials.
+  - Siehe: docs/filter-rueckmeldung.md
 - I20 Verlauf: Kartenausschnitt verschieben und zoomen (Befund 3)
   - Die Karten je Jahrzehnt im Verlauf haben einen festen Ausschnitt (`frameOf`). Verschieben und Zoomen,
     am besten für alle Jahrzehnte gemeinsam, damit sie vergleichbar bleiben. Machbarkeit in der Analyse
