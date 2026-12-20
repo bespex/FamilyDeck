@@ -4,6 +4,8 @@ import { addCrit, chips, count, match, removeCrit, toggleCritNot } from "../sele
 import { get, update } from "../store";
 import { grown } from "../testdata/families";
 import { shownOf } from "../canvas/show";
+import { rateColour, runColour } from "../canvas/scale";
+import { severityOf } from "../review";
 import "./list";
 import { criteria, criterion, field, kinOf, kinSteps } from "./model";
 
@@ -13,7 +15,7 @@ beforeEach(() => {
   setData(d);
   update({ sel: {}, hist: [] });
 });
-const colors = { bg: [0, 0, 0], ink3: [9, 9, 9], warn: [5, 5, 5], series: [1, 2, 3, 4, 5, 6].map((i) => [i, i, i]) } as never;
+const colors = { bg: [0, 0, 0], ink3: [9, 9, 9], warn: [5, 5, 5], accent: [7, 7, 7], ok: [8, 8, 8], danger: [4, 4, 4], info: [3, 3, 3], series: [1, 2, 3, 4, 5, 6].map((i) => [i, i, i]) } as unknown as import("../canvas/scale").ScaleColors;
 // Somebody with ancestors on both sides
 const withParents = () => d.P.filter((p) => kinOf(d).father(p) && kinOf(d).mother(p)).sort((a, b) => kinOf(d).ancestors(b.id).size - kinOf(d).ancestors(a.id).size)[0];
 
@@ -120,4 +122,32 @@ test("a range can take those along the figure is not given for", () => {
   addCrit("marriage-age", [0, 200], undefined, { blank: true });
   expect(count(get().sel)).toBe(given + blank);
   expect(d.P.length).toBe(given + blank);
+});
+
+test("offering: the filter panel leaves out what the header asks one to one, every criterion says where it shows", () => {
+  for (const c of criteria()) {
+    expect(c.offer, c.id).toBeDefined();
+    if (c.fixed || c.bar) expect(c.offer!.filter, c.id).toBe(false);
+  }
+  // Said on the canvas by where a person stands: not coloured in the tree
+  for (const id of ["generation", "ancestors", "side"]) expect(criterion(id)!.offer!.tree).toBe(false);
+  // Says something about a place
+  for (const id of ["birth-region", "side", "family-tree"]) expect(criterion(id)!.offer!.map).toBe(true);
+});
+
+test("scales: a run changes hue, a rating runs red to green, a rated category takes its grade", () => {
+  expect(rateColour(colors, 0)).toEqual(colors.danger);
+  expect(rateColour(colors, 1)).toEqual(colors.ok);
+  expect(runColour(colors, 1)).toEqual(colors.warn);
+  const status = shownOf({ id: "status" }, d, colors, null);
+  const documented = status.cats.find((c) => c.v === "documented");
+  if (documented) expect(documented.rgb).toEqual(colors.ok);
+});
+
+test("findings: the sentence decides how grave, where the kind does not", () => {
+  expect(severityOf("Death before birth", "")).toBe("wrong");
+  expect(severityOf("Age at marriage", "Married {n} years before the own birth")).toBe("wrong");
+  expect(severityOf("Age at marriage", "Married at {a}: one of the dates is wrong?")).toBe("likely");
+  expect(severityOf("Age at marriage", "Married at {a}")).toBe("odd");
+  expect(severityOf("Link without a source", "")).toBe("odd");
 });

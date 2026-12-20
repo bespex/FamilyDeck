@@ -11,6 +11,7 @@ import { data, dataRev } from "../data";
 import { addFilter, contextMenu, evName, mapServiceItems, openPerson, openPlace, selected } from "../select";
 import { fmt, t } from "../i18n";
 import { PLACE_FACTS, placeCtx, tonesOf } from "../map/facts";
+import { runColour, splitColour } from "../canvas/scale";
 import { openTiles, TILES_CREDIT, type TileColors, type Tiles } from "../map/tiles";
 import { reviewItems } from "../review";
 import { bundled, bundleNow, bundlesOf, type Bundle } from "../map/bundle";
@@ -77,8 +78,9 @@ export function MapCanvas() {
   const toned = useMemo(() => {
     if (!fact) return null;
     const out = tonesOf(fact, factCtx(), toneWords);
-    const quiet = mix(roles.bg, roles.ink3, 0.55), base = roles.series[0];
-    const pal = out.tones.map((x) => (x.at == null ? quiet : fact.kind === "cat" ? roles.series[x.at % roles.series.length] : fact.kind === "flag" ? roles.warn : fact.diverging ? (x.at === 0 ? mix(roles.bg, roles.ink3, 0.8) : mix(mix(roles.bg, x.at < 0 ? roles.warn : roles.ok, 0.45), x.at < 0 ? roles.warn : roles.ok, Math.abs(x.at))) : mix(mix(roles.bg, base, 0.42), base, x.at)));
+    const quiet = mix(roles.bg, roles.ink3, 0.55);
+    // The scales of the people's colouring (src/canvas/scale.ts), so both read alike
+    const pal = out.tones.map((x) => (x.at == null ? quiet : fact.kind === "cat" ? roles.series[x.at % roles.series.length] : fact.kind === "flag" ? (fact.bad ? roles.danger : roles.warn) : fact.diverging ? splitColour(roles, x.at) : runColour(roles, x.at)));
     return { ...out, pal };
   }, [fact, md, roles]);
   // The fact about the places whose values stand open in the filter panel
@@ -418,7 +420,7 @@ export function MapCanvas() {
   );
   const placeFilter = (open: string | null, toggle: (g: string) => void) => (
     <PanelGroup name="The place itself" open={open === "place"} toggle={() => toggle("place")}>
-      {PLACE_FACTS.map((f) => (
+      {PLACE_FACTS.filter((f) => f.offer?.filter).map((f) => (
         <div key={f.id} className={factPick === f.id ? "picked" : ""}>
           <div role="button" className={`row crit ${factPick === f.id ? "on" : ""}`} onClick={() => setFactPick(factPick === f.id ? null : f.id)} title={`${t(f.name)} · ${t("Click: choose the values")}`}>
             <MapPin size={13} />
@@ -443,7 +445,7 @@ export function MapCanvas() {
   // Colouring on the right: a fact about the places colours the whole circle, instead of the people
   const placeColour = (open: string | null, toggle: (g: string) => void) => (
     <PanelGroup name="The place itself" open={open === "place"} toggle={() => toggle("place")}>
-      {PLACE_FACTS.map((f) => (
+      {PLACE_FACTS.filter((f) => f.offer?.colour).map((f) => (
         <div key={f.id} role="button" className={`row crit ${m.fact === f.id ? "on" : ""}`} onClick={() => set({ fact: m.fact === f.id ? null : f.id })} title={`${t(f.name)} · ${t("Click: colour by this")}`}>
           <MapPin size={13} />
           <span className="tx">{t(f.name)}</span>

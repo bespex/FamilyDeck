@@ -183,7 +183,9 @@ function CritList({ mode, refId, within, lead, plain, before, onPeek, onLive, on
   const groups = lead ? [...GROUPS.filter(([g]) => g === lead), ...GROUPS.filter(([g]) => g !== lead)] : GROUPS;
   // Filtering: the criterion whose values stand open
   const [pick, setPick] = useState<string | null>(null);
-  const all = plain ? criteria().filter((c) => !c.drawn) : criteria();
+  // Each panel offers what says something there (docs/leinwand-kriterien.md); the filter panel
+  // leaves out what the header asks one to one
+  const all = criteria().filter((c) => !(plain && c.drawn) && (mode === "filter" ? c.offer?.filter : plain ? c.offer?.map : c.offer?.tree) !== false);
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const found = words.length ? all.filter((c) => words.every((w) => t(c.name).toLowerCase().includes(w))) : [];
   const refName = refId && d.PI[refId] ? nm(d.PI[refId]) : "";
@@ -299,6 +301,9 @@ export function FilterPanel({ refId, within, lead, plain, before, tools, onLive 
       </section>
       <section>
         <div className="sub">{t("Narrow down by")}</div>
+        <button className="hint more" onClick={() => window.dispatchEvent(new CustomEvent("familydeck:open-filter", { detail: { add: true } }))} title={t("Opens “+ Narrow down” in the header")}>
+          {t("Surname, sex, occupation, year of birth, descendants, state of research, gaps and twice in the tree: under “+ Narrow down” at the top.")}
+        </button>
         {tools}
         <CritList mode="filter" refId={refId} within={within} lead={lead} plain={plain} before={before} onLive={onLive} />
       </section>
@@ -366,6 +371,14 @@ export function ColourPanel({ shown, rests, refId, within, lead, plain, before, 
                   </button>
                 </div>
               ))}
+              {/* A run or a rating as one band: the order of the colours at a glance */}
+              {shown.num && crit.kind === "num" && (
+                <div className="lgband">
+                  <i style={{ background: `linear-gradient(to right, ${shown.cats.filter((c) => c.v != null).map((c) => css(c.rgb)).join(", ")})` }} />
+                  <span>{crit.better ? t(crit.better === "high" ? "worse" : "better") : t("less")}</span>
+                  <span>{crit.better ? t(crit.better === "high" ? "better" : "worse") : t("more")}</span>
+                </div>
+              )}
               {shown.num && shown.num.hi > shown.num.lo && <Range key={`${crit.id}|${shown.num.lo}|${shown.num.hi}`} lo={shown.num.lo} hi={shown.num.hi} hist={shown.num.hist} blanks={shown.cats[shown.cats.length - 1].v == null ? shown.cats[shown.cats.length - 1].n : 0} onLive={(r, blank) => onLive(r && { id: crit.id, v: r, ref: shown.ref, ...(blank ? { blank: true as const } : {}) })} onSet={(r, blank) => addCrit(crit.id, r, shown.ref, blank ? { blank: true } : undefined)} />}
             </>
           ))}

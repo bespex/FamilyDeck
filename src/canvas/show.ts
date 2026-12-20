@@ -1,13 +1,14 @@
 // What the tree canvas shows about the people (docs/baum-filter.md section 3): one criterion of
 // the register, turned into colours per person, a legend to click, and marks. How it shows follows
-// from the kind of the criterion: categories in colours, a figure as a run from light to strong,
-// a yes as a mark that is seen far out too.
+// from the kind of the criterion and its scale (docs/leinwand-kriterien.md section 6): categories in
+// colours, a figure as a run of two hues, a rating red to green, a yes as a mark seen far out too.
 
 import { criterion, field, type Criterion } from "../criteria/model";
 import type { Data } from "../data";
 import { t } from "../i18n";
 import type { CritCond, Show } from "../store";
 import { MAX_CATS, mix, type RGB } from "./color";
+import { rateColour, runColour, type ScaleColors } from "./scale";
 
 export interface ShowCat {
   label: string;
@@ -29,12 +30,7 @@ export interface Shown {
   /** A figure: its values, their bounds in the narrowing and how they spread, for the slider. */
   num?: { values: Float64Array; lo: number; hi: number; hist: number[] };
 }
-export interface ShowColors {
-  bg: RGB;
-  ink3: RGB;
-  warn: RGB;
-  series: RGB[];
-}
+export type ShowColors = ScaleColors;
 /** How many values of a category get a colour of their own; more nobody tells apart. */
 const TOP = 6;
 /** Steps of a run from light to strong, and bars of the spread behind the slider. */
@@ -57,9 +53,12 @@ export function shownOf(show: Show | null, d: Data, c: ShowColors, within: Uint8
   if (f.cat) {
     const count = new Map<string, number>();
     for (let i = 0; i < n; i++) if (f.cat[i] != null && inside(i)) count.set(f.cat[i]!, (count.get(f.cat[i]!) ?? 0) + 1);
-    const top = [...count].sort((a, b) => b[1] - a[1]).slice(0, TOP);
+    // A rating lists its values from bad to good, like the run of a rated figure, each in the
+    // colour of its grade
+    const rate = crit.rate;
+    const top = rate ? [...count].filter(([v]) => rate[v] != null).sort((a, b) => rate[a[0]] - rate[b[0]]) : [...count].sort((a, b) => b[1] - a[1]).slice(0, TOP);
     const at = new Map(top.map(([v], k) => [v, k]));
-    const cats: ShowCat[] = top.map(([v], k) => ({ label: crit.label ? crit.label(v) : v, rgb: c.series[k % c.series.length], n: 0, v }));
+    const cats: ShowCat[] = top.map(([v], k) => ({ label: crit.label ? crit.label(v) : v, rgb: rate ? rateColour(c, rate[v]) : c.series[k % c.series.length], n: 0, v }));
     const other = cats.push({ label: t("other values"), rgb: c.ink3, n: 0 }) - 1, blank = cats.push(none) - 1;
     for (let i = 0; i < n; i++) {
       cat[i] = f.cat[i] == null ? blank : (at.get(f.cat[i]!) ?? other);
@@ -75,11 +74,12 @@ export function shownOf(show: Show | null, d: Data, c: ShowColors, within: Uint8
     let lo = Infinity, hi = -Infinity;
     for (let i = 0; i < n; i++) if (!Number.isNaN(f.num[i]) && inside(i)) (lo = Math.min(lo, f.num[i])), (hi = Math.max(hi, f.num[i]));
     if (lo === Infinity) lo = hi = 0;
-    const width = Math.max(1, Math.ceil((hi - lo + 1) / STEPS)), base = c.series[0];
+    const width = Math.max(1, Math.ceil((hi - lo + 1) / STEPS));
     const cats: ShowCat[] = [];
     for (let k = 0; k < STEPS && lo + k * width <= hi; k++) {
       const a = lo + k * width, b = Math.min(hi, a + width - 1);
-      cats.push({ label: a === b ? `${a}` : `${a}–${b}`, rgb: mix(mix(c.bg, base, 0.42), base, k / (STEPS - 1)), n: 0, v: [a, b] });
+      const at = k / (STEPS - 1);
+      cats.push({ label: a === b ? `${a}` : `${a}–${b}`, rgb: crit.better ? rateColour(c, crit.better === "high" ? at : 1 - at) : runColour(c, at), n: 0, v: [a, b] });
     }
     const blank = cats.push(none) - 1, hist = new Array<number>(BARS).fill(0);
     for (let i = 0; i < n; i++) {
@@ -91,7 +91,7 @@ export function shownOf(show: Show | null, d: Data, c: ShowColors, within: Uint8
     }
     return { crit, ref: show!.ref, ref2: show!.ref2, cat, cats, marks: null, num: { values: f.num, lo, hi, hist } };
   }
-  const cats: ShowCat[] = [{ label: t("applies"), rgb: c.warn, n: 0, v: true }, { label: t("the others"), rgb: c.ink3, n: 0 }];
+  const cats: ShowCat[] = [{ label: t("applies"), rgb: crit.bad ? c.danger : c.warn, n: 0, v: true }, { label: t("the others"), rgb: c.ink3, n: 0 }];
   let all = 0;
   for (let i = 0; i < n; i++) {
     cat[i] = f.flag![i] ? 0 : 1;

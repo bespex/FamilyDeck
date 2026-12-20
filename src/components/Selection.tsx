@@ -161,7 +161,8 @@ export function SelBar() {
   const box = useRef<HTMLDivElement>(null);
   // The receipt and the band of a view open it: "Where does it act?"
   useEffect(() => {
-    const show = () => setOpen(true);
+    // With `add`, straight to "+ Narrow down": the filter panel of a canvas points here
+    const show = (e: Event) => (setOpen(true), (e as CustomEvent<{ add?: boolean }>).detail?.add && setAdding(true));
     window.addEventListener("familydeck:open-filter", show);
     return () => window.removeEventListener("familydeck:open-filter", show);
   }, []);

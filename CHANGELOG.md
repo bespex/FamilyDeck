@@ -2,6 +2,13 @@
 
 ## Unveröffentlicht
 
+- **Karte und Baum: kürzere Listen, deutlichere Farben.** Die Färbe-Tafel bietet nur noch an, was auf
+  der Leinwand etwas zeigt (Karte 34, Baum 38 statt aller 69 Eigenschaften); die Filter-Tafel lässt aus, was
+  die Kopfleiste genauso filtert, und verweist dorthin. Zahlen färben in zwei Tönen von gedämpft nach
+  hell, Bewertungen rot, orange, grün (Zahl der Belege, Forschungsstand, Güte des Geburtsdatums). Neu:
+  „Schwere der Befunde“ (sicher falsch, wohl falsch, auffällig) und auf der Karte „Lage fraglich“.
+- **Behoben:** Die Liste unter „+ Filter“ in der Kopfleiste blieb unsichtbar, solange die Detailspalte
+  zu war.
 - **Karte und Baum: Filtern links, Einfärben rechts.** Statt einer Tafel für beides gibt es zwei: links „Filtern“
   mit dem, was gilt, und den Eigenschaften zum Eingrenzen, rechts „Einfärben“ mit Legende und den
   Eigenschaften zum Einfärben. Die Leiste ist dreigeteilt; „Gebiet aufziehen“ steht beim Filtern, die

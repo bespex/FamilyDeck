@@ -3,7 +3,7 @@
 
 import { age, marriageAge, parentAge } from "../age";
 import { dataRev, regionAt, THIS_YEAR, type Person } from "../data";
-import { reviewOf } from "../review";
+import { reviewOf, SEVERITIES, SEVERITY_WORD, type Severity } from "../review";
 import { regionName, startPerson, STATUS, twice } from "../select";
 import { t } from "../i18n";
 import { get } from "../store";
@@ -36,6 +36,13 @@ const sideOf = (c: Ctx, parent: "father" | "mother") =>
   once(c, parent, () => {
     const q = c.ref && c.kin[parent](c.ref);
     return q ? c.kin.ancestors(q.id) : new Set<string>();
+  });
+const graveness = (c: Ctx) =>
+  once(c, "graveness", () => {
+    // The gravest finding of a person counts
+    const out = new Map<string, Severity>();
+    for (const r of reviewOf(c.d)) if (!out.has(r.p) || SEVERITIES.indexOf(r.sev) < SEVERITIES.indexOf(out.get(r.p)!)) out.set(r.p, r.sev);
+    return out;
   });
 const review = (c: Ctx) =>
   once(c, "review", () => {
@@ -176,7 +183,7 @@ const LIST: Criterion[] = [
   },
   { id: "off-map", group: "where", name: "A place without coordinates", kind: "flag", flag: (p, c) => [...p.places].some((id) => !lonLat(c.d.PLACES, id)) },
   { id: "occupation", group: "who", name: "Occupation", kind: "cat", cat: (p) => p.occ, fixed: (v) => ({ occ: v as string }) },
-  { id: "status", group: "who", name: "State of research", kind: "cat", cat: (p) => p.status, label: (v) => t(STATUS[v] ?? v), fixed: (v) => ({ status: v as "documented" | "open" | "unclear" }) },
+  { id: "status", group: "who", name: "State of research", kind: "cat", cat: (p) => p.status, label: (v) => t(STATUS[v] ?? v), rate: { documented: 1, open: 0.5, unclear: 0 }, fixed: (v) => ({ status: v as "documented" | "open" | "unclear" }) },
   { id: "living", group: "who", name: "Living", kind: "flag", flag: (p) => !!p.living },
 
   // ---- When and how many? ----
@@ -199,14 +206,14 @@ const LIST: Criterion[] = [
     },
   },
   { id: "orphan-age", group: "when", name: "Age when a parent died", kind: "num", num: (p, c) => diff(least(c.kin.parents(p).map((q) => q.dy ?? null)), known(p)) },
-  { id: "citations", group: "when", name: "Number of citations", kind: "num", num: (p) => p.cites ?? null },
+  { id: "citations", group: "when", name: "Number of citations", kind: "num", num: (p) => p.cites ?? null, better: "high" },
   { id: "media", group: "when", name: "Number of media", kind: "num", num: (p) => p.media ?? null },
   { id: "ancestors-known", group: "when", name: "Ancestors on record", kind: "num", num: (p, c) => c.kin.ancestors(p.id).size - 1 },
   { id: "descendants-known", group: "when", name: "Descendants on record", kind: "num", num: (p, c) => c.kin.descendants(p.id).size - 1 },
 
   // ---- How related? ----
   { id: "ancestors", group: "kin", name: "Ancestors of", kind: "flag", ref: true, lines: true, flag: (p, c) => !!c.ref && c.kin.ancestors(c.ref.id).has(p.id), fixed: (_, ref) => (ref ? { anc: ref } : null) },
-  { id: "descendants", group: "kin", name: "Descendants of", kind: "flag", ref: true, lines: true, flag: (p, c) => !!c.ref && c.kin.descendants(c.ref.id).has(p.id), fixed: (_, ref) => (ref ? { branch: ref } : null) },
+  { id: "descendants", bar: true, group: "kin", name: "Descendants of", kind: "flag", ref: true, lines: true, flag: (p, c) => !!c.ref && c.kin.descendants(c.ref.id).has(p.id), fixed: (_, ref) => (ref ? { branch: ref } : null) },
   { id: "blood", group: "kin", name: "Blood relatives of", kind: "flag", ref: true, flag: (p, c) => blood(c).has(p.id) },
   { id: "in-law", group: "kin", name: "Married into the family of", kind: "flag", ref: true, flag: (p, c) => !blood(c).has(p.id) && c.kin.families(p).some((f) => blood(c).has((f.h === p.id ? f.w : f.h) ?? "")) },
   {
@@ -246,10 +253,12 @@ const LIST: Criterion[] = [
   { id: "ends", group: "gaps", name: "Ends of research among the ancestors of", kind: "flag", ref: true, flag: (p, c) => !!c.ref && c.kin.ancestors(c.ref.id).has(p.id) && !c.kin.parents(p).length },
   { id: "no-citation", group: "gaps", name: "No citation", kind: "flag", flag: lacksSource },
   { id: "has-media", group: "gaps", name: "With media", kind: "flag", flag: (p) => (p.media ?? 0) > 0 },
-  { id: "birth-date-quality", group: "gaps", name: "How exact the date of birth is", kind: "cat", cat: (p) => p.bq, label: (v) => t(QUALITY[v] ?? v) },
+  { id: "birth-date-quality", group: "gaps", name: "How exact the date of birth is", kind: "cat", cat: (p) => p.bq, label: (v) => t(QUALITY[v] ?? v), rate: { exact: 1, abt: 0.5, bef: 0.5, aft: 0.5, none: 0 } },
 
   // ---- What does not fit? ----
   { id: "review", group: "wrong", name: "Findings of the review", kind: "cat", cat: (p, c) => review(c).get(p.id) ?? null, label: (v) => t(v) },
+  // The kinds do not say how bad: one kind holds the impossible and the merely unusual alike
+  { id: "review-severity", group: "wrong", name: "How grave the findings are", kind: "cat", none: "no finding", cat: (p, c) => graveness(c).get(p.id) ?? null, label: (v) => t(SEVERITY_WORD[v as Severity] ?? v), rate: { wrong: 0, likely: 0.4, odd: 1 } },
 
   // ---- How is the tree built? ----
   { id: "twice", drawn: true, group: "build", name: "Twice in the tree", kind: "flag", flag: (p) => twice().has(p.id), fixed: () => ({ tree: "twice" }) },
@@ -276,4 +285,81 @@ const LIST: Criterion[] = [
   // The largest part is the tree itself: only who stands apart from it has a value, and counts
   { id: "island", group: "build", name: "Parts no relation joins", kind: "cat", none: "the connected tree", cat: (p, c) => islands(c).get(p.id) ?? null },
 ];
+// Where the panels of the canvases offer each criterion (docs/leinwand-kriterien.md section 3):
+// f filtering (both canvases), m colouring on the map, t colouring in the tree. What the header
+// offers one to one ("fixed") stays out of the filter panel; a line there points to the header.
+const OFFER: Record<string, string> = {
+  "surname": "-mt",
+  "given": "f-t",
+  "sex": "--t",
+  "birth-region": "fmt",
+  "birth-place": "f--",
+  "death-place": "f--",
+  "birth-death-km": "f--",
+  "farthest-km": "fmt",
+  "stations": "f--",
+  "born-like-parent": "fmt",
+  "states": "f--",
+  "off-map": "f--",
+  "occupation": "-mt",
+  "status": "-mt",
+  "living": "fm-",
+  "born": "--t",
+  "died": "f--",
+  "first-year": "f--",
+  "age": "fmt",
+  "children": "fmt",
+  "marriages": "f--",
+  "siblings": "f--",
+  "marriage-age": "fmt",
+  "first-child-age": "fmt",
+  "last-child-age": "f-t",
+  "partner-gap": "fmt",
+  "orphan-age": "f-t",
+  "citations": "fmt",
+  "media": "--t",
+  "ancestors-known": "f--",
+  "descendants-known": "f--",
+  "ancestors": "fm-",
+  "descendants": "-m-",
+  "blood": "fmt",
+  "in-law": "---",
+  "side": "fm-",
+  "kin-steps": "fm-",
+  "path": "f--",
+  "common-ancestors": "f--",
+  "family-tree": "fm-",
+  "generation": "f--",
+  "emigrated": "fmt",
+  "died-child": "fmt",
+  "childless": "f--",
+  "remarried": "f-t",
+  "half-siblings": "f-t",
+  "settled": "f--",
+  "twins": "f-t",
+  "died-in-childbed": "fmt",
+  "born-before-marriage": "fmt",
+  "no-birth": "---",
+  "no-birth-place": "--t",
+  "no-death": "f--",
+  "no-father": "---",
+  "no-mother": "---",
+  "no-parent": "f--",
+  "ends": "fmt",
+  "no-citation": "f--",
+  "has-media": "f--",
+  "birth-date-quality": "f-t",
+  "review": "fmt",
+  "twice": "--t",
+  "bridge": "f-t",
+  "collapse": "f-t",
+  "kin-marriage": "f-t",
+  "island": "f-t",
+  "review-severity": "fmt",
+};
+for (const c of LIST) {
+  const o = OFFER[c.id] ?? "fmt";
+  c.offer = { filter: o[0] === "f" && !c.fixed && !c.bar, map: o[1] === "m", tree: o[2] === "t" };
+}
+
 register(LIST);

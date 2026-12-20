@@ -1,7 +1,6 @@
 # Leinwände: welche Eigenschaften wo angeboten werden
 
-Stand 2026-12-20, Entwurf zur Freigabe (I25), mit Farbskalen (Abschnitt 6); Maßstab fürs Einfärben
-nach Rückmeldung gelockert. Baut auf den zwei Tafeln auf (D53,
+Stand 2026-12-20, umgesetzt (D54). Abschnitt 9 sagt, wo der Bau vom Entwurf abweicht. Baut auf den zwei Tafeln auf (D53,
 `docs/leinwand-leisten.md`).
 
 ## 1. Warum
@@ -160,6 +159,7 @@ Was beim Färben wegfällt, ist auf dieser Leinwand nicht mehr zu haben; die Kop
 | Eigenschaft | FK | FB | EK | EB | Begründung |
 |---|---|---|---|---|---|
 | Befunde der Prüfung | ✓ | ✓ | ✓ | ✓ | Baum: wo sich Fehler häufen. Karte: Orte, deren Personen auffallen. |
+| Schwere der Befunde (neu) | ✓ | ✓ | ✓ | ✓ | Wie Befunde, aber nach Schwere: rot sicher falsch, orange wohl falsch, grün auffällig. Zeigt auf einen Blick, wo sich wirklich Fehler häufen. |
 
 ### Wie ist der Baum gebaut?
 
@@ -191,12 +191,14 @@ mit einem Ereignis an diesen Orten ein; die Kopfleiste bietet sie nicht an.
 
 ## 5. Ergebnis
 
-| Liste | heute | danach | ganz entfallen |
+Gezählt mit der neuen Eigenschaft „Schwere der Befunde“ (Abschnitt 8, Punkt 5).
+
+| Liste | vorher | danach | ganz entfallen |
 |---|---|---|---|
-| Filtern, Karte | 68 + 11 | 55 + 5, dazu „Gebiet aufziehen“ und der Hinweis auf die Kopfleiste | keine Frage ganz |
-| Filtern, Baum | 68 | 55, dazu der Hinweis auf die Kopfleiste | keine Frage ganz |
-| Einfärben, Karte | 68 + 11 | 27 + 6 | Wie ist der Baum gebaut? |
-| Einfärben, Baum | 68 | 37 | keine Frage ganz |
+| Filtern, Karte | 68 + 11 | 56 + 5, dazu „Gebiet aufziehen“ und der Hinweis auf die Kopfleiste | keine Frage ganz |
+| Filtern, Baum | 68 | 56, dazu der Hinweis auf die Kopfleiste | keine Frage ganz |
+| Einfärben, Karte | 68 + 11 | 28 + 6 | Wie ist der Baum gebaut? |
+| Einfärben, Baum | 68 | 38 | keine Frage ganz |
 
 Beim Filtern fallen die neun Eigenschaften der Kopfleiste weg und drei, die eine andere schon fragt.
 Die Liste bleibt lang; kurz wird sie durch die Gruppen nach Fragen, die zugeklappt sind, und die Suche.
@@ -216,9 +218,9 @@ nicht. Künftig hat jede Färbung eine von fünf Skalen:
 | Skala | Farben | Wofür | Beispiele |
 |---|---|---|---|
 | **Kategorien** | ein Ton je Wert (`series-1` … `series-6`), andere grau | Werte ohne Reihenfolge | Nachname, Geburtsregion, Seite, Stammbaum, Beruf, Befunde der Prüfung |
-| **Verlauf** (zwei Töne) | von einem dunklen kühlen Ton zu einem hellen warmen, die Helligkeit steigt mit | Zahlen ohne Wertung: mehr ist nicht besser | Geburtsjahr, weiteste Station, erreichtes Alter, Heiratsalter, Altersabstand, Zahl der Kinder; Ort: erstes und letztes Jahr, Jahre der Familie hier, Nachnamen hier |
-| **Zweiseitig** (zwei Töne, Mitte grau) | ein Ton nach unten, ein anderer nach oben, die Null neutral | Zahlen mit einer Mitte, ohne Wertung | Ort: Zuzug gegen Wegzug |
-| **Bewertung** (drei Töne) | rot, gelb, grün (`danger`, `warn`, `ok`) | Werte, bei denen ein Ende gut, das andere schlecht ist | Zahl der Belege (mehr ist besser), Forschungsstand (belegt, offen, unklar), Güte des Geburtsdatums (genau; ungefähr, vor, nach; ohne), Lage fraglich |
+| **Verlauf** (zwei Töne) | von einem gedämpften kühlen Ton (`series-1`, halb in den Grund gemischt) zu einem hellen warmen (`warn`), die Helligkeit steigt mit | Zahlen ohne Wertung: mehr ist nicht besser | Geburtsjahr, weiteste Station, erreichtes Alter, Heiratsalter, Altersabstand, Zahl der Kinder; Ort: erstes und letztes Jahr, Jahre der Familie hier, Nachnamen hier |
+| **Zweiseitig** (zwei Töne, Mitte grau) | `info` nach unten, `accent` nach oben, die Null neutral | Zahlen mit einer Mitte, ohne Wertung | Ort: Zuzug gegen Wegzug |
+| **Bewertung** (drei Töne) | rot, orange, grün (`danger`, `warn`, `ok`); die Legende von schlecht nach gut | Werte, bei denen ein Ende gut, das andere schlecht ist | Zahl der Belege (mehr ist besser), Forschungsstand (belegt, offen, unklar), Güte des Geburtsdatums (genau; ungefähr, vor, nach; ohne), Schwere der Befunde (sicher falsch, wohl falsch, auffällig), Lage fraglich |
 | **Markierung** | ein Ton gegen grau; bei wenigen dazu der Ring | Ja/Nein ohne Wertung | Ausgewandert, Als Kind gestorben, Mehrlinge, Enden der Forschung, Mehrfach im Baum, Gestorben, wo geboren |
 
 - **Verlauf mit zwei Tönen:** Der Farbton wandert *und* die Helligkeit steigt. So bleiben die Stufen auch
@@ -228,33 +230,40 @@ nicht. Künftig hat jede Färbung eine von fünf Skalen:
   "bad" }`). Zahlen laufen über fünf Stufen rot, orange, gelb, gelbgrün, grün (Mischungen der drei
   Rollen); Kategorien und Ja/Nein nehmen die drei Rollen selbst. Ein Ja/Nein mit Wertung ist rot gegen
   grau („Lage fraglich“), nicht rot gegen grün, damit das Unauffällige ruhig bleibt.
-- **Rot und Grün** unterscheiden etwa acht von hundert Männern schlecht. Darum unterscheiden sich die
-  drei Töne auch in der Helligkeit (rot dunkel, gelb hell, grün mittel), und die Legende nennt die Wertung
-  in Worten („gut belegt“, „dünn“, „ohne Beleg“).
-- **Legende:** Bei Verlauf, Zweiseitig und Bewertung zeigt sie die Skala als Band mit den Stufen und
-  ihren Anzahlen, bei der Bewertung mit „besser“ am grünen Ende.
-- **Die Farben** kommen aus den Rollen des Themas, wie bisher (`useRoles`). Für den Verlauf reichen zwei
-  vorhandene Rollen (etwa `info` dunkel nach `warn` hell gemischt); sieht das in einem Thema schlecht aus,
-  bekommt das be spex kit zwei Rollen dafür (Abschnitt 8).
-- **Gilt für beide Leinwände** und für die Ortsangaben der Karte (`map/facts.ts` kennt heute `diverging`;
-  das wird die Skala „Zweiseitig“).
+- **Rot und Grün** unterscheiden etwa acht von hundert Männern schlecht. Die Legende nennt darum die
+  Wertung in Worten: bei Kategorien jeder Wert („sicher falsch“, „belegt“), bei Zahlen das Band mit
+  „schlechter“ und „besser“ an den Enden. Wie hell die drei Töne sind, bestimmt das Thema.
+- **Legende:** Bei einer Zahl (Verlauf oder Bewertung) zeigt sie unter den Stufen ein Band mit den Enden
+  in Worten („weniger“, „mehr“ oder „schlechter“, „besser“).
+- **Die Farben** kommen aus den Rollen des Themas (`useRoles`), gemischt in `canvas/scale.ts`. Der
+  Akzent taugt nicht als warmes Ende, weil manche Themen ihn kühl machen (im Standardthema ist er
+  türkis); darum endet der Verlauf in `warn`. Das be spex kit bleibt unverändert (Abschnitt 8).
+- **Gilt für beide Leinwände** und für die Ortsangaben der Karte (`diverging` in `map/facts.ts` ist die
+  Skala „Zweiseitig“).
 
-## 7. Wie es gebaut würde
+## 7. Wie es gebaut ist
 
-- Jede Eigenschaft bekommt die Angabe, wo sie angeboten wird (`offer: { filter: ["map", "tree"],
-  colour: ["tree"] }` im Register `criteria/list.ts`, die Ortsangaben ebenso in `map/facts.ts`). Die Tafeln
-  lesen sie; „+ Eingrenzen“ der Kopfleiste und die übrigen Ansichten zeigen weiter alles.
-- Eine Frage ohne Eintrag erscheint in der Tafel nicht. Ist nach etwas gefärbt oder gefiltert, das die
-  Tafel nicht anbietet (etwa über die Kopfleiste oder aus dem Baum herübergebracht), steht es oben unter
-  „Eingefärbt nach“ oder „Gilt jetzt“ wie jetzt, abwählbar.
-- „Lage fraglich“ ersetzt die beiden Ortsangaben zur Lage.
-- **Hinweis in der Filter-Tafel**, eine Zeile unter „Eingrenzen nach“: „Nachname, Geschlecht, Beruf,
-  Geburtsjahr, Nachkommen, Forschungsstand, Lücken und Mehrfach im Baum: über „+ Eingrenzen“ oben.“ Ein
-  Klick darauf öffnet „+ Eingrenzen“ in der Kopfleiste. Die Filter-Tafel lässt die Eigenschaften mit
-  `fixed` aus (und „Nachkommen von“, das eine Angabe `header` bekommt); in der Färbe-Tafel bleiben sie.
-- Die Skala steht im Register an der Eigenschaft (`scale: "run" | "split" | "rate"`, dazu `better` oder
-  `rate`); ohne Angabe gilt wie heute Kategorien, Verlauf oder Markierung nach der Art. `canvas/show.ts`
-  mischt die Farben je Skala, die Legende der Färbe-Tafel zeichnet das Band.
+- **Wo angeboten:** die Tabelle `OFFER` in `criteria/list.ts` (je Eigenschaft `f` Filtern, `m` Färben
+  auf der Karte, `t` Färben im Baum), daraus `Criterion.offer`. Die Filter-Tafel lässt dazu alles mit
+  `fixed` oder `bar` („Nachkommen von“) aus. `CritList` in `canvas/Panel.tsx` liest es. Die Ortsangaben
+  tragen `offer` in `map/facts.ts`. „+ Eingrenzen“ der Kopfleiste und die übrigen Ansichten bleiben wie
+  sie sind.
+- **Hinweis in der Filter-Tafel**, unter „Eingrenzen nach“: „Nachname, Geschlecht, Beruf, Geburtsjahr,
+  Nachkommen, Forschungsstand, Lücken und „mehrfach im Baum“ filtert die Kopfleiste oben.“ Ein Klick
+  öffnet dort gleich das Eingrenzen (Ereignis `familydeck:open-filter` mit `add`).
+- Ist nach etwas gefärbt oder gefiltert, das die Tafel nicht anbietet, steht es oben unter „Eingefärbt
+  nach“ oder „Gilt jetzt“, abwählbar.
+- **Lage fraglich** (`doubtful`) ersetzt die beiden Ortsangaben zur Lage, Skala Bewertung (rot gegen
+  grau).
+- **Skalen:** `better` (Zahl mit Wertung), `rate` (Kategorie mit Wertung je Wert, 0 schlecht bis 1 gut),
+  `bad` (Ja/Nein, das schlecht ist) am Kriterium; ohne Angabe Kategorien, Verlauf oder Markierung nach
+  der Art. `canvas/scale.ts` mischt (`runColour`, `rateColour`, `splitColour`), `canvas/show.ts` und die
+  Ortsangaben in `views/Map.tsx` nutzen dieselben Funktionen.
+- **Schwere der Befunde:** Jeder Befund trägt `sev` (`wrong`, `likely`, `odd`), bestimmt in
+  `severityOf` (`review.ts`): sicher falsch sind die Arten, die nie stimmen können, und „vor der eigenen
+  Geburt geheiratet“; wohl falsch Lebensdauer über 120, Geburten zu kurz nacheinander, Geschlecht passt
+  nicht zur Rolle und jeder Satz „ein Datum falsch?“; alles andere auffällig. Die Eigenschaft „Schwere
+  der Befunde“ nimmt je Person den schwersten. Eine Stelle statt 25: Die Sätze sagen die Schwere schon.
 
 ## 8. Offene Punkte
 
@@ -290,3 +299,12 @@ nicht. Künftig hat jede Färbung eine von fünf Skalen:
 
    Vorschlag **C**: Die Schwere zeigt auf einen Blick, wo sich wirklich Fehler häufen; die Art hilft
    beim Abarbeiten einer Sorte. Die Schwere nützt auch in „Prüfen“ selbst.
+
+## 9. Abweichungen vom Entwurf
+
+- Die Schwere wird nicht an jeder der etwa 25 Stellen gesetzt, an denen ein Befund entsteht, sondern
+  einmal aus Art und Satz (`severityOf`). Gleiche Wirkung, eine Stelle zum Pflegen.
+- Die Bewertung nimmt `danger`, `warn`, `ok`; die Mitte ist orange, nicht gelb (so sind die Rollen).
+- „Prüfen“ sortiert noch nicht nach Schwere; die Angabe steht dafür bereit.
+- Nebenbei behoben: Die Liste unter „+ Filter“ der Kopfleiste blieb unsichtbar, solange die
+  Detailspalte zu war (eine Regel für die alte Auswahl in der Seitenleiste traf sie mit).

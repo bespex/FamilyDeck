@@ -14,9 +14,26 @@ export interface ReviewItem {
   kind: string;
   key: string;
   values: Record<string, number | string>;
+  /** How grave: sure to be wrong, likely wrong, or only unusual (`severityOf`). */
+  sev: Severity;
 }
+/** Gravest first. */
+export const SEVERITIES = ["wrong", "likely", "odd"] as const;
+export type Severity = (typeof SEVERITIES)[number];
+export const SEVERITY_WORD: Record<Severity, string> = { wrong: "surely wrong", likely: "likely wrong", odd: "unusual" };
 /** A life no one has lived: the figures leave it out and lead here. */
 export const TOO_LONG = "Life span over 120 years";
+/** What cannot be true at all, whatever the dates were meant to say. */
+const SURE = new Set(["Death before birth", "Year in the future", "Born before the mother", "Born before the father", "Married after death", "Own ancestor", "Born after a parent's death"]);
+/** What can hardly be true: a date is wrong or two people are one. */
+const LIKELY = new Set([TOO_LONG, "Births too close together", "Sex does not fit the role"]);
+/** How grave a finding is. A kind can hold all three (an age at marriage before the own birth, at
+ *  11, at 14), so the sentence decides where the kind does not. */
+export function severityOf(kind: string, key: string): Severity {
+  if (SURE.has(kind) || key.includes("before the own birth")) return "wrong";
+  if (LIKELY.has(kind) || key.includes("one of the dates is wrong")) return "likely";
+  return "odd";
+}
 /** The kinds of review items, in the order the review lists them. */
 export const REVIEW_KINDS = ["Death before birth", "Year in the future", "Born before the mother", "Age of the mother at the birth", "Born before the father", "Age of the father at the birth", "Age at marriage", "Married after death", TOO_LONG, "Older than 100 years", "Born after a parent's death", "Births too close together", "Sex does not fit the role", "Own ancestor", "Link without a source", "Detour to a far place", "Born far from the siblings", "Born far from the parents", "Back and forth over long distances"];
 
@@ -46,7 +63,7 @@ export const REVIEW_HELP: Record<string, string> = {
 /** Everything in a project's data that looks wrong. */
 export function reviewOf(d: Data): ReviewItem[] {
   const { P, F, PI, anomalies } = d;
-  const out: ReviewItem[] = [];
+  const out: Omit<ReviewItem, "sev">[] = [];
   anomalies.forEach((a) => out.push({ p: a.p, kind: "Death before birth", key: "Death ({d}) before birth ({b}): digits swapped?", values: { d: a.died, b: a.born } }));
   // A year still to come dates nothing (src/data.ts leaves it out): once per person
   P.forEach((p) => {
@@ -190,7 +207,7 @@ export function reviewOf(d: Data): ReviewItem[] {
       if (home && !there && !out.some((r) => r.p === b.c.id && r.kind === "Born far from the siblings")) out.push({ p: b.c.id, place: b.c.bp!, kind: "Born far from the parents", key: "Born in {place}, {km} km from where a parent was before and after, in {home}. The wrong place of that name?", values: { place: name(b.c.bp!), km: Math.round(km(home.at, b.at)), home: name(home.id) } });
     }
   });
-  return out;
+  return out.map((r) => ({ ...r, sev: severityOf(r.kind, r.key) }));
 }
 
 let review: { rev: number; out: ReviewItem[] } | null = null;

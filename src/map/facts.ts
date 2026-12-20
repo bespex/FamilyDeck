@@ -24,18 +24,23 @@ export interface PlaceFact {
   kind: "num" | "cat" | "flag";
   /** A figure around zero: below and above it get two different colours. */
   diverging?: boolean;
+  /** A yes that is bad: red against grey. */
+  bad?: true;
+  /** Where the panels of the map offer it (docs/leinwand-kriterien.md section 4); left out, nowhere:
+   *  what the size of a circle or another criterion says better, and what only "Review" needs. */
+  offer?: { filter: boolean; colour: boolean };
   num?: (i: number, c: PlaceCtx) => number | null;
   cat?: (i: number, c: PlaceCtx) => string | null;
   flag?: (i: number, c: PlaceCtx) => boolean;
 }
 
 export const PLACE_FACTS: PlaceFact[] = [
-  { id: "balance", name: "Moved in against moved away", kind: "num", diverging: true, num: (i, c) => (c.arrivals[i] + c.departures[i] ? c.arrivals[i] - c.departures[i] : null) },
-  { id: "first", name: "First year on record", kind: "num", num: (i, c) => (Number.isFinite(c.first[i]) ? c.first[i] : null) },
-  { id: "last", name: "Last year on record", kind: "num", num: (i, c) => (Number.isFinite(c.last[i]) ? c.last[i] : null) },
-  { id: "span", name: "Years the family is on record here", kind: "num", num: (i, c) => (Number.isFinite(c.first[i]) ? c.last[i] - c.first[i] + 1 : null) },
+  { id: "balance", name: "Moved in against moved away", kind: "num", diverging: true, offer: { filter: true, colour: true }, num: (i, c) => (c.arrivals[i] + c.departures[i] ? c.arrivals[i] - c.departures[i] : null) },
+  { id: "first", name: "First year on record", kind: "num", offer: { filter: true, colour: true }, num: (i, c) => (Number.isFinite(c.first[i]) ? c.first[i] : null) },
+  { id: "last", name: "Last year on record", kind: "num", offer: { filter: true, colour: true }, num: (i, c) => (Number.isFinite(c.last[i]) ? c.last[i] : null) },
+  { id: "span", name: "Years the family is on record here", kind: "num", offer: { filter: true, colour: true }, num: (i, c) => (Number.isFinite(c.first[i]) ? c.last[i] - c.first[i] + 1 : null) },
   { id: "people", name: "People with an event here", kind: "num", num: (i, c) => c.md.spots[i].people },
-  { id: "names", name: "Surnames here", kind: "num", num: (i, c) => c.surnames[i].size },
+  { id: "names", name: "Surnames here", kind: "num", offer: { filter: false, colour: true }, num: (i, c) => c.surnames[i].size },
   { id: "surname", name: "Most frequent surname here", kind: "cat", cat: (i, c) => [...c.surnames[i]].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null },
   {
     // How far the place lies from every other: a far one is a destination, or a wrong place of its name
@@ -55,8 +60,11 @@ export const PLACE_FACTS: PlaceFact[] = [
       return !!name && c.md.spots.some((o, k) => k !== i && c.d.PLACES[o.id]?.name === name && km([s.lon, s.lat], [o.lon, o.lat]) >= 30);
     },
   },
-  { id: "doubted", name: "A finding of the review doubts the position", kind: "flag", flag: (i, c) => c.doubts[i] > 0 },
-  { id: "unsure", name: "Where it lies is not settled", kind: "flag", flag: (i, c) => !!c.d.PLACES[c.md.spots[i].id]?.unsure || !!c.d.PLACES[c.md.spots[i].id]?.near },
+  {
+    // A finding doubts it, or where it lies was not settled: either way the place wants a look
+    id: "doubtful", name: "Where it lies is doubtful", kind: "flag", bad: true, offer: { filter: true, colour: true },
+    flag: (i, c) => c.doubts[i] > 0 || !!c.d.PLACES[c.md.spots[i].id]?.unsure || !!c.d.PLACES[c.md.spots[i].id]?.near,
+  },
 ];
 
 /** `doubted`: the places the review's findings name (`ReviewItem.place`). */

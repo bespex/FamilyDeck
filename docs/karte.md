@@ -161,16 +161,14 @@ Zeitfenster gelten mit.
 
 | Angabe | Art |
 |---|---|
-| Zuzug gegen Wegzug | Zahl um null, zwei Farben (Wegzug `warn`, Zuzug `ok`) |
-| Erstes und letztes erfasstes Jahr, Jahre dazwischen | Zahl in fünf Stufen |
-| Personen mit einem Ereignis hier, Nachnamen hier | Zahl |
-| Häufigster Nachname hier | Wert, die sechs häufigsten in Farbe |
-| Kilometer zum nächsten anderen Ort | Zahl; ein weit abseits liegender Ort ist ein Ziel oder ein Irrtum |
-| Der Name steht an einer zweiten Stelle (mindestens 30 km entfernt) | ja/nein; zwei Orte oder einer falsch aufgelöst |
-| Lage nicht gesichert | ja/nein |
+| Zuzug gegen Wegzug | Zahl um null, zweiseitig (Wegzug `info`, Zuzug `accent`) |
+| Erstes und letztes erfasstes Jahr, Jahre dazwischen | Zahl in fünf Stufen, Verlauf |
+| Nachnamen hier | Zahl, Verlauf (nur Färben) |
+| Lage fraglich: ein Befund der Prüfung bezweifelt die Lage, oder sie ist nicht gesichert | ja/nein, rot gegen grau |
+| Personen mit einem Ereignis hier, Häufigster Nachname hier, Kilometer zum nächsten anderen Ort, Der Name steht an einer zweiten Stelle | im Register, aber in keiner Tafel angeboten (`docs/leinwand-kriterien.md` Abschnitt 4) |
 
-Eine neue Angabe ist ein Eintrag in `PLACE_FACTS` mit `num`, `cat` oder `flag`; Stufen, Farben und
-Legende folgen daraus (`tonesOf`).
+Eine neue Angabe ist ein Eintrag in `PLACE_FACTS` mit `num`, `cat` oder `flag` und `offer`; Stufen,
+Farben (Skalen aus `canvas/scale.ts`) und Legende folgen daraus (`tonesOf`).
 
 **Prüfregeln** (`src/review.ts`). Beide suchen den häufigsten Fehler der Ortsauflösung, den falschen von
 mehreren Orten gleichen Namens, und schlagen nur an, wenn das Davor und Danach beieinander liegen:
@@ -187,7 +185,7 @@ mehreren Orten gleichen Namens, und schlagen nur an, wenn das Davor und Danach b
   auswandert, springt einmal, wer zurückkehrt, zweimal.
 
 Die ersten drei nennen den bezweifelten Ort (`ReviewItem.place`); die Angabe „Ein Befund der Prüfung
-bezweifelt die Lage“ färbt diese Orte auf der Karte.
+bezweifelt die Lage“ steckt nun in „Lage fraglich“.
 
 **Wie Orte gelesen werden.** Statt zweier Schalter in der Leiste ein kleines Menü (`PlaceSettings` in
 `src/canvas/frame.tsx`, gebaut aus `Quick` und `QRow`, die auch der Baum nutzt): Schreibweisen zusammengeführt oder wie die Datei sie schreibt; als Region zählt

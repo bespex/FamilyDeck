@@ -34,7 +34,9 @@ einem Wert zeigt vorab, wer bleibt. Rechts **„Einfärben“**: oben „Eingef�
 und einem Trichter je Wert („nur diese“), darunter „Einfärben nach“; ein Klick färbt, der Zeiger färbt
 vorab. Im Text dieses Dokuments heißen die beiden Plätze „Eingrenzen“ und „Zeigen“. Jede Zeile ist
 einzeilig; unter dem Zeiger ändert nichts seine Größe. `K` blendet die Filter-Tafel aus und ein, `E` die
-Färbe-Tafel, `B` alle Bedienelemente der Leinwand (zurück mit `B`, Esc oder dem Auge oben links).
+Färbe-Tafel, `B` alle Bedienelemente der Leinwand (zurück mit `B`, Esc oder dem Auge oben links). Welche
+Eigenschaften jede Tafel auf Karte und Baum anbietet und in welcher Farbskala sie färben, steht in
+`docs/leinwand-kriterien.md` (D54).
 
 **Offen:** die Verwandtschaftsbezeichnung am Weg zwischen zwei Personen (Sache der Sprache, D4), eine
 Zeitleiste „lebte in diesen Jahren“ (heute: Geburtsjahr oder Sterbejahr abspielen), weitere Regeln aus

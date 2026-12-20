@@ -236,11 +236,6 @@
   - Aus „unbekannten Eltern“, fehlenden Daten und Anmerkungen werden Aufgaben mit Vorschlag der Quelle.
 
 ### Weitere
-- I25 Leinwände: nur nützliche Eigenschaften je Tafel
-  - Einfärben auf Karte und Baum bietet nur an, was dort etwas zeigt (27 und 37 statt 68); Filtern
-    lässt aus, was die Kopfleiste 1:1 anbietet, mit Hinweis. Wartet auf Freigabe der Bewertung.
-  - Farbskalen beim Einfärben: Verlauf mit zwei Tönen, Bewertung rot, gelb, grün.
-  - Siehe: docs/leinwand-kriterien.md
 - I20 Verlauf: Kartenausschnitt verschieben und zoomen (Befund 3)
   - Die Karten je Jahrzehnt im Verlauf haben einen festen Ausschnitt (`frameOf`). Verschieben und Zoomen,
     am besten für alle Jahrzehnte gemeinsam, damit sie vergleichbar bleiben. Machbarkeit in der Analyse

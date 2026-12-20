@@ -65,6 +65,17 @@ export interface Criterion {
   flag?: (p: Person, c: Ctx) => boolean;
   /** The condition of the shared selection that says the same: the other views know those already. */
   fixed?: (v: CritCond["v"], ref?: string) => Partial<Sel> | null;
+  /** "+ Narrow down" of the header asks the same without `fixed` (descendants of a chosen person). */
+  bar?: true;
+  /** Where the panels of the canvases offer it (docs/leinwand-kriterien.md): filtering (the same on
+   *  both canvases, the filter holds everywhere), colouring on the map, colouring in the tree. */
+  offer?: { filter: boolean; map: boolean; tree: boolean };
+  /** A figure that rates: which end is good. Coloured red to green instead of as a run. */
+  better?: "high" | "low";
+  /** Categories that rate: per value from 0 (bad) to 1 (good). */
+  rate?: Record<string, number>;
+  /** A yes that is bad: red against grey instead of the mark colour. */
+  bad?: true;
 }
 
 /** Everybody within `max` steps of a person, with the number of steps. One step leads to all of
