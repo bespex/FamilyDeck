@@ -56,6 +56,7 @@ pub struct Curation {
 /// One text, read: its place name and what it says about each level.
 struct Read<'a> {
     id: &'a str,
+    text: &'a str,
     parts: Vec<Part>,
     /// The key of the place name; for a text that names only a region, the key of that region.
     name: String,
@@ -89,10 +90,9 @@ struct Cluster {
 fn fits(dir: &Directory, read: &Read, c: &Cluster) -> bool {
     read.levels().all(|p| {
         let level = p.level.unwrap();
-        c.parts
-            .iter()
-            .filter(|(l, _)| *l == level)
-            .all(|(_, theirs)| p.entries.iter().any(|&a| theirs.iter().any(|&b| dir.entries[a].agrees(&dir.entries[b], level))))
+        c.parts.iter().filter(|(l, _)| *l == level).all(|(_, theirs)| {
+            p.entries.iter().any(|&a| theirs.iter().any(|&b| dir.entries[a].agrees(&dir.entries[b], level) && !dir.lands_apart(a, b)))
+        })
     })
 }
 
@@ -138,12 +138,16 @@ pub fn curate<'a>(texts: impl IntoIterator<Item = (&'a str, &'a str)>, dir: &Dir
                     })
                 })
                 .collect();
-            Read { id, parts, name, kind: if region { Kind::Region } else { Kind::Place }, firm }
+            Read { id, text, parts, name, kind: if region { Kind::Region } else { Kind::Place }, firm }
         })
         .filter(|r| !r.name.is_empty())
         .collect();
-    // The fullest texts first: they found the places, shorter ones join them
-    reads.sort_by(|a, b| b.levels().count().cmp(&a.levels().count()).then(b.parts.len().cmp(&a.parts.len())).then(a.id.cmp(b.id)));
+    // The fullest texts first: they found the places, shorter ones join them. Of equally full ones the
+    // text decides, not the identity, which is drawn by lot: else the same file gave a place another
+    // name and another region with every import
+    reads.sort_by(|a, b| {
+        b.levels().count().cmp(&a.levels().count()).then(b.parts.len().cmp(&a.parts.len())).then(a.text.cmp(b.text)).then(a.id.cmp(b.id))
+    });
 
     let mut clusters: Vec<Cluster> = Vec::new();
     let mut by_name: HashMap<(String, bool), Vec<usize>> = HashMap::new();
@@ -272,6 +276,25 @@ mod tests {
         // Two districts of today stay two places
         let c = run(&["Musterfehn, Aurich, Niedersachsen", "Musterfehn, Hildesheim, Niedersachsen"]);
         assert!(!same(&c, 0, 1));
+    }
+
+    #[test]
+    fn a_landscape_and_a_district_of_another_land_are_two_places() {
+        // Hohenkirchen near Kassel and Hohenkirchen in the Jeverland were one place, as a landscape
+        // never contradicted a district
+        let c = run(&["Musterfehn, Kassel, Hessen, Deutschland", "Musterfehn, Jeverland, Oldenburg"]);
+        assert!(!same(&c, 0, 1), "{:#?}", c.places);
+        let c = run(&["Musterfehn, Landkreis Friesland, Niedersachsen", "Musterfehn, Jeverland, Oldenburg"]);
+        assert!(same(&c, 0, 1), "{:#?}", c.places);
+    }
+
+    #[test]
+    fn the_order_and_identity_of_the_texts_do_not_matter() {
+        let texts = ["Musterfehn, Ostfriesland, Deutschland", "Musterfehn, Landkreis Leer, Deutschland"];
+        let a = curate([("1", texts[0]), ("2", texts[1])], Directory::shipped());
+        let b = curate([("2", texts[0]), ("1", texts[1])], Directory::shipped());
+        assert_eq!(a.places.len(), 1);
+        assert_eq!(a.places[0].levels, b.places[0].levels);
     }
 
     #[test]

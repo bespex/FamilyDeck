@@ -25,6 +25,9 @@ pub struct Dataset {
     pub place_stage: u8,
     /// Place texts whose letters lost before the file came here were found again (`places::mend`)
     pub place_mended: usize,
+    /// The middle of the provinces and countries the places lie in, by "level:name" (latitude,
+    /// longitude): where the map marks one that none of the family's places puts on the map
+    pub centres: HashMap<String, (f64, f64)>,
     /// Whether the rooms are computed and the places changed since (docs/raeume.md)
     pub rooms: crate::places::rooms::State,
 }
@@ -239,6 +242,16 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
             rooms: HashMap::new(),
         });
     }
+    let dir = crate::places::Directory::shipped();
+    for p in &out.places {
+        for (word, level) in [("province", crate::places::Level::Land), ("country", crate::places::Level::State)] {
+            if let Some(n) = p.levels.get(word)
+                && let Some(at) = dir.centre(n, level)
+            {
+                out.centres.insert(format!("{word}:{n}"), at);
+            }
+        }
+    }
     // The rooms as stored; computed here only in a project that has none yet
     for (place, by) in crate::places::rooms::read(conn)? {
         if let Some(&k) = at.get(&place) {
@@ -339,7 +352,9 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
         "SELECT family, person, role, to_father, to_mother, pedigree FROM imp_member WHERE person IS NOT NULL ORDER BY family, seq",
     )?;
     // `PEDI birth`, and `_FREL`/`_MREL Natural` as Family Tree Maker writes it
-    let plain = |v: &Option<String>| v.as_deref().is_none_or(|t| t.is_empty() || t.eq_ignore_ascii_case("birth") || t.eq_ignore_ascii_case("natural"));
+    let plain = |v: &Option<String>| {
+        v.as_deref().is_none_or(|t| t.is_empty() || t.eq_ignore_ascii_case("birth") || t.eq_ignore_ascii_case("natural"))
+    };
     for row in stmt.query_map([], |r| {
         Ok((
             r.get::<_, i64>(0)?,

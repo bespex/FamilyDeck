@@ -34,6 +34,9 @@ const GROUPS = [
   // Landscapes: only those known in several languages, so that a mountain path called "Region" stays out
   // R: a landscape, a region of its own kind; it never contradicts a district, they are two orders
   { levels: "R", note: "landscapes and regions", where: `VALUES ?k { wd:Q82794 wd:Q1620908 } VALUES ?c { ${NEAR.map((c) => `wd:${c}`).join(" ")} } ?i wdt:P31 ?k; wdt:P17 ?c; wikibase:sitelinks ?sl. FILTER(?sl >= 4)` },
+  // Landscapes records name that Wikidata files under another class (Jeverland is a "Gegend"): one by
+  // one, as the class itself holds quarters and valleys too
+  { levels: "R", note: "landscapes by hand", where: "VALUES ?i { wd:Q474770 }" },
 ];
 
 async function sparql(query) {

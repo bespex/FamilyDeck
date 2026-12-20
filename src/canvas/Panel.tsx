@@ -10,6 +10,7 @@ import { data } from "../data";
 import { addCrit, nm } from "../select";
 import { fmt, t } from "../i18n";
 import { update, useApp, type CritCond, type Show } from "../store";
+import { LevelSwitch } from "../components/Selection";
 import { css } from "./color";
 import { KIND_WORD, valuesOf, type Shown } from "./show";
 
@@ -190,6 +191,12 @@ export function ShowPanel({ shown, rests, refId, within, lead, plain, onPeek, on
             <Filter size={12} />
           </button>
         </div>
+        {/* What counts as a region is asked where regions are counted, not in a menu of the map */}
+        {c.id === "birth-region" && (pick === c.id || crit?.id === c.id) && (
+          <div className="vals">
+            <LevelSwitch />
+          </div>
+        )}
         {values?.cats && (
           <div className="vals">
             {values.cats.map((x) => (

@@ -3,6 +3,7 @@
 // leaves the computer. Circles keep their size on the screen at every zoom; only the map grows.
 import { css, mix, type RGB } from "../canvas/color";
 import { ARC_WIDTH, arcLook, arcShown, arcStep, arcTop, type Arc, type ArcLevel, type Spot } from "./model";
+import type { End } from "./bundle";
 import { MapView, wx, wy, type Cam } from "./project";
 
 export interface World {
@@ -49,6 +50,9 @@ function unpack(packed: number[], k: number): Shape {
   return { xy, x0, y0, x1, y1 };
 }
 
+/** The dot of an area moves are gathered by, in pixels: it counts nothing, so it has one size. */
+const AREA_R = 4.5;
+
 export class MapRenderer {
   view = new MapView();
   colors: MapColors | null = null;
@@ -56,6 +60,12 @@ export class MapRenderer {
   pal: RGB[] = [];
   spots: Spot[] = [];
   arcs: Arc[] = [];
+  /** Where the moves start and end: the places, or the areas they are gathered by. */
+  ends: End[] = [];
+  /** Per place its end, where moves are gathered by area; `null`: the places themselves. */
+  private endOf: Int32Array | null = null;
+  /** The ends that carry their name in the last picture: a room's main place needs none beside it. */
+  private named = new Set<string>();
   /** The fewest people of a way among the strongest tenth (`arcTop`). */
   private topArc = Infinity;
   /** Coloured by a fact about the places: per spot the step it falls into (-1: none), and the colours. */
@@ -119,8 +129,10 @@ export class MapRenderer {
     this.streams = w.streams.map(un);
     this.requestRender();
   }
-  setData(spots: Spot[], arcs: Arc[]) {
+  setData(spots: Spot[], arcs: Arc[], areas?: { ends: End[]; endOf: (place: string) => number }) {
     this.spots = spots;
+    this.ends = areas?.ends ?? spots;
+    this.endOf = areas ? Int32Array.from(spots, (s) => areas.endOf(s.id)) : null;
     this.arcs = arcs;
     this.topArc = arcTop(arcs);
     // Large circles first, so that a small place on a large one can still be met
@@ -187,7 +199,7 @@ export class MapRenderer {
   /** The move under a point of the window: the bow that runs nearest, within reach; -1: none. */
   pickArc(px: number, py: number): number {
     if (!this.arcLevel) return -1;
-    const v = this.view, sp = this.spots;
+    const v = this.view, sp = this.ends;
     let best = -1, bestD = Infinity;
     this.arcs.forEach((a, i) => {
       if (!arcShown(arcStep(a.n, this.topArc), this.arcLevel)) return;
@@ -271,6 +283,40 @@ export class MapRenderer {
     }
   }
 
+  /** The areas the moves are gathered by: a dot in the colour of the moves and the name, before any
+   *  place gets its own, as the arrows say nothing without them. Returns the ground they take. */
+  private areas(C: MapColors): number[] {
+    const taken: number[] = [];
+    this.named.clear();
+    if (!this.endOf || !this.arcLevel) return taken;
+    const { ctx, view: v } = this, people = new Map<number, number>();
+    for (const a of this.arcs)
+      if (arcShown(arcStep(a.n, this.topArc), this.arcLevel)) for (const i of [a.from, a.to]) people.set(i, (people.get(i) ?? 0) + a.n);
+    ctx.font = "600 12.5px system-ui, sans-serif";
+    for (const [i] of [...people].sort((a, b) => b[1] - a[1])) {
+      const e = this.ends[i], x = v.sx(e.x), y = v.sy(e.y);
+      if (x < 0 || x > v.w || y < 0 || y > v.h) continue;
+      ctx.beginPath();
+      ctx.arc(x, y, AREA_R, 0, Math.PI * 2);
+      ctx.fillStyle = css(mix(C.move, C.ink, 0.45));
+      ctx.fill();
+      ctx.strokeStyle = css(C.bg);
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      const w = ctx.measureText(e.name).width + 8, x0 = x - w / 2, y0 = y + AREA_R + 3;
+      let free = true;
+      for (let k = 0; k < taken.length && free; k += 4) free = x0 > taken[k + 2] || x0 + w < taken[k] || y0 > taken[k + 3] || y0 + 15 < taken[k + 1];
+      if (!free) continue;
+      taken.push(x0, y0, x0 + w, y0 + 15);
+      this.named.add(e.id);
+      ctx.lineWidth = 3;
+      ctx.strokeText(e.name, x, y0);
+      ctx.fillStyle = css(C.ink);
+      ctx.fillText(e.name, x, y0);
+    }
+    return taken;
+  }
+
   private places(C: MapColors) {
     const { ctx, view: v } = this;
 
@@ -279,11 +325,13 @@ export class MapRenderer {
     if (this.arcLevel && this.arcs.length) {
       // A flat end: a round one would reach half a width into the head and darken it there
       ctx.lineCap = "butt";
+      const over = this.hover < 0 ? -1 : this.endOf ? this.endOf[this.hover] : this.hover;
       for (let ai = 0; ai < this.arcs.length; ai++) {
         const a = this.arcs[ai];
-        const x0 = X(a.from), y0 = Y(a.from), x1 = X(a.to), y1 = Y(a.to), dx = x1 - x0, dy = y1 - y0;
+        const A = this.ends[a.from], B = this.ends[a.to];
+        const x0 = v.sx(A.x), y0 = v.sy(A.y), x1 = v.sx(B.x), y1 = v.sy(B.y), dx = x1 - x0, dy = y1 - y0;
         if (Math.max(x0, x1) < 0 || Math.min(x0, x1) > v.w || Math.max(y0, y1) < -200 || Math.min(y0, y1) > v.h + 200) continue;
-        const on = this.hoverArc === ai || this.hover === a.from || this.hover === a.to;
+        const on = this.hoverArc === ai || (over >= 0 && (over === a.from || over === a.to));
         const step = arcStep(a.n, this.topArc);
         if (!arcShown(step, this.arcLevel)) continue;
         const look = arcLook(step, this.arcLevel);
@@ -298,7 +346,7 @@ export class MapRenderer {
         const by = (u: number) => (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * cy + u * u * y1;
         // Where it arrives: a slim filled head at the rim of the circle. The bow ends at its base, so
         // that bow and head never lie on each other and the colour stays even
-        const r = this.radius(spots[a.to].n) + 2, hl = 9 + w * 1.6, hw = 4 + w * 0.8;
+        const r = (this.endOf ? AREA_R : this.radius(spots[a.to].n)) + 2, hl = 9 + w * 1.6, hw = 4 + w * 0.8;
         const back = (d: number) => {
           let u = 1;
           while (u > 0.02 && Math.hypot(bx(u) - x1, by(u) - y1) < d) u -= 0.01;
@@ -385,7 +433,11 @@ export class MapRenderer {
       ctx.lineWidth = 3;
       ctx.strokeStyle = css(C.bg);
       ctx.fillStyle = css(C.ink);
-      const taken: number[] = [];
+      const taken: number[] = this.areas(C);
+      ctx.font = "11.5px system-ui, sans-serif";
+      ctx.strokeStyle = css(C.bg);
+      ctx.fillStyle = css(C.ink);
+      ctx.lineWidth = 3;
       let shown = 0;
       for (const i of this.order) {
         if (shown >= 70) break;
@@ -394,7 +446,7 @@ export class MapRenderer {
         const w = ctx.measureText(s.name).width + 8, x0 = x - w / 2, y0 = y + r + 2;
         let free = true;
         for (let k = 0; k < taken.length && free; k += 4) free = x0 > taken[k + 2] || x0 + w < taken[k] || y0 > taken[k + 3] || y0 + 14 < taken[k + 1];
-        if ((!free || !this.names) && i !== this.hover && i !== this.chosen) continue;
+        if ((!free || !this.names || this.named.has(`room:${s.id}`)) && i !== this.hover && i !== this.chosen) continue;
         taken.push(x0, y0, x0 + w, y0 + 14);
         ctx.strokeText(s.name, x, y0);
         ctx.fillText(s.name, x, y0);

@@ -161,6 +161,23 @@ fn distance_chars(a: &[char], b: &[char], max: usize) -> Option<usize> {
 }
 
 const SHIPPED: &str = include_str!("../../data/place-levels.tsv");
+/// The middle of countries and provinces of today (tools/centres.mjs): where one is marked when no
+/// place of the family in it has coordinates.
+const CENTRES: &str = include_str!("../../data/centres.tsv");
+
+fn centres() -> &'static HashMap<&'static str, (f64, f64)> {
+    static AT: OnceLock<HashMap<&'static str, (f64, f64)>> = OnceLock::new();
+    AT.get_or_init(|| {
+        CENTRES
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+            .filter_map(|l| {
+                let mut c = l.split('\t');
+                Some((c.next()?, (c.next()?.parse().ok()?, c.next()?.parse().ok()?)))
+            })
+            .collect()
+    })
+}
 
 impl Directory {
     /// The directory FamilyDeck ships, read once.
@@ -232,6 +249,47 @@ impl Directory {
             });
         }
         Directory { entries, by_name, by_abbr, wide, near: Mutex::new(HashMap::new()), by_item, marked: marked.into_iter().collect() }
+    }
+
+    /// Whether an entry is a province (state, voivodeship) of today: one the map knows the middle of,
+    /// or one without an end that was never a state of its own (the old ones often lack their end).
+    pub fn is_province(&self, e: usize) -> bool {
+        let x = &self.entries[e];
+        x.levels.contains(&Level::Land) && x.to.is_none() && (centres().contains_key(x.item.as_str()) || !x.levels.contains(&Level::State))
+    }
+
+    /// The middle of a country or province of today, by its name in the directory.
+    pub fn centre(&self, name: &str, level: Level) -> Option<(f64, f64)> {
+        self.lookup(name)
+            .iter()
+            .map(|&e| &self.entries[e])
+            .filter(|e| e.levels.contains(&level) && e.name == name)
+            .find_map(|e| centres().get(e.item.as_str()).copied())
+    }
+
+    /// The provinces of today an entry lies in, as far as the directory knows.
+    fn provinces(&self, e: usize) -> Vec<usize> {
+        let (mut out, mut seen, mut next) = (Vec::new(), vec![e], vec![e]);
+        while let Some(i) = next.pop() {
+            for &p in self.entries[i].within.iter().flat_map(|w| self.lookup_item(&w.item)) {
+                if seen.contains(&p) {
+                    continue;
+                }
+                seen.push(p);
+                if self.is_province(p) { out.push(p) } else { next.push(p) }
+            }
+        }
+        out
+    }
+
+    /// Whether a landscape and a district lie in different provinces of today: then no place lies in
+    /// both. Told only where the directory knows the provinces of both.
+    pub fn lands_apart(&self, a: usize, b: usize) -> bool {
+        if self.entries[a].landscape == self.entries[b].landscape {
+            return false;
+        }
+        let (x, y) = (self.provinces(a), self.provinces(b));
+        !x.is_empty() && !y.is_empty() && !x.iter().any(|p| y.contains(p))
     }
 
     /// The entry of a Wikidata item.

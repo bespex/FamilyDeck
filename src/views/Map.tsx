@@ -13,19 +13,23 @@ import { fmt, t } from "../i18n";
 import { PLACE_FACTS, placeCtx, tonesOf } from "../map/facts";
 import { openTiles, TILES_CREDIT, type TileColors, type Tiles } from "../map/tiles";
 import { reviewItems } from "../review";
-import { ARC_STEPS, frame, mapData } from "../map/model";
+import { bundled, bundleNow, bundlesOf, type Bundle } from "../map/bundle";
+import { ARC_STEPS, arcShown, arcStep, arcTop, frame, mapData } from "../map/model";
 import { latOf, lonLat, lonOf, wx, wy } from "../map/project";
 import { MapRenderer } from "../map/render";
 import { loadWorld } from "../map/world";
 import { get, toast, update, useApp, type MapState } from "../store";
 import { css, mix } from "../canvas/color";
 import { useShow } from "../canvas/useShow";
-import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelToggle, PanelTools, PlaceSettings, QGroup, QRow, Quick, Tool } from "../canvas/frame";
+import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelToggle, PanelTools, PlaceSettings, QGroup, QRow, QSeg, Quick, RoomSize, Tool } from "../canvas/frame";
 import { ShowPanel } from "../canvas/Panel";
 
 // The outlines are read once, however often the view is opened
 
 const KM = [10, 25, 50, 100];
+// Whole sentences: a language bends the word for the level
+const INSIDE: Record<Bundle, string> = { place: "", room: "{n} people moved within an area", province: "{n} people moved within a province", country: "{n} people moved within a country" };
+const UNKNOWN: Record<Bundle, string> = { place: "", room: "{n}: area unknown", province: "{n}: province unknown", country: "{n}: country unknown" };
 /** What the floating panels cover of the window: left, the margin, right. */
 function covered(): [number, number, number] {
   const st = get();
@@ -73,7 +77,12 @@ export function MapCanvas() {
     const pal = out.tones.map((x) => (x.at == null ? quiet : fact.kind === "cat" ? roles.series[x.at % roles.series.length] : fact.kind === "flag" ? roles.warn : fact.diverging ? (x.at === 0 ? mix(roles.bg, roles.ink3, 0.8) : mix(mix(roles.bg, x.at < 0 ? roles.warn : roles.ok, 0.45), x.at < 0 ? roles.warn : roles.ok, Math.abs(x.at))) : mix(mix(roles.bg, base, 0.42), base, x.at)));
     return { ...out, pal };
   }, [fact, md, roles]);
-  const moved = md.arcs.reduce((a, b) => a + b.moves, 0);
+  // ---- The moves, by place or gathered by area (src/map/bundle.ts) ----
+  const by = bundleNow(d, m.bundle), can = bundlesOf(d);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const areas = useMemo(() => (by === "place" ? null : bundled(d, new Set(people.map((p) => p.id)), by, { window: win, stations: m.stations })), [rev, people, by, m.whole, y, m.span, m.stations]);
+  const arcs = areas?.arcs ?? md.arcs, ends = areas?.ends ?? md.spots;
+  const moved = arcs.reduce((a, b) => a + b.moves, 0);
   const share = md.withPlace ? Math.round((md.onMap / md.withPlace) * 100) : 100;
 
   // ---- The canvas ----
@@ -103,8 +112,9 @@ export function MapCanvas() {
     r.pal = shown.cats.map((c) => c.rgb);
     r.tone = toned?.tone ?? null;
     r.tonePal = toned?.pal ?? [];
-    r.setData(md.spots, md.arcs);
-  }, [md, shown, toned]);
+    r.setData(md.spots, arcs, areas ?? undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [md, areas, shown, toned]);
   useEffect(() => {
     const r = R.current!;
     r.showSpots = m.places;
@@ -249,7 +259,12 @@ export function MapCanvas() {
   };
   // A move asks who made it: the people who went from the one place to the other
   const arcMenu = (e: React.MouseEvent, i: number) => {
-    const a = md.arcs[i], from = md.spots[a.from], to = md.spots[a.to];
+    const a = arcs[i], from = ends[a.from], to = ends[a.to];
+    if (by !== "place")
+      return contextMenu(e, [
+        { head: `${from.name} → ${to.name}` },
+        { label: t("Narrow down: the {n} who moved this way", { n: fmt(a.n) }), run: () => addFilter("trip", [from.id, to.id, by]) },
+      ]);
     contextMenu(e, [
       { head: `${from.name} → ${to.name}` },
       { label: t("Narrow down: the {n} who moved this way", { n: fmt(a.n) }), run: () => addFilter("trip", [from.id, to.id]) },
@@ -276,6 +291,23 @@ export function MapCanvas() {
       ...mapServiceItems([lonOf(sp.x), latOf(sp.y)]),
     ]);
   };
+  // Gathered by province or country the arrows reach farther than the places the map opens on: what
+  // was asked for comes into view, or the choice seems to do nothing
+  const reach = useRef(false);
+  const gather = (b: Bundle) => {
+    reach.current = b === "province" || b === "country";
+    set({ bundle: b });
+  };
+  useEffect(() => {
+    if (!reach.current || !areas) return;
+    reach.current = false;
+    const r = R.current!, v = r.view, top = arcTop(arcs);
+    const at = arcs.filter((a) => arcShown(arcStep(a.n, top), m.arcs)).flatMap((a) => [ends[a.from], ends[a.to]]);
+    if (!at.length || at.every((p) => v.sx(p.x) > covered()[0] + 20 && v.sx(p.x) < v.w - covered()[2] - 40 && v.sy(p.y) > 60 && v.sy(p.y) < v.h - 80)) return;
+    const xs = at.map((p) => p.x), ys = at.map((p) => p.y);
+    r.flyTo(v.fit(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), covered()[0], 110, covered()[2]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [areas]);
   const act = useMemo(
     () => ({
       in: () => R.current!.zoom(R.current!.view.w / 2, R.current!.view.h / 2, 1.6),
@@ -373,7 +405,7 @@ export function MapCanvas() {
   }, [tileColors, clear]);
 
   const hs = hover >= 0 && hover < md.spots.length ? md.spots[hover] : null;
-  const ha = !hs && hoverArc >= 0 && hoverArc < md.arcs.length ? md.arcs[hoverArc] : null;
+  const ha = !hs && hoverArc >= 0 && hoverArc < arcs.length ? arcs[hoverArc] : null;
   const offTip = md.off.length ? `${t("Not on the map, because no coordinates are known:")}\n${md.off.slice(0, 12).map((o) => `${o.name} (${o.n})`).join("\n")}${md.off.length > 12 ? "\n…" : ""}` : undefined;
   return (
     <div className={`tree map ${s.canvasBare ? "bare" : ""} ${rect ? "banding" : ""}`}>
@@ -420,6 +452,19 @@ export function MapCanvas() {
               </div>
             </div>
           </QGroup>
+          <QGroup title="Gather by" note="Many single moves between small places are often one stream, such as from Germany to America. Gathered, one arrow stands for all of them; the circles stay places.">
+            <QSeg
+              value={by}
+              pick={gather}
+              options={[
+                ["place", "Places", "From place to place, as the file says"],
+                ["room", "Areas of places", "From area to area: places close together are one"],
+                ["province", "Provinces", "From province to province, by today's borders"],
+                ["country", "Countries", "From country to country, by today's borders"],
+              ].filter(([k]) => can.has(k as Bundle)) as [Bundle, string, string][]}
+            />
+          </QGroup>
+          {by === "room" && <RoomSize />}
           <QGroup title="Which moves" note="Generations: from where the parents lived to where the person lived; a wedding elsewhere is no move. Stations: every change of place in a life, weddings included.">
             <QRow on={!m.stations} title="Moves of the generations" hint="From the parents' centre of life to the person's own" run={() => set({ stations: false })} />
             <QRow on={!!m.stations} title="Stations of a life" hint="Every change of place between two events, weddings included" run={() => set({ stations: true })} />
@@ -510,6 +555,11 @@ export function MapCanvas() {
             <i className="arcw w3" /> {t("the strongest tenth")}
           </span>
         )}
+        {m.arcs > 0 && areas && areas.inside + areas.unknown > 0 && (
+          <span title={t("Not drawn as arrows: moves within one of them, and moves where the file does not say which one a place lies in")}>
+            {[areas.inside && t(INSIDE[by], { n: fmt(areas.inside) }), areas.unknown && t(UNKNOWN[by], { n: fmt(areas.unknown) })].filter(Boolean).join(" · ")}
+          </span>
+        )}
         {tilesOn && <span>{t(TILES_CREDIT)}</span>}
         <span className="lnk" title={offTip}>
           {md.off.length ? t("{share} % of the events with a place are on the map · {n} places without coordinates", { share, n: fmt(md.off.length) }) : t("Every event with a place is on the map")}
@@ -519,7 +569,7 @@ export function MapCanvas() {
         {ha && (
           <>
             <b>
-              {md.spots[ha.from].name} → {md.spots[ha.to].name}
+              {ends[ha.from].name} → {ends[ha.to].name}
             </b>
             <br />
             <span className="dim">{t("{n} people · click: who moved this way", { n: fmt(ha.n) })}</span>

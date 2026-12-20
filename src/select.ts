@@ -9,6 +9,7 @@ import * as be from "./backend";
 import { openMap, type MapService } from "./backend";
 import { shownTwice } from "./tree/model";
 import { PLACE_FACTS } from "./map/facts";
+import { areaName, endsOf } from "./map/bundle";
 import { km, lonLat } from "./map/project";
 import { age, marriageAge } from "./age";
 import { criterion, holds, kinOf } from "./criteria/model";
@@ -91,20 +92,24 @@ const has = (ids: Set<string>, id: string | null) => id != null && ids.has(id);
 
 /** One test per condition; `match` turns those in `not` round. */
 // Who made which move, read once per project: asked for everybody at every change of the selection
-let tripsOf: { moves: unknown; out: Map<string, Set<string>> } | null = null;
-function trips() {
+const tripsOf = new Map<string, { moves: unknown; out: Map<string, Set<string>> }>();
+function trips(by: "place" | "room" | "province" | "country") {
   // The arcs the map draws now: the moves of the generations, or the stations of a life
   const MOVES = get().map.stations ? data().TRIPS : data().MOVES;
-  if (tripsOf?.moves !== MOVES) {
+  let had = tripsOf.get(by);
+  if (had?.moves !== MOVES) {
+    const d = data();
     const out = new Map<string, Set<string>>();
     for (const m of MOVES) {
-      const key = `${m.from}>${m.to}`;
+      const ends = by === "place" ? null : endsOf(d, m.from, m.to, by);
+      if (typeof ends === "string") continue;
+      const key = ends ? `${ends[0].key}>${ends[1].key}` : `${m.from}>${m.to}`;
       if (!out.has(key)) out.set(key, new Set());
       out.get(key)!.add(m.p);
     }
-    tripsOf = { moves: MOVES, out };
+    tripsOf.set(by, (had = { moves: MOVES, out }));
   }
-  return tripsOf.out;
+  return had.out;
 }
 
 const TESTS: { [K in SelKey]-?: (p: Person, v: NonNullable<Sel[K]>) => boolean } = {
@@ -135,7 +140,7 @@ const TESTS: { [K in SelKey]-?: (p: Person, v: NonNullable<Sel[K]>) => boolean }
   // A fact of the drawing, not of the file: who the tree shows at more than one place
   tree: (p) => twice().has(p.id),
   born: (p, [a, b]) => p.by != null && p.bq !== "none" && p.by >= a && p.by <= b,
-  trip: (p, [from, to]) => !!trips().get(`${from}>${to}`)?.has(p.id),
+  trip: (p, [from, to, by]) => !!trips(by ?? "place").get(`${from}>${to}`)?.has(p.id),
   area: (p, [w, s, e, n]) => {
     const { PLACES } = data();
     return [...p.places].some((id) => {
@@ -275,7 +280,10 @@ export function chip<K extends SelKey>(k: K, v: NonNullable<Sel[K]>): [string, s
     case "place":
       return [t("Place"), PLACES[v as string]?.name ?? "?"];
     case "trip":
-      return [t("Moved"), (v as [string, string]).map((id) => PLACES[id]?.name ?? "?").join(" → ")];
+    {
+      const [from, to, by] = v as NonNullable<Sel["trip"]>;
+      return [t("Moved"), [from, to].map((id) => (by ? areaName(data(), id) : (PLACES[id]?.name ?? "?"))).join(" → ")];
+    }
     case "area": {
       const [w, s, e, n] = v as [number, number, number, number];
       // Whole degrees say where the box lies; nobody reads more from a chip

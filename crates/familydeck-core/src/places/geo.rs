@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 
 /// Raised when the curation itself changes, so projects compute their places again.
-const RULES: u32 = 11;
+const RULES: u32 = 12;
 
 /// What the curation is computed from: the rules, the directory, the last import and the user's
 /// decisions. The same input gives the same places, so nothing needs computing.
@@ -19,6 +19,7 @@ fn input(conn: &Connection) -> Result<String> {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     RULES.hash(&mut h);
     super::SHIPPED.hash(&mut h);
+    super::CENTRES.hash(&mut h);
     super::gazetteer::SHIPPED.hash(&mut h);
     super::gov::stamp().hash(&mut h);
     let run: Option<i64> = conn.query_row("SELECT max(id) FROM import_run", [], |r| r.get(0))?;
@@ -76,6 +77,10 @@ pub fn refresh(conn: &Connection) -> Result<bool> {
         .prepare("SELECT entity, latitude, longitude FROM usr_place WHERE latitude IS NOT NULL AND longitude IS NOT NULL")?
         .query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))?
         .collect::<rusqlite::Result<_>>()?;
+    // The word hangs on the text that stood for the place when it was given; whichever text stands for
+    // it now, the word holds
+    let user_at: HashMap<String, (f64, f64)> =
+        c.places.iter().filter_map(|p| p.texts.iter().find_map(|t| user_at.get(t)).map(|at| (p.id.clone(), *at))).collect();
     let written: HashMap<&str, &str> = texts.iter().map(|(e, t)| (e.as_str(), t.as_str())).collect();
     let company = company(conn, &c)?;
     let found = locate(&mut c.places, &written, Directory::shipped(), &sources, &user_at, &company);
@@ -91,10 +96,16 @@ pub fn refresh(conn: &Connection) -> Result<bool> {
     // Deutschland", the spot says it lies in Poland today. Moves abroad are told by it (docs/raeume.md)
     let wanted: std::collections::HashSet<u32> = found.iter().filter_map(|f| f.gn).collect();
     let mut country: HashMap<u32, String> = HashMap::new();
+    // The same for the province, which the map gathers moves by: "Hannover" and "Niedersachsen" are
+    // one ground, and a place in Pomerania lies in a voivodeship whatever its text says
+    let mut province: HashMap<u32, String> = HashMap::new();
     for g in &sources {
         for s in g.spots.iter().filter(|s| wanted.contains(&s.id)) {
             if let Some(c) = s.country {
                 country.entry(s.id).or_insert_with(|| Directory::shipped().entries[c].name.clone());
+            }
+            if let Some(p) = g.province(Directory::shipped(), s) {
+                province.entry(s.id).or_insert_with(|| p.to_string());
             }
         }
     }
@@ -111,14 +122,42 @@ pub fn refresh(conn: &Connection) -> Result<bool> {
             p.levels.iter().map(|(l, n)| (format!("{l:?}").to_lowercase(), n.clone().into())).collect();
         // Else the state the text names, if it still exists: "Vereinigte Staaten" is a country of
         // today, "Oldenburg" is not, and a move there is no move abroad
+        let dir = Directory::shipped();
         let named = p.levels.get(&Level::State).filter(|n| {
-            Directory::shipped().lookup(n).iter().any(|&e| {
-                let e = &Directory::shipped().entries[e];
+            dir.lookup(n).iter().any(|&e| {
+                let e = &dir.entries[e];
                 e.levels.contains(&Level::State) && e.to.is_none() && &e.name == *n
             })
         });
-        if let Some(c) = at.gn.and_then(|g| country.get(&g)).or(named) {
-            levels.insert("country".into(), c.clone().into());
+        // A spot of no gazetteer place (the user's own, the middle of a district) lies where the
+        // nearest place of the gazetteer does
+        let near = at.at.filter(|_| at.gn.is_none()).and_then(|pt| nearest(&sources, pt));
+        let near_country = near.and_then(|(g, s)| g.spots[s].country).map(|c| dir.entries[c].name.clone());
+        let country = at.gn.and_then(|g| country.get(&g)).or(near_country.as_ref()).or(named).cloned();
+        // Else the land the text names, if it is one of today ("Niedersachsen", not "Hannover"), or the
+        // one the text is ("Minnesota, USA")
+        let land = p.levels.get(&Level::Land).or((p.kind == Kind::Region).then_some(&p.name));
+        let named = land.and_then(|n| {
+            dir.lookup(n)
+                .iter()
+                .filter(|&&e| dir.is_province(e))
+                .find(|&&e| {
+                    country.as_ref().is_none_or(|c| {
+                        dir.entries[e].countries.iter().flat_map(|q| dir.lookup_item(q)).any(|&x| dir.entries[x].name == *c)
+                    })
+                })
+                .map(|&e| dir.entries[e].name.clone())
+        });
+        let province = at
+            .gn
+            .and_then(|g| province.get(&g).cloned())
+            .or_else(|| near.and_then(|(g, s)| g.province(dir, &g.spots[s])).map(str::to_string))
+            .or(named);
+        if let Some(c) = country {
+            levels.insert("country".into(), c.into());
+        }
+        if let Some(l) = province {
+            levels.insert("province".into(), l.into());
         }
         let kind = if p.kind == Kind::Region { "region" } else { "place" };
         let options = (!at.options.is_empty()).then(|| serde_json::to_string(&at.options)).transpose()?;
@@ -596,6 +635,24 @@ enum Wait<'a> {
     Neighbour(String, Vec<((f64, f64), u32)>, Vec<(&'a Gazetteer, usize)>),
 }
 
+/// The place of the gazetteers nearest to a point whose province they know, within a day's walk.
+fn nearest<'a>(sources: &[&'a Gazetteer], at: (f64, f64)) -> Option<(&'a Gazetteer, usize)> {
+    let mut best: Option<(&Gazetteer, usize, f64)> = None;
+    for g in sources {
+        for (i, s) in g.spots.iter().enumerate() {
+            // A cheap look first: a million places, a few of them near
+            if (s.lat - at.0).abs() > 0.3 || (s.lon - at.1).abs() > 0.6 || s.units.is_empty() {
+                continue;
+            }
+            let d = km((s.lat, s.lon), at);
+            if d <= 30.0 && best.is_none_or(|b| d < b.2) {
+                best = Some((*g, i, d));
+            }
+        }
+    }
+    best.map(|(g, i, _)| (g, i))
+}
+
 fn spot_at(g: &Gazetteer, s: usize) -> (f64, f64) {
     (g.spots[s].lat, g.spots[s].lon)
 }
@@ -767,6 +824,13 @@ fn fill(p: &mut Curated, dir: &Directory, gaz: &Gazetteer, spot: usize) {
 /// The user's choice of where a place lies (`usr_place`): one of the options in "Prüfen", or `None`
 /// to leave it to FamilyDeck again.
 pub fn set_location(conn: &Connection, place: &str, at: Option<(f64, f64)>) -> Result<()> {
+    // An older word may hang on another text of the place, which stood for it then: the new one
+    // replaces it
+    conn.execute(
+        "UPDATE usr_place SET latitude = NULL, longitude = NULL
+         WHERE entity IN (SELECT text FROM geo_text WHERE place = ?1 AND via <> 'user')",
+        params![place],
+    )?;
     conn.execute(
         "INSERT INTO usr_place (entity, latitude, longitude) VALUES (?1, ?2, ?3)
          ON CONFLICT(entity) DO UPDATE SET latitude = excluded.latitude, longitude = excluded.longitude",
@@ -966,6 +1030,30 @@ mod tests {
         // The landscape is no village on the map
         let (lat, _, kind, _) = get("Ostfriesland, Hannover, Preußen, Deutschland");
         assert_eq!((lat, kind.as_str()), (None, "region"));
+    }
+
+    /// Jeverland was missing in the directory and so lay in the town of Oldenburg, the next part of
+    /// its text: a person born "in the Jeverland" stood at a town 50 km away.
+    #[test]
+    fn jeverland_is_a_landscape_and_not_in_the_town_of_oldenburg() {
+        let ged = "0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 BIRT\n2 PLAC Jeverland, Oldenburg, Niedersachsen, Deutschland\n\
+            1 DEAT\n2 PLAC Tettens, Jeverland, Oldenburg\n0 TRLR\n";
+        let mut c = db::memory().unwrap();
+        import::first(&mut c, ged.as_bytes(), "x.ged", None).unwrap();
+        refresh(&c).unwrap();
+        let get = |text: &str| -> (Option<f64>, Option<f64>, String, String) {
+            c.query_row(
+                "SELECT p.lat, p.lon, p.kind, p.name FROM imp_place i JOIN geo_text t ON t.text = i.entity JOIN geo_place p ON p.id = t.place WHERE i.text = ?1",
+                [text],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .unwrap()
+        };
+        let (lat, _, kind, name) = get("Jeverland, Oldenburg, Niedersachsen, Deutschland");
+        assert_eq!((lat, kind.as_str(), name.as_str()), (None, "region", "Jeverland"));
+        // A village in it still lies where it lies
+        let (lat, lon, _, _) = get("Tettens, Jeverland, Oldenburg");
+        assert!((lat.unwrap() - 53.64).abs() < 0.1 && (lon.unwrap() - 7.9).abs() < 0.15, "{lat:?} {lon:?}");
     }
 
     /// The rule set of docs/orte.md, one case each, with hamlets that exist nowhere ("Erfundenhof")

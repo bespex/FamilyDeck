@@ -71,8 +71,9 @@ export interface Sel {
   move?: [string, string] | [string, string, "far" | "abroad" | "in"];
   /** Belongs to a line (src/lines.ts): the id of its earliest ancestor. */
   line?: string;
-  /** Moved from one place to the next: two stations of the life, one after the other. */
-  trip?: [string, string];
+  /** Moved from one place to the next: two stations of the life, one after the other. With a level:
+   *  from one area to another, by their keys (src/map/bundle.ts). */
+  trip?: [string, string] | [string, string, "room" | "province" | "country"];
   /** Has an event inside this box of the map: west, south, east, north in degrees. */
   area?: [number, number, number, number];
   /** Has an event within so many kilometres of a place. */
@@ -121,6 +122,8 @@ export interface MapState {
   /** The arcs follow every station of a life, weddings included, instead of the moves of the
    *  generations (src/centre.ts, D44). */
   stations?: boolean;
+  /** What the arcs are gathered by (src/map/bundle.ts). */
+  bundle: "place" | "room" | "province" | "country";
   places: boolean;
   /** The kind of events shown, or "all". */
   kind: string;
@@ -302,7 +305,7 @@ let state: AppState = {
   pq: "",
   sort: { k: "by", d: 1 },
   cmpB: {},
-  map: { whole: true, y: 1850, span: 25, arcs: 3, arcsLast: 3, places: true, kind: "all", playing: false },
+  map: { whole: true, y: 1850, span: 25, arcs: 3, arcsLast: 3, bundle: "room", places: true, kind: "all", playing: false },
   ctx: null,
   rev: 0,
 };

@@ -2,7 +2,7 @@
 // the controls away, and which keys belong to the canvas at all.
 import { Check, Eye, EyeOff, Filter, Info, RefreshCw, Settings2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { data, setPlaceMode, setRegionLevel, setRooms, type PlaceMode, type RegionLevel } from "../data";
+import { data, setPlaceMode, setRooms, type PlaceMode } from "../data";
 import type { RoomFine } from "../backend";
 import { recomputeRooms } from "../actions";
 import { t } from "../i18n";
@@ -142,44 +142,42 @@ export function QRow({ on, off, title, hint, k, run }: { on: boolean; off?: bool
   );
 }
 
-/** How places are read: which spellings are one place, and what counts as a region. Both hold
- *  for every view. */
+/** The size of an area (docs/raeume.md section 3), where a menu offers areas: for every view. */
+export function RoomSize() {
+  const s = useApp();
+  const fine = (f: RoomFine) => (update({ roomFine: f }), setRooms(), update({}));
+  return (
+    <QGroup title="Size of an area" note="Areas are computed once and kept; compute them anew when places got coordinates.">
+      <div className="qline">
+        <QSeg
+          value={s.roomFine}
+          pick={fine}
+          options={[
+            ["tight", "Tight", "Every place within 6 km of the main place"],
+            ["mid", "Mid-sized", "Every place within 10 km of the main place"],
+            ["wide", "Wide", "Every place within 18 km of the main place"],
+          ]}
+        />
+        {/* A sign, not a text: the menu stays narrow; the tooltip says what it does */}
+        <button className={`ib qre ${data().rooms?.stale ? "warn" : ""}`} title={`${t(data().rooms?.stale ? "Compute anew: the places changed" : "Compute anew")} · ${t("Takes the coordinates as they are now")}`} onClick={() => void recomputeRooms()}>
+          <RefreshCw size={14} />
+        </button>
+      </div>
+    </QGroup>
+  );
+}
+
+/** How places are read: which spellings are one place. Holds for every view. What counts as a region
+ *  is not asked here: it changes neither circles nor arrows of the map. */
 export function PlaceSettings({ children }: { children?: ReactNode }) {
   const s = useApp();
-  const original = !!data().original;
   const mode = (m: PlaceMode) => (update({ placeMode: m }), setPlaceMode(m), update({}));
-  const level = (l: RegionLevel) => (update({ regionLevel: l, levelChosen: true }), setRegionLevel(l), update({}));
-  const fine = (f: RoomFine) => (update({ roomFine: f }), setRooms(), update({}));
   return (
     <Quick title="How places are read">
       <QGroup title="Spellings of a place" note={s.demo ? "The demo's places are invented: there is no file to show" : undefined}>
       <QRow on={s.placeMode === "curated"} off={s.demo} title="Merged into one place" hint="“Musterfehn” and “Musterfehn, Kr. Leer” are one circle" run={() => mode("curated")} />
       <QRow on={s.placeMode === "original"} off={s.demo} title="As the file writes them" hint="Every spelling is a place of its own, without regions" run={() => mode("original")} />
       </QGroup>
-      <QGroup title="What counts as a region" note="Regions are what “Region of birth”, the filter by region and the moves between regions count. Both choices hold in every view.">
-      <QRow on={s.regionLevel === "room"} off={original || !data().places.some((p) => p.room)} title="Area around a place" hint="Places close together, named after the most frequent; across borders" run={() => level("room")} />
-      <QRow on={s.regionLevel === "region"} off={original} title="District or landscape" hint="The narrower level, such as a Landkreis" run={() => level("region")} />
-      <QRow on={s.regionLevel === "land"} off={original} title="Province" hint="The wider level: a federal state or province, such as Niedersachsen or Silesia" run={() => level("land")} />
-      </QGroup>
-      {s.regionLevel === "room" && (
-        <QGroup title="Size of an area" note="Areas are computed once and kept; compute them anew when places got coordinates.">
-          <div className="qline">
-            <QSeg
-              value={s.roomFine}
-              pick={fine}
-              options={[
-                ["tight", "Tight", "Every place within 6 km of the main place"],
-                ["mid", "Mid-sized", "Every place within 10 km of the main place"],
-                ["wide", "Wide", "Every place within 18 km of the main place"],
-              ]}
-            />
-            {/* A sign, not a text: the menu stays narrow; the tooltip says what it does */}
-            <button className={`ib qre ${data().rooms?.stale ? "warn" : ""}`} title={`${t(data().rooms?.stale ? "Compute anew: the places changed" : "Compute anew")} · ${t("Takes the coordinates as they are now")}`} onClick={() => void recomputeRooms()}>
-              <RefreshCw size={14} />
-            </button>
-          </div>
-        </QGroup>
-      )}
       {children}
     </Quick>
   );

@@ -38,7 +38,7 @@ export interface Place {
   /** A part was found by a near name only: a typing error, shown in "Prüfen". */
   approx?: boolean;
   /** What it lies in, by level (docs/orte.md section 5); the demo's places have `region` only. */
-  levels?: Partial<Record<RegionLevel | "state" | "country", string>>;
+  levels?: Partial<Record<RegionLevel | "state" | "country" | "province", string>>;
   region: string;
   /** Where it lies: from the shipped gazetteer or the user's choice (docs/orte.md section 10). */
   lat: number | null;
@@ -138,6 +138,8 @@ export interface Data {
   /** Every change of place between two stations of a life, weddings included: the map's arcs when
    *  "stations" are asked for. */
   TRIPS: Move[];
+  /** The middle of provinces and countries, by "province:X" and "country:X" (latitude, longitude). */
+  centres?: Record<string, [number, number]>;
   /** Deaths before birth: mistakes real trees have (the demo puts some in on purpose). */
   anomalies: { p: string; died: number; born: number }[];
   /** Places whose text fits several others (docs/orte.md section 4), with the places it could be. */
@@ -473,5 +475,5 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
   P.forEach((p) => p.regions.forEach((r) => r !== NO_REGION && (count[r] = (count[r] ?? 0) + 1)));
   const regions = Object.keys(count).sort((a, b) => count[b] - count[a]);
   const placeTexts = (raw.placeTexts ?? []).map((x) => ({ id: x.id, text: x.text, place: x.place, name: curatedName[x.place] ?? "?" }));
-  return { P, F, PI, FI, PLACES, places: Object.values(PLACES), regions, MOVES, MOVE_OF, TRIPS, anomalies, placeDoubts: raw.placeDoubts ?? [], original, curatedOf, placeTexts, placeStage: raw.placeStage, placeMended: raw.placeMended, rooms: raw.rooms };
+  return { P, F, PI, FI, PLACES, places: Object.values(PLACES), regions, MOVES, MOVE_OF, TRIPS, anomalies, placeDoubts: raw.placeDoubts ?? [], original, curatedOf, placeTexts, placeStage: raw.placeStage, placeMended: raw.placeMended, rooms: raw.rooms, centres: raw.centres };
 }

@@ -244,6 +244,11 @@ impl Gazetteer {
             || self.spots[spot].units.iter().any(|&e| ukey(&dir.entries[e].name) == k)
     }
 
+    /// The province of today a spot lies in, under the directory's name.
+    pub fn province<'d>(&self, dir: &'d Directory, spot: &Spot) -> Option<&'d str> {
+        self.at(dir, spot, Level::Land).into_iter().find(|&e| dir.is_province(e)).map(|e| dir.entries[e].name.as_str())
+    }
+
     fn at(&self, dir: &Directory, spot: &Spot, level: Level) -> Vec<usize> {
         if level == Level::State {
             return spot.country.into_iter().collect();

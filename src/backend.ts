@@ -78,7 +78,7 @@ export interface Dataset {
   people: { id: string; xref: string; sex: "M" | "F" | "U"; given: string; surname: string; childOf: string[]; partnerIn: string[]; tags: string[]; events: DatasetEvent[]; media: number; citations: number }[];
   families: { id: string; xref: string; partners: [string, string][]; children: string[]; events: DatasetEvent[] }[];
   /** Curated places (docs/orte.md section 4): one for all spellings of it. */
-  places: { id: string; name: string; parts: string[]; kind?: "place" | "region"; levels?: Partial<Record<"region" | "land" | "state" | "country", string>>; texts?: string[]; approx?: boolean;
+  places: { id: string; name: string; parts: string[]; kind?: "place" | "region"; levels?: Partial<Record<"region" | "land" | "state" | "country" | "province", string>>; texts?: string[]; approx?: boolean;
     /** Where it lies (stage 3): from the gazetteer or the user. */
     lat?: number | null; lon?: number | null;
     /** One place of the gazetteer fits, or the user chose. */
@@ -98,6 +98,8 @@ export interface Dataset {
   placeStage?: number;
   /** Place texts whose lost letters were found again in the place directories. */
   placeMended?: number;
+  /** The middle of provinces and countries, by "province:X" and "country:X" (latitude, longitude). */
+  centres?: Record<string, [number, number]>;
   rooms?: RoomState;
 }
 /** How large a room may grow (docs/raeume.md section 3). */
