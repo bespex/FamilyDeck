@@ -1129,8 +1129,10 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .fxnote .fxfirst { margin: 2px 0 0; color: var(--sx-ink-2); line-height: 1.45; white-space: normal }
 @keyframes fxin { from { opacity: 0; translate: 0 -4px } }
 /* B3: the exceptions carry a crossed funnel for good; a change lights the views it reaches once */
-#side .fmark { flex: none; color: var(--sx-ink-3); margin-left: auto }
-#side .row .fmark + .k { margin-left: 6px }
+#side .fmark { flex: none; color: var(--sx-ink-3) }
+/* At the very end of the row, in a slot every row keeps while filtered: the counts stay in one column */
+#side .row .fslot { flex: none; width: 12px; display: inline-grid; place-items: center; margin-left: auto }
+#side .row .k + .fslot { margin-left: 0 }
 #side .row, .nstrip .ib { position: relative; isolation: isolate }
 .nstrip .ib .fmark { position: absolute; right: 0; bottom: 0; width: 10px; height: 10px; margin: 0 }
 #side .fxlit { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: var(--sx-accent-soft); opacity: 0; animation: fxlit .7s ease-out; animation-delay: calc(var(--i, 0) * 60ms) }

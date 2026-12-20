@@ -237,8 +237,8 @@ export function Side() {
                 <span className="l" style={planned || why ? { color: "var(--sx-ink-2)" } : undefined}>
                   {t(VIEW_NAME[v])}
                 </span>
-                {funnel(v, !planned && !why)}
                 {count(v)}
+                {filtered && <span className="fslot">{funnel(v, !planned && !why)}</span>}
               </button>
             );
           };
