@@ -67,8 +67,8 @@ Projektion ist Web-Mercator (`src/map/project.ts`), damit die Kachel-Ebene decku
   nicht: Ein Raum ist ein Punkt auf der Karte, ein Ende ohne Raum endete in der Mitte eines Staates, wo
   kein Ort liegt. Solche Wege zählen dort als „Raum unbekannt“ und erscheinen bei Provinzen und Ländern.
   Umzüge innerhalb eines Gebiets und unbekannte nennt die Fußzeile als Zahl, aufgeschlüsselt im Tooltip. Ein Klick auf
-  einen Bogen grenzt auf genau die Personen ein, die er zählt (`Sel.trip` mit Ebene). Bei Provinzen und
-  Ländern holt die Karte die Bögen ins Bild. Bewusst nicht: Automatik nach Zoom (Bögen änderten sich,
+  einen Bogen grenzt auf genau die Personen ein, die er zählt (`Sel.trip` mit Ebene). Der Ausschnitt bleibt
+  auch beim Wechsel zu Provinzen und Ländern stehen; `0` holt alles herein. Bewusst nicht: Automatik nach Zoom (Bögen änderten sich,
   ohne dass man sieht, warum) und weite Umzüge stärker gewichten (ein dicker Pfeil hieße mal „viele“,
   mal „weit“). Die Wahl, was als Region zählt, steht nicht hier, sie ändert die Karte nicht; sie steht bei
   „Geburtsregion“ in der Tafel und in Statistik, Verlauf und Vergleich.

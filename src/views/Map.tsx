@@ -14,7 +14,7 @@ import { PLACE_FACTS, placeCtx, tonesOf } from "../map/facts";
 import { openTiles, TILES_CREDIT, type TileColors, type Tiles } from "../map/tiles";
 import { reviewItems } from "../review";
 import { bundled, bundleNow, bundlesOf, type Bundle } from "../map/bundle";
-import { ARC_STEPS, arcShown, arcStep, arcTop, frame, mapData } from "../map/model";
+import { ARC_STEPS, frame, mapData } from "../map/model";
 import { latOf, lonLat, lonOf, wx, wy } from "../map/project";
 import { MapRenderer } from "../map/render";
 import { loadWorld } from "../map/world";
@@ -284,23 +284,9 @@ export function MapCanvas() {
       ...mapServiceItems([lonOf(sp.x), latOf(sp.y)]),
     ]);
   };
-  // Gathered by province or country the arrows reach farther than the places the map opens on: what
-  // was asked for comes into view, or the choice seems to do nothing
-  const reach = useRef(false);
-  const gather = (b: Bundle) => {
-    reach.current = b === "province" || b === "country";
-    set({ bundle: b });
-  };
-  useEffect(() => {
-    if (!reach.current || !areas) return;
-    reach.current = false;
-    const r = R.current!, v = r.view, top = arcTop(arcs);
-    const at = arcs.filter((a) => arcShown(arcStep(a.n, top), m.arcs)).flatMap((a) => [ends[a.from], ends[a.to]]);
-    if (!at.length || at.every((p) => v.sx(p.x) > covered()[0] + 20 && v.sx(p.x) < v.w - covered()[2] - 40 && v.sy(p.y) > 60 && v.sy(p.y) < v.h - 80)) return;
-    const xs = at.map((p) => p.x), ys = at.map((p) => p.y);
-    r.flyTo(v.fit(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), covered()[0], 110, covered()[2]));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [areas]);
+  // Gathering by province or country leaves the window where it is, like any other change: "0"
+  // brings everybody into view
+  const gather = (b: Bundle) => set({ bundle: b });
   const act = useMemo(
     () => ({
       in: () => R.current!.zoom(R.current!.view.w / 2, R.current!.view.h / 2, 1.6),
