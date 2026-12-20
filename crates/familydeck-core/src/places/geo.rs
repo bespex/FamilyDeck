@@ -99,8 +99,16 @@ pub fn refresh(conn: &Connection) -> Result<bool> {
     // The same for the province, which the map gathers moves by: "Hannover" and "Niedersachsen" are
     // one ground, and a place in Pomerania lies in a voivodeship whatever its text says
     let mut province: HashMap<u32, String> = HashMap::new();
+    // And the district, which comes before any the texts name (`own_district`)
+    let mut district: HashMap<u32, usize> = HashMap::new();
     for g in &sources {
         for s in g.spots.iter().filter(|s| wanted.contains(&s.id)) {
+            if let Some(&e) = s.units.iter().rev().find(|&&e| {
+                let e = &Directory::shipped().entries[e];
+                e.levels.contains(&Level::Region) && !e.landscape
+            }) {
+                district.entry(s.id).or_insert(e);
+            }
             if let Some(c) = s.country {
                 country.entry(s.id).or_insert_with(|| Directory::shipped().entries[c].name.clone());
             }
@@ -153,6 +161,9 @@ pub fn refresh(conn: &Connection) -> Result<bool> {
             .and_then(|g| province.get(&g).cloned())
             .or_else(|| near.and_then(|(g, s)| g.province(dir, &g.spots[s])).map(str::to_string))
             .or(named);
+        if let Some(name) = own_district(p, at, &district, dir) {
+            levels.insert("region".into(), name.into());
+        }
         if let Some(c) = country {
             levels.insert("country".into(), c.into());
         }
@@ -291,6 +302,24 @@ const ANCHOR_KM: f64 = 20.0;
 /// keeps no spot: a namesake on another continent ("Essex" in Connecticut for the English county the
 /// directories do not know) would move a person across the ocean on a guess.
 const FAR_KM: f64 = 2000.0;
+
+/// The district a place lies in by the gazetteer, where it comes before the one its texts name: they
+/// write "Ostfriesland" for a village in the Landkreis Leer, the spot knows which. Only a
+/// spot found for sure and the place's own (not the neighbour or district it stands in for). A
+/// landscape stays unless the district is known to lie in its province: else the spot is the doubtful
+/// one, not the text.
+fn own_district<'d>(p: &Curated, at: &Found, district: &HashMap<u32, usize>, dir: &'d Directory) -> Option<&'d str> {
+    if !at.sure || at.near.is_some() || at.why.is_some() {
+        return None;
+    }
+    let e = *district.get(&at.gn?)?;
+    let named = p.levels.get(&Level::Region).map(|n| dir.lookup(n)).unwrap_or_default();
+    let scapes: Vec<usize> = named.iter().copied().filter(|&n| dir.entries[n].landscape).collect();
+    if !scapes.is_empty() && scapes.len() == named.len() && !scapes.iter().any(|&n| dir.lands_together(n, e)) {
+        return None;
+    }
+    Some(&dir.entries[e].name)
+}
 
 /// Gives each curated place its coordinates and fills the levels its texts leave out (the district of
 /// a place written "Ort, Land, Staat"). Only a sure match fills levels: a guess must not move a
@@ -1054,6 +1083,15 @@ mod tests {
         // A village in it still lies where it lies
         let (lat, lon, _, _) = get("Tettens, Jeverland, Oldenburg");
         assert!((lat.unwrap() - 53.64).abs() < 0.1 && (lon.unwrap() - 7.9).abs() < 0.15, "{lat:?} {lon:?}");
+        // and in the district it lies in today: a landscape spans districts and says less
+        let region: String = c
+            .query_row(
+                "SELECT json_extract(p.levels, '$.region') FROM imp_place i JOIN geo_text t ON t.text = i.entity JOIN geo_place p ON p.id = t.place WHERE i.text = ?1",
+                ["Tettens, Jeverland, Oldenburg"],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(region, "Landkreis Friesland");
     }
 
     /// The rule set of docs/orte.md, one case each, with hamlets that exist nowhere ("Erfundenhof")

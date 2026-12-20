@@ -555,9 +555,17 @@ export function MapCanvas() {
             <i className="arcw w3" /> {t("the strongest tenth")}
           </span>
         )}
-        {m.arcs > 0 && areas && areas.inside + areas.unknown > 0 && (
-          <span title={t("Not drawn as arrows: moves within one of them, and moves where the file does not say which one a place lies in")}>
-            {[areas.inside && t(INSIDE[by], { n: fmt(areas.inside) }), areas.unknown && t(UNKNOWN[by], { n: fmt(areas.unknown) })].filter(Boolean).join(" · ")}
+        {/* One short line: the footer shares its row with the time bar; the tooltip says why */}
+        {m.arcs > 0 && areas && areas.hidden > 0 && (
+          <span
+            className="lnk nowrap"
+            title={[
+              t("Not drawn as arrows: moves within one of them, and moves where the file does not say which one a place lies in"),
+              areas.inside && t(INSIDE[by], { n: fmt(areas.inside) }),
+              areas.unknown && t(UNKNOWN[by], { n: fmt(areas.unknown) }),
+            ].filter(Boolean).join("\n")}
+          >
+            {t("{n} moves not drawn as arrows", { n: fmt(areas.hidden) })}
           </span>
         )}
         {tilesOn && <span>{t(TILES_CREDIT)}</span>}

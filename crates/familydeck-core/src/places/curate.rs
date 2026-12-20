@@ -179,6 +179,10 @@ pub fn curate<'a>(texts: impl IntoIterator<Item = (&'a str, &'a str)>, dir: &Dir
     for c in &clusters {
         let rep = &reads[c.texts[0]];
         let mut levels = BTreeMap::new();
+        // How sharp a text's region is: a district the directory knows, then one it does not, then a
+        // landscape. A landscape spans districts; where one text names the district, it says more
+        // ("Leer" against "Ostfriesland"), whichever text is fuller
+        let mut sharp: Option<u8> = None;
         for &t in &c.texts {
             for p in reads[t].levels() {
                 let level = p.level.unwrap();
@@ -196,6 +200,20 @@ pub fn curate<'a>(texts: impl IntoIterator<Item = (&'a str, &'a str)>, dir: &Dir
                 } else {
                     p.text.clone()
                 };
+                if level == Level::Region {
+                    let rank = if at.is_empty() {
+                        1
+                    } else if at.iter().all(|&e| dir.entries[e].landscape) {
+                        2
+                    } else {
+                        0
+                    };
+                    if sharp.is_none_or(|s| rank < s) {
+                        sharp = Some(rank);
+                        levels.insert(level, name);
+                    }
+                    continue;
+                }
                 levels.entry(level).or_insert(name);
             }
         }
@@ -280,7 +298,7 @@ mod tests {
 
     #[test]
     fn a_landscape_and_a_district_of_another_land_are_two_places() {
-        // Hohenkirchen near Kassel and Hohenkirchen in the Jeverland were one place, as a landscape
+        // A village near Kassel and one of its name in the Jeverland were one place, as a landscape
         // never contradicted a district
         let c = run(&["Musterfehn, Kassel, Hessen, Deutschland", "Musterfehn, Jeverland, Oldenburg"]);
         assert!(!same(&c, 0, 1), "{:#?}", c.places);
@@ -295,6 +313,14 @@ mod tests {
         let b = curate([("2", texts[0]), ("1", texts[1])], Directory::shipped());
         assert_eq!(a.places.len(), 1);
         assert_eq!(a.places[0].levels, b.places[0].levels);
+    }
+
+    #[test]
+    fn a_named_district_comes_before_a_landscape() {
+        // The fuller text names the landscape; the shorter one says more
+        let c = run(&["Musterfehn, Ostfriesland, Hannover, Preußen, Deutschland", "Musterfehn, Kreis Leer"]);
+        assert_eq!(c.places.len(), 1, "{:#?}", c.places);
+        assert_eq!(c.places[0].levels.get(&Level::Region).map(String::as_str), Some("Landkreis Leer"));
     }
 
     #[test]

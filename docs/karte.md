@@ -53,6 +53,21 @@ Projektion ist Web-Mercator (`src/map/project.ts`), damit die Kachel-Ebene decku
   im ganzen Netz heben sie sich ab. `W` schaltet aus und zurück auf die zuletzt gewählte Stufe. Die
   Fußzeile nennt die gezeigten Stufen. Der Bogen neigt sich nach rechts, so liegen Hin- und Rückweg nicht
   aufeinander. Es sind erfasste Orte, nicht der Reiseweg.
+- **Zusammenfassen** (D50, `src/map/bundle.ts`, `MapState.bundle`): Im Menü „Wanderungen“ verbinden die
+  Bögen wahlweise Orte, Räume (Vorgabe), Provinzen oder Länder; die Kreise bleiben Orte. Hunderte Wege mit
+  je einer Person werden so zu wenigen Strömen („Westfalen → Ohio“, „Deutschland → USA“), die Stärke
+  zählt weiter Personen. Provinz und Land sind die heutigen, nach der Lage des Ortes; ohne Lage die
+  genannte Provinz von heute („Niedersachsen“, nicht „Hannover“). Ein Gebiet steht in der Mitte der
+  Ereignisse der Familie dort, ein Raum an seinem Hauptort; ein Gebiet ohne Ort mit Lage an seinem
+  Mittelpunkt (`data/centres.tsv`, Namenspunkt aus Natural Earth, erzeugt von `tools/centres.mjs`). Kennt ein Ende nur die gröbere Ebene („Deutschland“ und
+  ein Dorf in Niedersachsen), entsteht kein Scheinumzug: Der Weg wird nicht gezeichnet, sondern als
+  unbekannt gezählt; über Staatsgrenzen hinweg gilt das Land („Westfalen → USA“). Umzüge innerhalb
+  eines Gebiets und unbekannte nennt die Fußzeile als Zahl, aufgeschlüsselt im Tooltip. Ein Klick auf
+  einen Bogen grenzt auf genau die Personen ein, die er zählt (`Sel.trip` mit Ebene). Bei Provinzen und
+  Ländern holt die Karte die Bögen ins Bild. Bewusst nicht: Automatik nach Zoom (Bögen änderten sich,
+  ohne dass man sieht, warum) und weite Umzüge stärker gewichten (ein dicker Pfeil hieße mal „viele“,
+  mal „weit“). Die Wahl, was als Region zählt, steht nicht hier, sie ändert die Karte nicht; sie steht bei
+  „Geburtsregion“ in der Tafel und in Statistik, Verlauf und Vergleich.
 - **Die Auswahl:** Die Karte zeigt die Ereignisse der Personen der gemeinsamen Auswahl. Anders als im Baum
   werden die anderen nicht grau, sondern fehlen: Ein Kreis ist eine Summe, kein Platz einer Person.
 - **Zeit:** ein Fenster von 5, 10, 25 oder 50 Jahren, das sich schieben und abspielen lässt, oder der ganze

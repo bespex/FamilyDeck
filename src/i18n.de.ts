@@ -260,6 +260,7 @@ export const de: Record<string, string> = {
   "{n} people moved within an area": "{n} Personen zogen innerhalb eines Raums um",
   "{n} people moved within a province": "{n} Personen zogen innerhalb einer Provinz um",
   "{n} people moved within a country": "{n} Personen zogen innerhalb eines Landes um",
+  "{n} moves not drawn as arrows": "{n} Wanderungen nicht als Pfeil",
   "{n}: area unknown": "{n}: Raum unbekannt",
   "{n}: province unknown": "{n}: Provinz unbekannt",
   "{n}: country unknown": "{n}: Land unbekannt",

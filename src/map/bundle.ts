@@ -126,11 +126,14 @@ export interface Ways {
   /** People whose moves are not drawn: within one area, not known well enough, nowhere to draw. */
   inside: number;
   unknown: number;
+  /** Moves not drawn, for the footer: the people above say why. */
+  hidden: number;
 }
 
 export function bundled(d: Data, ids: Set<string>, by: Level, ask: { window: [number, number] | null; stations?: boolean }): Ways {
   const ends: End[] = [], at = new Map<string, number>(), arcs = new Map<string, Arc>(), who = new Map<string, Set<string>>();
   const inside = new Set<string>(), unknown = new Set<string>();
+  let hidden = 0;
   const end = (a: Area): number => {
     const had = at.get(a.key);
     if (had != null) return had;
@@ -141,12 +144,13 @@ export function bundled(d: Data, ids: Set<string>, by: Level, ask: { window: [nu
   for (const m of ask.stations ? d.TRIPS : d.MOVES) {
     if (!ids.has(m.p) || (ask.window && (m.y < ask.window[0] || m.y > ask.window[1]))) continue;
     const e = endsOf(d, m.from, m.to, by);
-    if (e === "inside") inside.add(m.p);
-    else if (e === "unknown") unknown.add(m.p);
+    if (e === "inside") inside.add(m.p), hidden++;
+    else if (e === "unknown") unknown.add(m.p), hidden++;
     else {
       const a = end(e[0]), b = end(e[1]);
       if (a < 0 || b < 0) {
         unknown.add(m.p);
+        hidden++;
         continue;
       }
       const key = `${a}>${b}`, arc = arcs.get(key);
@@ -157,7 +161,7 @@ export function bundled(d: Data, ids: Set<string>, by: Level, ask: { window: [nu
   }
   for (const [key, arc] of arcs) arc.n = who.get(key)!.size;
   return {
-    ends, arcs: [...arcs.values()], inside: inside.size, unknown: unknown.size,
+    ends, arcs: [...arcs.values()], inside: inside.size, unknown: unknown.size, hidden,
     endOf: (place) => {
       const a = areaOf(d.PLACES[place], by);
       return (a && at.get(a.key)) ?? -1;

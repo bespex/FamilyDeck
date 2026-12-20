@@ -1,5 +1,18 @@
 # Changelog
 
+## Unveröffentlicht
+
+- **Wanderungen zusammenfassen:** Auf der Karte verbinden die Bögen wahlweise Orte, Räume, Provinzen oder
+  Länder (Menü „Wanderungen“, Vorgabe Räume). Viele einzelne Wege werden so zu wenigen Strömen, etwa
+  „Deutschland → USA“; ein Klick auf einen Bogen filtert seine Personen. Ziele, die nur Provinz oder Land
+  nennen, sind jetzt auf der Karte. Die Fußzeile nennt, was nicht als Pfeil gezeichnet ist.
+- **„Was als Region zählt“** steht nicht mehr im Kartenmenü, wo es nichts änderte, sondern bei
+  „Geburtsregion“ in der Tafel.
+- **Orte:** Landschaften, die das Ortsverzeichnis nicht kannte, werden erkannt und nicht mehr in eine Stadt
+  gelegt, die der Text daneben nennt. Gleichnamige Orte in verschiedenen Bundesländern bleiben zwei Orte. Die Gegend eines Ortes ist der
+  Landkreis, in dem er liegt, vor einer genannten Landschaft, und sie wechselt nicht mehr zwischen zwei
+  Importen derselben Datei.
+
 ## 0.4.0 (2026-12-19)
 
 - **Zeitfenster für frühe Daten:** Reicht eine Datei weit zurück (Adels- und Sagenlinien), bietet FamilyDeck

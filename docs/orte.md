@@ -127,7 +127,18 @@ im Import (`imp_place`, D2) und sind in den Details sichtbar (P7).
 ## 5. Region und Wanderungen
 
 **Region** ist je Ortsidentität eine feste Ebene, genommen aus der vollständigsten Schreibweise (die
-mit den meisten erkannten Ebenen). Die Ansichten fragen nach der Region **auf einer Ebene**:
+mit den meisten erkannten Ebenen). Für die **Gegend** gilt eine Reihenfolge (D50), weil eine Datei
+denselben Ort mal mit dem Kreis, mal mit der Landschaft schreibt:
+
+1. der Landkreis, in dem der Ort laut Verzeichnis liegt, wenn seine Lage sicher und seine eigene ist (nicht
+   die des Nachbarn oder des Kreises, für den er steht). Eine genannte Landschaft bleibt, wenn das
+   Verzeichnis den Kreis nicht in ihrer Provinz kennt: Dann ist die Lage fraglich, nicht der Text
+   (`own_district` in `places/geo.rs`);
+2. sonst ein genannter Kreis, den das Verzeichnis kennt, dann ein unbekannter;
+3. zuletzt die Landschaft (`curate.rs`).
+
+Unter Gleichen entscheidet der Text, nicht die beim Import ausgeloste Identität: Zwei Importe derselben
+Datei ergeben dieselben Regionen. Die Ansichten fragen nach der Region **auf einer Ebene**:
 
 - **Provinz** (im Code `land`, D38; früher „Land“) und **Gegend** sind wählbar, in der Statistik, im Vergleich, in der Auswahl (Chip „Region“
   mit Ebene) und auf der Karte. Vorgabe: Gegend (Abschnitt 7).

@@ -869,6 +869,7 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .tstatus { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 7px; display: flex; justify-content: space-between; gap: 16px; font-size: 12px; color: var(--sx-ink-3); pointer-events: none; text-shadow: 0 0 4px var(--sx-bg), 0 0 4px var(--sx-bg) }
 .tstatus .lnk { pointer-events: auto; font-variant-numeric: tabular-nums }
 .tstatus > .lnk { color: inherit }
+.tstatus .nowrap { white-space: nowrap }
 .tstatus .arcsteps { display: inline-flex; align-items: center; gap: 5px; pointer-events: auto; white-space: nowrap }
 .tstatus .arcw { display: inline-block; width: 18px; border-top: solid var(--sx-series-2) }
 .tstatus .arcw.w0 { border-top-width: 1px; opacity: .35 }

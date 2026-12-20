@@ -292,6 +292,13 @@ impl Directory {
         !x.is_empty() && !y.is_empty() && !x.iter().any(|p| y.contains(p))
     }
 
+    /// Whether two entries are known to lie in one province of today: a district may stand for a
+    /// landscape only then (`geo::own_district`).
+    pub fn lands_together(&self, a: usize, b: usize) -> bool {
+        let y = self.provinces(b);
+        self.provinces(a).iter().any(|p| y.contains(p))
+    }
+
     /// The entry of a Wikidata item.
     pub fn lookup_item(&self, item: &str) -> &[usize] {
         self.by_item.get(item).map(Vec::as_slice).unwrap_or(&[])
