@@ -41,7 +41,7 @@ function covered(): [number, number, number] {
 export function MapCanvas() {
   const s = useApp();
   const d = data(), rev = dataRev(), m = s.map;
-  const { roles, narrowed, within, shown, fixed, live, setPeek, setLive } = useShow();
+  const { roles, narrowed, within, shown, fixed, live, setLive } = useShow();
   const cv = useRef<HTMLCanvasElement>(null), R = useRef<MapRenderer | null>(null), tip = useRef<HTMLDivElement>(null);
   const tl = useRef<HTMLDivElement>(null), tiles = useRef<Tiles | null>(null);
   const [hover, setHover] = useState(-1);
@@ -560,7 +560,7 @@ export function MapCanvas() {
         right={<ColourToggle />}
       />
       {s.canvasFilter && <FilterPanel lead="where" plain refId={refId} within={within} before={placeFilter} tools={areaRow} onLive={setLive} />}
-      {s.canvasColour && <ColourPanel lead="where" plain shown={fixed} rests={false} refId={refId} within={within} before={placeColour} current={factLegend} onPeek={setPeek} onLive={setLive} onTake={() => set({ fact: null })} />}
+      {s.canvasColour && <ColourPanel lead="where" plain shown={fixed} rests={false} refId={refId} within={within} before={placeColour} current={factLegend} onLive={setLive} onTake={() => set({ fact: null })} />}
       <div className="tfloat mtime">
         <button className="ib" onClick={play} title={`${m.playing ? t("Pause") : t("Play")} (P)`}>
           {m.playing ? <Pause size={15} /> : <Play size={15} />}

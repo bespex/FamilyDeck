@@ -31,8 +31,8 @@ mit denselben Eigenschaften nach Fragen. Links **„Filtern“**: oben, was gilt
 Kopfleiste, „Gefiltert: n von m“), darunter „Eingrenzen nach“. Ein Klick auf eine Eigenschaft öffnet ihre
 Werte (alle Werte mit Anzahl, bei Zahlen der Schieber), ein Ja/Nein grenzt sofort ein; der Zeiger auf
 einem Wert zeigt vorab, wer bleibt. Rechts **„Einfärben“**: oben „Eingefärbt nach“ mit Legende, Schieber
-und einem Trichter je Wert („nur diese“), darunter „Einfärben nach“; ein Klick färbt, der Zeiger färbt
-vorab. Im Text dieses Dokuments heißen die beiden Plätze „Eingrenzen“ und „Zeigen“. Jede Zeile ist
+und einem Trichter je Wert („nur diese“), darunter „Einfärben nach“; erst ein Klick färbt (D55: unter
+dem Zeiger färbte die Leinwand ohne Legende um, das verwirrte). Im Text dieses Dokuments heißen die beiden Plätze „Eingrenzen“ und „Zeigen“. Jede Zeile ist
 einzeilig; unter dem Zeiger ändert nichts seine Größe. `K` blendet die Filter-Tafel aus und ein, `E` die
 Färbe-Tafel, `B` alle Bedienelemente der Leinwand (zurück mit `B`, Esc oder dem Auge oben links). Welche
 Eigenschaften jede Tafel auf Karte und Baum anbietet und in welcher Farbskala sie färben, steht in
@@ -151,9 +151,9 @@ Leiste.
 1. **Suchen statt blättern.** Oben ein Feld: „ausgew“ findet „ausgewandert“, „alter“ findet „erreichtes
    Alter“, „Heiratsalter“, „Alter beim ersten Kind“. Darunter, zugeklappt, die sieben Fragen A–G zum
    Stöbern. Rund 70 Kriterien passen in kein Menü; ein Suchfeld mit Gruppen schon.
-2. **Vorschau beim Überfahren.** Steht der Zeiger auf einem Kriterium oder einem Wert der Legende, zeigt
-   der Baum es sofort, nur solange der Zeiger dort ist (wie bei den Titeln der Stammbäume). Ein Klick legt
-   es fest. So probiert man zehn Kriterien in zehn Sekunden.
+2. **Vorschau beim Überfahren.** Steht der Zeiger auf einem Wert der Legende, zeigt der Baum es sofort,
+   nur solange der Zeiger dort ist (wie bei den Titeln der Stammbäume). Ein Kriterium färbt erst mit dem
+   Klick (D55): Die Vorschau unter dem Zeiger kam ohne ihre Legende und verwirrte.
 3. **Zwei Plätze** in der Tafel (Abschnitt 3b): „Eingrenzen“ mit Zeilen (Zeichen der Art, Text, Zahl der
    Treffer, „nicht“, entfernen; verbunden mit „und“, P2) und „Zeigen“ mit genau einem Kriterium.
 4. **„Zeigen“ trägt die Legende:** Werte mit Farbe und Anzahl, jeder anklickbar (grenzt ein). Ein Klick
@@ -248,7 +248,7 @@ in der Reihenfolge tauschbar.
    Kriterium über diese ein (`Criterion.fixed`); die übrigen stehen in `Sel.crit` und erscheinen in der
    Kachel „Auswahl“ mit einem gemeinsamen Zeichen.
 2. Die Tafel ersetzt Legende und Farbauswahl der Leiste.
-3. Vorschau beim Überfahren ist Grundprinzip: Kriterium in der Liste, Wert in der Legende, Bereich am
-   Schieber, Titel eines Stammbaums.
+3. Vorschau beim Überfahren: Wert in der Legende, Bereich am Schieber, Titel eines Stammbaums. Ein
+   Kriterium der Liste färbt erst mit dem Klick (D55).
 4. Zwei Plätze, „Eingrenzen“ und „Zeigen“ (Abschnitt 3b); die Darstellung folgt aus der Art des
    Kriteriums (Abschnitt 3a).

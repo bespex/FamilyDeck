@@ -96,8 +96,8 @@ Ereignis an diesen Orten ein (`Sel.spots`). „Gebiet aufziehen“ (Taste `A`) s
 
 - **Einfärben nach** einer Eigenschaft teilt jeden Kreis in Tortenstücke nach den Werten der Personen
   seiner Ereignisse. Der Tooltip nennt die Zahlen.
-- **Vorschau:** Der Zeiger auf einer Eigenschaft färbt vorab; der Zeiger auf einem Wert der Legende zeigt
-  nur dessen Ereignisse.
+- **Vorschau:** Der Zeiger auf einem Wert der Legende zeigt nur dessen Ereignisse. Eine Eigenschaft
+  färbt erst mit dem Klick (D55), damit Färbung und Legende immer zusammen erscheinen.
 - **Filter** sind die Bedingungen der gemeinsamen Auswahl und gelten in allen Ansichten.
 
 Geographische Filter, die es nur gibt, weil die Orte Koordinaten haben:

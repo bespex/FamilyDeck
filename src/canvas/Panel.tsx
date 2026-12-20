@@ -163,7 +163,6 @@ interface ListProps {
   plain?: boolean;
   /** Groups of the view, before the questions. */
   before?: (open: string | null, toggle: (g: string) => void) => ReactNode;
-  onPeek?: (s: Show | null) => void;
   onLive: (l: Live | null) => void;
   /** Colouring: a criterion was taken (the map lets go of a fact about the places then). */
   onTake?: () => void;
@@ -174,7 +173,7 @@ interface ListProps {
 /** The criteria by question, found by typing. Filtering, a click opens the values to narrow down to
  *  (a yes narrows at once); colouring, a click colours and the pointer looks ahead. One list, two
  *  panels: the click does one thing in each (docs/leinwand-leisten.md). */
-function CritList({ mode, refId, within, lead, plain, before, onPeek, onLive, onTake, shown, rests }: ListProps) {
+function CritList({ mode, refId, within, lead, plain, before, onLive, onTake, shown, rests }: ListProps) {
   useApp();
   const d = data();
   const [q, setQ] = useState("");
@@ -201,7 +200,6 @@ function CritList({ mode, refId, within, lead, plain, before, onPeek, onLive, on
   const refOf = (c: Criterion) => (c.ref ? (refId ?? undefined) : undefined);
   const showOf = (c: Criterion): Show => ({ id: c.id, ...(c.ref && refId ? { ref: refId } : {}) });
   const colour = (c: Criterion) => {
-    onPeek?.(null);
     setQ("");
     onTake?.();
     // Choosing a colour ends the look at the family trees in colour (D27)
@@ -219,8 +217,6 @@ function CritList({ mode, refId, within, lead, plain, before, onPeek, onLive, on
         <div
           role="button"
           className={`row crit ${n ? "" : "off"} ${on ? "on" : ""}`}
-          onMouseEnter={() => mode === "colour" && n && onPeek?.(showOf(c))}
-          onMouseLeave={() => mode === "colour" && onPeek?.(null)}
           onClick={() => n && (mode === "colour" ? colour(c) : narrow(c))}
           title={why || tip}
         >
@@ -318,7 +314,9 @@ export function FilterPanel({ refId, within, lead, plain, before, tools, onLive 
 /** The colour panel on the right of a canvas: what it is coloured by with its legend, then what it
  *  can be coloured by. Colouring changes no number. `current`: a colouring of the view's own that
  *  stands instead (the map: a fact about the places). */
-export function ColourPanel({ shown, rests, refId, within, lead, plain, before, current, onPeek, onLive, onTake }: Pick<ListProps, "refId" | "within" | "lead" | "plain" | "before" | "onLive" | "onTake"> & { shown: Shown; rests: boolean; current?: ReactNode; onPeek: (s: Show | null) => void }) {
+// The canvas recolours on a click only, not under the pointer: a look ahead came without its legend
+// and only confused (user, 2026-12-20)
+export function ColourPanel({ shown, rests, refId, within, lead, plain, before, current, onLive, onTake }: Pick<ListProps, "refId" | "within" | "lead" | "plain" | "before" | "onLive" | "onTake"> & { shown: Shown; rests: boolean; current?: ReactNode }) {
   const s = useApp();
   const d = data();
   // Narrow windows with the details open: the panel folds to its legend, a click on the head unfolds
@@ -334,7 +332,7 @@ export function ColourPanel({ shown, rests, refId, within, lead, plain, before, 
   const shownRef = [shown.ref, shown.ref2].filter((id) => id && d.PI[id]).map((id) => nm(d.PI[id!])).join(" ↔ ");
   const two = shown.ref2 ? { ref2: shown.ref2 } : undefined;
   return (
-    <div className="tfloat tshow tcolour" onMouseLeave={() => onPeek(null)}>
+    <div className="tfloat tshow tcolour">
       <section>
         <h4>
           <Palette size={14} />
@@ -397,7 +395,7 @@ export function ColourPanel({ shown, rests, refId, within, lead, plain, before, 
       {!folded && (
         <section>
           <div className="sub">{t("Colour by")}</div>
-          <CritList mode="colour" refId={refId} within={within} lead={lead} plain={plain} before={before} onPeek={onPeek} onLive={onLive} onTake={onTake} shown={shown} rests={rests} />
+          <CritList mode="colour" refId={refId} within={within} lead={lead} plain={plain} before={before} onLive={onLive} onTake={onTake} shown={shown} rests={rests} />
         </section>
       )}
     </div>

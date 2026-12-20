@@ -86,7 +86,7 @@ export function Tree() {
   // coloured by is kept and comes back with the quiet areas; choosing a colour for the people
   // ends the look.
   const partsInColour = s.treeParts === "strong" && model.parts.n > 0;
-  const { roles, within, shown, fixed, live, setPeek, setLive } = useShow(partsInColour);
+  const { roles, within, shown, fixed, live, setLive } = useShow(partsInColour);
   const fill = useMemo(() => ({ cats: shown.cats, cat: Uint8Array.from(model.who, (p) => shown.cat[p]) }), [shown, model]);
   // The family trees the tree falls into: each named after the surname most of its people carry
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -612,7 +612,7 @@ export function Tree() {
         right={<ColourToggle />}
       />
       {s.canvasFilter && <FilterPanel refId={refId} within={within} onLive={setLive} />}
-      {s.canvasColour && <ColourPanel shown={fixed} rests={partsInColour} refId={refId} within={within} before={model.parts.n > 0 ? treesColour : undefined} onPeek={setPeek} onLive={setLive} />}
+      {s.canvasColour && <ColourPanel shown={fixed} rests={partsInColour} refId={refId} within={within} before={model.parts.n > 0 ? treesColour : undefined} onLive={setLive} />}
       <div className="tfloat tmini">
         <canvas ref={mini} style={{ width: MINI_W, height: MINI_H }} onPointerDown={(e) => (e.currentTarget.setPointerCapture(e.pointerId), miniGo(e))} onPointerMove={(e) => e.buttons && miniGo(e)} />
         <div ref={miniView} className="mv" />

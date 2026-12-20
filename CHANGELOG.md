@@ -12,6 +12,8 @@
   bekannten Werte ihre Anteile zeigen. „Trifft nicht zu“ bleibt ein Wert. Leere Fragen stehen nicht
   mehr in der Tafel; auf der Karte färben „Als Kind gestorben“ und „Mutter um eine Geburt gestorben“
   nicht mehr (zu selten je Ort), „Zahl der Geschwister“ entfällt.
+- **Einfärben erst mit dem Klick:** Der Zeiger auf einer Eigenschaft färbt die Leinwand nicht mehr vorab;
+  Färbung und Legende erscheinen zusammen.
 - **Behoben:** Die Liste unter „+ Filter“ in der Kopfleiste blieb unsichtbar, solange die Detailspalte
   zu war.
 - **Karte und Baum: Filtern links, Einfärben rechts.** Statt einer Tafel für beides gibt es zwei: links „Filtern“
