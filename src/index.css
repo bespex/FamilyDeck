@@ -1172,3 +1172,6 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .tbar2 .ib.lbl .qchev { color: var(--sx-ink-3); margin-left: -4px }
 /* The select's own arrow gives way to the one the buttons carry; a click on it opens the select */
 .tsel .qchev { color: var(--sx-ink-3); margin-left: -3px; pointer-events: none }
+.tshow .hint.how { display: flex; flex-direction: column; gap: 2px; margin: -2px 0 8px; padding: 0 4px; font-size: 11.5px }
+.tshow .hint.how span { display: flex; align-items: center; gap: 6px }
+.tshow .hint.how svg { flex: none; color: var(--sx-ink-2) }

@@ -3,7 +3,7 @@
 // out); "Show" says what to see about them (one criterion: colours, a run, or marks). Criteria are
 // found by typing; the pointer on one previews it in the tree, a click takes it.
 
-import { ChevronDown, ChevronRight, CircleDot, Filter, ListTree, Palette, Pause, Play, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleDot, Filter, ListTree, MousePointerClick, Palette, Pause, Play, Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { criteria, field, GROUPS, type Criterion, type Group } from "../criteria/model";
 import { data } from "../data";
@@ -216,11 +216,20 @@ export function ShowPanel({ shown, rests, refId, within, lead, plain, onPeek, on
       <section>
         <h4>
           <ListTree size={14} />
-          {t("Choose a property")}
+          {t("Colour or narrow down by")}
           <button className="ib" onClick={() => update({ canvasPanel: false })} title={`${t("Put the panel away")} (K)`}>
             <X size={14} />
           </button>
         </h4>
+        {/* A property does two things: the row colours, its funnel narrows down; said once, up here */}
+        <div className="hint how">
+          <span>
+            <MousePointerClick size={12} /> {t("Click the row: colour by it")}
+          </span>
+          <span>
+            <Filter size={12} /> {t("Funnel: narrow down to some values")}
+          </span>
+        </div>
         <label className="find">
           <Search size={14} />
           <input value={q} placeholder={t("Find a property")} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Escape" && (setQ(""), e.currentTarget.blur())} />
