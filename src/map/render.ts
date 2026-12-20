@@ -64,6 +64,9 @@ export class MapRenderer {
   ends: End[] = [];
   /** Per place its end, where moves are gathered by area; `null`: the places themselves. */
   private endOf: Int32Array | null = null;
+  /** Per end the spot of its place, where it is one (a room's main place); -1: a province's or
+   *  country's middle, which has no circle. */
+  private endSpot: Int32Array | null = null;
   /** The ends that carry their name in the last picture: a room's main place needs none beside it. */
   private named = new Set<string>();
   /** The fewest people of a way among the strongest tenth (`arcTop`). */
@@ -133,6 +136,8 @@ export class MapRenderer {
     this.spots = spots;
     this.ends = areas?.ends ?? spots;
     this.endOf = areas ? Int32Array.from(spots, (s) => areas.endOf(s.id)) : null;
+    const spotOf = new Map(spots.map((s, i) => [s.id, i]));
+    this.endSpot = areas ? Int32Array.from(this.ends, (e) => (e.id.startsWith("room:") ? (spotOf.get(e.id.slice(5)) ?? -1) : -1)) : null;
     this.arcs = arcs;
     this.topArc = arcTop(arcs);
     // Large circles first, so that a small place on a large one can still be met
@@ -346,7 +351,11 @@ export class MapRenderer {
         const by = (u: number) => (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * cy + u * u * y1;
         // Where it arrives: a slim filled head at the rim of the circle. The bow ends at its base, so
         // that bow and head never lie on each other and the colour stays even
-        const r = (this.endOf ? AREA_R : this.radius(spots[a.to].n)) + 2, hl = 9 + w * 1.6, hw = 4 + w * 0.8;
+        // Gathered by room the bow ends at the main place, whose circle is drawn over it: the head
+        // stands at the rim of that circle, as for a place, or it lies hidden under it
+        const at = this.endSpot ? this.endSpot[a.to] : -1;
+        const rim = !this.endSpot ? this.radius(spots[a.to].n) : at >= 0 && this.showSpots ? Math.max(AREA_R, this.radius(spots[at].n)) : AREA_R;
+        const r = rim + 2, hl = 9 + w * 1.6, hw = 4 + w * 0.8;
         const back = (d: number) => {
           let u = 1;
           while (u > 0.02 && Math.hypot(bx(u) - x1, by(u) - y1) < d) u -= 0.01;
