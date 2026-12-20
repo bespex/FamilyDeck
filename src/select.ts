@@ -411,18 +411,18 @@ function changeOf(prev: Sel, next: Sel, o: SelOrigin): SelFx | null {
  *  shows everybody whatever the filter. A new view brings its line here. */
 export type FilterUse = "only" | "list" | "grey" | "a" | "suggest" | "none";
 export const VIEW_FILTER: Record<View, [FilterUse, string]> = {
-  dash: ["only", "counts only the filtered people"],
-  trend: ["only", "counts only the filtered people"],
-  people: ["list", "lists them"],
-  media: ["only", "only media of these people"],
-  stats: ["only", "counts only the filtered people"],
-  compare: ["a", "the filtered people are group A"],
-  graph: ["suggest", "suggests people from the filter; the graph itself shows everybody"],
+  dash: ["only", "only with the filtered people"],
+  trend: ["only", "only with the filtered people"],
+  people: ["list", "as a list"],
+  media: ["only", "only their media"],
+  stats: ["only", "only with the filtered people"],
+  compare: ["a", "they are group A"],
+  graph: ["suggest", "suggests them, shows everybody"],
   map: ["only", "only their events and moves"],
-  tree: ["grey", "shows everybody, the others grey"],
-  review: ["none", "always shows everybody: mistakes must not hide behind a filter"],
-  consolidate: ["none", "always shows everybody: mistakes must not hide behind a filter"],
-  notes: ["none", "shows every annotation"],
+  tree: ["grey", "everybody, the others grey"],
+  review: ["none", "always everybody, so no mistake hides"],
+  consolidate: ["none", "always everybody, so no mistake hides"],
+  notes: ["none", "every annotation"],
 };
 export const followsFilter = (v: View) => VIEW_FILTER[v][0] !== "none";
 /** A condition with a new value fits again: a turned-round one with the same key is no longer. */

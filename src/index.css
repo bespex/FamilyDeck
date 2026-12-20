@@ -1138,12 +1138,17 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 #side .fxlit { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: var(--sx-accent-soft); opacity: 0; animation: fxlit .7s ease-out; animation-delay: calc(var(--i, 0) * 60ms) }
 @keyframes fxlit { 0% { opacity: 0 } 25% { opacity: 1; box-shadow: inset 2px 0 0 var(--sx-accent) } 100% { opacity: 0 } }
 /* B4: where it acts, in the opened filter */
-.selp-reach { display: flex; flex-direction: column; gap: 1px; border-top: 1px solid var(--kd-sep, var(--kd-line)); padding-top: 8px }
-.selp-reach .selp-head { margin: 4px 0 3px }
-.selp-reach .reach { display: grid; grid-template-columns: 96px 1fr; gap: 8px; text-align: left; border: 0; background: none; padding: 3px 6px; border-radius: 6px; font: inherit; font-size: 12.5px; color: var(--sx-ink-2); cursor: pointer }
-.selp-reach .reach b { font-weight: 600; color: var(--sx-ink) }
-.selp-reach .reach:hover { background: var(--sx-hover, var(--sx-selection)) }
-.selp-reach .reach.on b { color: var(--sx-accent-ink) }
+.selp-reach { border-top: 1px solid var(--kd-sep, var(--kd-line)); padding-top: 8px }
+.selp-reach .selp-head { grid-column: 1 / -1; margin: 4px 0 1px }
+/* One grid for all lines, so the sayings start in one column; each line stays one line */
+.selp-reach.reach { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; row-gap: 3px; font-size: 12.5px }
+.selp-reach .rl { display: contents }
+.selp-reach .rl > b { font-weight: 600; white-space: nowrap }
+.selp-reach .rl > span { color: var(--sx-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.selp-reach .lnk { border: 0; background: none; padding: 0; font: inherit; color: var(--sx-ink) }
+.selp-reach .lnk:hover { color: var(--sx-accent-ink) }
+.selp-reach .lnk.on { color: var(--sx-accent-ink) }
+.selp.pop:has(.selp-reach) { width: 500px }
 /* B5: the band at the top of a view */
 .fband { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 18px; font-size: 12.5px; border-bottom: 1px solid var(--kd-line); background: var(--sx-accent-soft); color: var(--sx-ink-2) }
 .fband .lnk { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; font: inherit; color: var(--sx-ink) }

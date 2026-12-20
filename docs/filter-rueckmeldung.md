@@ -78,19 +78,20 @@ Ansichten jetzt anders rechnen.
 
 ### B4 Wirkungsübersicht im aufgeklappten Filter
 
-Unter den Bedingungen der aufgeklappten Zusammenfassung (`SelBar`) steht eine Zeile je Ansicht, wie der
-Filter dort wirkt, jede klickbar:
+Unter den Bedingungen der aufgeklappten Zusammenfassung steht je Art der Wirkung eine Zeile: links die
+Ansichten (jede ein Verweis), rechts in einer Spalte, was der Filter dort tut. Ansichten, die gleich
+wirken, teilen sich eine Zeile; jede Zeile bleibt einzeilig, die Tafel ist dafür breiter (500 px):
 
-| Ansicht | Wirkung, wie sie dort steht |
+| Ansichten | Wirkung |
 |---|---|
-| Übersicht, Verlauf, Statistik | rechnen nur mit den gefilterten Personen |
-| Personen | zeigt sie als Liste (n) |
-| Vergleich | die gefilterten Personen sind Gruppe A |
-| Graph | schlägt Personen aus dem Filter vor; der Graph selbst zeigt alle |
-| Karte | zeigt nur ihre Ereignisse und Wanderungen |
-| Baum | zeigt alle, die übrigen grau |
-| Medien | nur Medien dieser Personen (n) |
-| Prüfen, Konsolidieren | zeigen immer alle: Fehler sollen nicht hinter einem Filter verschwinden |
+| Übersicht, Verlauf, Statistik | nur mit den Gefilterten |
+| Personen | als Liste (n) |
+| Medien | nur ihre Medien |
+| Vergleich | sie sind Gruppe A |
+| Graph | schlägt sie vor, zeigt alle |
+| Karte & Zeit | nur ihre Ereignisse und Wanderungen |
+| Baum | alle, die übrigen grau |
+| Nicht in: Prüfen, Konsolidieren, Anmerkungen | zeigen immer alle |
 
 Die Zeilen kommen aus einem Register neben `VIEW_NAME` (je Ansicht `filter: "only" | "grey" | "a" |
 "suggest" | "none"` und ein Satz), damit eine neue Ansicht ihre Wirkung mitbringt und sie hier nicht vergessen wird.

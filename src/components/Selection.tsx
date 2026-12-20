@@ -292,19 +292,39 @@ function useCount(n: number): number {
 function FilterReach({ close }: { close: () => void }) {
   const s = useApp();
   const n = selected().people.length;
-  const row = (v: View) => (
-    <button key={v} className={`reach ${s.view === v ? "on" : ""}`} onClick={() => (go(v), close())}>
-      <b>{t(VIEW_NAME[v])}</b>
-      <span>{v === "people" ? `${t(VIEW_FILTER[v][1])} (${fmt(n)})` : t(VIEW_FILTER[v][1])}</span>
-    </button>
-  );
   const views = VIEWS.filter((v) => s.demo || v !== "notes");
+  // Views that act alike share a line, each name a link: one line per way of acting keeps it short
+  const lines: [View[], string][] = [];
+  for (const v of views.filter(followsFilter)) {
+    const says = v === "people" ? `${t(VIEW_FILTER[v][1])} (${fmt(n)})` : t(VIEW_FILTER[v][1]);
+    const same = lines.find((l) => l[1] === says);
+    if (same) same[0].push(v);
+    else lines.push([[v], says]);
+  }
+  const names = (vs: View[]) =>
+    vs.map((v, i) => (
+      <span key={v}>
+        {i > 0 && ", "}
+        <button className={`lnk ${s.view === v ? "on" : ""}`} onClick={() => (go(v), close())}>
+          {t(VIEW_NAME[v])}
+        </button>
+      </span>
+    ));
+  const off = views.filter((v) => !followsFilter(v));
   return (
-    <div className="selp-reach">
+    <div className="selp-reach reach">
       <div className="selp-head">{t("Acts in")}</div>
-      {views.filter(followsFilter).map(row)}
+      {lines.map(([vs, says]) => (
+        <div key={says} className="rl">
+          <b>{names(vs)}</b>
+          <span title={says}>{says}</span>
+        </div>
+      ))}
       <div className="selp-head">{t("Not in")}</div>
-      {views.filter((v) => !followsFilter(v)).map(row)}
+      <div className="rl">
+        <b>{names(off)}</b>
+        <span>{t("show everybody")}</span>
+      </div>
     </div>
   );
 }
