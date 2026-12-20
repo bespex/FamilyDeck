@@ -71,7 +71,7 @@ Was beim Färben wegfällt, ist auf dieser Leinwand nicht mehr zu haben; die Kop
 |---|---|---|---|---|---|
 | Nachname | K | K | ✓ | ✓ | Die Hauptfrage auf beiden Leinwänden: wo lebte der Name, wo steht er im Baum. Ortsangabe „Häufigster Nachname hier“ entfällt dafür (Abschnitt 4). |
 | Vorname | ✓ | ✓ | · | ✓ | Baum: Namenstraditionen, der älteste Sohn heißt wie der Großvater. Auf der Karte zu viele Werte je Ort. |
-| Geschlecht | K | K | · | · | Jeder Ort und jede Zeile ist etwa halb und halb; Thema des Vergleichs. |
+| Geschlecht | K | K | · | ✓ | Karte: jeder Ort etwa halb und halb. Baum: angeboten (Nutzer), hilft beim Lesen der Paare. |
 | Beruf | K | K | ✓ | ✓ | Karte: Berufe einer Gegend (Bergleute, Weber). Baum: Berufe, die in Linien weitergehen. |
 | Forschungsstand | K | K | ✓ | ✓ | Baum: wo ist offen, wo belegt. Karte: an welchen Orten die Forschung dünn ist. Skala Bewertung. |
 | Lebend | ✓ | ✓ | ✓ | · | Karte: wo heute noch Verwandte leben. Im Baum stehen die Lebenden ohnehin unten. |
@@ -196,12 +196,12 @@ mit einem Ereignis an diesen Orten ein; die Kopfleiste bietet sie nicht an.
 | Filtern, Karte | 68 + 11 | 55 + 5, dazu „Gebiet aufziehen“ und der Hinweis auf die Kopfleiste | keine Frage ganz |
 | Filtern, Baum | 68 | 55, dazu der Hinweis auf die Kopfleiste | keine Frage ganz |
 | Einfärben, Karte | 68 + 11 | 27 + 6 | Wie ist der Baum gebaut? |
-| Einfärben, Baum | 68 | 36 | keine Frage ganz |
+| Einfärben, Baum | 68 | 37 | keine Frage ganz |
 
 Beim Filtern fallen die neun Eigenschaften der Kopfleiste weg und drei, die eine andere schon fragt.
 Die Liste bleibt lang; kurz wird sie durch die Gruppen nach Fragen, die zugeklappt sind, und die Suche.
 Beim Einfärben fallen nach dem gelockerten Maßstab vor allem weg: was Ort, Kreisgröße, Zeitschieber
-oder die Lage im Baum schon zeigen; Geburts- und Sterbeort (zu viele Werte); Geschlecht; Doppeltes
+oder die Lage im Baum schon zeigen; Geburts- und Sterbeort (zu viele Werte); Geschlecht auf der Karte; Doppeltes
 (Kilometer zwischen Geburt und Tod, An einem Ort geblieben, Zahl der Ehen, Ohne Geburtsdatum);
 Technisches (Ein Ort ohne Koordinaten, Kilometer zum nächsten Ort, Name an zweiter Stelle). Die Zählung
 folgt den Tabellen in Abschnitt 3 und 4.
@@ -260,11 +260,33 @@ nicht. Künftig hat jede Färbung eine von fünf Skalen:
 
 1. ~~Volle Liste auf Wunsch~~: entfällt. Die Filter-Tafel bietet fast alles an, die Färbe-Listen sind
    großzügig.
-2. **Geschlecht im Baum färben:** gestrichen, weil es sich nicht über Familien und Zeit verteilt. Wer es
-   gewohnt ist (viele Programme färben Männer und Frauen), vermisst es vielleicht.
+2. ~~Geschlecht im Baum färben~~: entschieden, wird angeboten (Nutzer, 2026-12-20). Viele Programme färben
+   Männer und Frauen; im Baum hilft es beim Lesen der Paare.
 3. ~~Geburtsjahr im Baum~~: nach dem gelockerten Maßstab angeboten.
-4. **Töne des Verlaufs:** aus vorhandenen Rollen gemischt (`info` nach `warn`) oder zwei neue Rollen im
-   be spex kit. Vorschlag: erst mischen und in den Themen ansehen, das kit nur ändern, wenn es nicht
-   trägt.
-5. **Befunde der Prüfung:** bleiben Kategorien (je Art des Befunds ein Ton). Als Bewertung bräuchten sie
-   eine Schwere je Befund, die es noch nicht gibt.
+4. ~~Töne des Verlaufs~~: entschieden (Nutzer): erst aus vorhandenen Rollen mischen (`info` nach `warn`)
+   und in den Themen ansehen; das be spex kit nur ändern, wenn es nicht trägt.
+5. **Befunde der Prüfung: nach Art oder nach Schwere färben?**
+
+   *Was es heute gibt:* „Prüfen“ kennt 19 Arten von Befunden, etwa „Tod vor der Geburt“, „Jahr in der
+   Zukunft“, „Eigener Vorfahr“, „Heiratsalter“, „Älter als 100 Jahre“, „Geburten zu kurz nacheinander“,
+   „Weit weg von den Geschwistern geboren“. Die Eigenschaft „Befunde der Prüfung“ färbt nach der *Art*:
+   die sechs häufigsten Arten je ein Ton, der Rest „andere Werte“, wer keinen Befund hat, grau. Hat eine
+   Person mehrere Befunde, zählt der erste.
+
+   *Das Problem:* Die Arten sagen nicht, wie schlimm es ist. Manche Befunde sind sicher falsch (Tod vor
+   der Geburt, Jahr in der Zukunft, eigener Vorfahr, Heirat nach dem Tod), andere nur ungewöhnlich (älter
+   als 100, Mutter mit 45). Oft steckt beides in derselben Art: „Heiratsalter“ meldet „vor der eigenen
+   Geburt geheiratet“ (unmöglich), „mit 12 geheiratet: ein Datum falsch?“ (wohl falsch) und „mit 15
+   geheiratet“ (auffällig). Die Texte der Befunde unterscheiden das schon, eine Angabe dafür gibt es
+   nicht. Rot, gelb, grün nach der Art wäre deshalb falsch.
+
+   *Was zu entscheiden ist:*
+
+   | Weg | Was man sieht | Aufwand |
+   |---|---|---|
+   | **A** Nur nach Art (wie heute) | Welche Art von Fehler wo liegt; bei mehr als sechs Arten verschwimmt der Rest in „andere“ | keiner |
+   | **B** Nur nach Schwere | rot *sicher falsch*, gelb *wohl falsch*, grün *auffällig*, grau ohne Befund; bei mehreren Befunden zählt der schwerste | jeder Befund bekommt beim Erzeugen eine Schwere (in `review.ts`, etwa 25 Stellen); „Prüfen“ kann danach auch sortieren |
+   | **C** Beides als zwei Eigenschaften | „Befunde der Prüfung“ nach Art und „Schwere der Befunde“ als Bewertung | wie B, eine Eigenschaft mehr |
+
+   Vorschlag **C**: Die Schwere zeigt auf einen Blick, wo sich wirklich Fehler häufen; die Art hilft
+   beim Abarbeiten einer Sorte. Die Schwere nützt auch in „Prüfen“ selbst.

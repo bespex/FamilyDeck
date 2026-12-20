@@ -237,7 +237,7 @@
 
 ### Weitere
 - I25 Leinwände: nur nützliche Eigenschaften je Tafel
-  - Einfärben auf Karte und Baum bietet nur an, was dort etwas zeigt (27 und 36 statt 68); Filtern
+  - Einfärben auf Karte und Baum bietet nur an, was dort etwas zeigt (27 und 37 statt 68); Filtern
     lässt aus, was die Kopfleiste 1:1 anbietet, mit Hinweis. Wartet auf Freigabe der Bewertung.
   - Farbskalen beim Einfärben: Verlauf mit zwei Tönen, Bewertung rot, gelb, grün.
   - Siehe: docs/leinwand-kriterien.md
