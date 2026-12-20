@@ -135,8 +135,8 @@ export interface Data {
   MOVES: GenMove[];
   /** The same by person. */
   MOVE_OF: Record<string, GenMove>;
-  /** Every change of place between two stations of a life, weddings included: the map's arcs when
-   *  "stations" are asked for. */
+  /** Every change of place between two stations of a life, a wedding not counted: the map's arcs.
+   *  A wedding at the bride's place, often the only one there, made a way there and back for nothing. */
   TRIPS: Move[];
   /** The middle of provinces and countries, by "province:X" and "country:X" (latitude, longitude). */
   centres?: Record<string, [number, number]>;
@@ -463,6 +463,7 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
 
     let prev: Ev | null = null;
     stations(p, PLACES).forEach((e) => {
+      if (e.t === "MARR") return;
       if (prev && prev.pl !== e.pl) TRIPS.push({ p: p.id, from: prev.pl!, to: e.pl!, y: e.y! });
       prev = e;
     });

@@ -151,7 +151,8 @@ test("map of each decade: one pass gives what one map per decade gives", () => {
     arcs: m.arcs.map((a) => `${m.spots[a.from].id}>${m.spots[a.to].id}:${a.n}:${a.moves}`).sort(),
     withPlace: m.withPlace, onMap: m.onMap, years: m.years,
   });
-  decades.forEach((y, i) => expect(shape(fast[i])).toEqual(shape(mapData(d, d.P, { kinds: null, window: [y, y + 9] }))));
+  // The decades of "Verlauf" draw the moves of the generations (D44), the map the stations (D52)
+  decades.forEach((y, i) => expect(shape(fast[i])).toEqual(shape(mapData(d, d.P, { kinds: null, window: [y, y + 9], moves: d.MOVES }))));
   // Some decade has moves, or the comparison says little
   expect(fast.some((m) => m.arcs.length)).toBe(true);
 });

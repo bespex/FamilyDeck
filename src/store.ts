@@ -134,9 +134,6 @@ export interface MapState {
   arcs: 0 | 1 | 2 | 3 | 4;
   /** The level W switches back on to. */
   arcsLast: 1 | 2 | 3 | 4;
-  /** The arcs follow every station of a life, weddings included, instead of the moves of the
-   *  generations (src/centre.ts, D44). */
-  stations?: boolean;
   /** What the arcs are gathered by (src/map/bundle.ts). */
   bundle: "place" | "room" | "province" | "country";
   places: boolean;

@@ -2,6 +2,9 @@
 
 ## Unveröffentlicht
 
+- **Karte: Wanderungen aus den Stationen eines Lebens.** Die Bögen zeigen jetzt jeden Ortswechsel einer Person,
+  ohne den Weg zur Hochzeit; so erscheinen auch Flucht und Vertreibung, die bei den Umzügen der Generationen
+  oft fehlten. Der Schalter dafür entfällt. Ändert man den Filter, bleibt der Kartenausschnitt stehen.
 - **Rückmeldung beim Filtern:** Wer etwa auf der Karte „Eingrenzen“ wählt, sieht das Zeichen der Bedingung in
   den Filter oben fliegen und die Zahl sich ändern. Eine kurze Meldung sagt, was gefiltert ist, und bietet
   „Als Liste zeigen“, „Wo wirkt das?“ und „Zurück“. In der Navigation leuchten dabei die Ansichten auf,

@@ -133,7 +133,7 @@ export interface Ways {
   hidden: number;
 }
 
-export function bundled(d: Data, ids: Set<string>, by: Level, ask: { window: [number, number] | null; stations?: boolean }): Ways {
+export function bundled(d: Data, ids: Set<string>, by: Level, ask: { window: [number, number] | null }): Ways {
   const ends: End[] = [], at = new Map<string, number>(), arcs = new Map<string, Arc>(), who = new Map<string, Set<string>>();
   const inside = new Set<string>(), unknown = new Set<string>();
   let hidden = 0;
@@ -144,7 +144,7 @@ export function bundled(d: Data, ids: Set<string>, by: Level, ask: { window: [nu
     at.set(a.key, i);
     return i;
   };
-  for (const m of ask.stations ? d.TRIPS : d.MOVES) {
+  for (const m of d.TRIPS) {
     if (!ids.has(m.p) || (ask.window && (m.y < ask.window[0] || m.y > ask.window[1]))) continue;
     const e = endsOf(d, m.from, m.to, by);
     if (e === "inside") inside.add(m.p), hidden++;

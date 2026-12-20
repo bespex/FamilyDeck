@@ -66,7 +66,7 @@ export function MapCanvas() {
   const y = Math.max(span[0], Math.min(m.y, Math.max(span[0], span[1] - m.span + 1)));
   const win: [number, number] | null = m.whole ? null : [y, y + m.span - 1];
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const md = useMemo(() => mapData(d, people, { kinds: m.kind === "all" ? null : new Set([m.kind]), window: win, cat: shown.crit ? shown.cat : null, cats: shown.cats.length, stations: m.stations }), [rev, people, m.kind, m.whole, y, m.span, shown, m.stations]);
+  const md = useMemo(() => mapData(d, people, { kinds: m.kind === "all" ? null : new Set([m.kind]), window: win, cat: shown.crit ? shown.cat : null, cats: shown.cats.length }), [rev, people, m.kind, m.whole, y, m.span, shown]);
   // ---- A fact about the places instead of a property of the people: the whole circle in one colour ----
   const fact = PLACE_FACTS.find((f) => f.id === m.fact);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -80,7 +80,7 @@ export function MapCanvas() {
   // ---- The moves, by place or gathered by area (src/map/bundle.ts) ----
   const by = bundleNow(d, m.bundle), can = bundlesOf(d);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const areas = useMemo(() => (by === "place" ? null : bundled(d, new Set(people.map((p) => p.id)), by, { window: win, stations: m.stations })), [rev, people, by, m.whole, y, m.span, m.stations]);
+  const areas = useMemo(() => (by === "place" ? null : bundled(d, new Set(people.map((p) => p.id)), by, { window: win })), [rev, people, by, m.whole, y, m.span]);
   const arcs = areas?.arcs ?? md.arcs, ends = areas?.ends ?? md.spots;
   const moved = arcs.reduce((a, b) => a + b.moves, 0);
   const share = md.withPlace ? Math.round((md.onMap / md.withPlace) * 100) : 100;
@@ -170,15 +170,8 @@ export function MapCanvas() {
   };
   // Once per project: switching between curated and original places reads the data anew, but the
   // window should stay where it is
-  // A new filter is a new question: the map goes to where its people lived. Not for a look ahead
-  // from the panel, which would make the map jump under the pointer.
-  const asked = useRef(s.sel);
-  useEffect(() => {
-    if (asked.current === s.sel) return;
-    asked.current = s.sel;
-    if (all.spots.length) fit(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.sel, all]);
+  // A change of the conditions leaves the window where it is: one looks at a part of the map and
+  // wants to see what the filter does there; "0" brings everybody into view.
   const fitted = useRef<unknown>(null);
   useEffect(() => {
     if (fitted.current === s.project || !all.spots.length) return;
@@ -465,10 +458,6 @@ export function MapCanvas() {
             />
           </QGroup>
           {by === "room" && <RoomSize />}
-          <QGroup title="Which moves" note="Generations: from where the parents lived to where the person lived; a wedding elsewhere is no move. Stations: every change of place in a life, weddings included.">
-            <QRow on={!m.stations} title="Moves of the generations" hint="From the parents' centre of life to the person's own" run={() => set({ stations: false })} />
-            <QRow on={!!m.stations} title="Stations of a life" hint="Every change of place between two events, weddings included" run={() => set({ stations: true })} />
-          </QGroup>
         </Quick>
         <label className="tsel" title={t("Which events the map shows")}>
           <select value={m.kind} onChange={(e) => set({ kind: e.target.value })}>

@@ -80,8 +80,6 @@ export interface MapAsk {
   /** Per person (by its index in `d.P`) the category it is coloured by, and how many there are. */
   cat?: Uint8Array | null;
   cats?: number;
-  /** Arcs from every station of a life (`d.TRIPS`) instead of the moves of the generations. */
-  stations?: boolean;
   /** Who the moves may belong to, where `people` is only a part of them (the people with an event
    *  in a decade, `mapDecades`); default the people given. */
   ids?: Set<string>;
@@ -129,9 +127,9 @@ export function mapData(d: Data, people: Person[], ask: MapAsk): MapData {
   }
   spots.forEach((s, i) => (s.people = seen[i].size));
   const arcs = new Map<string, Arc>(), who = new Map<string, Set<string>>();
-  // The moves of the generations by default: from the parents' centre of life to the person's own
-  // (D44); a wedding elsewhere makes none. The stations of a life only when asked for
-  for (const m of ask.moves ?? (ask.stations ? d.TRIPS : d.MOVES)) {
+  // Every change of place in a life, a wedding not counted (D52): the moves of the generations
+  // (D44) left out whoever had no parents in the file, and a family that fled together made none
+  for (const m of ask.moves ?? d.TRIPS) {
     if (!ids.has(m.p) || (ask.window && (m.y < ask.window[0] || m.y > ask.window[1]))) continue;
     // A move between places the map does not show (another kind of event, no coordinates) has no ends
     const a = at.get(m.from), b = at.get(m.to);

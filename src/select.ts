@@ -94,8 +94,8 @@ const has = (ids: Set<string>, id: string | null) => id != null && ids.has(id);
 // Who made which move, read once per project: asked for everybody at every change of the selection
 const tripsOf = new Map<string, { moves: unknown; out: Map<string, Set<string>> }>();
 function trips(by: "place" | "room" | "province" | "country") {
-  // The arcs the map draws now: the moves of the generations, or the stations of a life
-  const MOVES = get().map.stations ? data().TRIPS : data().MOVES;
+  // The arcs the map draws: the stations of a life
+  const MOVES = data().TRIPS;
   let had = tripsOf.get(by);
   if (had?.moves !== MOVES) {
     const d = data();

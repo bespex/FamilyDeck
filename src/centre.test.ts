@@ -31,8 +31,8 @@ test("centre: a wedding in the bride's village with the children born at home is
   // He stayed; she moved from her parents' village to his
   expect(d.MOVE_OF[jan.id]).toBeUndefined();
   expect(d.MOVE_OF[gesche.id]).toMatchObject({ from: hers, to: his, start: "parents", by: "children" });
-  // The stations still know the wedding
-  expect(d.TRIPS.some((m) => m.p === jan.id && m.to === hers)).toBe(true);
+  // The map's stations of a life make no way to the wedding and back either (D52)
+  expect(d.TRIPS.some((m) => m.p === jan.id && (m.to === hers || m.from === hers))).toBe(false);
 });
 
 test("centre: a wedding alone places a person, but makes no move", () => {

@@ -37,10 +37,12 @@ Projektion ist Web-Mercator (`src/map/project.ts`), damit die Kachel-Ebene decku
 - **Orte als Kreise:** die Fläche wächst mit der Zahl der Ereignisse dort. Die Kreise behalten beim Zoomen
   ihre Größe auf dem Bildschirm, nur die Karte wächst. Namen stehen bei den größten Orten zuerst, jeder dort,
   wo noch kein anderer steht.
-- **Wanderungen als Bögen** der Generationen (D44, `Data.MOVES`): vom Lebensmittelpunkt der Eltern zum
-  eigenen (`docs/orte.md` Abschnitt 5); eine Heirat anderswo macht keinen Bogen. Im Knopf „Wanderungen“
-  lässt sich auf **Stationen eines Lebens** umschalten (`Data.TRIPS`, `MapState.stations`): jeder
-  Ortswechsel zwischen zwei datierten Ereignissen, Heiraten eingeschlossen. Die Bögen tragen eine kurze Spitze am Ziel. Die
+- **Wanderungen als Bögen** aus den **Stationen eines Lebens** (D52, `Data.TRIPS`): jeder Ortswechsel
+  zwischen zwei datierten Ereignissen einer Person; eine Heirat ist dabei keine Station, so macht die
+  Hochzeit im Dorf der Braut keinen Weg hin und zurück. Die Umzüge der Generationen (D44, `Data.MOVES`)
+  zeigten Fluchten und Vertreibungen oft gar nicht: wer keine Eltern in der Datei hat, zog nie, und eine
+  Familie, die zusammen ging, ebenso wenig. Übersicht, Verlauf und der Filter „Umzug“ rechnen weiter mit
+  den Generationen. Die Bögen tragen eine kurze Spitze am Ziel. Die
   Stärke hat vier Stufen nach der Zahl der Personen, die diesen Weg zogen (`arcStep` in `map/model.ts`):
   schwach für eine Person (ein Einzelfall), dünn für zwei bis vier, mittel ab fünf (ab da zählt die
   Statistik eine Wanderung als Aussage, `MIN_MOVE`), dick die stärksten zehn Prozent dieser Wege; gleiche
@@ -80,6 +82,8 @@ Projektion ist Web-Mercator (`src/map/project.ts`), damit die Kachel-Ebene decku
   liegt, den sein Text als nächsten nennt (`Place.near`).
 - **Ausschnitt beim Öffnen:** der Kasten um die Orte, ohne je ein Zwanzigstel der Ereignisse an jedem Rand;
   ein einzelner Auswanderer zieht den Ausschnitt so nicht über den Atlantik.
+  Ändern sich die Bedingungen des Filters, bleibt der Ausschnitt stehen (weder Zoom noch Verschiebung):
+  man sieht, was der Filter in dem Teil der Karte tut, den man gerade ansieht; `0` holt alle Orte herein.
 
 ## 3. Einfärben und Filtern wie im Baum
 
