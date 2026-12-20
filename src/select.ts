@@ -403,7 +403,7 @@ function changeOf(prev: Sel, next: Sel, o: SelOrigin): SelFx | null {
   if (!get().people) return null;
   const crit = Object.keys(next.crit ?? {}).find((id) => JSON.stringify(next.crit?.[id]) !== JSON.stringify(prev.crit?.[id])) ?? null;
   const key = crit ? null : ((keys(next).find((k) => JSON.stringify(next[k]) !== JSON.stringify(prev[k])) as SelKey | undefined) ?? null);
-  return { n: ++fxN, origin: o, before: selected(prev).people.length, after: selected(next).people.length, key, crit };
+  return { n: ++fxN, at: Date.now(), origin: o, before: selected(prev).people.length, after: selected(next).people.length, key, crit };
 }
 
 /** How a view follows the filter (docs/filter-rueckmeldung.md, B4): it counts only the filtered

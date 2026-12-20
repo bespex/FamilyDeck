@@ -171,7 +171,7 @@ export function FilterFx() {
       {line && <div className="fxl">{line}</div>}
       {first && (
         <p className="fxfirst">
-          {t("This is the filter. It holds in every view marked with the funnel until you reset it. A click here opens it, × resets it, Ctrl+Z takes back the last step.")}
+          {t("This is the filter. It holds in every view but Review and Consolidate until you reset it. A click here opens it, × resets it, Ctrl+Z takes back the last step.")}
         </p>
       )}
       {(acts || first) && (

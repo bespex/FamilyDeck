@@ -4,8 +4,8 @@
 
 - **Rückmeldung beim Filtern:** Wer etwa auf der Karte „Eingrenzen“ wählt, sieht das Zeichen der Bedingung in
   den Filter oben fliegen und die Zahl sich ändern. Eine kurze Meldung sagt, was gefiltert ist, und bietet
-  „Als Liste zeigen“, „Wo wirkt das?“ und „Zurück“. Die Ansichten, die dem Filter folgen, tragen in der
-  Navigation ein Trichterzeichen; jede Ansicht sagt oben, wie sie ihm folgt, „Prüfen“ und „Konsolidieren“,
+  „Als Liste zeigen“, „Wo wirkt das?“ und „Zurück“. In der Navigation leuchten dabei die Ansichten auf,
+  die dem Filter folgen; die Ausnahmen tragen einen durchgestrichenen Trichter. Jede Ansicht sagt oben, wie sie ihm folgt, „Prüfen“ und „Konsolidieren“,
   dass sie alle zeigen. Beim ersten Filter erklärt eine Blase, was der Filter ist.
 - **Wanderungen zusammenfassen:** Auf der Karte verbinden die Bögen wahlweise Orte, Räume, Provinzen oder
   Länder (Menü „Wanderungen“, Vorgabe Räume). Viele einzelne Wege werden so zu wenigen Strömen, etwa

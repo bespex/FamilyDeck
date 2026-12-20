@@ -19,7 +19,7 @@ import {
   Menu as MenuIcon,
   TriangleAlert,
   Users,
-  type LucideIcon, Combine, Filter } from "lucide-react";
+  type LucideIcon, Combine, FunnelX } from "lucide-react";
 import { go, openFolder } from "../actions";
 import { SelBar } from "./Selection";
 import { WindowChip } from "./TimeWindow";
@@ -129,12 +129,17 @@ export function Side() {
   const off = (v: View) => (v === "tree" && s.people && treeTooLarge(data()) ? t("Too many people for the tree: {n}, it is offered up to {max}", { n: fmt(data().P.length), max: fmt(TREE_MAX) }) : null);
   const canvas = CANVAS_VIEWS.includes(s.view);
   const open = canvas ? s.canvasSide : s.sideOpen;
-  // B3 (docs/filter-rueckmeldung.md): the views that follow a set filter carry the funnel; a change
-  // lights them once from top to bottom. The time bar is a filter of its own, seen where it is dragged
+  // B3 (docs/filter-rueckmeldung.md): most views follow the filter, so a sign on them says nothing.
+  // Marked for good are the exceptions, which show everybody; a change lights the views it reaches
+  // once, from top to bottom. The time bar is a filter of its own, seen where it is dragged
   const filtered = s.people && Object.keys(s.sel).length > 0;
-  const sweep = s.selFx && s.selFx.origin !== "time" ? s.selFx.n : 0;
+  const fx = s.selFx && s.selFx.origin !== "time" && Date.now() - s.selFx.at < 1500 ? s.selFx : null;
   let order = 0;
-  const funnel = (v: View, on: boolean) => (on && filtered && followsFilter(v) ? <Filter key={sweep} className="fmark" size={11} style={{ "--i": order++ } as CSSProperties} aria-label={t("Follows the filter")} /> : null);
+  const funnel = (v: View, on: boolean) => {
+    if (!on || !filtered) return null;
+    if (!followsFilter(v)) return <FunnelX className="fmark" size={12} aria-label={t("Shows everybody: the filter does not hold here")} />;
+    return fx ? <i key={fx.n} className="fxlit" style={{ "--i": order++ } as CSSProperties} /> : null;
+  };
   const fold = () => update(canvas ? { canvasSide: !open } : { sideOpen: !open });
   // Folded: a strip with the signs of the views, so changing the view stays one click
   if (!open)
@@ -158,7 +163,7 @@ export function Side() {
                 const Icon = VIEW_ICON[v];
                 const why = off(v);
                 return (
-                  <button key={v} className={`ib ng${i + 1} ${s.view === v && p ? "on" : ""} ${why ? "off" : ""}`} disabled={!p} onClick={() => p && go(v)} title={why ? `${t(VIEW_NAME[v])} · ${why}` : `${t(VIEW_NAME[v])}${keyOf(v)}${filtered && followsFilter(v) ? ` · ${t("Follows the filter")}` : ""}`}>
+                  <button key={v} className={`ib ng${i + 1} ${s.view === v && p ? "on" : ""} ${why ? "off" : ""}`} disabled={!p} onClick={() => p && go(v)} title={why ? `${t(VIEW_NAME[v])} · ${why}` : `${t(VIEW_NAME[v])}${keyOf(v)}${filtered && !followsFilter(v) ? ` · ${t("Shows everybody: the filter does not hold here")}` : ""}`}>
                     <Icon size={16} />
                     {funnel(v, !why)}
                   </button>
@@ -226,7 +231,7 @@ export function Side() {
                 disabled={!p}
                 // A view still to come in a project with people (annotations): hidden with the planned
                 data-plan={planned && s.people ? `${t(VIEW_NAME[v])} · ${t("planned")}` : undefined}
-                title={why ? `${t(VIEW_NAME[v])} · ${why}` : `${t(VIEW_NAME[v])}${keyOf(v)}${planned ? " · " + t("planned") : ""}`}
+                title={why ? `${t(VIEW_NAME[v])} · ${why}` : `${t(VIEW_NAME[v])}${keyOf(v)}${planned ? " · " + t("planned") : ""}${filtered && !followsFilter(v) ? ` · ${t("Shows everybody: the filter does not hold here")}` : ""}`}
               >
                 <Icon size={16} />
                 <span className="l" style={planned || why ? { color: "var(--sx-ink-2)" } : undefined}>

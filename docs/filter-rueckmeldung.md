@@ -68,11 +68,13 @@ Unter der Kopfleiste, an der Zusammenfassung angesetzt, erscheint eine schmale S
 
 ### B3 Merkmal in der Navigation
 
-Solange ein Filter gesetzt ist, tragen in der Leiste links die Ansichten, die ihm folgen, ein kleines
-Trichterzeichen neben dem Namen; „Personen“ zeigt die gefilterte Zahl (wie heute). Beim Setzen leuchten
-diese Zeichen einmal nacheinander von oben nach unten auf (ein Lauf, 600 ms): Man sieht auf einen
-Blick, welche Ansichten jetzt anders rechnen. Ansichten, die dem Filter nicht folgen, bleiben ohne
-Zeichen.
+Fast alle Ansichten folgen dem Filter; ein Zeichen an jeder sagte nichts (Rückmeldung des Nutzers nach
+dem ersten Bau). Darum trägt dauerhaft nur die Ausnahme ein Zeichen: Solange ein Filter gesetzt ist,
+haben „Prüfen“, „Konsolidieren“ und „Anmerkungen“ einen durchgestrichenen Trichter, der Tooltip sagt
+„Zeigt alle: der Filter gilt hier nicht“. „Personen“ zeigt die gefilterte Zahl (wie heute). Beim Setzen
+leuchten die Zeilen der Ansichten, die dem Filter folgen, einmal nacheinander von oben nach unten auf
+(ein Lauf, unter einer Sekunde) und tragen danach nichts: Man sieht im Moment der Änderung, welche
+Ansichten jetzt anders rechnen.
 
 ### B4 Wirkungsübersicht im aufgeklappten Filter
 
@@ -110,7 +112,7 @@ Die Zeilen kommen aus einem Register neben `VIEW_NAME` (je Ansicht `filter: "onl
 Beim ersten Filter in einer Installation (und wieder, wenn „Bedienhinweise zeigen“ neu eingeschaltet
 wird) hängt an der Zusammenfassung zusätzlich eine größere Blase mit drei Sätzen:
 
-> Das ist der Filter. Er gilt in allen Ansichten mit dem Trichterzeichen, bis du ihn zurücksetzt.
+> Das ist der Filter. Er gilt in allen Ansichten außer „Prüfen“ und „Konsolidieren“, bis du ihn zurücksetzt.
 > Hier klappst du ihn auf, × setzt ihn zurück, Strg+Z nimmt den letzten Schritt zurück.
 
 „Verstanden“ schließt sie für immer (eine Einstellung `seen.filter`). Das spätere Tutorial nutzt dieselbe
@@ -152,7 +154,7 @@ Hinweis beim ersten Mal kommt jetzt, als erster Baustein des Tutorials.
   geänderte Bedingung. Darauf antworten alle Bausteine.
 - B1, B2, B6: `components/FilterFx.tsx` (Flug mit der Web Animations API, Quittung, erstes Mal; gelesen
   wird `seenFilter` aus den Einstellungen, „Bedienhinweise zeigen“ setzt es zurück).
-- B3: Trichterzeichen in `Side` (`Frame.tsx`), Lauf über CSS-Verzögerung je Zeile.
+- B3: durchgestrichener Trichter bei den Ausnahmen und Aufleuchten der übrigen in `Side` (`Frame.tsx`), Lauf über CSS-Verzögerung je Zeile; `selFx.at`, damit eine später geöffnete Leiste nicht nachleuchtet.
 - B4: `FilterReach` in `Selection.tsx`, aus dem Register `VIEW_FILTER` (`select.ts`).
 - B5: `FilterBand` in `FilterFx.tsx` über dem Inhalt jeder Ansicht außer den Leinwänden; die Fußzeile
   des Baums nennt die grauen, die der Karte die Personen im Filter.

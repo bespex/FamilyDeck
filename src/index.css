@@ -1128,12 +1128,13 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .fxnote.first { max-width: min(400px, 80vw); border-color: var(--sx-accent) }
 .fxnote .fxfirst { margin: 2px 0 0; color: var(--sx-ink-2); line-height: 1.45; white-space: normal }
 @keyframes fxin { from { opacity: 0; translate: 0 -4px } }
-/* B3: the views that follow the filter carry the funnel and light once in turn */
-#side .fmark { flex: none; color: var(--sx-accent); margin-left: auto; animation: fxsweep .5s ease-out both; animation-delay: calc(var(--i, 0) * 70ms) }
+/* B3: the exceptions carry a crossed funnel for good; a change lights the views it reaches once */
+#side .fmark { flex: none; color: var(--sx-ink-3); margin-left: auto }
 #side .row .fmark + .k { margin-left: 6px }
-.nstrip .ib { position: relative }
-.nstrip .ib .fmark { position: absolute; right: 1px; bottom: 1px; width: 9px; height: 9px; margin: 0 }
-@keyframes fxsweep { 0% { transform: scale(1); filter: none } 35% { transform: scale(1.7); color: var(--sx-accent) } 100% { transform: scale(1) } }
+#side .row, .nstrip .ib { position: relative; isolation: isolate }
+.nstrip .ib .fmark { position: absolute; right: 0; bottom: 0; width: 10px; height: 10px; margin: 0 }
+#side .fxlit { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: var(--sx-accent-soft); opacity: 0; animation: fxlit .7s ease-out; animation-delay: calc(var(--i, 0) * 60ms) }
+@keyframes fxlit { 0% { opacity: 0 } 25% { opacity: 1; box-shadow: inset 2px 0 0 var(--sx-accent) } 100% { opacity: 0 } }
 /* B4: where it acts, in the opened filter */
 .selp-reach { display: flex; flex-direction: column; gap: 1px; border-top: 1px solid var(--kd-sep, var(--kd-line)); padding-top: 8px }
 .selp-reach .selp-head { margin: 4px 0 3px }
@@ -1150,5 +1151,6 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .fband .sp { flex: 1 }
 .fband.none { background: none; color: var(--sx-ink-3) }
 @media (prefers-reduced-motion: reduce) {
-  .selsum.fxglow, .selsum.fxglow .of, #side .fmark, .fxnote { animation-duration: 1ms }
+  .selsum.fxglow, .selsum.fxglow .of, .fxnote { animation-duration: 1ms }
+  #side .fxlit { animation: none }
 }

@@ -51,6 +51,8 @@ export type Inspect = { type: "media"; id: number } | { type: "person"; id: stri
 export type SelOrigin = "outside" | "bar" | "group" | "time" | "undo" | "reset";
 export interface SelFx {
   n: number;
+  /** When, so that a view opened later does not answer an old change. */
+  at: number;
   origin: SelOrigin;
   before: number;
   after: number;
