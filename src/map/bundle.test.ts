@@ -97,6 +97,6 @@ test("a room whose main place is gone is named after its busiest place, never by
     people: [["Ostdorf", "Westdorf"], ["Westdorf", "Westdorf"]].map(([a, b], i) => ({ id: `q${i}`, xref: `@I${i}@`, sex: "M", given: "X", surname: "Y", childOf: [], partnerIn: [], tags: [], media: 0, citations: 0, events: [ev("birth", 1840, a), ev("death", 1900, b)] })),
     families: [], places: [place("Ostdorf", north, [53, 8], gone), place("Westdorf", north, [53.01, 8.01], gone)],
   });
-  expect(x.PLACES.Ostdorf.levels.room).toBe("~ Westdorf");
-  expect(Object.values(x.PLACES).some((p) => Object.values(p.levels).some((n) => n?.includes(gone)))).toBe(false);
+  expect(x.PLACES.Ostdorf.levels?.room).toBe("~ Westdorf");
+  expect(Object.values(x.PLACES).some((p) => Object.values(p.levels ?? {}).some((n) => n?.includes(gone)))).toBe(false);
 });
