@@ -234,7 +234,7 @@ nicht. Künftig hat jede Färbung eine von fünf Skalen:
   `rate`); ohne Angabe gilt wie heute Kategorien, Verlauf oder Markierung nach der Art. `canvas/show.ts`
   mischt die Farben je Skala, die Legende der Färbe-Tafel zeichnet das Band.
 - Eine kleine Zeile am Ende jeder Liste, „Alle Eigenschaften …“, klappt die volle Liste auf, für den
-  seltenen Fall. Offen, ob es sie braucht (Abschnitt 7).
+  seltenen Fall. Offen, ob es sie braucht (Abschnitt 8).
 
 ## 8. Offene Punkte
 
