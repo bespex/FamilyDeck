@@ -155,7 +155,8 @@ export function QSeg<K extends string>({ value, options, pick }: { value: K; opt
 
 /** One choice of the quick settings: a tick, what it is called, and a line on what it does.
  *  `k` is the key that switches it without the menu. */
-export function QRow({ on, off, title, hint, k, run }: { on: boolean; off?: boolean; title: string; hint: string; k?: string; run: () => void }) {
+/** `count`: a number to the row, right-aligned in its own column like the years of the person search. */
+export function QRow({ on, off, title, hint, k, count, run }: { on: boolean; off?: boolean; title: string; hint: string; k?: string; count?: string; run: () => void }) {
   return (
     <button className={`qrow ${on ? "on" : ""}`} disabled={off} onClick={run} title={hint ? t(hint) : undefined}>
       <Check size={14} />
@@ -165,6 +166,7 @@ export function QRow({ on, off, title, hint, k, run }: { on: boolean; off?: bool
           {k && <kbd>{k}</kbd>}
         </b>
       </span>
+      {count != null && <i className="qn">{count}</i>}
     </button>
   );
 }

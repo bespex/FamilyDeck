@@ -497,9 +497,9 @@ export function MapCanvas() {
             <i />
             <Quick left title="Which events the map shows" label={m.kind === "all" ? "All events" : evName({ t: m.kind })} icon={<CalendarDays size={16} />}>
               <QGroup title="Which events the map shows">
-                <QRow on={m.kind === "all"} title="All events" hint="" run={() => set({ kind: "all" })} />
+                <QRow on={m.kind === "all"} title="All events" hint="" count={fmt(all.kinds.reduce((sum, [, n]) => sum + n, 0))} run={() => set({ kind: "all" })} />
                 {all.kinds.map(([k, n]) => (
-                  <QRow key={k} on={m.kind === k} title={`${evName({ t: k })} · ${fmt(n)}`} hint="" run={() => set({ kind: k })} />
+                  <QRow key={k} on={m.kind === k} title={evName({ t: k })} hint="" count={fmt(n)} run={() => set({ kind: k })} />
                 ))}
               </QGroup>
             </Quick>
