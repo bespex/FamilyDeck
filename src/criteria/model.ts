@@ -70,6 +70,9 @@ export interface Criterion {
   /** Where the panels of the canvases offer it (docs/leinwand-kriterien.md): filtering (the same on
    *  both canvases, the filter holds everywhere), colouring on the map, colouring in the tree. */
   offer?: { filter: boolean; map: boolean; tree: boolean };
+  /** A figure coloured in fixed steps: the lower bounds of every step but the first (under the
+   *  first bound), so the legend covers every sensible value, not only those the data hold. */
+  breaks?: number[];
   /** A figure that rates: which end is good. Coloured red to green instead of as a run. */
   better?: "high" | "low";
   /** Categories that rate: per value from 0 (bad) to 1 (good). */

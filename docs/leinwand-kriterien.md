@@ -247,6 +247,14 @@ nicht. Künftig hat jede Färbung eine von fünf Skalen:
   (die bekannten Werte teilen den Kreis), im Baum werden sie fast so dunkel wie der Grund. Die Zahl in der
   Legende bleibt. Nicht betroffen ist „trifft nicht zu“: „die anderen“ bei Ja/Nein und was eine
   Eigenschaft eigens benennt („ohne Befund“, „der verbundene Baum“) sind Werte, keine fehlenden Angaben.
+- **Stufen einer Zahl** (`canvas/steps.ts`): Alter, Kinderzahl, Belege, Medien und Entfernungen haben
+  feste Stufen (`breaks` am Kriterium), die alle sinnvollen Werte abdecken, auch wenn die Daten nur
+  einen Teil enthalten: das Heiratsalter „unter 18“, 18–21, 22–25, 26–29, 30–39, „ab 40“; das erreichte
+  Alter 0, 1–4, 5–14, 15–39, 40–59, 60–79, „ab 80“. Leere Stufen stehen mit 0 in der Legende. Alle übrigen
+  Zahlen (Jahre, Jahre der Familie hier …) bekommen gleich breite Stufen mit runder Breite (1, 2, 5, 10,
+  20, 25, 50, 100 …) ab einer runden Zahl, etwa 1600–1699. Vorher teilte die Legende den Bereich der
+  Daten in fünf gleiche Teile; sie begann beim kleinsten Wert, und ein Ausreißer verschob alle Stufen
+  (Nutzer).
 - **Leere Fragen** stehen nicht in der Tafel (auf der Karte etwa „Wie ist der Baum gebaut?“ beim Färben).
 - **Gilt für beide Leinwände** und für die Ortsangaben der Karte (`diverging` in `map/facts.ts` ist die
   Skala „Zweiseitig“).

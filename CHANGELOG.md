@@ -14,6 +14,9 @@
   nicht mehr (zu selten je Ort), „Zahl der Geschwister“ entfällt.
 - **Einfärben erst mit dem Klick:** Der Zeiger auf einer Eigenschaft färbt die Leinwand nicht mehr vorab;
   Färbung und Legende erscheinen zusammen.
+- **Einfärben: sinnvolle Stufen.** Alter, Kinderzahl, Belege und Entfernungen färben in festen Stufen, die
+  alle sinnvollen Werte abdecken (Heiratsalter „unter 18“ bis „ab 40“); Jahre und andere Zahlen in runden
+  Stufen wie 1600–1699 statt fünf gleicher Teile zwischen kleinstem und größtem Wert.
 - **Behoben:** Die Liste unter „+ Filter“ in der Kopfleiste blieb unsichtbar, solange die Detailspalte
   zu war.
 - **Karte und Baum: Filtern links, Einfärben rechts.** Statt einer Tafel für beides gibt es zwei: links „Filtern“

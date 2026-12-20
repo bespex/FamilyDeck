@@ -277,6 +277,8 @@ export const de: Record<string, string> = {
   "Shows everybody: the filter does not hold here": "Zeigt alle: der Filter gilt hier nicht",
   "Acts in": "Wirkt in",
   "Not in": "Nicht in",
+  "{n} and more": "ab {n}",
+  "under {n}": "unter {n}",
   "Show again those not on record": "Die ohne Angabe wieder zeigen",
   "Step back: those not on record leave the pies on the map and recede in the tree, for every property. Not the same as “does not apply”.": "Zurücktreten lassen: Wer keine Angabe hat, fällt auf der Karte aus den Tortenstücken und tritt im Baum zurück, für jede Eigenschaft. Nicht dasselbe wie „trifft nicht zu“.",
   "How grave the findings are": "Schwere der Befunde",

@@ -1,6 +1,7 @@
 // What can be said about a place, not about a person (docs/karte.md section 6): the map colours
 // its circles by one of these. A register like that of the properties of people (`src/criteria`),
 // with one value per place on the map. Pure.
+import { numSteps, stepOf } from "../canvas/steps";
 import type { Data, Person } from "../data";
 import type { MapData } from "./model";
 import { km } from "./project";
@@ -118,7 +119,7 @@ export function tonesOf(fact: PlaceFact, c: PlaceCtx, words: { yes: string; no: 
   const values = Array.from({ length: n }, (_, i) => fact.num!(i, c));
   const given = values.filter((v): v is number => v != null);
   if (!given.length) return { tone, tones: [] };
-  const lo = Math.min(...given), hi = Math.max(...given), STEPS = 5;
+  const lo = Math.min(...given), hi = Math.max(...given);
   const tones: Tone[] = [];
   if (fact.diverging) {
     // Two steps away, two steps in, and the middle for those in balance
@@ -128,12 +129,10 @@ export function tonesOf(fact: PlaceFact, c: PlaceCtx, words: { yes: string; no: 
     const ranges = edges.filter(([a, b]) => a <= b);
     values.forEach((v, i) => v != null && tones[(tone[i] = ranges.findIndex(([a, b]) => v >= a && v <= b))].n++);
   } else {
-    const width = Math.max(1, Math.ceil((hi - lo + 1) / STEPS));
-    for (let k = 0; k < STEPS && lo + k * width <= hi; k++) {
-      const a = lo + k * width, b = Math.min(hi, a + width - 1);
-      tones.push({ label: a === b ? `${a}` : `${a}–${b}`, n: 0, at: STEPS > 1 ? k / (STEPS - 1) : 1 });
-    }
-    values.forEach((v, i) => v != null && tones[(tone[i] = Math.min(tones.length - 1, Math.floor((v - lo) / width)))].n++);
+    // Round steps from a round start, as for the people (src/canvas/steps.ts)
+    const steps = numSteps(lo, hi);
+    steps.forEach((st, k) => tones.push({ label: st.label, n: 0, at: steps.length > 1 ? k / (steps.length - 1) : 1 }));
+    values.forEach((v, i) => v != null && tones[(tone[i] = stepOf(steps, v))].n++);
   }
   const none = values.filter((v) => v == null).length;
   if (none) {

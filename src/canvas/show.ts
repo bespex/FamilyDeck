@@ -9,6 +9,7 @@ import { t } from "../i18n";
 import type { CritCond, Show } from "../store";
 import { MAX_CATS, mix, type RGB } from "./color";
 import { rateColour, runColour, type ScaleColors } from "./scale";
+import { numSteps, stepOf } from "./steps";
 
 export interface ShowCat {
   label: string;
@@ -35,10 +36,11 @@ export interface Shown {
 export type ShowColors = ScaleColors;
 /** How many values of a category get a colour of their own; more nobody tells apart. */
 const TOP = 6;
-/** Steps of a run from light to strong, and bars of the spread behind the slider. */
-const STEPS = 5, BARS = 24;
+/** Bars of the spread behind the slider. */
+const BARS = 24;
 
 export const KIND_WORD = { cat: "Colours", num: "Run", flag: "Mark" } as const;
+
 
 /** `within`: per person whether it is in the narrowing (1); `null`: everybody is. */
 /** `quietBlank`: those without a value on record recede, so the known values stand out. */
@@ -80,17 +82,15 @@ export function shownOf(show: Show | null, d: Data, c: ShowColors, within: Uint8
     let lo = Infinity, hi = -Infinity;
     for (let i = 0; i < n; i++) if (!Number.isNaN(f.num[i]) && inside(i)) (lo = Math.min(lo, f.num[i])), (hi = Math.max(hi, f.num[i]));
     if (lo === Infinity) lo = hi = 0;
-    const width = Math.max(1, Math.ceil((hi - lo + 1) / STEPS));
-    const cats: ShowCat[] = [];
-    for (let k = 0; k < STEPS && lo + k * width <= hi; k++) {
-      const a = lo + k * width, b = Math.min(hi, a + width - 1);
-      const at = k / (STEPS - 1);
-      cats.push({ label: a === b ? `${a}` : `${a}–${b}`, rgb: crit.better ? rateColour(c, crit.better === "high" ? at : 1 - at) : runColour(c, at), n: 0, v: [a, b] });
-    }
+    const steps = numSteps(lo, hi, crit.breaks);
+    const cats: ShowCat[] = steps.map((st, k) => {
+      const at = steps.length > 1 ? k / (steps.length - 1) : 1;
+      return { label: st.label, rgb: crit.better ? rateColour(c, crit.better === "high" ? at : 1 - at) : runColour(c, at), n: 0, v: [st.from, st.to] as [number, number] };
+    });
     const blank = cats.push(none) - 1, hist = new Array<number>(BARS).fill(0);
     for (let i = 0; i < n; i++) {
       const v = f.num[i];
-      cat[i] = Number.isNaN(v) ? blank : Math.max(0, Math.min(blank - 1, Math.floor((v - lo) / width)));
+      cat[i] = Number.isNaN(v) ? blank : stepOf(steps, v);
       if (!inside(i)) continue;
       cats[cat[i]].n++;
       if (!Number.isNaN(v)) hist[Math.min(BARS - 1, Math.floor(((v - lo) / Math.max(1, hi - lo + 1)) * BARS))]++;

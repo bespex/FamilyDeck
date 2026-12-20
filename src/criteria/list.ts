@@ -114,14 +114,14 @@ const LIST: Criterion[] = [
   { id: "death-place", group: "where", name: "Place of death", kind: "cat", cat: (p, c) => c.d.PLACES[p.ev.find((e) => e.t === "DEAT")?.pl ?? ""]?.name ?? null },
   // ---- Where? Read from the coordinates of the places (docs/karte.md) ----
   {
-    id: "birth-death-km", group: "where", name: "Kilometres between birth and death", kind: "num",
+    id: "birth-death-km", breaks: [10, 50, 200, 1000], group: "where", name: "Kilometres between birth and death", kind: "num",
     num: (p, c) => {
       const a = lonLat(c.d.PLACES, p.bp), b = lonLat(c.d.PLACES, p.ev.find((e) => e.t === "DEAT")?.pl);
       return a && b ? Math.round(km(a, b)) : null;
     },
   },
   {
-    id: "farthest-km", group: "where", name: "Farthest station from the place of birth (km)", kind: "num",
+    id: "farthest-km", breaks: [10, 50, 200, 1000], group: "where", name: "Farthest station from the place of birth (km)", kind: "num",
     num: (p, c) => {
       const a = lonLat(c.d.PLACES, p.bp);
       if (!a) return null;
@@ -190,24 +190,24 @@ const LIST: Criterion[] = [
   { id: "born", group: "when", name: "Year of birth", kind: "num", num: known, fixed: (v) => ({ born: v as [number, number] }) },
   { id: "died", group: "when", name: "Year of death", kind: "num", num: (p) => (p.dy != null && p.dq !== "none" ? p.dy : null) },
   { id: "first-year", group: "when", name: "First year on record", kind: "num", num: firstYear },
-  { id: "age", group: "when", name: "Age reached", kind: "num", num: age },
-  { id: "children", group: "when", name: "Number of children", kind: "num", num: (p, c) => (p.fams.length ? c.kin.children(p).length : null) },
+  { id: "age", breaks: [1, 5, 15, 40, 60, 80], group: "when", name: "Age reached", kind: "num", num: age },
+  { id: "children", breaks: [1, 3, 6, 10], group: "when", name: "Number of children", kind: "num", num: (p, c) => (p.fams.length ? c.kin.children(p).length : null) },
   { id: "marriages", group: "when", name: "Number of marriages", kind: "num", num: (p) => p.fams.length || null },
   { id: "siblings", group: "when", name: "Number of siblings", kind: "num", num: (p, c) => (p.famc && c.d.FI[p.famc] ? c.d.FI[p.famc].ch.length - 1 : null) },
-  { id: "marriage-age", group: "when", name: "Age at marriage", kind: "num", num: (p, c) => marriageAge(p, least(c.kin.families(p).map((f) => f.y))) },
-  { id: "first-child-age", group: "when", name: "Age at the first child", kind: "num", num: (p, c) => parentAge(p, least(c.kin.children(p).map(known))) },
-  { id: "last-child-age", group: "when", name: "Age at the last child", kind: "num", num: (p, c) => parentAge(p, most(c.kin.children(p).map(known))) },
+  { id: "marriage-age", breaks: [18, 22, 26, 30, 40], group: "when", name: "Age at marriage", kind: "num", num: (p, c) => marriageAge(p, least(c.kin.families(p).map((f) => f.y))) },
+  { id: "first-child-age", breaks: [20, 25, 30, 35, 40], group: "when", name: "Age at the first child", kind: "num", num: (p, c) => parentAge(p, least(c.kin.children(p).map(known))) },
+  { id: "last-child-age", breaks: [30, 35, 40, 45], group: "when", name: "Age at the last child", kind: "num", num: (p, c) => parentAge(p, most(c.kin.children(p).map(known))) },
   {
-    id: "partner-gap", group: "when", name: "Years between the partners", kind: "num",
+    id: "partner-gap", breaks: [1, 3, 6, 10, 15], group: "when", name: "Years between the partners", kind: "num",
     num: (p, c) => {
       const f = c.kin.families(p)[0], q = f && c.d.PI[(f.h === p.id ? f.w : f.h) ?? ""];
       const d = q ? diff(known(q), known(p)) : null;
       return d == null ? null : Math.abs(d);
     },
   },
-  { id: "orphan-age", group: "when", name: "Age when a parent died", kind: "num", num: (p, c) => diff(least(c.kin.parents(p).map((q) => q.dy ?? null)), known(p)) },
-  { id: "citations", group: "when", name: "Number of citations", kind: "num", num: (p) => p.cites ?? null, better: "high" },
-  { id: "media", group: "when", name: "Number of media", kind: "num", num: (p) => p.media ?? null },
+  { id: "orphan-age", breaks: [1, 5, 10, 15, 20, 30], group: "when", name: "Age when a parent died", kind: "num", num: (p, c) => diff(least(c.kin.parents(p).map((q) => q.dy ?? null)), known(p)) },
+  { id: "citations", breaks: [1, 2, 5, 10], group: "when", name: "Number of citations", kind: "num", num: (p) => p.cites ?? null, better: "high" },
+  { id: "media", breaks: [1, 2, 5], group: "when", name: "Number of media", kind: "num", num: (p) => p.media ?? null },
   { id: "ancestors-known", group: "when", name: "Ancestors on record", kind: "num", num: (p, c) => c.kin.ancestors(p.id).size - 1 },
   { id: "descendants-known", group: "when", name: "Descendants on record", kind: "num", num: (p, c) => c.kin.descendants(p.id).size - 1 },
 
