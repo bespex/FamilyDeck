@@ -247,8 +247,10 @@ export interface AppState {
   mapTiles: MapTiles;
   /** How many steps of kinship from the chosen person the lines stand out for; 0 none, 99 all. */
   treeKin: number;
-  /** The panel "Show and narrow" is open; and: every control of the tree canvas is put away. */
-  canvasPanel: boolean;
+  /** The canvases' panels (docs/leinwand-leisten.md): filtering on the left, colouring on the right;
+   *  and: every control of the canvas is put away. */
+  canvasFilter: boolean;
+  canvasColour: boolean;
   canvasBare: boolean;
   treeBands: boolean;
   /** Whoever married far from the own siblings gets a second place among them. */
@@ -316,7 +318,8 @@ let state: AppState = {
   treeLines: true,
   mapTiles: "off",
   treeKin: 1,
-  canvasPanel: true,
+  canvasFilter: true,
+  canvasColour: true,
   canvasBare: false,
   treeBands: true,
   treeTwice: true,

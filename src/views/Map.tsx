@@ -3,7 +3,7 @@
 // tree: the same panel, the same properties. On top of that it filters by where: a place, a circle
 // of kilometres around one, a box drawn on the map.
 
-import { CalendarDays, ChevronDown, CircleDot, Filter, Layers, Minus, Pause, Play, Plus, Route, SquareDashedMousePointer } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronRight, Filter, Layers, MapPin, Minus, Pause, Play, Plus, Route, SquareDashedMousePointer, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PersonFind } from "../components/PersonFind";
 import { criterion, holds, kinOf } from "../criteria/model";
@@ -21,8 +21,8 @@ import { loadWorld } from "../map/world";
 import { get, toast, update, useApp, type MapState } from "../store";
 import { css, mix } from "../canvas/color";
 import { useShow } from "../canvas/useShow";
-import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelToggle, PanelTools, PlaceSettings, QGroup, QRow, QSeg, Quick, RoomSize, Tool } from "../canvas/frame";
-import { ShowPanel } from "../canvas/Panel";
+import { BareBack, Bars, CANVAS_KEYS, ColourToggle, escapeCanvas, FilterToggle, keyIsFree, PanelTools, PlaceSettings, QGroup, QRow, QSeg, Quick, RoomSize, Tool } from "../canvas/frame";
+import { ColourPanel, FilterPanel, PanelGroup } from "../canvas/Panel";
 
 // The outlines are read once, however often the view is opened
 
@@ -33,7 +33,8 @@ const UNKNOWN: Record<Bundle, string> = { place: "", room: "{n}: area unknown", 
 /** What the floating panels cover of the window: left, the margin, right. */
 function covered(): [number, number, number] {
   const st = get();
-  return [st.canvasPanel && !st.canvasBare ? 340 : 0, 70, st.canvasInsp ? 350 : 0];
+  const bare = st.canvasBare;
+  return [st.canvasFilter && !bare ? 340 : 0, 70, (st.canvasInsp ? 350 : 0) + (st.canvasColour && !bare ? 330 : 0)];
 }
 
 export function MapCanvas() {
@@ -70,13 +71,25 @@ export function MapCanvas() {
   // ---- A fact about the places instead of a property of the people: the whole circle in one colour ----
   const fact = PLACE_FACTS.find((f) => f.id === m.fact);
   // eslint-disable-next-line react-hooks/exhaustive-deps
+  const toneWords = { yes: t("applies"), no: t("the others"), none: t("not given"), other: t("other values") };
+  const factCtx = () => placeCtx(d, people, md, win, m.kind === "all" ? null : new Set([m.kind]), reviewItems().map((r) => r.place));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const toned = useMemo(() => {
     if (!fact) return null;
-    const out = tonesOf(fact, placeCtx(d, people, md, win, m.kind === "all" ? null : new Set([m.kind]), reviewItems().map((r) => r.place)), { yes: t("applies"), no: t("the others"), none: t("not given"), other: t("other values") });
+    const out = tonesOf(fact, factCtx(), toneWords);
     const quiet = mix(roles.bg, roles.ink3, 0.55), base = roles.series[0];
     const pal = out.tones.map((x) => (x.at == null ? quiet : fact.kind === "cat" ? roles.series[x.at % roles.series.length] : fact.kind === "flag" ? roles.warn : fact.diverging ? (x.at === 0 ? mix(roles.bg, roles.ink3, 0.8) : mix(mix(roles.bg, x.at < 0 ? roles.warn : roles.ok, 0.45), x.at < 0 ? roles.warn : roles.ok, Math.abs(x.at))) : mix(mix(roles.bg, base, 0.42), base, x.at)));
     return { ...out, pal };
   }, [fact, md, roles]);
+  // The fact about the places whose values stand open in the filter panel
+  const [factPick, setFactPick] = useState<string | null>(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const factVals = useMemo(() => {
+    const f = PLACE_FACTS.find((x) => x.id === factPick);
+    if (!f) return null;
+    const out = tonesOf(f, factCtx(), toneWords);
+    return { f, tones: out.tones.map((x, k) => ({ label: x.label, n: x.n, spots: md.spots.filter((_, i) => out.tone[i] === k).map((sp) => sp.id) })).filter((x) => x.spots.length) };
+  }, [factPick, md]);
   // ---- The moves, by place or gathered by area (src/map/bundle.ts) ----
   const by = bundleNow(d, m.bundle), can = bundlesOf(d);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -392,122 +405,165 @@ export function MapCanvas() {
   const hs = hover >= 0 && hover < md.spots.length ? md.spots[hover] : null;
   const ha = !hs && hoverArc >= 0 && hoverArc < arcs.length ? arcs[hoverArc] : null;
   const offTip = md.off.length ? `${t("Not on the map, because no coordinates are known:")}\n${md.off.slice(0, 12).map((o) => `${o.name} (${o.n})`).join("\n")}${md.off.length > 12 ? "\n…" : ""}` : undefined;
+  const refId = (s.inspect?.type === "person" ? s.inspect.id : null) ?? s.start ?? null;
+  // Filtering on the left: an area drawn on the map, and the facts about the places, whose values
+  // narrow down to the people with an event at those places
+  const areaRow = (
+    <div className="tool">
+      <button className={`btn ${rect ? "on" : ""}`} onClick={() => setRect(!rect)} title={`${t("Draw an area: filter the people with an event inside")} (A)`}>
+        <SquareDashedMousePointer size={14} />
+        {t("Draw an area")}
+      </button>
+    </div>
+  );
+  const placeFilter = (open: string | null, toggle: (g: string) => void) => (
+    <PanelGroup name="The place itself" open={open === "place"} toggle={() => toggle("place")}>
+      {PLACE_FACTS.map((f) => (
+        <div key={f.id} className={factPick === f.id ? "picked" : ""}>
+          <div role="button" className={`row crit ${factPick === f.id ? "on" : ""}`} onClick={() => setFactPick(factPick === f.id ? null : f.id)} title={`${t(f.name)} · ${t("Click: choose the values")}`}>
+            <MapPin size={13} />
+            <span className="tx">{t(f.name)}</span>
+            {factPick === f.id ? <ChevronDown size={13} className="chev" /> : <ChevronRight size={13} className="chev" />}
+          </div>
+          {factVals?.f.id === f.id && (
+            <div className="vals">
+              {factVals.tones.map((x) => (
+                <button key={x.label} className="lg" onClick={() => (setFactPick(null), addFilter("spots", [f.id, x.label, x.spots]))} title={t("Only people with an event at these places")}>
+                  <span>{x.label}</span>
+                  <b>{fmt(x.n)}</b>
+                </button>
+              ))}
+              {!factVals.tones.length && <span className="hint">{t("not given")}</span>}
+            </div>
+          )}
+        </div>
+      ))}
+    </PanelGroup>
+  );
+  // Colouring on the right: a fact about the places colours the whole circle, instead of the people
+  const placeColour = (open: string | null, toggle: (g: string) => void) => (
+    <PanelGroup name="The place itself" open={open === "place"} toggle={() => toggle("place")}>
+      {PLACE_FACTS.map((f) => (
+        <div key={f.id} role="button" className={`row crit ${m.fact === f.id ? "on" : ""}`} onClick={() => set({ fact: m.fact === f.id ? null : f.id })} title={`${t(f.name)} · ${t("Click: colour by this")}`}>
+          <MapPin size={13} />
+          <span className="tx">{t(f.name)}</span>
+        </div>
+      ))}
+    </PanelGroup>
+  );
+  const factLegend =
+    fact && toned ? (
+      <>
+        <div className="row cur">
+          <span className="tx">
+            <b>{t(fact.name)}</b>
+          </span>
+          <button className="ib" onClick={() => set({ fact: null })} title={t("Remove")}>
+            <X size={13} />
+          </button>
+        </div>
+        {toned.tones.map((x, k) => (
+          <div key={x.label} className="lg">
+            <i style={{ background: css(toned.pal[k]) }} />
+            <span>{x.label}</span>
+            <b>{fmt(x.n)}</b>
+            <button className="ib" title={t("Only people with an event at these places")} onClick={() => addFilter("spots", [fact.id, x.label, md.spots.filter((_, i) => toned.tone[i] === k).map((sp) => sp.id)])}>
+              <Filter size={12} />
+            </button>
+          </div>
+        ))}
+        {!toned.tones.length && <div className="hint">{t("not given")}</div>}
+      </>
+    ) : undefined;
   return (
     <div className={`tree map ${s.canvasBare ? "bare" : ""} ${rect ? "banding" : ""}`}>
       <div className="mtiles" ref={tl} />
       <canvas ref={cv} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => !drag.current && point(-1)} onDoubleClick={(e) => R.current!.zoom(...local(e), e.shiftKey ? 0.4 : 2.5)} onContextMenu={menu} />
       <BareBack />
-      <div className="tfloat tbar2">
-        <PanelToggle />
-        <i />
-        <Tool k="-" title="Smaller" run={act.out}>
-          <Minus size={16} />
-        </Tool>
-        <Tool k="+" title="Larger" run={act.in}>
-          <Plus size={16} />
-        </Tool>
-        <i />
-        <Tool k="A" title="Draw an area: filter the people with an event inside" on={rect} run={() => setRect(!rect)}>
-          <SquareDashedMousePointer size={16} />
-        </Tool>
-        <Quick
-          left
-          k="W"
-          title="Moves between the places"
-          label="Moves"
-          icon={
-            <span className="arclvl">
-              <Route size={16} />
-              <sub>{m.arcs}</sub>
-            </span>
-          }
-        >
-          <QGroup title="Moves between the places" note="From the strongest ways down: each step adds the next weaker ones, and the stronger stand out more.">
-            <div className="qslide">
-              <input type="range" min={0} max={4} step={1} value={m.arcs} aria-label={t("Moves between the places")} onChange={(e) => { const v = Number(e.target.value) as 0 | 1 | 2 | 3 | 4; set(v ? { arcs: v, arcsLast: v } : { arcs: 0 }); }} />
-              <div className="qticks">
-                {[t("off"), t("strongest"), t("from {n}", { n: ARC_STEPS.mid }), t("from {n}", { n: ARC_STEPS.thin }), t("all")].map((n, i) => (
-                  <span key={i} className={m.arcs === i ? "on" : ""} onClick={() => set(i ? { arcs: i as 1, arcsLast: i as 1 } : { arcs: 0 })}>
-                    {n}
-                  </span>
+      <Bars
+        left={
+          <>
+            <FilterToggle />
+            <Tool k="A" title="Draw an area: filter the people with an event inside" on={rect} run={() => setRect(!rect)}>
+              <SquareDashedMousePointer size={16} />
+            </Tool>
+          </>
+        }
+        mid={
+          <>
+            <Tool k="-" title="Smaller" run={act.out}>
+              <Minus size={16} />
+            </Tool>
+            <Tool k="+" title="Larger" run={act.in}>
+              <Plus size={16} />
+            </Tool>
+            <i />
+            <Quick left title="Which events the map shows" label={m.kind === "all" ? "All events" : evName({ t: m.kind })} icon={<CalendarDays size={16} />}>
+              <QGroup title="Which events the map shows">
+                <QRow on={m.kind === "all"} title="All events" hint="" run={() => set({ kind: "all" })} />
+                {all.kinds.map(([k, n]) => (
+                  <QRow key={k} on={m.kind === k} title={`${evName({ t: k })} · ${fmt(n)}`} hint="" run={() => set({ kind: k })} />
                 ))}
-              </div>
-            </div>
-          </QGroup>
-          <QGroup title="Gather by" note="Many single moves between small places are often one stream, such as from Germany to America. Gathered, one arrow stands for all of them; the circles stay places.">
-            <QSeg
-              value={by}
-              pick={gather}
-              options={[
-                ["place", "Places", "From place to place, as the file says"],
-                ["room", "Areas of places", "From area to area: places close together are one"],
-                ["province", "Provinces", "From province to province, by today's borders"],
-                ["country", "Countries", "From country to country, by today's borders"],
-              ].filter(([k]) => can.has(k as Bundle)) as [Bundle, string, string][]}
-            />
-          </QGroup>
-          {by === "room" && <RoomSize />}
-        </Quick>
-        <label className="tsel" title={t("Which events the map shows")}>
-          <CalendarDays size={15} />
-          <select value={m.kind} onChange={(e) => set({ kind: e.target.value })}>
-            <option value="all">{t("All events")}</option>
-            {all.kinds.map(([k, n]) => (
-              <option key={k} value={k}>
-                {evName({ t: k })} · {fmt(n)}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="qchev" size={13} />
-        </label>
-        <label className="tsel fit" title={t("What the circles are coloured by: a property of the people (the panel), or a fact about the places")}>
-          <CircleDot size={15} />
-          <select value={m.fact ?? ""} onChange={(e) => set({ fact: e.target.value || null })}>
-            <option value="">{t("Circles: by the people")}</option>
-            {PLACE_FACTS.map((f) => (
-              <option key={f.id} value={f.id}>
-                {t(f.name)}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="qchev" size={13} />
-        </label>
-        <i />
-        <PersonFind onPick={(p) => openPerson(d.P[p].id)} box={findBox} />
-        <i />
-        {/* The ground of the map has a button of its own: it is chosen often, the settings seldom */}
-        <Quick title="Ground of the map" icon={<Layers size={16} />}>
-          <QGroup title="Ground of the map" note="Tiles are loaded from OpenFreeMap for the parts of the map you look at. Nothing about people goes out. Off again with the next start.">
-            <QRow on={s.mapTiles === "off"} title="Own outlines" hint="Coasts, borders and rivers; works without a network" run={() => update({ mapTiles: "off" })} />
-            <QRow k="M" on={s.mapTiles === "back"} title="Tiles in the background" hint="A quiet map; the circles carry the names" run={() => update({ mapTiles: "back" })} />
-            <QRow k="M" on={clear} title="Tiles shown clearly" hint="Roads and names of the map stand out; the circles go without names" run={() => update({ mapTiles: "clear" })} />
-          </QGroup>
-        </Quick>
-        <PlaceSettings />
-        <i />
-        <PanelTools />
-      </div>
-      {s.canvasPanel && <ShowPanel lead="where" plain shown={fixed} rests={false} refId={(s.inspect?.type === "person" ? s.inspect.id : null) ?? s.start ?? null} within={within} onPeek={setPeek} onLive={setLive} />}
-      {fact && toned && (
-        <div className="tfloat mfact">
-          <b>{t(fact.name)}</b>
-          {toned.tones.map((x, k) => (
-            <div key={x.label}>
-              <i style={{ background: css(toned.pal[k]) }} />
-              <span>{x.label}</span>
-              <em>{fmt(x.n)}</em>
-              <button
-                className="ib"
-                title={t("Only people with an event at these places")}
-                onClick={() => addFilter("spots", [fact.id, x.label, md.spots.filter((_, i) => toned.tone[i] === k).map((sp) => sp.id)])}
-              >
-                <Filter size={13} />
-              </button>
-            </div>
-          ))}
-          {!toned.tones.length && <span className="dim">{t("not given")}</span>}
-        </div>
-      )}
+              </QGroup>
+            </Quick>
+            <Quick
+              left
+              k="W"
+              title="Moves between the places"
+              label="Moves"
+              icon={
+                <span className="arclvl">
+                  <Route size={16} />
+                  <sub>{m.arcs}</sub>
+                </span>
+              }
+            >
+              <QGroup title="Moves between the places" note="From the strongest ways down: each step adds the next weaker ones, and the stronger stand out more.">
+                <div className="qslide">
+                  <input type="range" min={0} max={4} step={1} value={m.arcs} aria-label={t("Moves between the places")} onChange={(e) => { const v = Number(e.target.value) as 0 | 1 | 2 | 3 | 4; set(v ? { arcs: v, arcsLast: v } : { arcs: 0 }); }} />
+                  <div className="qticks">
+                    {[t("off"), t("strongest"), t("from {n}", { n: ARC_STEPS.mid }), t("from {n}", { n: ARC_STEPS.thin }), t("all")].map((n, i) => (
+                      <span key={i} className={m.arcs === i ? "on" : ""} onClick={() => set(i ? { arcs: i as 1, arcsLast: i as 1 } : { arcs: 0 })}>
+                        {n}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </QGroup>
+              <QGroup title="Gather by" note="Many single moves between small places are often one stream, such as from Germany to America. Gathered, one arrow stands for all of them; the circles stay places.">
+                <QSeg
+                  value={by}
+                  pick={gather}
+                  options={[
+                    ["place", "Places", "From place to place, as the file says"],
+                    ["room", "Areas of places", "From area to area: places close together are one"],
+                    ["province", "Provinces", "From province to province, by today's borders"],
+                    ["country", "Countries", "From country to country, by today's borders"],
+                  ].filter(([k]) => can.has(k as Bundle)) as [Bundle, string, string][]}
+                />
+              </QGroup>
+              {by === "room" && <RoomSize />}
+            </Quick>
+            <i />
+            <PersonFind onPick={(p) => openPerson(d.P[p].id)} box={findBox} />
+            <i />
+            {/* The ground of the map has a button of its own: it is chosen often, the settings seldom */}
+            <Quick title="Ground of the map" icon={<Layers size={16} />}>
+              <QGroup title="Ground of the map" note="Tiles are loaded from OpenFreeMap for the parts of the map you look at. Nothing about people goes out. Off again with the next start.">
+                <QRow on={s.mapTiles === "off"} title="Own outlines" hint="Coasts, borders and rivers; works without a network" run={() => update({ mapTiles: "off" })} />
+                <QRow k="M" on={s.mapTiles === "back"} title="Tiles in the background" hint="A quiet map; the circles carry the names" run={() => update({ mapTiles: "back" })} />
+                <QRow k="M" on={clear} title="Tiles shown clearly" hint="Roads and names of the map stand out; the circles go without names" run={() => update({ mapTiles: "clear" })} />
+              </QGroup>
+            </Quick>
+            <PlaceSettings />
+            <i />
+            <PanelTools />
+          </>
+        }
+        right={<ColourToggle />}
+      />
+      {s.canvasFilter && <FilterPanel lead="where" plain refId={refId} within={within} before={placeFilter} tools={areaRow} onLive={setLive} />}
+      {s.canvasColour && <ColourPanel lead="where" plain shown={fixed} rests={false} refId={refId} within={within} before={placeColour} current={factLegend} onPeek={setPeek} onLive={setLive} onTake={() => set({ fact: null })} />}
       <div className="tfloat mtime">
         <button className="ib" onClick={play} title={`${m.playing ? t("Pause") : t("Play")} (P)`}>
           {m.playing ? <Pause size={15} /> : <Play size={15} />}

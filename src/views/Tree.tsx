@@ -3,7 +3,7 @@
 // map float above it. Drawing is the renderer's (`src/tree/`); this file feeds it people, colours
 // and the shared selection and turns pointer and keys into movements.
 
-import { Maximize, Minus, Plus, Spline, SquareDashedMousePointer, Undo2 } from "lucide-react";
+import { Maximize, Minus, Plus, Spline, SquareDashedMousePointer, Trees, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { data, dataRev, type Data, type Person } from "../data";
 import { PersonFind } from "../components/PersonFind";
@@ -18,9 +18,9 @@ import { VIEW_ICON } from "../components/Frame";
 import { nameForms } from "../tree/name";
 import { css, mix } from "../canvas/color";
 import { useShow } from "../canvas/useShow";
-import { BareBack, CANVAS_KEYS, escapeCanvas, keyIsFree, PanelToggle, PanelTools, QGroup, QRow, Quick, Tool } from "../canvas/frame";
+import { BareBack, Bars, CANVAS_KEYS, ColourToggle, FilterToggle, escapeCanvas, keyIsFree, PanelTools, QGroup, QRow, Quick, Tool } from "../canvas/frame";
 import { TreeRenderer, type TreeText } from "../tree/render";
-import { ShowPanel } from "../canvas/Panel";
+import { ColourPanel, FilterPanel, PanelGroup } from "../canvas/Panel";
 
 const { W, H, PITCH } = GEO;
 
@@ -539,70 +539,80 @@ export function Tree() {
     for (let q = model.twin[hover], i = 0; q >= 0 && q !== hover && i < 8 && !otherTree; q = model.twin[q], i++)
       if (model.part[q] !== model.part[hover]) otherTree = partTitle[model.part[q]] ?? "";
   const parents = hp?.famc ? [d.FI[hp.famc]?.h, d.FI[hp.famc]?.w].map((id) => (id ? d.PI[id] : null)).filter((p): p is Person => !!p) : [];
+  const refId = (s.inspect?.type === "person" ? s.inspect.id : null) ?? start;
+  // The family trees in colour are a colouring of their own (D27): the first group of the colour panel
+  const treesColour = (open: string | null, toggle: (g: string) => void) => (
+    <PanelGroup name="Family trees" open={open !== "closed-trees"} toggle={() => toggle("closed-trees")}>
+      {(Object.keys(PARTS_NAME) as TreeParts[]).map((k) => (
+        <div key={k} role="button" className={`row crit ${s.treeParts === k ? "on" : ""}`} onClick={() => update({ treeParts: k })} title={PARTS_NAME[k][1] ? t(PARTS_NAME[k][1]) : undefined}>
+          <Trees size={13} />
+          <span className="tx">{t(PARTS_NAME[k][0])}</span>
+        </div>
+      ))}
+    </PanelGroup>
+  );
   return (
     <div className={`tree ${s.canvasBare ? "bare" : ""}`}>
       <canvas ref={cv} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => !drag.current && point(-1)} onDoubleClick={(e) => (R.current!.remember(), R.current!.wheelZoom(...local(e), e.shiftKey ? 0.4 : 2.5))} onContextMenu={menu} />
       <BareBack />
-      <div className="tfloat tbar2">
-        <PanelToggle />
-        <i />
-        <Tool k="0" title="The whole tree" run={act.fit}>
-          <Maximize size={16} />
-        </Tool>
-        <Tool k="-" title="Smaller" run={act.out}>
-          <Minus size={16} />
-        </Tool>
-        <span className="zoom" ref={zoomLabel} />
-        <Tool k="+" title="Larger" run={act.in}>
-          <Plus size={16} />
-        </Tool>
-        <button className="ib txt" onClick={act.one} title={`${t("Size to read")} (1)`}>
-          1:1
-        </button>
-        <Tool k="Z" title="Draw a rectangle and zoom into it; also Shift+drag" on={rect} run={act.rect}>
-          <SquareDashedMousePointer size={16} />
-        </Tool>
-        <Tool k="⌫" title="Previous view" run={act.back}>
-          <Undo2 size={16} />
-        </Tool>
-        <i />
-        <Tool k="L" title="Lines; far out they step back by themselves" on={s.treeLines} run={() => update({ treeLines: !s.treeLines })}>
-          <Spline size={16} />
-        </Tool>
-        <i />
-        <PersonFind onPick={(p) => act.find(p)} box={findBox} />
-        <i />
-        <Quick title="How the tree is drawn">
-          <QGroup title="Lines of kinship" note="A click on a person makes the lines to its relatives stand out.">
-            <label className="qsel">
-              <select value={s.treeKin} onChange={(e) => update({ treeKin: +e.target.value })}>
-                {[0, 1, 2, 3, 4, 6, 99].map((n) => (
-                  <option key={n} value={n}>
-                    {n === 0 ? t("off") : n === 99 ? t("all relatives") : n === 1 ? t("1 step (parents, siblings, partners, children)") : t("{n} steps", { n })}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </QGroup>
-          <QGroup title="Married into another branch">
-            <QRow k="D" on={s.treeTwice} title="Show twice" hint="Beside the partner and among the own siblings" run={() => update({ treeTwice: !s.treeTwice })} />
-          </QGroup>
-          {model.parts.n > 0 && (
-            <QGroup title="Partial trees" note="People shown twice split the tree into family trees of their own.">
-              {(Object.keys(PARTS_NAME) as TreeParts[]).map((k) => (
-                <QRow key={k} on={s.treeParts === k} title={PARTS_NAME[k][0]} hint={PARTS_NAME[k][1]} run={() => update({ treeParts: k })} />
-              ))}
-            </QGroup>
-          )}
-          <QGroup title="Zoomed far out">
-            <QRow k="H" on={s.treeStretch} title="Fill the window's height" hint="Instead of a thin strip" run={() => update({ treeStretch: !s.treeStretch })} />
-            <QRow k="G" on={s.treeBands} title="Men above, women below" hint="One band per generation" run={() => update({ treeBands: !s.treeBands })} />
-          </QGroup>
-        </Quick>
-        <i />
-        <PanelTools />
-      </div>
-      {s.canvasPanel && <ShowPanel shown={fixed} rests={partsInColour} refId={(s.inspect?.type === "person" ? s.inspect.id : null) ?? start} within={within} onPeek={setPeek} onLive={setLive} />}
+      <Bars
+        left={<FilterToggle />}
+        mid={
+          <>
+            <Tool k="0" title="The whole tree" run={act.fit}>
+              <Maximize size={16} />
+            </Tool>
+            <Tool k="-" title="Smaller" run={act.out}>
+              <Minus size={16} />
+            </Tool>
+            <span className="zoom" ref={zoomLabel} />
+            <Tool k="+" title="Larger" run={act.in}>
+              <Plus size={16} />
+            </Tool>
+            <button className="ib txt" onClick={act.one} title={`${t("Size to read")} (1)`}>
+              1:1
+            </button>
+            <Tool k="Z" title="Draw a rectangle and zoom into it; also Shift+drag" on={rect} run={act.rect}>
+              <SquareDashedMousePointer size={16} />
+            </Tool>
+            <Tool k="⌫" title="Previous view" run={act.back}>
+              <Undo2 size={16} />
+            </Tool>
+            <i />
+            <Tool k="L" title="Lines; far out they step back by themselves" on={s.treeLines} run={() => update({ treeLines: !s.treeLines })}>
+              <Spline size={16} />
+            </Tool>
+            <i />
+            <PersonFind onPick={(p) => act.find(p)} box={findBox} />
+            <i />
+            <Quick title="How the tree is drawn">
+              <QGroup title="Lines of kinship" note="A click on a person makes the lines to its relatives stand out.">
+                <label className="qsel">
+                  <select value={s.treeKin} onChange={(e) => update({ treeKin: +e.target.value })}>
+                    {[0, 1, 2, 3, 4, 6, 99].map((n) => (
+                      <option key={n} value={n}>
+                        {n === 0 ? t("off") : n === 99 ? t("all relatives") : n === 1 ? t("1 step (parents, siblings, partners, children)") : t("{n} steps", { n })}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </QGroup>
+              <QGroup title="Married into another branch">
+                <QRow k="D" on={s.treeTwice} title="Show twice" hint="Beside the partner and among the own siblings" run={() => update({ treeTwice: !s.treeTwice })} />
+              </QGroup>
+              <QGroup title="Zoomed far out">
+                <QRow k="H" on={s.treeStretch} title="Fill the window's height" hint="Instead of a thin strip" run={() => update({ treeStretch: !s.treeStretch })} />
+                <QRow k="G" on={s.treeBands} title="Men above, women below" hint="One band per generation" run={() => update({ treeBands: !s.treeBands })} />
+              </QGroup>
+            </Quick>
+            <i />
+            <PanelTools />
+          </>
+        }
+        right={<ColourToggle />}
+      />
+      {s.canvasFilter && <FilterPanel refId={refId} within={within} onLive={setLive} />}
+      {s.canvasColour && <ColourPanel shown={fixed} rests={partsInColour} refId={refId} within={within} before={model.parts.n > 0 ? treesColour : undefined} onPeek={setPeek} onLive={setLive} />}
       <div className="tfloat tmini">
         <canvas ref={mini} style={{ width: MINI_W, height: MINI_H }} onPointerDown={(e) => (e.currentTarget.setPointerCapture(e.pointerId), miniGo(e))} onPointerMove={(e) => e.buttons && miniGo(e)} />
         <div ref={miniView} className="mv" />

@@ -1,6 +1,6 @@
 // What the canvases (tree, map) share around the drawing: the buttons of the floating bar, putting
 // the controls away, and which keys belong to the canvas at all.
-import { Check, ChevronDown, Eye, EyeOff, Filter, Info, RefreshCw, Settings2 } from "lucide-react";
+import { Check, ChevronDown, Eye, EyeOff, Filter, Info, Palette, RefreshCw, Settings2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { data, setPlaceMode, setRooms, type PlaceMode } from "../data";
 import type { RoomFine } from "../backend";
@@ -20,13 +20,35 @@ export function Tool({ k, title, on, run, label, after, children }: { k?: string
   );
 }
 
-/** The first button of the bar: the panel "colour and filter" it opens lies on the left too. */
-export function PanelToggle() {
+/** The left bar's button: the filter panel below it (docs/leinwand-leisten.md). */
+export function FilterToggle() {
   const s = useApp();
   return (
-    <Tool k="K" title="Colour and filter" label="Colour and filter" on={s.canvasPanel} run={() => update({ canvasPanel: !s.canvasPanel })}>
+    <Tool k="K" title="Filter: who counts, in every view" label="Filtering" on={s.canvasFilter} run={() => update({ canvasFilter: !s.canvasFilter })}>
       <Filter size={16} />
     </Tool>
+  );
+}
+
+/** The right bar's button: the colour panel below it. */
+export function ColourToggle() {
+  const s = useApp();
+  return (
+    <Tool k="E" title="Colour: how the canvas looks; changes no number" label="Colouring" on={s.canvasColour} run={() => update({ canvasColour: !s.canvasColour })}>
+      <Palette size={16} />
+    </Tool>
+  );
+}
+
+/** Three bars in one line over the canvas: filtering on the left, how it is drawn in the middle,
+ *  colouring on the right. The line ends where the open details begin, so nothing lies under them. */
+export function Bars({ left, mid, right }: { left: ReactNode; mid: ReactNode; right: ReactNode }) {
+  return (
+    <div className="tbars">
+      <div className="tfloat tbar2">{left}</div>
+      <div className="tfloat tbar2 mid">{mid}</div>
+      <div className="tfloat tbar2">{right}</div>
+    </div>
   );
 }
 
@@ -54,7 +76,8 @@ export function BareBack() {
 
 /** The keys every canvas knows. */
 export const CANVAS_KEYS: Record<string, () => void> = {
-  k: () => update((st) => ({ canvasPanel: !st.canvasPanel })),
+  k: () => update((st) => ({ canvasFilter: !st.canvasFilter })),
+  e: () => update((st) => ({ canvasColour: !st.canvasColour })),
   b: () => update((st) => ({ canvasBare: !st.canvasBare })),
 };
 

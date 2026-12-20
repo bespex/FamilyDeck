@@ -1,21 +1,21 @@
-// The panel "Show" of the tree canvas (docs/baum-filter.md section 3): two places with fixed
-// roles. "Narrow" says whom it is about (the shared selection: several conditions, all others grey
-// out); "Show" says what to see about them (one criterion: colours, a run, or marks). Criteria are
-// found by typing; the pointer on one previews it in the tree, a click takes it.
+// The panels of the canvases (docs/leinwand-leisten.md): filtering on the left says who counts, in
+// every view; colouring on the right says how the canvas looks and changes no number. Both list the
+// same criteria by question (docs/baum-filter.md); the click does one thing in each.
 
-import { ChevronDown, ChevronRight, CircleDot, Filter, ListTree, MousePointerClick, Palette, Pause, Play, Search, SlidersHorizontal, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronRight, ChevronUp, CircleDot, Filter, FunnelX, Palette, Pause, Play, Search, SlidersHorizontal, Tags, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { criteria, field, GROUPS, type Criterion, type Group } from "../criteria/model";
 import { data } from "../data";
-import { addCrit, nm } from "../select";
+import { addCrit, from, nm, selected, setSel } from "../select";
 import { fmt, t } from "../i18n";
 import { update, useApp, type CritCond, type Show } from "../store";
-import { LevelSwitch } from "../components/Selection";
+import { CondList, LevelSwitch } from "../components/Selection";
 import { css } from "./color";
 import { KIND_WORD, valuesOf, type Shown } from "./show";
 
-// How a criterion shows, as a sign: colours, a run, marks
+// How a criterion shows, as a sign: colours, a run, marks; filtering, values to pick instead of colours
 const KIND_ICON = { cat: Palette, num: SlidersHorizontal, flag: CircleDot } as const;
+const PICK_ICON = { cat: Tags, num: SlidersHorizontal, flag: CircleDot } as const;
 
 export interface Live {
   id: string;
@@ -139,22 +139,55 @@ function Range({ lo, hi, hist, blanks, onLive, onSet }: { lo: number; hi: number
   );
 }
 
-/** `lead`: the question this view asks first (the map: "Where?"); it stands on top and open. */
-export function ShowPanel({ shown, rests, refId, within, lead, plain, onPeek, onLive }: { shown: Shown; rests: boolean; refId: string | null; within: Uint8Array | null; lead?: Group; plain?: boolean; onPeek: (s: Show | null) => void; onLive: (l: Live | null) => void }) {
-  // The panel follows the store (selection, colours) though it reads none of it by name
+/** A group of rows that folds, like the questions of the criteria; views add their own (the map:
+ *  "The place itself", the tree: "Family trees"). */
+export function PanelGroup({ name, open, toggle, children }: { name: string; open: boolean; toggle: () => void; children: ReactNode }) {
+  return (
+    <div className={`grp ${open ? "on" : ""}`}>
+      <button onClick={toggle}>
+        {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+        <span>{t(name)}</span>
+      </button>
+      {open && <div className="in">{children}</div>}
+    </div>
+  );
+}
+
+interface ListProps {
+  mode: "filter" | "colour";
+  refId: string | null;
+  within: Uint8Array | null;
+  /** The question this view asks first (the map: "Where?"); it stands on top and open. */
+  lead?: Group;
+  /** Not the tree: what only says how the tree is drawn is left out. */
+  plain?: boolean;
+  /** Groups of the view, before the questions. */
+  before?: (open: string | null, toggle: (g: string) => void) => ReactNode;
+  onPeek?: (s: Show | null) => void;
+  onLive: (l: Live | null) => void;
+  /** Colouring: a criterion was taken (the map lets go of a fact about the places then). */
+  onTake?: () => void;
+  shown?: Shown;
+  rests?: boolean;
+}
+
+/** The criteria by question, found by typing. Filtering, a click opens the values to narrow down to
+ *  (a yes narrows at once); colouring, a click colours and the pointer looks ahead. One list, two
+ *  panels: the click does one thing in each (docs/leinwand-leisten.md). */
+function CritList({ mode, refId, within, lead, plain, before, onPeek, onLive, onTake, shown, rests }: ListProps) {
   useApp();
   const d = data();
   const [q, setQ] = useState("");
-  const [open, setOpen] = useState<Group | null>(lead ?? null);
+  const [open, setOpen] = useState<string | null>(lead ?? null);
+  const toggle = (g: string) => setOpen(open === g ? null : g);
   const groups = lead ? [...GROUPS.filter(([g]) => g === lead), ...GROUPS.filter(([g]) => g !== lead)] : GROUPS;
-  // The property whose values stand open to filter by
+  // Filtering: the criterion whose values stand open
   const [pick, setPick] = useState<string | null>(null);
-  // `plain`: not the tree; what only says how the tree is drawn is left out
   const all = plain ? criteria().filter((c) => !c.drawn) : criteria();
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const found = words.length ? all.filter((c) => words.every((w) => t(c.name).toLowerCase().includes(w))) : [];
   const refName = refId && d.PI[refId] ? nm(d.PI[refId]) : "";
-  /** How many of the narrowing a criterion says something about. */
+  /** How many of the filtered people a criterion says something about. */
   const count = (c: Criterion) => {
     // A relation between two is asked at the second person, from its menu
     if (c.two || (c.ref && !refId)) return 0;
@@ -163,36 +196,39 @@ export function ShowPanel({ shown, rests, refId, within, lead, plain, onPeek, on
     for (let i = 0; i < d.P.length; i++) if ((!within || within[i]) && (f.cat ? f.cat[i] != null : f.num ? !Number.isNaN(f.num[i]) : f.flag![i])) n++;
     return n;
   };
+  const refOf = (c: Criterion) => (c.ref ? (refId ?? undefined) : undefined);
   const showOf = (c: Criterion): Show => ({ id: c.id, ...(c.ref && refId ? { ref: refId } : {}) });
-  const take = (c: Criterion, narrow: boolean) => {
-    onPeek(null);
+  const colour = (c: Criterion) => {
+    onPeek?.(null);
     setQ("");
-    if (narrow && c.kind === "flag") return addCrit(c.id, true, c.ref ? (refId ?? undefined) : undefined);
-    // Choosing what to show ends the look at the family trees in colour (D27)
+    onTake?.();
+    // Choosing a colour ends the look at the family trees in colour (D27)
     update({ show: showOf(c), ...(rests ? { treeParts: "soft" as const } : {}) });
   };
-  const crit = shown.crit;
-  const shownRef = [shown.ref, shown.ref2].filter((id) => id && d.PI[id]).map((id) => nm(d.PI[id!])).join(" ↔ ");
-  const two = shown.ref2 ? { ref2: shown.ref2 } : undefined;
-  const refOf = (c: Criterion) => (c.ref ? (refId ?? undefined) : undefined);
-  /** Filtering needs a value: a yes filters at once, anything else opens its values under the row. */
-  const filter = (c: Criterion) => (c.kind === "flag" ? take(c, true) : (onPeek(null), setPick(pick === c.id ? null : c.id)));
+  const narrow = (c: Criterion) => (c.kind === "flag" ? addCrit(c.id, true, refOf(c)) : setPick(pick === c.id ? null : c.id));
   const row = (c: Criterion) => {
-    const n = count(c), Icon = KIND_ICON[c.kind], name = `${t(c.name)}${c.ref && refName ? ` ${refName}` : ""}`;
+    const n = count(c), Icon = (mode === "colour" ? KIND_ICON : PICK_ICON)[c.kind], name = `${t(c.name)}${c.ref && refName ? ` ${refName}` : ""}`;
     const why = c.two ? t("Choose one person, then right-click the other") : c.ref && !refId ? t("Choose a person first") : !n ? t("Applies to nobody here") : "";
-    const values = pick === c.id && n ? valuesOf(c, d, refId, within) : null;
+    const values = mode === "filter" && pick === c.id && n ? valuesOf(c, d, refId, within) : null;
+    const on = mode === "colour" ? shown?.crit?.id === c.id : pick === c.id;
+    const tip = mode === "colour" ? `${name} · ${t("Click: colour by this")} (${t(KIND_WORD[c.kind])})` : c.kind === "flag" ? `${name} · ${t("Click: only these")}` : `${name} · ${t("Click: choose the values")}`;
     return (
       <div key={c.id} className={pick === c.id ? "picked" : ""}>
-        <div role="button" className={`row crit ${n ? "" : "off"} ${crit?.id === c.id ? "on" : ""}`} onMouseEnter={() => n && !pick && onPeek(showOf(c))} onMouseLeave={() => onPeek(null)} onClick={() => n && take(c, false)} title={why || `${name} · ${t("Click: colour the tree by this")} (${t(KIND_WORD[c.kind])})`}>
+        <div
+          role="button"
+          className={`row crit ${n ? "" : "off"} ${on ? "on" : ""}`}
+          onMouseEnter={() => mode === "colour" && n && onPeek?.(showOf(c))}
+          onMouseLeave={() => mode === "colour" && onPeek?.(null)}
+          onClick={() => n && (mode === "colour" ? colour(c) : narrow(c))}
+          title={why || tip}
+        >
           <Icon size={13} />
           <span className="tx">{name}</span>
           <b>{fmt(n)}</b>
-          <button className={`ib ${pick === c.id ? "on" : ""}`} disabled={!n} onClick={(e) => (e.stopPropagation(), filter(c))} title={c.kind === "flag" ? t("Narrow down: only these, all others grey out") : t("Filter by a value of this")}>
-            <Filter size={12} />
-          </button>
+          {mode === "filter" && c.kind !== "flag" && n > 0 && (pick === c.id ? <ChevronDown size={13} className="chev" /> : <ChevronRight size={13} className="chev" />)}
         </div>
         {/* What counts as a region is asked where regions are counted, not in a menu of the map */}
-        {c.id === "birth-region" && (pick === c.id || crit?.id === c.id) && (
+        {c.id === "birth-region" && (pick === c.id || (mode === "colour" && on)) && (
           <div className="vals">
             <LevelSwitch />
           </div>
@@ -212,82 +248,134 @@ export function ShowPanel({ shown, rests, refId, within, lead, plain, onPeek, on
     );
   };
   return (
-    <div className="tfloat tshow" onMouseLeave={() => onPeek(null)}>
+    <>
+      <label className="find">
+        <Search size={14} />
+        <input value={q} placeholder={t("Find a property")} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Escape" && (setQ(""), e.currentTarget.blur())} />
+        {q && (
+          <button className="ib" onClick={() => setQ("")} title={t("Remove")}>
+            <X size={13} />
+          </button>
+        )}
+      </label>
+      {words.length > 0 && found.map(row)}
+      {words.length > 0 && !found.length && <div className="hint">{t("No criterion of that name")}</div>}
+      {!words.length && before?.(open, toggle)}
+      {!words.length &&
+        groups.map(([g, name]) => (
+          <PanelGroup key={g} name={name} open={open === g} toggle={() => toggle(g)}>
+            {all.filter((c) => c.group === g).map(row)}
+          </PanelGroup>
+        ))}
+    </>
+  );
+}
+
+/** The filter panel on the left of a canvas: what holds now, then what can be added. Filtering says
+ *  who counts, in every view (D28, D51). `tools`: what only this canvas sets (the map: an area). */
+export function FilterPanel({ refId, within, lead, plain, before, tools, onLive }: Pick<ListProps, "refId" | "within" | "lead" | "plain" | "before" | "onLive"> & { tools?: ReactNode }) {
+  const s = useApp();
+  const n = selected().people.length, all = data().P.length, any = Object.keys(s.sel).length > 0;
+  return (
+    <div className="tfloat tshow tfilter">
       <section>
         <h4>
-          <ListTree size={14} />
-          {t("Colour or narrow down by")}
-          <button className="ib" onClick={() => update({ canvasPanel: false })} title={`${t("Put the panel away")} (K)`}>
+          <Filter size={14} />
+          {t("Filtering")}
+          <button className="ib" onClick={() => update({ canvasFilter: false })} title={`${t("Put the panel away")} (K)`}>
             <X size={14} />
           </button>
         </h4>
-        {/* A property does two things: the row colours, its funnel narrows down; said once, up here */}
-        <div className="hint how">
-          <span>
-            <MousePointerClick size={12} /> {t("Click the row: colour by it")}
-          </span>
-          <span>
-            <Filter size={12} /> {t("Funnel: narrow down to some values")}
-          </span>
-        </div>
-        <label className="find">
-          <Search size={14} />
-          <input value={q} placeholder={t("Find a property")} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Escape" && (setQ(""), e.currentTarget.blur())} />
-          {q && (
-            <button className="ib" onClick={() => setQ("")} title={t("Remove")}>
-              <X size={13} />
+        <div className="sub">{t("Holds now")}</div>
+        {any ? <CondList /> : <div className="hint">{t("Nothing yet: everybody counts.")}</div>}
+        {any && (
+          <div className="count">
+            {t("Filtered: {n} of {all} people", { n: fmt(n), all: fmt(all) })}
+            <button className="ib" onClick={() => from("bar", () => setSel({}))} title={t("Reset: all people")}>
+              <FunnelX size={14} />
             </button>
-          )}
-        </label>
-        {words.length > 0 && found.map(row)}
-        {words.length > 0 && !found.length && <div className="hint">{t("No criterion of that name")}</div>}
-        {!words.length &&
-          groups.map(([g, name]) => (
-            <div key={g} className={`grp ${open === g ? "on" : ""}`}>
-              <button onClick={() => setOpen(open === g ? null : g)}>
-                {open === g ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                <span>{t(name)}</span>
-              </button>
-              {/* The criteria of a question stand right under it, not at the foot of the panel */}
-              {open === g && <div className="in">{all.filter((c) => c.group === g).map(row)}</div>}
-            </div>
-          ))}
+          </div>
+        )}
       </section>
+      <section>
+        <div className="sub">{t("Narrow down by")}</div>
+        {tools}
+        <CritList mode="filter" refId={refId} within={within} lead={lead} plain={plain} before={before} onLive={onLive} />
+      </section>
+    </div>
+  );
+}
+
+/** The colour panel on the right of a canvas: what it is coloured by with its legend, then what it
+ *  can be coloured by. Colouring changes no number. `current`: a colouring of the view's own that
+ *  stands instead (the map: a fact about the places). */
+export function ColourPanel({ shown, rests, refId, within, lead, plain, before, current, onPeek, onLive, onTake }: Pick<ListProps, "refId" | "within" | "lead" | "plain" | "before" | "onLive" | "onTake"> & { shown: Shown; rests: boolean; current?: ReactNode; onPeek: (s: Show | null) => void }) {
+  const s = useApp();
+  const d = data();
+  // Narrow windows with the details open: the panel folds to its legend, a click on the head unfolds
+  const [fold, setFold] = useState<boolean | null>(null);
+  const [narrow, setNarrow] = useState(() => window.innerWidth < 1400);
+  useEffect(() => {
+    const on = () => setNarrow(window.innerWidth < 1400);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  const folded = fold ?? (narrow && s.canvasInsp);
+  const crit = shown.crit;
+  const shownRef = [shown.ref, shown.ref2].filter((id) => id && d.PI[id]).map((id) => nm(d.PI[id!])).join(" ↔ ");
+  const two = shown.ref2 ? { ref2: shown.ref2 } : undefined;
+  return (
+    <div className="tfloat tshow tcolour" onMouseLeave={() => onPeek(null)}>
       <section>
         <h4>
           <Palette size={14} />
-          {t("Colour by")}
-          {crit && !rests && <span>{t(KIND_WORD[crit.kind])}</span>}
+          {t("Colouring")}
+          <button className="ib fold" onClick={() => setFold(!folded)} title={folded ? t("Unfold: what it can be coloured by") : t("Fold to the legend")}>
+            {folded ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+          </button>
+          <button className="ib" onClick={() => update({ canvasColour: false })} title={`${t("Put the panel away")} (E)`}>
+            <X size={14} />
+          </button>
         </h4>
-        {rests && <div className="hint">{t("Rests while the family trees are shown in colour; choosing a criterion ends that")}</div>}
-        {!rests && !crit && <div className="hint">{t("Nothing yet: everybody carries one colour. Click a property above.")}</div>}
-        {!rests && crit && (
-          <>
-            <div className="row cur" title={`${t(crit.name)} ${shownRef}`}>
-              <span className="tx">
-                <b>{t(crit.name)}</b>
-                {shownRef && ` ${shownRef}`}
-              </span>
-              <button className="ib" onClick={() => update({ show: null })} title={t("Remove")}>
-                <X size={13} />
-              </button>
-            </div>
-            {crit.two && crit.kind === "flag" && !shown.cats[0].n && <div className="hint">{t("No relation on record joins these two")}</div>}
-            {shown.cats.map((c) => (
-              <div key={c.label} className="lg" onMouseEnter={() => c.v != null && onLive({ id: crit.id, v: c.v, ref: shown.ref, ...two })} onMouseLeave={() => onLive(null)}>
-                <i style={{ background: css(c.rgb) }} />
-                <span>{c.label}</span>
-                <b>{fmt(c.n)}</b>
-                {/* Filtering is the funnel everywhere, never a click on the row */}
-                <button className="ib" disabled={c.v == null} onClick={() => c.v != null && (onLive(null), addCrit(crit.id, c.v, shown.ref, two))} title={t("Narrow down: only these, all others grey out")}>
-                  <Filter size={12} />
+        <div className="sub">{t("Coloured by")}</div>
+        {current ??
+          (rests ? (
+            <div className="hint">{t("Rests while the family trees are shown in colour; choosing a criterion ends that")}</div>
+          ) : !crit ? (
+            <div className="hint">{t("Nothing yet: everybody carries one colour. Choose below what to colour by.")}</div>
+          ) : (
+            <>
+              <div className="row cur" title={`${t(crit.name)} ${shownRef}`}>
+                <span className="tx">
+                  <b>{t(crit.name)}</b>
+                  {shownRef && ` ${shownRef}`}
+                </span>
+                <button className="ib" onClick={() => update({ show: null })} title={t("Remove")}>
+                  <X size={13} />
                 </button>
               </div>
-            ))}
-            {shown.num && shown.num.hi > shown.num.lo && <Range key={`${crit.id}|${shown.num.lo}|${shown.num.hi}`} lo={shown.num.lo} hi={shown.num.hi} hist={shown.num.hist} blanks={shown.cats[shown.cats.length - 1].v == null ? shown.cats[shown.cats.length - 1].n : 0} onLive={(r, blank) => onLive(r && { id: crit.id, v: r, ref: shown.ref, ...(blank ? { blank: true as const } : {}) })} onSet={(r, blank) => addCrit(crit.id, r, shown.ref, blank ? { blank: true } : undefined)} />}
-          </>
-        )}
+              {crit.two && crit.kind === "flag" && !shown.cats[0].n && <div className="hint">{t("No relation on record joins these two")}</div>}
+              {shown.cats.map((c) => (
+                <div key={c.label} className="lg" onMouseEnter={() => c.v != null && onLive({ id: crit.id, v: c.v, ref: shown.ref, ...two })} onMouseLeave={() => onLive(null)}>
+                  <i style={{ background: css(c.rgb) }} />
+                  <span>{c.label}</span>
+                  <b>{fmt(c.n)}</b>
+                  {/* The bridge to the filter: colour, look, narrow down, in one panel */}
+                  <button className="ib" disabled={c.v == null} onClick={() => c.v != null && (onLive(null), addCrit(crit.id, c.v, shown.ref, two))} title={t("Narrow down: only these, all others grey out")}>
+                    <Filter size={12} />
+                  </button>
+                </div>
+              ))}
+              {shown.num && shown.num.hi > shown.num.lo && <Range key={`${crit.id}|${shown.num.lo}|${shown.num.hi}`} lo={shown.num.lo} hi={shown.num.hi} hist={shown.num.hist} blanks={shown.cats[shown.cats.length - 1].v == null ? shown.cats[shown.cats.length - 1].n : 0} onLive={(r, blank) => onLive(r && { id: crit.id, v: r, ref: shown.ref, ...(blank ? { blank: true as const } : {}) })} onSet={(r, blank) => addCrit(crit.id, r, shown.ref, blank ? { blank: true } : undefined)} />}
+            </>
+          ))}
       </section>
+      {!folded && (
+        <section>
+          <div className="sub">{t("Colour by")}</div>
+          <CritList mode="colour" refId={refId} within={within} lead={lead} plain={plain} before={before} onPeek={onPeek} onLive={onLive} onTake={onTake} shown={shown} rests={rests} />
+        </section>
+      )}
     </div>
   );
 }

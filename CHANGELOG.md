@@ -2,6 +2,11 @@
 
 ## Unveröffentlicht
 
+- **Karte und Baum: Filtern links, Einfärben rechts.** Statt einer Tafel für beides gibt es zwei: links „Filtern“
+  mit dem, was gilt, und den Eigenschaften zum Eingrenzen, rechts „Einfärben“ mit Legende und den
+  Eigenschaften zum Einfärben. Die Leiste ist dreigeteilt; „Gebiet aufziehen“ steht beim Filtern, die
+  Angaben zum Ort („zuerst erfasst“, „Zuzug gegen Wegzug“ …) stehen als „Der Ort selbst“ in beiden Tafeln,
+  „Ereignisse“ ist ein Menü. Taste `E` blendet die Färbe-Tafel ein und aus.
 - **Karte: Wanderungen aus den Stationen eines Lebens.** Die Bögen zeigen jetzt jeden Ortswechsel einer Person,
   ohne den Weg zur Hochzeit; so erscheinen auch Flucht und Vertreibung, die bei den Umzügen der Generationen
   oft fehlten. Der Schalter dafür entfällt. Ändert man den Filter, bleibt der Kartenausschnitt stehen.

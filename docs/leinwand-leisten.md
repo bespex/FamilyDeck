@@ -1,6 +1,6 @@
 # Leinwände: Filtern links, Einfärben rechts
 
-Stand 2026-12-20, Entwurf zur Freigabe (I24). Gilt für Karte und Baum. Vorschau:
+Stand 2026-12-20, umgesetzt (D53). Gilt für Karte und Baum. Vorschau des Entwurfs:
 `.scratch/leinwand-leisten/index.html` (nicht im Repo).
 
 ## 1. Warum
@@ -24,8 +24,8 @@ Die eine schwebende Leiste oben links wird zu drei Leisten in einer Zeile:
 | Leiste | Karte | Baum |
 |---|---|---|
 | **links: Filtern** | Knopf „Filtern“ (Tafel an/aus, Taste `K`), „Gebiet aufziehen“ (`A`) | Knopf „Filtern“ (`K`) |
-| **Mitte: Darstellung** | − +, „Ereignisse“ (Menü), „Wanderungen“ (Menü, `W`), Personensuche, Kartengrund, Einstellungen, alles ausblenden (`B`) | ganzer Baum (`0`), − +, Rechteck zoomen (`Z`), vorige Ansicht, Linien (`L`), „Wie der Baum gezeichnet wird“, alles ausblenden (`B`) |
-| **rechts: Einfärben** | Knopf „Einfärben“ (Tafel an/aus, Taste offen, Abschnitt 8) | Knopf „Einfärben“ |
+| **Mitte: Darstellung** | − +, „Ereignisse“ (Menü), „Wanderungen“ (Menü, `W`), Personensuche, Kartengrund, Einstellungen, alles ausblenden (`B`) | ganzer Baum (`0`), − +, 1:1, Rechteck zoomen (`Z`), vorige Ansicht, Linien (`L`), Personensuche, „Wie der Baum gezeichnet wird“, alles ausblenden (`B`) |
+| **rechts: Einfärben** | Knopf „Einfärben“ (Tafel an/aus, Taste `E`) | Knopf „Einfärben“ (`E`) |
 
 - Die linke Leiste steht über der Filter-Tafel, die rechte über der Färbe-Tafel: Knopf und Tafel gehören
   sichtbar zusammen. Die mittlere steht mittig über der Leinwand.
@@ -103,9 +103,16 @@ Färbe-Tafel. Der Zustand `show` (was gefärbt wird) bleibt, `canvasPanel` wird 
 5. **Prüfen:** Tests für `CritList` in beiden Modi (Klick färbt bzw. grenzt ein), Bild beider Leinwände mit
    und ohne Detailspalte, schmales Fenster.
 
-## 8. Offene Punkte
+## 8. Umsetzung
 
-- **Taste für „Einfärben“:** `K` bleibt „Filtern“. `E`, `C` und `F` sind belegt oder nahe dran
-  (`F` sucht eine Person); vor dem Bau die freien Tasten beider Leinwände prüfen.
-- Ob die Filter-Tafel später auch in den übrigen Ansichten „+ Eingrenzen“ ersetzt, ist nicht Teil
-  dieses Schritts.
+- `canvas/frame.tsx`: `Bars` (drei Leisten in einer Zeile, die vor der offenen Detailspalte endet),
+  `FilterToggle` (`K`), `ColourToggle` (`E`).
+- `canvas/Panel.tsx`: `CritList` (Eigenschaften nach Fragen, Klick je nach Tafel), `FilterPanel`,
+  `ColourPanel` (klappt bei schmalem Fenster mit offener Detailspalte auf die Legende zusammen),
+  `PanelGroup` für die Gruppen einer Ansicht.
+- `components/Selection.tsx`: `CondList`, die Bedingungen, in der Kopfleiste und in der Filter-Tafel.
+- Karte (`views/Map.tsx`): „Der Ort selbst“ in beiden Tafeln, „Gebiet aufziehen“, Menü „Ereignisse“.
+- Baum (`views/Tree.tsx`): „Stammbäume“ als erste Gruppe der Färbe-Tafel.
+- Zustand `canvasFilter`, `canvasColour` (statt `canvasPanel`); bei schmalem Fenster verlieren die Knöpfe
+  der Mitte ihre Aufschrift (Container-Abfrage auf `.tbars`).
+- Nicht umgesetzt: Die Filter-Tafel ersetzt „+ Eingrenzen“ der übrigen Ansichten nicht.

@@ -157,7 +157,6 @@ const SHOWN = 3;
 export function SelBar() {
   const s = useApp();
   const [open, setOpen] = useState(false);
-  const [all, setAll] = useState(false);
   const [adding, setAdding] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   // The receipt and the band of a view open it: "Where does it act?"
@@ -178,7 +177,6 @@ export function SelBar() {
   const n = selected().people.length;
   const of = data().P.length;
   const counted = useCount(n);
-  const rows = all ? list : list.slice(0, SHOWN);
   return (
     <div className="selbar" ref={box}>
       {list.length ? (
@@ -209,40 +207,7 @@ export function SelBar() {
         <section className="selp pop">
           {/* The word of the context menus, "Narrow down", heads the list and the adding too */}
           <div className="selp-head">{list.length && !adding ? t("Narrowed down to") : t("Narrow down by")}</div>
-          {list.length > 0 && (
-            <div className="selp-list">
-              {rows.map((c) => (
-                <div
-                  className={`cond ${c.not ? "isnot" : ""} ${!c.c && resting(c.k) ? "rest" : ""}`}
-                  key={c.c ?? c.k}
-                  title={!c.c && resting(c.k) ? t("Rests while the places are shown as written: they have no regions") : c.c ? c.parts.filter(Boolean).join(": ") : `${t(KIND_NAME[c.k])}: ${c.parts.filter(Boolean).join(" ")}`}
-                >
-                  <Mark k={c.k} c={c.c} not={c.not} />
-                  <span className="v">
-                    {c.not && <i>{t("not")} </i>}
-                    {c.parts[1] ? (
-                      <>
-                        <span className="k">{c.parts[0]}</span> {c.parts[1]}
-                      </>
-                    ) : (
-                      c.parts[0]
-                    )}
-                  </span>
-                  <button className="neg" onClick={() => from("bar", () => flipCond(c))} title={c.not ? t("Fit the condition again") : t("Everyone but these")}>
-                    {t("not")}
-                  </button>
-                  <button className="ib" onClick={() => from("bar", () => dropCond(c))} title={t("Remove")}>
-                    <X size={14} />
-                  </button>
-                </div>
-              ))}
-              {list.length > SHOWN && (
-                <button className="more" onClick={() => setAll(!all)}>
-                  {all ? t("fewer") : t("+{n} more", { n: list.length - SHOWN })}
-                </button>
-              )}
-            </div>
-          )}
+          {list.length > 0 && <CondList />}
           {(adding || !list.length) && <AddCondition sel={s.sel} done={() => setAdding(false)} />}
           {list.length > 0 && !adding && <FilterReach close={() => setOpen(false)} />}
           {list.length > 0 && (
@@ -261,6 +226,50 @@ export function SelBar() {
             </div>
           )}
         </section>
+      )}
+    </div>
+  );
+}
+
+/** The conditions that hold, a row each with its sign, "not" and ×: in the opened filter of the head
+ *  and on top of the filter panel of the canvases (docs/leinwand-leisten.md). */
+export function CondList() {
+  const s = useApp();
+  const [all, setAll] = useState(false);
+  const list = chips(s.sel);
+  if (!list.length) return null;
+  const rows = all ? list : list.slice(0, SHOWN);
+  return (
+    <div className="selp-list">
+      {rows.map((c) => (
+        <div
+          className={`cond ${c.not ? "isnot" : ""} ${!c.c && resting(c.k) ? "rest" : ""}`}
+          key={c.c ?? c.k}
+          title={!c.c && resting(c.k) ? t("Rests while the places are shown as written: they have no regions") : c.c ? c.parts.filter(Boolean).join(": ") : `${t(KIND_NAME[c.k])}: ${c.parts.filter(Boolean).join(" ")}`}
+        >
+          <Mark k={c.k} c={c.c} not={c.not} />
+          <span className="v">
+            {c.not && <i>{t("not")} </i>}
+            {c.parts[1] ? (
+              <>
+                <span className="k">{c.parts[0]}</span> {c.parts[1]}
+              </>
+            ) : (
+              c.parts[0]
+            )}
+          </span>
+          <button className="neg" onClick={() => from("bar", () => flipCond(c))} title={c.not ? t("Fit the condition again") : t("Everyone but these")}>
+            {t("not")}
+          </button>
+          <button className="ib" onClick={() => from("bar", () => dropCond(c))} title={t("Remove")}>
+            <X size={14} />
+          </button>
+        </div>
+      ))}
+      {list.length > SHOWN && (
+        <button className="more" onClick={() => setAll(!all)}>
+          {all ? t("fewer") : t("+{n} more", { n: list.length - SHOWN })}
+        </button>
       )}
     </div>
   );

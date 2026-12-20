@@ -87,8 +87,13 @@ Projektion ist Web-Mercator (`src/map/project.ts`), damit die Kachel-Ebene decku
 
 ## 3. Einfärben und Filtern wie im Baum
 
-Dieselbe Tafel wie in der Baum-Leinwand (`ShowPanel`, D28), dieselben Eigenschaften, derselbe Zustand:
-Was im Baum eingefärbt ist, ist es auch auf der Karte.
+Dieselben zwei Tafeln wie in der Baum-Leinwand (`FilterPanel` links, `ColourPanel` rechts, D53,
+`docs/leinwand-leisten.md`), dieselben Eigenschaften, derselbe Zustand: Was im Baum eingefärbt ist, ist
+es auch auf der Karte. Dazu kommt in beiden Tafeln die Gruppe **„Der Ort selbst“** mit den Angaben zum
+Ort (`PLACE_FACTS`): in der Färbe-Tafel färbt eine davon den ganzen Kreis (statt der Anteile der
+Personen), in der Filter-Tafel öffnet sie ihre Werte, und ein Wert grenzt auf die Personen mit einem
+Ereignis an diesen Orten ein (`Sel.spots`). „Gebiet aufziehen“ steht in der linken Leiste und oben in der
+Filter-Tafel. „Ereignisse“ und „Wanderungen“ sind Menüknöpfe der mittleren Leiste.
 
 - **Einfärben nach** einer Eigenschaft teilt jeden Kreis in Tortenstücke nach den Werten der Personen
   seiner Ereignisse. Der Tooltip nennt die Zahlen.

@@ -124,7 +124,7 @@ Blase (Anker, Text, Weiter) für seine Schritte, sodass es keine zweite Hinweis-
 | Auslöser | B1 Flug | B2 Quittung | B3 Navigation | B6 erstes Mal |
 |---|---|---|---|---|
 | Kontextmenü „Eingrenzen“, Details „Als Filter“, Klick auf Zahl oder Balken | ja | ja | ja | ja |
-| Tafel „Einfärben und Filtern“ (Trichter) | ja | ja | ja | ja |
+| Tafeln „Filtern“ und „Einfärben“ (Wert, Trichter) | ja | ja | ja | ja |
 | Gruppe gewählt | nein | ja (Name der Gruppe) | ja | ja |
 | „+ Eingrenzen“ und Änderungen in der Kopfleiste | nein | nein | ja | ja |
 | Zurück, Zurücksetzen | nein | kurz: „Filter zurückgesetzt: alle 1.424“ | ja | nein |

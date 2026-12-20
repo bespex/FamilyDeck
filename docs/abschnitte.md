@@ -57,7 +57,7 @@ Kopf ist eine Kopfzeile, Baustein 1, ihr Inneres folgt den Bausteinen 3 bis 5).
 | Details zu Person, Ort, Familie, Medium (Seitenleiste) | ja | ja | ja |
 | Blatt (Über diesen Ort) | ja | ja, sobald es Handgriffe hat | ja |
 | Dialog (Einstellungen, Medienordner, Mini-GOV) | Kopf des Dialogs | nein, Knöpfe in der Fußzeile | ja |
-| Menü der Leinwände, Tafel „Einfärben und Filtern“ | nein | nein | ja (ist schon so) |
+| Menü der Leinwände, Tafeln „Filtern“ und „Einfärben“ | nein | nein | ja (ist schon so) |
 | Rechtsklick-Menü | Kopfzeile wie ein Etikett | – | Linie zwischen Gruppen |
 | Karten der Übersicht, Kapitel des Steckbriefs | eigener Kopf, bleibt | – | innen ja |
 

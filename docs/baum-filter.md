@@ -26,17 +26,15 @@ Treffer zu Treffer (`N`, Umschalt+`N`), Treffer je Stammbaum in der Leiste unten
 - **Schieber:** Abspielen lässt ein Fenster durch die Werte laufen; „mit n ohne Angabe“ nimmt die mit,
   denen die Zahl fehlt (`CritCond.blank`).
 
-**Aufbau der Tafel „Einfärben und Filtern“ (nach der ersten Benutzung umgestellt):** drei abgesetzte
-Abschnitte in der Reihenfolge der Bedienung. Oben „Einfärben oder eingrenzen nach“ (zwei Zeilen sagen: Klick auf die Zeile färbt ein, der Trichter grenzt ein; Suchfeld und die Fragen, seit der Karte acht mit „Wo?“,
-die Eigenschaften einer Frage klappen direkt unter ihr auf): Ein Klick auf eine Eigenschaft färbt den
-Baum danach ein, der Trichter an derselben Zeile filtert danach. Ein Ja/Nein filtert sofort, sonst
-klappen unter der Zeile die Werte auf (alle Werte mit Anzahl, bei Zahlen der Schieber), und der Klick auf
-einen Wert setzt den Filter; einfärben muss man dafür nicht. Darunter „Einfärben nach“ (was gilt, mit
-Legende und Schieber) und „Filter“ (die Bedingungen der gemeinsamen Auswahl). Im Text der Oberfläche
-heißen die beiden Plätze so; „Zeigen“ und „Eingrenzen“ in diesem Dokument meinen dasselbe. Jede Zeile
-ist einzeilig; unter dem Zeiger ändert nichts seine Größe, die Vorschau zeigt sich nur im Baum. `K`
-blendet die Tafel aus und ein, `B` alle Bedienelemente der Leinwand (zurück mit `B`, Esc oder dem Auge
-oben links).
+**Zwei Tafeln (D53, `docs/leinwand-leisten.md`):** Filtern und Einfärben haben je eine eigene Tafel,
+mit denselben Eigenschaften nach Fragen. Links **„Filtern“**: oben, was gilt (die Bedingungen wie in der
+Kopfleiste, „Gefiltert: n von m“), darunter „Eingrenzen nach“. Ein Klick auf eine Eigenschaft öffnet ihre
+Werte (alle Werte mit Anzahl, bei Zahlen der Schieber), ein Ja/Nein grenzt sofort ein; der Zeiger auf
+einem Wert zeigt vorab, wer bleibt. Rechts **„Einfärben“**: oben „Eingefärbt nach“ mit Legende, Schieber
+und einem Trichter je Wert („nur diese“), darunter „Einfärben nach“; ein Klick färbt, der Zeiger färbt
+vorab. Im Text dieses Dokuments heißen die beiden Plätze „Eingrenzen“ und „Zeigen“. Jede Zeile ist
+einzeilig; unter dem Zeiger ändert nichts seine Größe. `K` blendet die Filter-Tafel aus und ein, `E` die
+Färbe-Tafel, `B` alle Bedienelemente der Leinwand (zurück mit `B`, Esc oder dem Auge oben links).
 
 **Offen:** die Verwandtschaftsbezeichnung am Weg zwischen zwei Personen (Sache der Sprache, D4), eine
 Zeitleiste „lebte in diesen Jahren“ (heute: Geburtsjahr oder Sterbejahr abspielen), weitere Regeln aus

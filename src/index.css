@@ -204,19 +204,19 @@ main.full { padding: 0; overflow: hidden }
 .selp-h .chev { margin-left: auto; color: var(--sx-ink-3); display: inline-grid }
 .selp-head { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sx-ink-3) }
 .selp-list { display: flex; flex-direction: column; gap: 4px; overflow: auto; min-height: 0 }
-.selp .cond { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; background: var(--sx-raised); border: 1px solid var(--kd-line); border-radius: 8px; padding: 2px 2px 2px 4px; font-size: 13px }
-.selp .cond .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.selp .cond .v .k, .selp .cond .v i { color: var(--sx-ink-3); font-style: normal }
-.selp .cond .ib { width: 24px; height: 24px }
-.selp .cond .neg { visibility: hidden; font: inherit; font-size: 11px; border: 1px solid var(--kd-line); border-radius: 4px; padding: 0 5px; background: none; color: var(--sx-ink-3); cursor: pointer }
-.selp .cond:hover .neg, .selp .cond.rest { opacity: .5 }
+:is(.selp, .tshow) .cond { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; background: var(--sx-raised); border: 1px solid var(--kd-line); border-radius: 8px; padding: 2px 2px 2px 4px; font-size: 13px }
+:is(.selp, .tshow) .cond .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+:is(.selp, .tshow) .cond .v .k, :is(.selp, .tshow) .cond .v i { color: var(--sx-ink-3); font-style: normal }
+:is(.selp, .tshow) .cond .ib { width: 24px; height: 24px }
+:is(.selp, .tshow) .cond .neg { visibility: hidden; font: inherit; font-size: 11px; border: 1px solid var(--kd-line); border-radius: 4px; padding: 0 5px; background: none; color: var(--sx-ink-3); cursor: pointer }
+:is(.selp, .tshow) .cond:hover .neg, :is(.selp, .tshow) .cond.rest { opacity: .5 }
 .ptab { width: 100%; border-collapse: collapse; font-size: 12.5px }
 .ptab td { padding: 3px 6px; vertical-align: top; border-top: 1px solid var(--kd-line) }
 .ptab tr.same td { border-top: 0 }
 .ptab td:first-child { width: 38%; font-weight: 600 }
 .seg.off { opacity: .5 }
-.selp .cond.isnot .neg { visibility: visible }
-.selp .cond.isnot .neg { background: var(--sx-ink-2); color: var(--sx-bg); border-color: transparent }
+:is(.selp, .tshow) .cond.isnot .neg { visibility: visible }
+:is(.selp, .tshow) .cond.isnot .neg { background: var(--sx-ink-2); color: var(--sx-bg); border-color: transparent }
 .selp .more { border: 0; background: none; color: var(--sx-accent-ink); font: inherit; font-size: 12.5px; text-align: left; padding: 2px 4px; cursor: pointer }
 .selp-tools { display: flex; align-items: center; gap: 2px; padding-top: 2px }
 .selp-tools .add { border: 1px dashed var(--sx-line-strong); border-radius: 6px; padding: 3px 9px; background: none; color: var(--sx-ink-2); font: inherit; font-size: 12.5px; cursor: pointer; display: inline-flex; gap: 5px; align-items: center }
@@ -959,17 +959,10 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .mtime input[type=range] { width: 260px; accent-color: var(--sx-accent) }
 .mtime label { display: flex; align-items: center; gap: 5px; color: var(--sx-ink-2) }
 .mtime .field { padding: 2px 5px; font-size: 12.5px }
-.mfact { right: 10px; bottom: 34px; padding: 8px 10px; font-size: 12px; display: flex; flex-direction: column; gap: 2px; max-width: 260px }
-.mfact b { font-weight: 600; margin-bottom: 3px }
-.mfact div { display: flex; align-items: center; gap: 7px }
-.mfact i { width: 11px; height: 11px; border-radius: 50%; flex: none }
-.mfact span { flex: 1 }
-.mfact em { font-style: normal; color: var(--sx-ink-3); font-variant-numeric: tabular-nums }
 /* Groups of views in the program bar: a quiet line between them */
 .navsep { border: 0; height: 1px; background: var(--kd-line); margin: 6px 8px }
 /* A choice with long entries keeps the bar short enough to end before the floating details */
 .tsel.fit select { max-width: 132px; text-overflow: ellipsis }
-.mfact .ib { width: 20px; height: 20px; flex: none }
 /* Quick settings of a canvas: a small menu under its button */
 .tquick { position: relative; display: inline-flex }
 .qmenu { top: 36px; right: -4px; width: 290px; padding: 4px 8px; display: flex; flex-direction: column; z-index: 5 }
@@ -1172,6 +1165,24 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .tbar2 .ib.lbl .qchev { color: var(--sx-ink-3); margin-left: -4px }
 /* The select's own arrow gives way to the one the buttons carry; a click on it opens the select */
 .tsel .qchev { color: var(--sx-ink-3); margin-left: -3px; pointer-events: none }
-.tshow .hint.how { display: flex; flex-direction: column; gap: 2px; margin: -2px 0 8px; padding: 0 4px; font-size: 11.5px }
-.tshow .hint.how span { display: flex; align-items: center; gap: 6px }
-.tshow .hint.how svg { flex: none; color: var(--sx-ink-2) }
+
+/* ---- Canvases: filtering left, colouring right (docs/leinwand-leisten.md) ---- */
+/* Three bars in one line; the line ends where the open details begin */
+.tbars { position: absolute; z-index: 5; top: 10px; left: 10px; right: 10px; display: flex; align-items: flex-start; gap: 10px; pointer-events: none; container-type: inline-size }
+.tbars > .tfloat { position: relative; top: 0; left: 0; pointer-events: auto; flex: none }
+.tbars > .tbar2.mid { margin: 0 auto; flex: 0 1 auto; min-width: 0 }
+#app.canvas:not(.insp-closed) .tbars, #app.canvas:not(.insp-closed) .tshow.tcolour { right: 360px }
+.tree.bare > .tbars { display: none }
+/* Narrow: the middle gives up its words first, the signs stay */
+@container (max-width: 1060px) { .tbars .mid .ib.lbl > span { display: none } .tbars .mid .ib.lbl { gap: 4px } }
+@container (max-width: 860px) { .tbars .mid .tfind input.field { width: 110px } }
+.tshow.tcolour { left: auto; right: 10px; transition: right .2s }
+.tree:not(.map) .tshow.tcolour { max-height: calc(100% - 58px - 150px) }
+.tshow .sub { margin: 0 4px 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sx-ink-3) }
+.tshow .selp-list { margin-bottom: 4px }
+.tshow .count { display: flex; align-items: center; gap: 6px; margin: 2px 4px 0; color: var(--sx-ink-2) }
+.tshow .count .ib { margin-left: auto; width: 24px; height: 24px }
+.tshow .tool { margin: 0 0 6px }
+.tshow .tool .btn.on { background: var(--sx-accent-soft); border-color: var(--sx-accent) }
+.tshow .row .chev { flex: none; color: var(--sx-ink-3) }
+.tshow h4 .ib + .ib { margin-left: 0 }

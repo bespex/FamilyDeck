@@ -21,7 +21,9 @@ zuerst in einer Probe mit erfundenen Daten erprobt (`.scratch/tree-canvas/`, nic
   (`docs/abschnitte.md` Abschnitt 5). Beide Leisten sind hier anfangs zugeklappt; ihr Zustand wird für
   die Leinwände getrennt gemerkt. Die aufgeklappten Details liegen über dem rechten Rand der Leinwand,
   statt sie schmaler zu machen.
-- Auf der Leinwand schweben: Werkzeuge (oben links), die Tafel „Einfärben und Filtern“ (darunter),
+- Auf der Leinwand schweben: drei Leisten (links Filtern, Mitte die Darstellung, rechts Einfärben) mit
+  der Filter-Tafel links und der Färbe-Tafel rechts darunter (D53, `docs/leinwand-leisten.md`); die
+  Stammbäume in Farbe stehen oben in der Färbe-Tafel,
   Tooltip, kleine Karte mit dem Ausschnitt (unten rechts, Klick und Ziehen springt dorthin). Die Auswahl
   steht in der Kopfleiste.
 - Über 10.000 Personen (gezählt nach dem Zeitfenster) ist „Baum“ in der Navigation ausgegraut; der
