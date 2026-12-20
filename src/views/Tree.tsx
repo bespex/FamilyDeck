@@ -541,8 +541,10 @@ export function Tree() {
   const parents = hp?.famc ? [d.FI[hp.famc]?.h, d.FI[hp.famc]?.w].map((id) => (id ? d.PI[id] : null)).filter((p): p is Person => !!p) : [];
   const refId = (s.inspect?.type === "person" ? s.inspect.id : null) ?? start;
   // The family trees in colour are a colouring of their own (D27): the first group of the colour panel
-  const treesColour = (open: string | null, toggle: (g: string) => void) => (
-    <PanelGroup name="Family trees" open={open !== "closed-trees"} toggle={() => toggle("closed-trees")}>
+  const [treesOpen, setTreesOpen] = useState(true);
+  // Open at first and then as left: its own state, or opening a question would open it again
+  const treesColour = () => (
+    <PanelGroup name="Family trees" open={treesOpen} toggle={() => setTreesOpen(!treesOpen)}>
       {(Object.keys(PARTS_NAME) as TreeParts[]).map((k) => (
         <div key={k} role="button" className={`row crit ${s.treeParts === k ? "on" : ""}`} onClick={() => update({ treeParts: k })} title={PARTS_NAME[k][1] ? t(PARTS_NAME[k][1]) : undefined}>
           <Trees size={13} />
