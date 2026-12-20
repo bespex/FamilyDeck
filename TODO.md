@@ -239,6 +239,7 @@
 - I25 Leinwände: nur nützliche Eigenschaften je Tafel
   - Filtern und Einfärben auf Karte und Baum bieten nur noch an, was dort etwas zeigt (9, 8, 5 und 19
     statt 67); die Kopfleiste behält alle. Wartet auf Freigabe der Bewertung.
+  - Farbskalen beim Einfärben: Verlauf mit zwei Tönen, Bewertung rot, gelb, grün.
   - Siehe: docs/leinwand-kriterien.md
 - I20 Verlauf: Kartenausschnitt verschieben und zoomen (Befund 3)
   - Die Karten je Jahrzehnt im Verlauf haben einen festen Ausschnitt (`frameOf`). Verschieben und Zoomen,

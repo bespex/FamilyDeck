@@ -1,6 +1,6 @@
 # Leinwände: welche Eigenschaften wo angeboten werden
 
-Stand 2026-12-20, Entwurf zur Freigabe (I25). Baut auf den zwei Tafeln auf (D53,
+Stand 2026-12-20, Entwurf zur Freigabe (I25), mit Farbskalen (Abschnitt 6). Baut auf den zwei Tafeln auf (D53,
 `docs/leinwand-leisten.md`).
 
 ## 1. Warum
@@ -188,7 +188,40 @@ Richtung, Erreichtes Alter, Zahl der Kinder, Zahl der Belege, Blutsverwandte, Au
 Forschung, Güte des Geburtsdatums, Befunde, Mehrfach im Baum, Verbindet zwei Stammbäume, Vorfahr auf
 mehr als einem Weg, Mit Verwandten verheiratet, Teile ohne Verbindung.
 
-## 6. Wie es gebaut würde
+## 6. Farbskalen beim Einfärben
+
+Heute färbt eine Zahl in einem einzigen Farbton, von blass bis kräftig (`series-1`, `canvas/show.ts`).
+Auf dunklem Grund und in kleinen Marken oder Tortenstücken unterscheidet man fünf Stufen eines Tons
+schlecht; ein Ja/Nein ist immer gelb gegen grau. Ob eine Stufe gut oder schlecht ist, sagt die Farbe
+nicht. Künftig hat jede Färbung eine von fünf Skalen:
+
+| Skala | Farben | Wofür | Beispiele |
+|---|---|---|---|
+| **Kategorien** | ein Ton je Wert (`series-1` … `series-6`), andere grau | Werte ohne Reihenfolge | Nachname, Geburtsregion, Seite, Stammbaum, Beruf, Befunde der Prüfung |
+| **Verlauf** (zwei Töne) | von einem dunklen kühlen Ton zu einem hellen warmen, die Helligkeit steigt mit | Zahlen ohne Wertung: mehr ist nicht besser | weiteste Station, erreichtes Alter, Zahl der Kinder; Ort: erstes und letztes Jahr, Jahre der Familie hier |
+| **Zweiseitig** (zwei Töne, Mitte grau) | ein Ton nach unten, ein anderer nach oben, die Null neutral | Zahlen mit einer Mitte, ohne Wertung | Ort: Zuzug gegen Wegzug |
+| **Bewertung** (drei Töne) | rot, gelb, grün (`danger`, `warn`, `ok`) | Werte, bei denen ein Ende gut, das andere schlecht ist | Zahl der Belege (mehr ist besser), Forschungsstand (belegt, offen, unklar), Güte des Geburtsdatums (genau; ungefähr, vor, nach; ohne), Lage fraglich |
+| **Markierung** | ein Ton gegen grau; bei wenigen dazu der Ring | Ja/Nein ohne Wertung | Ausgewandert, Enden der Forschung, Mehrfach im Baum, Gestorben, wo geboren |
+
+- **Verlauf mit zwei Tönen:** Der Farbton wandert *und* die Helligkeit steigt. So bleiben die Stufen auch
+  in Graustufen und für Farbfehlsichtige in der richtigen Reihenfolge. Fünf Stufen bleiben.
+- **Bewertung mit drei Tönen:** Je Eigenschaft steht fest, welches Ende gut ist (`better: "high"` oder
+  `"low"`), bei Kategorien die Wertung je Wert (`rate: { documented: "good", open: "mid", unclear:
+  "bad" }`). Zahlen laufen über fünf Stufen rot, orange, gelb, gelbgrün, grün (Mischungen der drei
+  Rollen); Kategorien und Ja/Nein nehmen die drei Rollen selbst. Ein Ja/Nein mit Wertung ist rot gegen
+  grau („Lage fraglich“), nicht rot gegen grün, damit das Unauffällige ruhig bleibt.
+- **Rot und Grün** unterscheiden etwa acht von hundert Männern schlecht. Darum unterscheiden sich die
+  drei Töne auch in der Helligkeit (rot dunkel, gelb hell, grün mittel), und die Legende nennt die Wertung
+  in Worten („gut belegt“, „dünn“, „ohne Beleg“).
+- **Legende:** Bei Verlauf, Zweiseitig und Bewertung zeigt sie die Skala als Band mit den Stufen und
+  ihren Anzahlen, bei der Bewertung mit „besser“ am grünen Ende.
+- **Die Farben** kommen aus den Rollen des Themas, wie bisher (`useRoles`). Für den Verlauf reichen zwei
+  vorhandene Rollen (etwa `info` dunkel nach `warn` hell gemischt); sieht das in einem Thema schlecht aus,
+  bekommt das be spex kit zwei Rollen dafür (Abschnitt 8).
+- **Gilt für beide Leinwände** und für die Ortsangaben der Karte (`map/facts.ts` kennt heute `diverging`;
+  das wird die Skala „Zweiseitig“).
+
+## 7. Wie es gebaut würde
 
 - Jede Eigenschaft bekommt die Angabe, wo sie angeboten wird (`offer: { filter: ["map", "tree"],
   colour: ["tree"] }` im Register `criteria/list.ts`, die Ortsangaben ebenso in `map/facts.ts`). Die Tafeln
@@ -197,10 +230,13 @@ mehr als einem Weg, Mit Verwandten verheiratet, Teile ohne Verbindung.
   Tafel nicht anbietet (etwa über die Kopfleiste oder aus dem Baum herübergebracht), steht es oben unter
   „Eingefärbt nach“ oder „Gilt jetzt“ wie jetzt, abwählbar.
 - „Lage fraglich“ ersetzt die beiden Ortsangaben zur Lage.
+- Die Skala steht im Register an der Eigenschaft (`scale: "run" | "split" | "rate"`, dazu `better` oder
+  `rate`); ohne Angabe gilt wie heute Kategorien, Verlauf oder Markierung nach der Art. `canvas/show.ts`
+  mischt die Farben je Skala, die Legende der Färbe-Tafel zeichnet das Band.
 - Eine kleine Zeile am Ende jeder Liste, „Alle Eigenschaften …“, klappt die volle Liste auf, für den
   seltenen Fall. Offen, ob es sie braucht (Abschnitt 7).
 
-## 7. Offene Punkte
+## 8. Offene Punkte
 
 1. **Volle Liste auf Wunsch:** Beim Filtern reicht die Kopfleiste. Beim Färben wäre ohne die Zeile
    „Alle Eigenschaften …“ alles Gestrichene auf dieser Leinwand weg. Vorschlag: die Zeile in der
@@ -209,3 +245,8 @@ mehr als einem Weg, Mit Verwandten verheiratet, Teile ohne Verbindung.
    Programme färben Männer und Frauen), vermisst es vielleicht.
 3. **Geburtsjahr im Baum färben:** gestrichen, weil die Zeilen die Zeit zeigen. Bei großen Bäumen laufen
    die Zeilen aber auseinander; der Verlauf zeigte das.
+4. **Töne des Verlaufs:** aus vorhandenen Rollen gemischt (`info` nach `warn`) oder zwei neue Rollen im
+   be spex kit. Vorschlag: erst mischen und in den Themen ansehen, das kit nur ändern, wenn es nicht
+   trägt.
+5. **Befunde der Prüfung:** bleiben Kategorien (je Art des Befunds ein Ton). Als Bewertung bräuchten sie
+   eine Schwere je Befund, die es noch nicht gibt.
