@@ -416,6 +416,7 @@ export function MapCanvas() {
           left
           k="W"
           title="Moves between the places"
+          label="Moves"
           on={m.arcs > 0}
           icon={
             <span className="arclvl">

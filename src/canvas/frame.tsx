@@ -9,10 +9,12 @@ import { t } from "../i18n";
 import { get, update, useApp } from "../store";
 
 /** A button of the floating bar; `k`: its key, named in the tooltip. */
-export function Tool({ k, title, on, run, children }: { k?: string; title: string; on?: boolean; run: () => void; children: ReactNode }) {
+/** A button of the bar; `label` writes its name beside the sign, for what one should find at once. */
+export function Tool({ k, title, on, run, label, children }: { k?: string; title: string; on?: boolean; run: () => void; label?: string; children: ReactNode }) {
   return (
-    <button className={`ib ${on ? "on" : ""}`} onClick={run} title={k ? `${t(title)} (${k})` : t(title)}>
+    <button className={`ib ${label ? "txt lbl" : ""} ${on ? "on" : ""}`} onClick={run} title={k ? `${t(title)} (${k})` : t(title)}>
       {children}
+      {label && <span>{t(label)}</span>}
     </button>
   );
 }
@@ -72,7 +74,7 @@ export function escapeCanvas() {
 
 /** Quick settings of a canvas: one button in the bar, under it a small menu. What is needed
  *  seldom lives here, so the bar stays short and every choice has room to say what it does. */
-export function Quick({ title, children, icon, on, k, left }: { title: string; children: ReactNode; icon?: ReactNode; on?: boolean; k?: string; left?: boolean }) {
+export function Quick({ title, children, icon, on, k, left, label }: { title: string; children: ReactNode; icon?: ReactNode; on?: boolean; k?: string; left?: boolean; label?: string }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -85,7 +87,7 @@ export function Quick({ title, children, icon, on, k, left }: { title: string; c
   }, [open]);
   return (
     <span className="tquick" ref={box}>
-      <Tool k={k} title={title} on={open || on} run={() => setOpen(!open)}>
+      <Tool k={k} title={title} on={open || on} run={() => setOpen(!open)} label={label}>
         {icon ?? <Settings2 size={16} />}
       </Tool>
       {open && <div className={`tfloat qmenu ${left ? "left" : ""}`}>{children}</div>}

@@ -1162,3 +1162,6 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
   #side .fxlit { animation: none }
 }
 .qwarn { margin-top: 6px; font-size: 12px; line-height: 1.4; color: var(--sx-warn-ink, var(--sx-warn)); white-space: normal }
+/* A bar button with its name: sign and word, the level of the moves stays on the sign */
+.tbar2 .ib.lbl { display: inline-flex; gap: 10px; padding: 0 9px 0 7px; color: var(--sx-ink-2) }
+.tbar2 .ib.lbl.on { color: var(--sx-ink) }
