@@ -124,7 +124,7 @@ der Tafel bewegt die Karte nicht.
 ## 4. Bedienung
 
 Ziehen verschiebt, Rad und Doppelklick zoomen auf die Stelle unter dem Zeiger. Klick auf einen Kreis
-öffnet die Details des Ortes. Tasten: `0` Ausschnitt der Orte, `+`/`-`, `A` Gebiet aufziehen, `W`
+öffnet die Details des Ortes. Tasten: `0` Ausschnitt auf die Orte der gefilterten Personen (ohne eigenen Knopf), `+`/`-`, `A` Gebiet aufziehen, `W`
 Wanderungen, `P` abspielen, `F` Person suchen, `K` Tafel, `B` alle Bedienelemente.
 
 ## 5. Offen

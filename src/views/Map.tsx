@@ -3,7 +3,7 @@
 // tree: the same panel, the same properties. On top of that it filters by where: a place, a circle
 // of kilometres around one, a box drawn on the map.
 
-import { CircleDot, Filter, Maximize, Minus, Pause, Play, Plus, Route, SquareDashedMousePointer } from "lucide-react";
+import { CircleDot, Filter, Minus, Pause, Play, Plus, Route, SquareDashedMousePointer } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PersonFind } from "../components/PersonFind";
 import { criterion, holds, kinOf } from "../criteria/model";
@@ -317,6 +317,7 @@ export function MapCanvas() {
   useEffect(() => {
     const KEYS: Record<string, () => void> = {
       "+": act.in, "=": act.in, "-": act.out,
+      // No button for it: the key alone brings the places of the filtered people into view
       "0": () => keyFit.current(true),
       Home: () => keyFit.current(true),
       a: () => setRect((on) => !on),
@@ -399,9 +400,6 @@ export function MapCanvas() {
       <div className="tfloat tbar2">
         <PanelToggle />
         <i />
-        <Tool k="0" title="Where the people lived" run={() => fit(true)}>
-          <Maximize size={16} />
-        </Tool>
         <Tool k="-" title="Smaller" run={act.out}>
           <Minus size={16} />
         </Tool>
