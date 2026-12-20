@@ -847,8 +847,10 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .tbar2 .ib.on { background: var(--sx-accent-soft) }
 .tbar2 .field { padding: 3px 6px; font-size: 12.5px }
 .tbar2 .field.rest { opacity: .5 }
-.tfind { position: relative; display: flex; align-items: center; gap: 5px; padding-left: 4px; color: var(--sx-ink-3) }
-.tfind input { width: 150px }
+/* The magnifier sits inside the field, at its front */
+.tfind { position: relative; display: flex; align-items: center; color: var(--sx-ink-3) }
+.tfind > svg { position: absolute; left: 8px; pointer-events: none }
+.tfind input.field { width: 170px; padding-left: 27px }
 .tfound { top: calc(100% + 9px); left: 0; z-index: 6; min-width: 280px; max-width: 380px; padding: 5px; display: flex; flex-direction: column }
 .tfound .it { display: flex; gap: 12px; justify-content: space-between; padding: 3px 8px; border-radius: var(--sx-radius-m, 6px); font-size: 12.5px; color: var(--sx-ink); cursor: pointer; white-space: nowrap }
 .tfound .it span { overflow: hidden; text-overflow: ellipsis }
@@ -884,8 +886,10 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .tree.bare > .tfloat:not(.tback), .tree.bare > .tstatus { display: none }
 .tback { top: 10px; left: 10px; opacity: .45 }
 .tback:hover { opacity: 1 }
-.tsel { display: flex; align-items: center; gap: 3px; padding-left: 4px; color: var(--sx-ink-3) }
-.tsel select { border: 0; background: transparent; color: var(--sx-ink-2); font: inherit; font-size: 12.5px; padding: 3px 0; cursor: pointer; outline: 0 }
+/* Selects of the bar look like its buttons: sign, name, the arrow of the select */
+.tsel { display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 4px 0 7px; border-radius: var(--sx-radius-m, 6px); color: var(--sx-ink-3); cursor: pointer }
+.tsel:hover { background: var(--sx-hover, var(--sx-selection)) }
+.tsel select { field-sizing: content; appearance: none; border: 0; background: transparent; color: var(--sx-ink-2); font: inherit; font-size: 12.5px; padding: 3px 0; cursor: pointer; outline: 0 }
 .tsel select:hover { color: var(--sx-ink) }
 .tshow { top: 58px; left: 10px; width: 320px; max-height: calc(100% - 110px); overflow-y: auto; scrollbar-gutter: stable; display: flex; flex-direction: column; font-size: 12.5px }
 .tshow section { display: flex; flex-direction: column; padding: 10px 8px 12px; border-top: 1px solid var(--kd-sep) }
@@ -1165,3 +1169,6 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 /* A bar button with its name: sign and word, the level of the moves stays on the sign */
 .tbar2 .ib.lbl { display: inline-flex; gap: 10px; padding: 0 9px 0 7px; color: var(--sx-ink-2) }
 .tbar2 .ib.lbl.on { color: var(--sx-ink) }
+.tbar2 .ib.lbl .qchev { color: var(--sx-ink-3); margin-left: -4px }
+/* The select's own arrow gives way to the one the buttons carry; a click on it opens the select */
+.tsel .qchev { color: var(--sx-ink-3); margin-left: -3px; pointer-events: none }

@@ -1,6 +1,6 @@
 // What the canvases (tree, map) share around the drawing: the buttons of the floating bar, putting
 // the controls away, and which keys belong to the canvas at all.
-import { Check, Eye, EyeOff, Filter, Info, RefreshCw, Settings2 } from "lucide-react";
+import { Check, ChevronDown, Eye, EyeOff, Filter, Info, RefreshCw, Settings2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { data, setPlaceMode, setRooms, type PlaceMode } from "../data";
 import type { RoomFine } from "../backend";
@@ -10,11 +10,12 @@ import { get, update, useApp } from "../store";
 
 /** A button of the floating bar; `k`: its key, named in the tooltip. */
 /** A button of the bar; `label` writes its name beside the sign, for what one should find at once. */
-export function Tool({ k, title, on, run, label, children }: { k?: string; title: string; on?: boolean; run: () => void; label?: string; children: ReactNode }) {
+export function Tool({ k, title, on, run, label, after, children }: { k?: string; title: string; on?: boolean; run: () => void; label?: string; after?: ReactNode; children: ReactNode }) {
   return (
     <button className={`ib ${label ? "txt lbl" : ""} ${on ? "on" : ""}`} onClick={run} title={k ? `${t(title)} (${k})` : t(title)}>
       {children}
       {label && <span>{t(label)}</span>}
+      {after}
     </button>
   );
 }
@@ -23,7 +24,7 @@ export function Tool({ k, title, on, run, label, children }: { k?: string; title
 export function PanelToggle() {
   const s = useApp();
   return (
-    <Tool k="K" title="Colour and filter" on={s.canvasPanel} run={() => update({ canvasPanel: !s.canvasPanel })}>
+    <Tool k="K" title="Colour and filter" label="Colour and filter" on={s.canvasPanel} run={() => update({ canvasPanel: !s.canvasPanel })}>
       <Filter size={16} />
     </Tool>
   );
@@ -87,7 +88,8 @@ export function Quick({ title, children, icon, on, k, left, label }: { title: st
   }, [open]);
   return (
     <span className="tquick" ref={box}>
-      <Tool k={k} title={title} on={open || on} run={() => setOpen(!open)} label={label}>
+      {/* With a name it is a button like the selects beside it: the arrow says a menu opens */}
+      <Tool k={k} title={title} on={open || on} run={() => setOpen(!open)} label={label} after={label ? <ChevronDown className="qchev" size={13} /> : null}>
         {icon ?? <Settings2 size={16} />}
       </Tool>
       {open && <div className={`tfloat qmenu ${left ? "left" : ""}`}>{children}</div>}

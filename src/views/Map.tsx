@@ -3,7 +3,7 @@
 // tree: the same panel, the same properties. On top of that it filters by where: a place, a circle
 // of kilometres around one, a box drawn on the map.
 
-import { CircleDot, Filter, Minus, Pause, Play, Plus, Route, SquareDashedMousePointer } from "lucide-react";
+import { CalendarDays, ChevronDown, CircleDot, Filter, Layers, Minus, Pause, Play, Plus, Route, SquareDashedMousePointer } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PersonFind } from "../components/PersonFind";
 import { criterion, holds, kinOf } from "../criteria/model";
@@ -415,7 +415,6 @@ export function MapCanvas() {
           k="W"
           title="Moves between the places"
           label="Moves"
-          on={m.arcs > 0}
           icon={
             <span className="arclvl">
               <Route size={16} />
@@ -450,6 +449,7 @@ export function MapCanvas() {
           {by === "room" && <RoomSize />}
         </Quick>
         <label className="tsel" title={t("Which events the map shows")}>
+          <CalendarDays size={15} />
           <select value={m.kind} onChange={(e) => set({ kind: e.target.value })}>
             <option value="all">{t("All events")}</option>
             {all.kinds.map(([k, n]) => (
@@ -458,6 +458,7 @@ export function MapCanvas() {
               </option>
             ))}
           </select>
+          <ChevronDown className="qchev" size={13} />
         </label>
         <label className="tsel fit" title={t("What the circles are coloured by: a property of the people (the panel), or a fact about the places")}>
           <CircleDot size={15} />
@@ -469,17 +470,20 @@ export function MapCanvas() {
               </option>
             ))}
           </select>
+          <ChevronDown className="qchev" size={13} />
         </label>
         <i />
         <PersonFind onPick={(p) => openPerson(d.P[p].id)} box={findBox} />
         <i />
-        <PlaceSettings>
+        {/* The ground of the map has a button of its own: it is chosen often, the settings seldom */}
+        <Quick title="Ground of the map" icon={<Layers size={16} />}>
           <QGroup title="Ground of the map" note="Tiles are loaded from OpenFreeMap for the parts of the map you look at. Nothing about people goes out. Off again with the next start.">
             <QRow on={s.mapTiles === "off"} title="Own outlines" hint="Coasts, borders and rivers; works without a network" run={() => update({ mapTiles: "off" })} />
             <QRow k="M" on={s.mapTiles === "back"} title="Tiles in the background" hint="A quiet map; the circles carry the names" run={() => update({ mapTiles: "back" })} />
             <QRow k="M" on={clear} title="Tiles shown clearly" hint="Roads and names of the map stand out; the circles go without names" run={() => update({ mapTiles: "clear" })} />
           </QGroup>
-        </PlaceSettings>
+        </Quick>
+        <PlaceSettings />
         <i />
         <PanelTools />
       </div>
