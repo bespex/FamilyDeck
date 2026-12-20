@@ -174,3 +174,15 @@ test("a long bow is met wherever it is clicked", async () => {
   expect(r.pickArc(w * w * x0 + 2 * w * u * cx + u * u * x1, w * w * y0 + 2 * w * u * cy + u * u * y1)).toBe(0);
   expect(r.pickArc((x0 + x1) / 2, (y0 + y1) / 2 + 300)).toBe(-1);
 });
+
+// A long bow, zoomed in far, ended hundreds of pixels before its place: its head now stands at the rim
+test("the head of a long bow stands at the rim of its place", async () => {
+  const { backTo } = await import("./render");
+  const x0 = -40000, y0 = 25000, x1 = 0, y1 = 0, cx = (x0 + x1) / 2 + (y1 - y0) * 0.18, cy = (y0 + y1) / 2 - (x1 - x0) * 0.18;
+  const bx = (u: number) => (1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * cx + u * u * x1;
+  const by = (u: number) => (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * cy + u * u * y1;
+  for (const d of [6, 20, 40]) {
+    const u = backTo(bx, by, x1, y1, d);
+    expect(Math.abs(Math.hypot(bx(u) - x1, by(u) - y1) - d)).toBeLessThan(0.5);
+  }
+});

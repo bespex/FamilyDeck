@@ -53,6 +53,20 @@ function unpack(packed: number[], k: number): Shape {
 /** The dot of an area moves are gathered by, in pixels: it counts nothing, so it has one size. */
 const AREA_R = 4.5;
 
+/** Where on a bow (parameter 0 … 1) the distance to its end x1, y1 falls to d: halving, so it meets the
+ *  spot to a fraction of a pixel however long the bow is. Steps of a fixed share of the bow ended a
+ *  long one, zoomed in, hundreds of pixels short of its place, and its head shrank to nothing. */
+export function backTo(bx: (u: number) => number, by: (u: number) => number, x1: number, y1: number, d: number): number {
+  if (Math.hypot(bx(0) - x1, by(0) - y1) <= d) return 0;
+  let lo = 0, hi = 1;
+  for (let k = 0; k < 40; k++) {
+    const u = (lo + hi) / 2;
+    if (Math.hypot(bx(u) - x1, by(u) - y1) < d) hi = u;
+    else lo = u;
+  }
+  return lo;
+}
+
 export class MapRenderer {
   view = new MapView();
   colors: MapColors | null = null;
@@ -366,11 +380,7 @@ export class MapRenderer {
         const at = this.endSpot ? this.endSpot[a.to] : -1;
         const rim = !this.endSpot ? this.radius(spots[a.to].n) : at >= 0 && this.showSpots ? Math.max(AREA_R, this.radius(spots[at].n)) : AREA_R;
         const r = rim + 2, hl = 9 + w * 1.6, hw = 4 + w * 0.8;
-        const back = (d: number) => {
-          let u = 1;
-          while (u > 0.02 && Math.hypot(bx(u) - x1, by(u) - y1) < d) u -= 0.01;
-          return u;
-        };
+        const back = (d: number) => backTo(bx, by, x1, y1, d);
         const head = Math.hypot(dx, dy) > 40;
         const ut = head ? back(r) : 1, ub = head ? back(r + hl) : 1;
         // The part of the bow from its start to ub (de Casteljau): control point moved along
