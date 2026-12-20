@@ -2,12 +2,12 @@
 //! texts of the import, the shipped directory and the user's own decisions (`usr_place.same_as`), and
 //! computed again only when one of them changed. The views read places from here.
 
-use super::curate::{Curated, Kind, curate};
+use super::curate::{Curated, Kind, curate_apart};
 use super::gazetteer::{Candidate, Gazetteer, km};
 use super::{Directory, Level};
 use crate::Result;
 use rusqlite::{Connection, params};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 
 /// Raised when the curation itself changes, so projects compute their places again.
@@ -72,7 +72,8 @@ pub fn refresh(conn: &Connection) -> Result<bool> {
         })
         .collect();
     crate::progress::step("Merging the spellings of places …");
-    let mut c = curate(texts.iter().map(|(e, t)| (e.as_str(), t.as_str())), Directory::shipped());
+    let apart = scapes_apart(texts.iter().map(|(_, t)| t.as_str()), Directory::shipped(), &sources);
+    let mut c = curate_apart(texts.iter().map(|(e, t)| (e.as_str(), t.as_str())), Directory::shipped(), &apart);
     let user_at: HashMap<String, (f64, f64)> = conn
         .prepare("SELECT entity, latitude, longitude FROM usr_place WHERE latitude IS NOT NULL AND longitude IS NOT NULL")?
         .query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))?
@@ -302,6 +303,79 @@ const ANCHOR_KM: f64 = 20.0;
 /// keeps no spot: a namesake on another continent ("Essex" in Connecticut for the English county the
 /// directories do not know) would move a person across the ocean on a guess.
 const FAR_KM: f64 = 2000.0;
+
+/// How far a district may lie from those a file names with a landscape and still be in it: the
+/// middles of the districts of a landscape lie within some 50 km of each other (Leer, Aurich and
+/// Wittmund in Ostfriesland), a neighbour at its edge a little further.
+const SCAPE_APART_KM: f64 = 80.0;
+
+/// Which landscapes and districts lie apart, so that "Village, Landscape" and "Village, District" are
+/// two places: the directory knows a landscape's province, not its districts ("Ostfriesland" and
+/// "Hildesheim" are both in Niedersachsen). The file tells them: the districts its texts name together
+/// with the landscape ("Village, Wittmund, Ostfriesland"). A district far from all of them lies outside.
+/// Where no text names a landscape with a district, nothing is known and nothing is apart.
+pub(crate) fn scapes_apart<'a>(texts: impl IntoIterator<Item = &'a str>, dir: &Directory, sources: &[&Gazetteer]) -> HashSet<(usize, usize)> {
+    let mut with: HashMap<usize, HashSet<usize>> = HashMap::new();
+    let mut named: HashSet<usize> = HashSet::new();
+    for t in texts {
+        let parts = super::split(t, dir);
+        let (mut scapes, mut districts) = (Vec::new(), Vec::new());
+        for p in parts.iter().skip(1).filter(|p| p.level == Some(Level::Region)) {
+            for &e in &p.entries {
+                if dir.entries[e].landscape { scapes.push(e) } else { districts.push(e) }
+            }
+        }
+        named.extend(&districts);
+        if scapes.is_empty() {
+            continue;
+        }
+        // Beside a landscape the district is often left unread ("Village, Wittmund, Ostfriesland": one
+        // level, two names), and the place may be its town: any part the directory knows as a district
+        // says the landscape reaches there. More of them only make a landscape wider, never part places
+        let near: Vec<usize> = parts
+            .iter()
+            .filter(|p| matches!(p.level, None | Some(Level::Place) | Some(Level::Region)))
+            .flat_map(|p| dir.lookup(&p.text).iter().copied())
+            .filter(|&e| dir.entries[e].levels.contains(&Level::Region) && !dir.entries[e].landscape)
+            .collect();
+        named.extend(&near);
+        for &l in &scapes {
+            with.entry(l).or_default().extend(districts.iter().chain(&near));
+        }
+    }
+    with.retain(|_, d| !d.is_empty());
+    if with.is_empty() {
+        return HashSet::new();
+    }
+    // The middle of each district named, from the places the gazetteers put in it
+    let mut sum: HashMap<usize, (f64, f64, f64)> = HashMap::new();
+    for g in sources {
+        for s in &g.spots {
+            for u in s.units.iter().filter(|u| named.contains(u)) {
+                let m = sum.entry(*u).or_default();
+                m.0 += s.lat;
+                m.1 += s.lon;
+                m.2 += 1.0;
+            }
+        }
+    }
+    let middle = |e: usize| sum.get(&e).map(|&(a, b, n)| (a / n, b / n));
+    let mut out = HashSet::new();
+    for (&l, home) in &with {
+        let homes: Vec<(f64, f64)> = home.iter().filter_map(|&d| middle(d)).collect();
+        if homes.is_empty() {
+            continue;
+        }
+        for &d in named.iter().filter(|d| !home.contains(d)) {
+            if let Some(at) = middle(d)
+                && homes.iter().all(|&h| km(h, at) > SCAPE_APART_KM)
+            {
+                out.extend([(l, d), (d, l)]);
+            }
+        }
+    }
+    out
+}
 
 /// The district a place lies in by the gazetteer, where it comes before the one its texts name: they
 /// write "Ostfriesland" for a village in the Landkreis Leer, the spot knows which. Only a
@@ -1092,6 +1166,30 @@ mod tests {
             )
             .unwrap();
         assert_eq!(region, "Landkreis Friesland");
+    }
+
+    /// A landscape and a district of one province agree in the directory; the file says which
+    /// districts the landscape spans, and a village of one name in a district far from them is
+    /// another village.
+    #[test]
+    fn a_landscape_reaches_as_far_as_the_districts_named_with_it() {
+        let texts = [
+            "Musterfehn, Wittmund, Ostfriesland, Niedersachsen",
+            "Neudorf, Aurich, Ostfriesland",
+            "Erfundendorf, Hildesheim, Niedersachsen, Deutschland",
+            "Erfundendorf, Ostfriesland, Niedersachsen, Deutschland",
+            "Erfundenhof, Leer, Niedersachsen, Deutschland",
+            "Erfundenhof, Ostfriesland, Niedersachsen",
+        ];
+        let dir = Directory::shipped();
+        let apart = scapes_apart(texts, dir, &[Gazetteer::shipped()]);
+        let ids: Vec<String> = (0..texts.len()).map(|i| format!("t{i}")).collect();
+        let c = curate_apart(ids.iter().map(String::as_str).zip(texts), dir, &apart);
+        let same = |a: usize, b: usize| c.of_text[&ids[a]] == c.of_text[&ids[b]];
+        assert!(!same(2, 3), "Hildesheim lies far from Wittmund and Aurich");
+        assert!(same(4, 5), "Leer lies beside them");
+        // Without a text naming the landscape with a district nothing is known, nothing is apart
+        assert!(scapes_apart(texts[2..4].iter().copied(), dir, &[Gazetteer::shipped()]).is_empty());
     }
 
     /// The rule set of docs/orte.md, one case each, with hamlets that exist nowhere ("Erfundenhof")

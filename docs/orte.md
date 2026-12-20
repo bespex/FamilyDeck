@@ -105,6 +105,12 @@ im Import (`imp_place`, D2) und sind in den Details sichtbar (P7).
 - **Widerspruch** heißt: zwei verschiedene Einträge des Verzeichnisses auf derselben Ebene, die nicht
   beide stimmen können. Kein Widerspruch sind ein Eintrag im anderen, eine Landschaft neben einem Kreis
   (zwei Ordnungen), und Einträge, die nie gleichzeitig bestanden (Provinz Hannover, dann Niedersachsen).
+  Eine Landschaft und ein Kreis widersprechen sich doch, wenn sie in verschiedenen Provinzen liegen
+  oder der Kreis weit von ihr liegt. Wie weit eine Landschaft reicht, weiß das Verzeichnis nicht (nur
+  ihre Provinz); das sagt die Datei: die Kreise, die ihre Texte zusammen mit der Landschaft nennen
+  („Dorf, Wittmund, Ostfriesland“). Ein Kreis, dessen Mitte mehr als 80 km von all diesen liegt, ist
+  draußen; „Dorf, Ostfriesland“ und „Dorf, Hildesheim“ sind dann zwei Orte (`scapes_apart` in
+  `places/geo.rs`). Nennt kein Text die Landschaft mit einem Kreis, bleibt es beim Grundsatz.
 - **Staaten** widersprechen sich nur außerhalb einer gemeinsamen Staatenfolge, unabhängig von den Jahren,
   weil Grenzen wanderten: Preußen, Deutsches Reich und Deutschland sind eine Folge, Preußen und Polen
   wegen der Ostgebiete auch, Preußen und Österreich nicht. Die Folgen stehen als kleine Liste in

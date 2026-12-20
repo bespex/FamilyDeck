@@ -8,7 +8,7 @@
 //! the district in it, do not contradict (`Entry::agrees`).
 
 use super::{Directory, Level, Part, key, split};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// What a curated place is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
@@ -87,16 +87,25 @@ struct Cluster {
 }
 
 /// Whether a text may join a place: no level it names contradicts one the place already has.
-fn fits(dir: &Directory, read: &Read, c: &Cluster) -> bool {
+/// `apart`: pairs of a landscape and a district known to lie far from each other (`geo::scapes_apart`).
+fn fits(dir: &Directory, read: &Read, c: &Cluster, apart: &HashSet<(usize, usize)>) -> bool {
     read.levels().all(|p| {
         let level = p.level.unwrap();
         c.parts.iter().filter(|(l, _)| *l == level).all(|(_, theirs)| {
-            p.entries.iter().any(|&a| theirs.iter().any(|&b| dir.entries[a].agrees(&dir.entries[b], level) && !dir.lands_apart(a, b)))
+            p.entries.iter().any(|&a| {
+                theirs.iter().any(|&b| dir.entries[a].agrees(&dir.entries[b], level) && !dir.lands_apart(a, b) && !apart.contains(&(a, b)))
+            })
         })
     })
 }
 
 pub fn curate<'a>(texts: impl IntoIterator<Item = (&'a str, &'a str)>, dir: &Directory) -> Curation {
+    curate_apart(texts, dir, &HashSet::new())
+}
+
+/// `curate`, knowing which landscapes and districts lie apart: a landscape and a district of one
+/// province agree in the directory, as it does not know which districts a landscape spans.
+pub fn curate_apart<'a>(texts: impl IntoIterator<Item = (&'a str, &'a str)>, dir: &Directory, apart: &HashSet<(usize, usize)>) -> Curation {
     let mut reads: Vec<Read> = texts
         .into_iter()
         .map(|(id, text)| {
@@ -154,7 +163,7 @@ pub fn curate<'a>(texts: impl IntoIterator<Item = (&'a str, &'a str)>, dir: &Dir
     let mut doubts: Vec<(usize, Vec<usize>)> = Vec::new();
     for (i, r) in reads.iter().enumerate() {
         let slot = by_name.entry((r.name.clone(), r.kind == Kind::Place)).or_default();
-        let fitting: Vec<usize> = slot.iter().copied().filter(|&c| fits(dir, r, &clusters[c])).collect();
+        let fitting: Vec<usize> = slot.iter().copied().filter(|&c| fits(dir, r, &clusters[c], apart)).collect();
         let at = if fitting.len() == 1 {
             fitting[0]
         } else {

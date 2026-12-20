@@ -11,7 +11,8 @@
 - **Orte:** Landschaften, die das Ortsverzeichnis nicht kannte, werden erkannt und nicht mehr in eine Stadt
   gelegt, die der Text daneben nennt. Gleichnamige Orte in verschiedenen Bundesländern bleiben zwei Orte. Die Gegend eines Ortes ist der
   Landkreis, in dem er liegt, vor einer genannten Landschaft, und sie wechselt nicht mehr zwischen zwei
-  Importen derselben Datei.
+  Importen derselben Datei. Ein Dorf in einer Landschaft und eines gleichen Namens in einem fernen Kreis
+  desselben Bundeslandes bleiben zwei Orte; wie weit die Landschaft reicht, liest FamilyDeck aus der Datei.
 
 ## 0.4.0 (2026-12-19)
 
