@@ -1,6 +1,7 @@
 # Leinwände: welche Eigenschaften wo angeboten werden
 
-Stand 2026-12-20, Entwurf zur Freigabe (I25), mit Farbskalen (Abschnitt 6). Baut auf den zwei Tafeln auf (D53,
+Stand 2026-12-20, Entwurf zur Freigabe (I25), mit Farbskalen (Abschnitt 6); Maßstab fürs Einfärben
+nach Rückmeldung gelockert. Baut auf den zwei Tafeln auf (D53,
 `docs/leinwand-leisten.md`).
 
 ## 1. Warum
@@ -19,18 +20,22 @@ Aus einer Liste werden vier, jede nur mit dem, was für ihren Zweck auf dieser L
 
 ## 2. Maßstäbe
 
-**Einfärben** muss etwas sichtbar machen, das die Leinwand nicht schon zeigt.
+**Einfärben** zählt, wenn die Färbung auf dieser Leinwand etwas Sinnvolles ergibt (Nutzer,
+2026-12-20). Dass dieselbe Angabe auch in der Statistik steht, spricht nicht dagegen: Eine Verteilung im
+Baum oder auf der Karte zu sehen, ist ein Mehrwert gegenüber der Zahl.
 
-- Im **Baum** zeigt die Lage bereits Generation, Vorfahren und Nachkommen, die Seiten der Bezugsperson,
-  den Stammbaum, Kinder und Ehen. Wer danach färbt, sieht dasselbe zweimal. Lohnend ist, was quer zur
-  Lage liegt: Herkunft, Nachname, Beruf, Lebensdauer, Stand der Forschung, Befunde, Aufbau des Baums.
-- Auf der **Karte** zeigt der Ort, *wo* etwas geschah, die Größe des Kreises, *wie viel*, und der
-  Zeitschieber, *wann*. Lohnend ist, *wer* an einem Ort war: woher die Leute kamen, welche Seite der
-  Familie, welcher Name, welcher Stammbaum.
-- **Viele Werte ohne Schwerpunkt** (Vornamen, Geburtsorte, Sterbeorte) färben fast alles als „andere
-  Werte“ grau und entfallen beim Färben überall.
-- **Zahlen der Statistik** (Heiratsalter, Altersabstand, Alter beim ersten Kind …) sind als Verlauf auf
-  einer Leinwand kaum zu lesen; sie gehören in die Statistik und den Vergleich.
+- **Karte:** Die Färbung muss *für einen Ort* etwas sagen. Jeder Kreis teilt sich nach den Personen
+  seiner Ereignisse; sinnvoll ist, was sich von Ort zu Ort unterscheiden kann: woher die Leute kamen,
+  welcher Name, welcher Beruf, wie alt sie wurden, wie früh sie heirateten, ob Kinder früh starben, wo
+  heute noch jemand lebt. Nicht sinnvoll ist, was der Ort, die Größe des Kreises (*wie viel*) oder der
+  Zeitschieber (*wann*) schon zeigen, und was überall gleich verteilt ist (Geschlecht).
+- **Baum:** Die Färbung muss *eine Verteilung über Familien und Zeit* zeigen: Häufen sich die Werte in
+  einem Zweig, ändern sie sich über die Generationen? Sinnvoll sind Herkunft, Namen und Vornamen
+  (Namenstraditionen), Lebensdauer, Heiratsalter, Kindersterblichkeit, Mehrlinge, Stand der Forschung,
+  Aufbau des Baums. Nicht sinnvoll ist, was die Lage schon zeigt: Generation, Vorfahren und Nachkommen,
+  Seiten, Stammbaum, Geschwister, keine Kinder.
+- **Viele Werte ohne Schwerpunkt** (Geburtsorte, Sterbeorte) färben fast alles als „andere Werte“ grau.
+  Vornamen bleiben im Baum, weil sich die häufigsten in Familien wiederholen.
 - Zwei Eigenschaften, die fast dasselbe sagen, behalten die deutlichere.
 
 **Filtern** muss eine Gruppe ergeben, mit der man *von dieser Leinwand aus* weiterarbeiten will. Weil der
@@ -39,8 +44,8 @@ beim Filtern nichts verloren: Die Tafel einer Leinwand darf knapp sein. Auf der 
 schon ein Filter (Klick auf den Kreis, „Als Filter“, „Gebiet aufziehen“); Ortseigenschaften als Liste
 braucht es dafür nicht.
 
-Was beim Färben wegfällt, ist auf dieser Leinwand nicht mehr zu haben. Darum ist die Färbe-Liste mit
-Bedacht gekürzt, die Filter-Liste kräftiger.
+Was beim Färben wegfällt, ist auf dieser Leinwand nicht mehr zu haben. Darum ist die Färbe-Liste
+großzügig, die Filter-Liste knapp.
 
 ## 3. Bewertung
 
@@ -51,11 +56,11 @@ Bedacht gekürzt, die Filter-Liste kräftiger.
 | Eigenschaft | FK | FB | EK | EB | Begründung |
 |---|---|---|---|---|---|
 | Nachname | ✓ | ✓ | ✓ | ✓ | Die Hauptfrage auf beiden Leinwänden: wo lebte der Name, wo steht er im Baum. Ortsangabe „Häufigster Nachname hier“ entfällt dafür (Abschnitt 4). |
-| Vorname | · | · | · | · | Zu viele Werte, kein Muster; für Suche und Statistik. |
+| Vorname | · | · | · | ✓ | Baum: Namenstraditionen, der älteste Sohn heißt wie der Großvater. Auf der Karte zu viele Werte je Ort. |
 | Geschlecht | · | · | · | · | Jeder Ort und jede Zeile ist etwa halb und halb; Thema des Vergleichs. |
-| Beruf | ✓ | · | · | ✓ | Karte: wo die Bergleute, Bauern lebten. Baum: Berufe, die in Linien weitergehen. Auf der Karte als Färbung zu zersplittert. |
-| Forschungsstand | · | ✓ | · | ✓ | Arbeitsmittel im Baum: wo ist offen, wo belegt. Auf der Karte ohne Aussage. |
-| Lebend | · | · | · | · | Im Baum unten von selbst; für Datenschutz und Liste, nicht für die Leinwand. |
+| Beruf | ✓ | · | ✓ | ✓ | Karte: Berufe einer Gegend (Bergleute, Weber). Baum: Berufe, die in Linien weitergehen. |
+| Forschungsstand | · | ✓ | ✓ | ✓ | Baum: wo ist offen, wo belegt. Karte: an welchen Orten die Forschung dünn ist. Skala Bewertung. |
+| Lebend | · | · | ✓ | · | Karte: wo heute noch Verwandte leben. Im Baum stehen die Lebenden ohnehin unten. |
 
 ### Wo?
 
@@ -64,12 +69,12 @@ Bedacht gekürzt, die Filter-Liste kräftiger.
 | Geburtsregion | ✓ | · | ✓ | ✓ | Stärkste Färbung der Karte: wer an einem Ort zugezogen ist. Im Baum: Herkunft je Zweig. Filtern im Baum zeigt dasselbe schwächer als Färben. |
 | Geburtsort | · | · | · | · | Hunderte Werte. Auf der Karte filtert man einen Ort mit einem Klick auf ihn. |
 | Sterbeort | · | · | · | · | wie Geburtsort |
-| Weiteste Station vom Geburtsort (km) | ✓ | · | · | ✓ | Das Maß für Beweglichkeit. Karte: wo lebten die Weitgereisten. Baum: welche Zweige wanderten. |
+| Weiteste Station vom Geburtsort (km) | ✓ | · | ✓ | ✓ | Das Maß für Beweglichkeit. Karte: ob die Leute eines Ortes weit herumkamen. Baum: welche Zweige wanderten. |
 | Kilometer zwischen Geburt und Tod | · | · | · | · | Sagt fast dasselbe wie die weiteste Station. |
 | Zahl der Orte im Leben | · | · | · | · | Hängt mehr an der Erfassung als am Leben. |
-| Gestorben, wo geboren | · | · | ✓ | · | Karte: an welchen Orten blieben die Leute, wohin kam man nur. Im Baum sagt die weiteste Station mehr. |
-| Geboren, wo ein Elternteil geboren wurde | · | · | · | · | Ähnlich „Gestorben, wo geboren“, schwächer. |
-| Richtung der weitesten Station | · | · | · | ✓ | Baum: welche Zweige nach Westen gingen. Auf der Karte zeigen das die Bögen. |
+| Gestorben, wo geboren | · | · | ✓ | ✓ | Karte: an welchen Orten blieben die Leute, wohin kam man nur. Baum: sesshafte Zweige und Zeiten. |
+| Geboren, wo ein Elternteil geboren wurde | · | · | ✓ | ✓ | Karte: Orte, an denen Familien über Generationen wurzeln. Baum: wann eine Linie ihren Ort verließ. |
+| Richtung der weitesten Station | · | · | ✓ | ✓ | Karte: wohin die Leute eines Ortes gingen, auch wo die Bögen sich überdecken. Baum: welche Zweige nach Westen gingen. |
 | Staaten im Leben | · | · | · | · | Oft leer, weil der Staat fehlt; Auswandern sagt es klarer. |
 | Ein Ort ohne Koordinaten | · | · | · | · | Auf der Karte unsichtbar; Sache von „Prüfen“ und „Konsolidieren“. |
 
@@ -77,20 +82,20 @@ Bedacht gekürzt, die Filter-Liste kräftiger.
 
 | Eigenschaft | FK | FB | EK | EB | Begründung |
 |---|---|---|---|---|---|
-| Geburtsjahr | · | · | · | · | Karte: der Zeitschieber. Baum: die Zeilen. |
+| Geburtsjahr | · | · | · | ✓ | Karte: der Zeitschieber. Baum: Die Zeilen sind Generationen, nicht Jahre; der Verlauf zeigt, wo sie zeitlich auseinanderlaufen. |
 | Sterbejahr | · | · | · | · | wie Geburtsjahr |
 | Erstes erfasstes Jahr | · | · | · | · | wie Geburtsjahr |
-| Erreichtes Alter | · | · | · | ✓ | Baum: früh Gestorbene häufen sich in Familien und Zeiten. Auf der Karte ein unlesbarer Verlauf in Tortenstücken. |
-| Zahl der Kinder | · | · | · | ✓ | Baum: große Familien auf einen Blick, auch wo die Kinder nicht erfasst sind. |
-| Zahl der Ehen | · | · | · | · | Der Baum zeigt die Partner; „Mehrfach verheiratet“ sagt es kürzer. |
+| Erreichtes Alter | · | · | ✓ | ✓ | Karte: wo man früh starb (Städte, Seuchen). Baum: früh Gestorbene häufen sich in Familien und Zeiten. |
+| Zahl der Kinder | · | · | ✓ | ✓ | Karte: kinderreiche Gegenden. Baum: große Familien auf einen Blick. |
+| Zahl der Ehen | · | · | · | · | „Mehrfach verheiratet“ sagt es kürzer. |
 | Zahl der Geschwister | · | · | · | · | Der Baum zeigt die Geschwister nebeneinander. |
-| Heiratsalter | · | · | · | · | Statistik |
-| Alter beim ersten Kind | · | · | · | · | Statistik |
-| Alter beim letzten Kind | · | · | · | · | Statistik |
-| Altersabstand der Partner | · | · | · | · | Statistik |
-| Alter beim Tod eines Elternteils | · | · | · | · | Statistik |
-| Zahl der Belege | · | · | · | ✓ | Baum: gut und schlecht belegte Zweige als Verlauf, besser als Ja/Nein. |
-| Zahl der Medien | · | · | · | · | Selten mehr als null; „Mit Medien“ reicht für die Kopfleiste. |
+| Heiratsalter | · | · | ✓ | ✓ | Klassische Frage der historischen Bevölkerungskunde: je Gegend und je Zeit verschieden. |
+| Alter beim ersten Kind | · | · | ✓ | ✓ | wie Heiratsalter |
+| Alter beim letzten Kind | · | · | · | ✓ | Baum: wie lange Familien wuchsen. Auf der Karte sagt das Heiratsalter mehr. |
+| Altersabstand der Partner | · | · | ✓ | ✓ | Karte: Sitten einer Gegend. Baum: Wandel über die Zeit, Witwer mit junger zweiter Frau. |
+| Alter beim Tod eines Elternteils | · | · | · | ✓ | Baum: Waisen häufen sich in Zeiten (Kriege, Seuchen) und Familien. |
+| Zahl der Belege | · | · | ✓ | ✓ | Baum: gut und schlecht belegte Zweige. Karte: Orte, an denen die Belege dünn sind, oft eine Frage der Archive. Skala Bewertung. |
+| Zahl der Medien | · | · | · | ✓ | Baum: wo Bilder und Dokumente liegen. Auf der Karte ohne Aussage. |
 | Erfasste Vorfahren | · | · | · | · | Der Baum zeigt sie über der Person. |
 | Erfasste Nachkommen | · | · | · | · | Der Baum zeigt sie unter der Person. |
 
@@ -98,12 +103,12 @@ Bedacht gekürzt, die Filter-Liste kräftiger.
 
 | Eigenschaft | FK | FB | EK | EB | Begründung |
 |---|---|---|---|---|---|
-| Vorfahren von | ✓ | ✓ | · | · | Karte: „Wo lebten meine Vorfahren?“, die Kernfrage. Baum: die direkte Linie aus dem Gewirr der Seitenlinien heben. Färben sagt dasselbe schwächer. |
-| Nachkommen von | ✓ | ✓ | · | · | wie Vorfahren |
-| Blutsverwandte von | · | · | · | ✓ | Baum: die Angeheirateten treten zurück. |
+| Vorfahren von | ✓ | ✓ | ✓ | · | Karte: welcher Anteil eines Ortes direkte Vorfahren sind, neben dem Filter. Im Baum zeigt es die Lage; dort filtern. |
+| Nachkommen von | ✓ | ✓ | ✓ | · | wie Vorfahren |
+| Blutsverwandte von | · | · | ✓ | ✓ | Karte: woher die Angeheirateten kamen. Baum: die Angeheirateten treten zurück. |
 | Angeheiratet in die Familie von | · | · | · | · | Kehrseite von „Blutsverwandte“. |
 | Vater- und Mutterseite von | · | · | ✓ | · | Karte: woher die Seite des Vaters, woher die der Mutter kommt. Im Baum liegen die Seiten schon nebeneinander. |
-| Verwandtschaftsschritte zu | · | · | · | · | Baum: der Abstand. Karte: keine Aussage. |
+| Verwandtschaftsschritte zu | · | · | ✓ | · | Karte: wo die nahe, wo die ferne Verwandtschaft lebte. Im Baum zeigt es die Lage. |
 | Weg zwischen | · | · | · | · | Der Baum zeichnet den Weg als Linie. |
 | Gemeinsame Vorfahren von | · | · | · | · | Selten gebraucht; über die Kopfleiste. |
 | Stammbaum | ✓ | · | ✓ | · | Karte: wo jeder Stammbaum lebte, die Herkunft der Familien. Im Baum macht das die Gruppe „Stammbäume“. |
@@ -113,25 +118,25 @@ Bedacht gekürzt, die Filter-Liste kräftiger.
 
 | Eigenschaft | FK | FB | EK | EB | Begründung |
 |---|---|---|---|---|---|
-| Ausgewandert | ✓ | · | · | ✓ | Karte: woher die Auswanderer kamen. Baum: welche Zweige gingen. |
-| Als Kind gestorben | · | · | · | · | „Erreichtes Alter“ zeigt es im Baum mit. |
+| Ausgewandert | ✓ | · | ✓ | ✓ | Karte: woher die Auswanderer kamen und wo sie ankamen. Baum: welche Zweige gingen. |
+| Als Kind gestorben | · | · | ✓ | ✓ | Kindersterblichkeit je Ort und je Familie und Zeit; deutlicher als das erreichte Alter. |
 | Keine Kinder erfasst | · | · | · | · | Der Baum zeigt es: nichts darunter. |
-| Mehrfach verheiratet | · | · | · | · | Der Baum zeigt die Partner. |
-| Hat Halbgeschwister | · | · | · | · | Statistik und Liste |
+| Mehrfach verheiratet | · | · | · | ✓ | Baum: Zeiten und Familien mit vielen zweiten Ehen. Auf der Karte ohne Aussage. |
+| Hat Halbgeschwister | · | · | · | ✓ | Baum: Patchwork-Familien früher Zeiten. |
 | An einem Ort geblieben | · | · | · | · | Ähnlich „Gestorben, wo geboren“; das sagt es auf der Karte klarer. |
-| Mehrlinge | · | · | · | · | Selten; Liste |
-| Mutter um eine Geburt gestorben | · | · | · | · | Selten; Liste |
-| Vor der Heirat der Eltern geboren | · | · | · | · | Selten; Liste |
+| Mehrlinge | · | · | · | ✓ | Baum: Mehrlinge häufen sich in Familien. |
+| Mutter um eine Geburt gestorben | · | · | ✓ | ✓ | Müttersterblichkeit je Ort und je Familie und Zeit. |
+| Vor der Heirat der Eltern geboren | · | · | ✓ | ✓ | Sitten einer Gegend und einer Zeit. |
 
 ### Was fehlt?
 
 | Eigenschaft | FK | FB | EK | EB | Begründung |
 |---|---|---|---|---|---|
-| Enden der Forschung unter den Vorfahren von | ✓ | ✓ | · | ✓ | Die Forschungsfront. Karte: wo weitersuchen. Baum: wo die Linien abbrechen. |
+| Enden der Forschung unter den Vorfahren von | ✓ | ✓ | ✓ | ✓ | Die Forschungsfront. Karte: an welchen Orten weitersuchen. Baum: wo die Linien abbrechen. |
 | Ohne Beleg | · | ✓ | · | · | Baum: die Unbelegten herausheben. Zum Färben die Zahl der Belege. |
 | Güte des Geburtsdatums | · | · | · | ✓ | Baum: geschätzte und fehlende Daten je Zweig in einer Färbung; ersetzt „Ohne Geburtsdatum“. |
 | Ohne Geburtsdatum | · | · | · | · | in „Güte des Geburtsdatums“ |
-| Ohne Geburtsort | · | · | · | · | Auf der Karte unsichtbar; Liste |
+| Ohne Geburtsort | · | · | · | ✓ | Baum: Zweige, in denen die Orte fehlen. Auf der Karte unsichtbar. |
 | Ohne Sterbedatum | · | · | · | · | Liste |
 | Ohne Vater, Ohne Mutter, Vater oder Mutter fehlt | · | · | · | · | Der Baum zeigt die Lücke; die Forschungsfront sagt es gezielter. |
 | Mit Medien | · | · | · | · | Liste und Medien |
@@ -140,7 +145,7 @@ Bedacht gekürzt, die Filter-Liste kräftiger.
 
 | Eigenschaft | FK | FB | EK | EB | Begründung |
 |---|---|---|---|---|---|
-| Befunde der Prüfung | · | ✓ | · | ✓ | Baum: wo sich Fehler häufen. Auf der Karte prüft man die Lage der Orte (Abschnitt 4). |
+| Befunde der Prüfung | · | ✓ | ✓ | ✓ | Baum: wo sich Fehler häufen. Karte: Orte, deren Personen auffallen. |
 
 ### Wie ist der Baum gebaut?
 
@@ -164,7 +169,7 @@ mit einem Ereignis an diesen Orten ein.
 | Letztes erfasstes Jahr | · | ✓ | Wo sie verschwand. |
 | Jahre der Familie hier | ✓ | ✓ | Die Stammorte; als Filter „wer lebte an den Stammorten“. |
 | Personen mit einem Ereignis hier | · | · | Das zeigt die Größe des Kreises. |
-| Nachnamen hier | · | · | Schwach; der Nachname der Personen sagt mehr. |
+| Nachnamen hier | · | ✓ | Knotenpunkte mit vielen Familien gegen Orte einer einzigen. |
 | Häufigster Nachname hier | · | · | Die Färbung nach Nachname zeigt dasselbe genauer, mit allen Namen eines Ortes. |
 | Kilometer zum nächsten Ort | · | · | Technisch; für „Prüfen“. |
 | Der Name steht an einer zweiten Stelle | · | · | Technisch; für „Prüfen“. |
@@ -176,17 +181,14 @@ mit einem Ereignis an diesen Orten ein.
 |---|---|---|---|
 | Filtern, Karte | 67 + 11 | 9 + 2 | Wann und wie viel?, Was ist besonders? bis auf Auswandern, Was stimmt nicht?, Wie ist der Baum gebaut? |
 | Filtern, Baum | 67 | 8 | Wo?, Wann und wie viel?, Was ist besonders? |
-| Einfärben, Karte | 67 + 11 | 5 + 5 | Wann und wie viel?, Was ist besonders?, Was fehlt?, Was stimmt nicht?, Wie ist der Baum gebaut? |
-| Einfärben, Baum | 67 | 19 | keine Frage ganz |
+| Einfärben, Karte | 67 + 11 | 27 + 6 | Wie ist der Baum gebaut? |
+| Einfärben, Baum | 67 | 36 | keine Frage ganz |
 
-Gezählt aus Abschnitt 3 und 4: FK Nachname, Beruf, Geburtsregion, weiteste Station, Vorfahren,
-Nachkommen, Stammbaum, Ausgewandert, Enden der Forschung; dazu Jahre der Familie hier, Lage fraglich.
-FB Nachname, Forschungsstand, Vorfahren, Nachkommen, Enden der Forschung, Ohne Beleg, Befunde, Teile ohne
-Verbindung. EK Nachname, Geburtsregion, Gestorben wo geboren, Vater- und Mutterseite, Stammbaum; dazu
-fünf Ortsangaben. EB 19: Nachname, Beruf, Forschungsstand, Geburtsregion, weiteste Station,
-Richtung, Erreichtes Alter, Zahl der Kinder, Zahl der Belege, Blutsverwandte, Ausgewandert, Enden der
-Forschung, Güte des Geburtsdatums, Befunde, Mehrfach im Baum, Verbindet zwei Stammbäume, Vorfahr auf
-mehr als einem Weg, Mit Verwandten verheiratet, Teile ohne Verbindung.
+Beim Einfärben fallen nach dem gelockerten Maßstab vor allem weg: was Ort, Kreisgröße, Zeitschieber
+oder die Lage im Baum schon zeigen; Geburts- und Sterbeort (zu viele Werte); Geschlecht; Doppeltes
+(Kilometer zwischen Geburt und Tod, An einem Ort geblieben, Zahl der Ehen, Ohne Geburtsdatum);
+Technisches (Ein Ort ohne Koordinaten, Kilometer zum nächsten Ort, Name an zweiter Stelle). Die Zählung
+folgt den Tabellen in Abschnitt 3 und 4.
 
 ## 6. Farbskalen beim Einfärben
 
@@ -198,10 +200,10 @@ nicht. Künftig hat jede Färbung eine von fünf Skalen:
 | Skala | Farben | Wofür | Beispiele |
 |---|---|---|---|
 | **Kategorien** | ein Ton je Wert (`series-1` … `series-6`), andere grau | Werte ohne Reihenfolge | Nachname, Geburtsregion, Seite, Stammbaum, Beruf, Befunde der Prüfung |
-| **Verlauf** (zwei Töne) | von einem dunklen kühlen Ton zu einem hellen warmen, die Helligkeit steigt mit | Zahlen ohne Wertung: mehr ist nicht besser | weiteste Station, erreichtes Alter, Zahl der Kinder; Ort: erstes und letztes Jahr, Jahre der Familie hier |
+| **Verlauf** (zwei Töne) | von einem dunklen kühlen Ton zu einem hellen warmen, die Helligkeit steigt mit | Zahlen ohne Wertung: mehr ist nicht besser | Geburtsjahr, weiteste Station, erreichtes Alter, Heiratsalter, Altersabstand, Zahl der Kinder; Ort: erstes und letztes Jahr, Jahre der Familie hier, Nachnamen hier |
 | **Zweiseitig** (zwei Töne, Mitte grau) | ein Ton nach unten, ein anderer nach oben, die Null neutral | Zahlen mit einer Mitte, ohne Wertung | Ort: Zuzug gegen Wegzug |
 | **Bewertung** (drei Töne) | rot, gelb, grün (`danger`, `warn`, `ok`) | Werte, bei denen ein Ende gut, das andere schlecht ist | Zahl der Belege (mehr ist besser), Forschungsstand (belegt, offen, unklar), Güte des Geburtsdatums (genau; ungefähr, vor, nach; ohne), Lage fraglich |
-| **Markierung** | ein Ton gegen grau; bei wenigen dazu der Ring | Ja/Nein ohne Wertung | Ausgewandert, Enden der Forschung, Mehrfach im Baum, Gestorben, wo geboren |
+| **Markierung** | ein Ton gegen grau; bei wenigen dazu der Ring | Ja/Nein ohne Wertung | Ausgewandert, Als Kind gestorben, Mehrlinge, Enden der Forschung, Mehrfach im Baum, Gestorben, wo geboren |
 
 - **Verlauf mit zwei Tönen:** Der Farbton wandert *und* die Helligkeit steigt. So bleiben die Stufen auch
   in Graustufen und für Farbfehlsichtige in der richtigen Reihenfolge. Fünf Stufen bleiben.
@@ -241,10 +243,9 @@ nicht. Künftig hat jede Färbung eine von fünf Skalen:
 1. **Volle Liste auf Wunsch:** Beim Filtern reicht die Kopfleiste. Beim Färben wäre ohne die Zeile
    „Alle Eigenschaften …“ alles Gestrichene auf dieser Leinwand weg. Vorschlag: die Zeile in der
    Färbe-Tafel anbieten, in der Filter-Tafel nicht.
-2. **Geschlecht im Baum färben:** gestrichen, weil es kaum etwas zeigt. Wer es gewohnt ist (viele
-   Programme färben Männer und Frauen), vermisst es vielleicht.
-3. **Geburtsjahr im Baum färben:** gestrichen, weil die Zeilen die Zeit zeigen. Bei großen Bäumen laufen
-   die Zeilen aber auseinander; der Verlauf zeigte das.
+2. **Geschlecht im Baum färben:** gestrichen, weil es sich nicht über Familien und Zeit verteilt. Wer es
+   gewohnt ist (viele Programme färben Männer und Frauen), vermisst es vielleicht.
+3. ~~Geburtsjahr im Baum~~: nach dem gelockerten Maßstab angeboten.
 4. **Töne des Verlaufs:** aus vorhandenen Rollen gemischt (`info` nach `warn`) oder zwei neue Rollen im
    be spex kit. Vorschlag: erst mischen und in den Themen ansehen, das kit nur ändern, wenn es nicht
    trägt.
