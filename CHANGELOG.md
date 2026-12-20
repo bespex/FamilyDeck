@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.5.0 (2026-12-20)
 
 - **Karte und Baum: kürzere Listen, deutlichere Farben.** Die Färbe-Tafel bietet nur noch an, was auf
   der Leinwand etwas zeigt (Karte 32, Baum 38 statt aller 69 Eigenschaften); die Filter-Tafel lässt aus, was
