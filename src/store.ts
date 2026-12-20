@@ -251,6 +251,9 @@ export interface AppState {
    *  and: every control of the canvas is put away. */
   canvasFilter: boolean;
   canvasColour: boolean;
+  /** Colouring: those whose value is not on record recede (the tree) or leave the pies (the map), so
+   *  the known values show their shares. Not for "does not apply", which is a value. */
+  hideBlank: boolean;
   canvasBare: boolean;
   treeBands: boolean;
   /** Whoever married far from the own siblings gets a second place among them. */
@@ -320,6 +323,7 @@ let state: AppState = {
   treeKin: 1,
   canvasFilter: true,
   canvasColour: true,
+  hideBlank: false,
   canvasBare: false,
   treeBands: true,
   treeTwice: true,

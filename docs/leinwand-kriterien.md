@@ -25,7 +25,7 @@ Baum oder auf der Karte zu sehen, ist ein Mehrwert gegenüber der Zahl.
 
 - **Karte:** Die Färbung muss *für einen Ort* etwas sagen. Jeder Kreis teilt sich nach den Personen
   seiner Ereignisse; sinnvoll ist, was sich von Ort zu Ort unterscheiden kann: woher die Leute kamen,
-  welcher Name, welcher Beruf, wie alt sie wurden, wie früh sie heirateten, ob Kinder früh starben, wo
+  welcher Name, welcher Beruf, wie alt sie wurden, wie früh sie heirateten, wo
   heute noch jemand lebt. Nicht sinnvoll ist, was der Ort, die Größe des Kreises (*wie viel*) oder der
   Zeitschieber (*wann*) schon zeigen, und was überall gleich verteilt ist (Geschlecht).
 - **Baum:** Die Färbung muss *eine Verteilung über Familien und Zeit* zeigen: Häufen sich die Werte in
@@ -101,7 +101,7 @@ Was beim Färben wegfällt, ist auf dieser Leinwand nicht mehr zu haben; die Kop
 | Erreichtes Alter | ✓ | ✓ | ✓ | ✓ | Karte: wo man früh starb (Städte, Seuchen). Baum: früh Gestorbene häufen sich in Familien und Zeiten. |
 | Zahl der Kinder | ✓ | ✓ | ✓ | ✓ | Karte: kinderreiche Gegenden. Baum: große Familien auf einen Blick. |
 | Zahl der Ehen | ✓ | ✓ | · | · | „Mehrfach verheiratet“ sagt es kürzer. |
-| Zahl der Geschwister | ✓ | ✓ | · | · | Der Baum zeigt die Geschwister nebeneinander. |
+| Zahl der Geschwister | · | · | · | · | Deckt sich fast mit der Zahl der Kinder der Eltern (Nutzer); der Baum zeigt die Geschwister nebeneinander. |
 | Heiratsalter | ✓ | ✓ | ✓ | ✓ | Klassische Frage der historischen Bevölkerungskunde: je Gegend und je Zeit verschieden. |
 | Alter beim ersten Kind | ✓ | ✓ | ✓ | ✓ | wie Heiratsalter |
 | Alter beim letzten Kind | ✓ | ✓ | · | ✓ | Baum: wie lange Familien wuchsen. Auf der Karte sagt das Heiratsalter mehr. |
@@ -132,13 +132,13 @@ Was beim Färben wegfällt, ist auf dieser Leinwand nicht mehr zu haben; die Kop
 | Eigenschaft | FK | FB | EK | EB | Begründung |
 |---|---|---|---|---|---|
 | Ausgewandert | ✓ | ✓ | ✓ | ✓ | Karte: woher die Auswanderer kamen und wo sie ankamen. Baum: welche Zweige gingen. |
-| Als Kind gestorben | ✓ | ✓ | ✓ | ✓ | Kindersterblichkeit je Ort und je Familie und Zeit; deutlicher als das erreichte Alter. |
+| Als Kind gestorben | ✓ | ✓ | · | ✓ | Baum: Kindersterblichkeit je Familie und Zeit. Karte: der Anteil ist so klein, dass man ihn im Tortenstück nicht sieht, und je Ort zu selten für eine Aussage (Nutzer). |
 | Keine Kinder erfasst | ✓ | ✓ | · | · | Der Baum zeigt es: nichts darunter. |
 | Mehrfach verheiratet | ✓ | ✓ | · | ✓ | Baum: Zeiten und Familien mit vielen zweiten Ehen. Auf der Karte ohne Aussage. |
 | Hat Halbgeschwister | ✓ | ✓ | · | ✓ | Baum: Patchwork-Familien früher Zeiten. |
 | An einem Ort geblieben | ✓ | ✓ | · | · | Ähnlich „Gestorben, wo geboren“; das sagt es auf der Karte klarer. |
 | Mehrlinge | ✓ | ✓ | · | ✓ | Baum: Mehrlinge häufen sich in Familien. |
-| Mutter um eine Geburt gestorben | ✓ | ✓ | ✓ | ✓ | Müttersterblichkeit je Ort und je Familie und Zeit. |
+| Mutter um eine Geburt gestorben | ✓ | ✓ | · | ✓ | wie „Als Kind gestorben“ |
 | Vor der Heirat der Eltern geboren | ✓ | ✓ | ✓ | ✓ | Sitten einer Gegend und einer Zeit. |
 
 ### Was fehlt?
@@ -195,9 +195,9 @@ Gezählt mit der neuen Eigenschaft „Schwere der Befunde“ (Abschnitt 8, Punkt
 
 | Liste | vorher | danach | ganz entfallen |
 |---|---|---|---|
-| Filtern, Karte | 68 + 11 | 56 + 5, dazu „Gebiet aufziehen“ und der Hinweis auf die Kopfleiste | keine Frage ganz |
-| Filtern, Baum | 68 | 56, dazu der Hinweis auf die Kopfleiste | keine Frage ganz |
-| Einfärben, Karte | 68 + 11 | 28 + 6 | Wie ist der Baum gebaut? |
+| Filtern, Karte | 68 + 11 | 55 + 5, dazu „Gebiet aufziehen“ und der Hinweis auf die Kopfleiste | keine Frage ganz |
+| Filtern, Baum | 68 | 55, dazu der Hinweis auf die Kopfleiste | keine Frage ganz |
+| Einfärben, Karte | 68 + 11 | 26 + 6 | Wie ist der Baum gebaut? |
 | Einfärben, Baum | 68 | 38 | keine Frage ganz |
 
 Beim Filtern fallen die neun Eigenschaften der Kopfleiste weg und drei, die eine andere schon fragt.
@@ -238,6 +238,16 @@ nicht. Künftig hat jede Färbung eine von fünf Skalen:
 - **Die Farben** kommen aus den Rollen des Themas (`useRoles`), gemischt in `canvas/scale.ts`. Der
   Akzent taugt nicht als warmes Ende, weil manche Themen ihn kühl machen (im Standardthema ist er
   türkis); darum endet der Verlauf in `warn`. Das be spex kit bleibt unverändert (Abschnitt 8).
+- **Das Hohe fällt auf:** Bei Verlauf und Bewertung ist das obere Ende das hellere und kräftigere (beim
+  Verlauf `warn`, das untere halb im Grund); „Jahre der Familie hier“ zeigt die alten Stammorte am
+  deutlichsten (Nutzer).
+- **„ohne Angabe“ zurücktreten lassen:** Bei manchen Eigenschaften überwiegt „ohne Angabe“ so, dass die
+  bekannten Werte kaum zu sehen sind. Ein Schalter am Auge der Zeile „ohne Angabe“ in der Legende lässt
+  sie zurücktreten, für jede Eigenschaft (`hideBlank`): Auf der Karte fallen sie aus den Tortenstücken
+  (die bekannten Werte teilen den Kreis), im Baum werden sie fast so dunkel wie der Grund. Die Zahl in der
+  Legende bleibt. Nicht betroffen ist „trifft nicht zu“: „die anderen“ bei Ja/Nein und was eine
+  Eigenschaft eigens benennt („ohne Befund“, „der verbundene Baum“) sind Werte, keine fehlenden Angaben.
+- **Leere Fragen** stehen nicht in der Tafel (auf der Karte etwa „Wie ist der Baum gebaut?“ beim Färben).
 - **Gilt für beide Leinwände** und für die Ortsangaben der Karte (`diverging` in `map/facts.ts` ist die
   Skala „Zweiseitig“).
 

@@ -72,6 +72,8 @@ export class MapRenderer {
   colors: MapColors | null = null;
   /** The colours of the categories, where the map is coloured by a property. */
   pal: RGB[] = [];
+  /** The value of `pal` that leaves the pies (not on record), or -1: the known values share the circle. */
+  skip = -1;
   spots: Spot[] = [];
   arcs: Arc[] = [];
   /** Where the moves start and end: the places, or the areas they are gathered by. */
@@ -410,7 +412,8 @@ export class MapRenderer {
       for (const i of this.order) {
         const s = spots[i], x = X(i), y = Y(i), r = this.radius(s.n);
         if (x < -r || x > v.w + r || y < -r || y > v.h + r) continue;
-        const parts = s.cats ? s.cats.filter((n) => n > 0).length : 0;
+        const parts = s.cats ? s.cats.filter((n, k) => n > 0 && k !== this.skip).length : 0;
+        const known = s.cats ? s.n - (this.skip >= 0 ? s.cats[this.skip] : 0) : s.n;
         if (this.tone && this.tone[i] >= 0 && this.tonePal[this.tone[i]]) {
           // A fact about the place: the whole circle in the colour of its step
           ctx.beginPath();
@@ -427,8 +430,8 @@ export class MapRenderer {
           let from = -Math.PI / 2;
           ctx.globalAlpha = 0.85;
           for (let k = 0; k < s.cats.length; k++) {
-            if (!s.cats[k]) continue;
-            const to = from + (s.cats[k] / s.n) * Math.PI * 2;
+            if (!s.cats[k] || k === this.skip) continue;
+            const to = from + (s.cats[k] / known) * Math.PI * 2;
             ctx.beginPath();
             ctx.moveTo(x, y);
             ctx.arc(x, y, r, from, to);

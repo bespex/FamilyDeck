@@ -151,3 +151,11 @@ test("findings: the sentence decides how grave, where the kind does not", () => 
   expect(severityOf("Age at marriage", "Married at {a}")).toBe("odd");
   expect(severityOf("Link without a source", "")).toBe("odd");
 });
+
+test("not on record can step back; what does not apply cannot", () => {
+  const age = shownOf({ id: "age" }, d, colors, null, true);
+  expect(age.cats.filter((c) => c.blank).length).toBe(1);
+  // "No finding" is a value of its own, not a gap
+  expect(shownOf({ id: "review-severity" }, d, colors, null, true).cats.some((c) => c.blank)).toBe(false);
+  expect(shownOf({ id: "emigrated" }, d, colors, null, true).cats.some((c) => c.blank)).toBe(false);
+});

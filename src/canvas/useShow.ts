@@ -23,10 +23,10 @@ export function useShow(rests = false) {
   const within = useMemo(() => (narrowed ? Uint8Array.from(d.P, (p) => (match(p, s.sel) ? 1 : 0)) : null), [rev, s.sel, s.regionLevel, s.rev]);
   const set = rests ? null : s.show, show = rests ? null : (peek ?? s.show);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const shown = useMemo(() => shownOf(show, d, roles, within), [rev, show?.id, show?.ref, show?.ref2, roles, within, s.regionLevel, s.rev]);
+  const shown = useMemo(() => shownOf(show, d, roles, within, s.hideBlank), [rev, show?.id, show?.ref, show?.ref2, roles, within, s.regionLevel, s.rev, s.hideBlank]);
   // The panel keeps showing what is set while the pointer looks ahead at another property, or its
   // rows would move under the pointer
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const fixed = useMemo(() => (peek ? shownOf(set, d, roles, within) : shown), [shown, peek, set?.id, set?.ref, set?.ref2]);
+  const fixed = useMemo(() => (peek ? shownOf(set, d, roles, within, s.hideBlank) : shown), [shown, peek, set?.id, set?.ref, set?.ref2]);
   return { roles, narrowed, within, shown, fixed, live, setPeek, setLive };
 }

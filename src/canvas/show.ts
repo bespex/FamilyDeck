@@ -17,6 +17,8 @@ export interface ShowCat {
   n: number;
   /** What a click narrows the selection to. */
   v?: CritCond["v"];
+  /** The value is not on record: not "does not apply", which a criterion names with `none`. */
+  blank?: true;
 }
 export interface Shown {
   crit: Criterion | null;
@@ -39,7 +41,8 @@ const STEPS = 5, BARS = 24;
 export const KIND_WORD = { cat: "Colours", num: "Run", flag: "Mark" } as const;
 
 /** `within`: per person whether it is in the narrowing (1); `null`: everybody is. */
-export function shownOf(show: Show | null, d: Data, c: ShowColors, within: Uint8Array | null): Shown {
+/** `quietBlank`: those without a value on record recede, so the known values stand out. */
+export function shownOf(show: Show | null, d: Data, c: ShowColors, within: Uint8Array | null, quietBlank = false): Shown {
   const n = d.P.length, cat = new Uint8Array(n);
   const crit = show ? criterion(show.id) : undefined;
   const inside = (i: number) => !within || within[i] === 1;
@@ -49,7 +52,10 @@ export function shownOf(show: Show | null, d: Data, c: ShowColors, within: Uint8
     return { crit: null, cat, cats: [{ label: t("all"), rgb: c.ink3, n: all }], marks: null };
   }
   const f = field(crit, d, show!.ref, show!.ref2);
-  const none: ShowCat = { label: t(crit.none ?? "not given"), rgb: mix(c.bg, c.ink3, 0.55), n: 0 };
+  // A criterion that names its none ("no finding", "the connected tree") says it does not apply:
+  // that is a value and never recedes
+  const unknown = !crit.none;
+  const none: ShowCat = { label: t(crit.none ?? "not given"), rgb: mix(c.bg, c.ink3, unknown && quietBlank ? 0.18 : 0.55), n: 0, ...(unknown ? { blank: true as const } : {}) };
   if (f.cat) {
     const count = new Map<string, number>();
     for (let i = 0; i < n; i++) if (f.cat[i] != null && inside(i)) count.set(f.cat[i]!, (count.get(f.cat[i]!) ?? 0) + 1);

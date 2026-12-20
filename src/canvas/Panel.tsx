@@ -2,7 +2,7 @@
 // every view; colouring on the right says how the canvas looks and changes no number. Both list the
 // same criteria by question (docs/baum-filter.md); the click does one thing in each.
 
-import { ChevronDown, ChevronRight, ChevronUp, CircleDot, Filter, FunnelX, Palette, Pause, Play, Search, SlidersHorizontal, Tags, X } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, CircleDot, Eye, EyeOff, Filter, FunnelX, Palette, Pause, Play, Search, SlidersHorizontal, Tags, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { criteria, field, GROUPS, type Criterion, type Group } from "../criteria/model";
 import { data } from "../data";
@@ -264,11 +264,15 @@ function CritList({ mode, refId, within, lead, plain, before, onPeek, onLive, on
       {words.length > 0 && !found.length && <div className="hint">{t("No criterion of that name")}</div>}
       {!words.length && before?.(open, toggle)}
       {!words.length &&
-        groups.map(([g, name]) => (
-          <PanelGroup key={g} name={name} open={open === g} toggle={() => toggle(g)}>
-            {all.filter((c) => c.group === g).map(row)}
-          </PanelGroup>
-        ))}
+        groups.map(([g, name]) => {
+          // A question with nothing to offer on this canvas does not stand there empty
+          const rows = all.filter((c) => c.group === g);
+          return rows.length ? (
+            <PanelGroup key={g} name={name} open={open === g} toggle={() => toggle(g)}>
+              {rows.map(row)}
+            </PanelGroup>
+          ) : null;
+        })}
     </>
   );
 }
@@ -365,10 +369,17 @@ export function ColourPanel({ shown, rests, refId, within, lead, plain, before, 
                   <i style={{ background: css(c.rgb) }} />
                   <span>{c.label}</span>
                   <b>{fmt(c.n)}</b>
-                  {/* The bridge to the filter: colour, look, narrow down, in one panel */}
+                  {/* Not on record: it may step back, so the known values show their shares */}
+                  {c.blank ? (
+                    <button className={`ib ${s.hideBlank ? "on" : ""}`} onClick={() => update({ hideBlank: !s.hideBlank })} title={s.hideBlank ? t("Show again those not on record") : t("Step back: those not on record leave the pies on the map and recede in the tree, for every property. Not the same as “does not apply”.")}>
+                      {s.hideBlank ? <EyeOff size={12} /> : <Eye size={12} />}
+                    </button>
+                  ) : (
+                  /* The bridge to the filter: colour, look, narrow down, in one panel */
                   <button className="ib" disabled={c.v == null} onClick={() => c.v != null && (onLive(null), addCrit(crit.id, c.v, shown.ref, two))} title={t("Narrow down: only these, all others grey out")}>
                     <Filter size={12} />
                   </button>
+                  )}
                 </div>
               ))}
               {/* A run or a rating as one band: the order of the colours at a glance */}

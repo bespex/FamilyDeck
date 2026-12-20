@@ -125,11 +125,12 @@ export function MapCanvas() {
   useEffect(() => {
     const r = R.current!;
     r.pal = shown.cats.map((c) => c.rgb);
+    r.skip = s.hideBlank ? shown.cats.findIndex((c) => c.blank) : -1;
     r.tone = toned?.tone ?? null;
     r.tonePal = toned?.pal ?? [];
     r.setData(md.spots, arcs, areas ?? undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [md, areas, shown, toned]);
+  }, [md, areas, shown, toned, s.hideBlank]);
   useEffect(() => {
     const r = R.current!;
     r.showSpots = m.places;
