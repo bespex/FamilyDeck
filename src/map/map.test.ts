@@ -155,3 +155,22 @@ test("map of each decade: one pass gives what one map per decade gives", () => {
   // Some decade has moves, or the comparison says little
   expect(fast.some((m) => m.arcs.length)).toBe(true);
 });
+
+// A bow across the ocean is thousands of pixels long: a click anywhere on it finds it, not only near
+// a few points along it
+test("a long bow is met wherever it is clicked", async () => {
+  // Without a window: only what the pick reads, not the canvas
+  const { MapRenderer } = await import("./render");
+  const spot = (id: string, lon: number, lat: number) => ({ id, name: id, lon, lat, x: wx(lon), y: wy(lat), n: 1 });
+  const arcs = [{ from: 0, to: 1, n: 5, moves: 5 }];
+  const v = Object.assign(new MapView(), { w: 3000, h: 1000 });
+  const r = Object.create(MapRenderer.prototype) as InstanceType<typeof MapRenderer>;
+  Object.assign(r, { view: v, arcs, ends: [spot("a", 8, 53), spot("b", -90, 41)], arcLevel: 3, topArc: arcTop(arcs) });
+  v.cam = { cx: (wx(8) + wx(-90)) / 2, cy: (wy(53) + wy(41)) / 2, s: 2600 / (wx(8) - wx(-90)) };
+  const [x0, y0, x1, y1] = [v.sx(wx(8)), v.sy(wy(53)), v.sx(wx(-90)), v.sy(wy(41))];
+  const cx = (x0 + x1) / 2 + (y1 - y0) * 0.18, cy = (y0 + y1) / 2 - (x1 - x0) * 0.18;
+  // Halfway between two of the 24 points the pick used to test
+  const u = 10.5 / 24, w = 1 - u;
+  expect(r.pickArc(w * w * x0 + 2 * w * u * cx + u * u * x1, w * w * y0 + 2 * w * u * cy + u * u * y1)).toBe(0);
+  expect(r.pickArc((x0 + x1) / 2, (y0 + y1) / 2 + 300)).toBe(-1);
+});

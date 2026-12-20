@@ -211,10 +211,20 @@ export class MapRenderer {
       const x0 = v.sx(sp[a.from].x), y0 = v.sy(sp[a.from].y), x1 = v.sx(sp[a.to].x), y1 = v.sy(sp[a.to].y);
       const cx = (x0 + x1) / 2 + (y1 - y0) * 0.18, cy = (y0 + y1) / 2 - (x1 - x0) * 0.18, reach = 4 + ARC_WIDTH[arcStep(a.n, this.topArc)] / 2;
       if (px < Math.min(x0, x1, cx) - reach || px > Math.max(x0, x1, cx) + reach || py < Math.min(y0, y1, cy) - reach || py > Math.max(y0, y1, cy) + reach) return;
-      // The bow as a row of points: near enough to one of them is on it
-      for (let k = 1; k < 24; k++) {
-        const u = k / 24, w = 1 - u, d = Math.hypot(w * w * x0 + 2 * w * u * cx + u * u * x1 - px, w * w * y0 + 2 * w * u * cy + u * u * y1 - py);
+      // The bow as a row of short straight pieces, a few pixels each: a fixed number of points left
+      // gaps of hundreds of pixels on a bow across the ocean, and a click there met nothing
+      const steps = Math.min(4000, Math.max(24, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 6)));
+      const at = (u: number): [number, number] => {
+        const w = 1 - u;
+        return [w * w * x0 + 2 * w * u * cx + u * u * x1, w * w * y0 + 2 * w * u * cy + u * u * y1];
+      };
+      let [ax, ay] = at(0);
+      for (let k = 1; k <= steps; k++) {
+        const [bx, by] = at(k / steps), dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+        const t = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+        const d = Math.hypot(ax + t * dx - px, ay + t * dy - py);
         if (d < reach && d < bestD) (best = i), (bestD = d);
+        (ax = bx), (ay = by);
       }
     });
     return best;
