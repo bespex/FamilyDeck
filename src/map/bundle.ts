@@ -50,6 +50,9 @@ export function endsOf(d: Data, from: string, to: string, by: Level): [Area, Are
   const [p, q] = [d.PLACES[from], d.PLACES[to]];
   const a = areaOf(p, by), b = areaOf(q, by);
   if (!a || !b) return "unknown";
+  // A room is a spot on the map: an end known only by its province or country would draw the arrow
+  // to the middle of the family's events there, where no place is. Provinces and countries take it
+  if (by === "room" && (a.level !== "room" || b.level !== "room")) return "unknown";
   // Two places with one area at the level asked stay within; one shared only at a wider level, as
   // nothing finer is known, says nothing
   if (a.key === b.key) return a.level === by ? "inside" : "unknown";

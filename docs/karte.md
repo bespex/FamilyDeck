@@ -61,8 +61,10 @@ Projektion ist Web-Mercator (`src/map/project.ts`), damit die Kachel-Ebene decku
   Ereignisse der Familie dort, ein Raum an seinem Hauptort; ein Gebiet ohne Ort mit Lage an seinem
   Mittelpunkt (`data/centres.tsv`, Namenspunkt aus Natural Earth, erzeugt von `tools/centres.mjs`). Kennt ein Ende nur die gröbere Ebene („Deutschland“ und
   ein Dorf in Niedersachsen), entsteht kein Scheinumzug: Der Weg wird nicht gezeichnet, sondern als
-  unbekannt gezählt; über Staatsgrenzen hinweg gilt das Land („Westfalen → USA“). Umzüge innerhalb
-  eines Gebiets und unbekannte nennt die Fußzeile als Zahl, aufgeschlüsselt im Tooltip. Ein Klick auf
+  unbekannt gezählt; über Staatsgrenzen hinweg gilt das Land („Westfalen → USA“). Bei Räumen gilt das
+  nicht: Ein Raum ist ein Punkt auf der Karte, ein Ende ohne Raum endete in der Mitte eines Staates, wo
+  kein Ort liegt. Solche Wege zählen dort als „Raum unbekannt“ und erscheinen bei Provinzen und Ländern.
+  Umzüge innerhalb eines Gebiets und unbekannte nennt die Fußzeile als Zahl, aufgeschlüsselt im Tooltip. Ein Klick auf
   einen Bogen grenzt auf genau die Personen ein, die er zählt (`Sel.trip` mit Ebene). Bei Provinzen und
   Ländern holt die Karte die Bögen ins Bild. Bewusst nicht: Automatik nach Zoom (Bögen änderten sich,
   ohne dass man sieht, warum) und weite Umzüge stärker gewichten (ein dicker Pfeil hieße mal „viele“,

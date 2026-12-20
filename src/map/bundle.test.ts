@@ -61,6 +61,14 @@ test("by area, neighbours are no move and a room stands at its main place", () =
   expect([latOf(a.y), lonOf(a.x)].map((x) => Math.round(x * 100) / 100)).toEqual([53, 8]);
 });
 
+test("by area, an end known only by its province or country draws no arrow", () => {
+  // It would end in the middle of the family's places there, where no place is
+  expect(endsOf(d, "Cedorf", "Irgendwo", "room")).toBe("unknown");
+  expect(endsOf(d, "Adorf", "Dakotadorf", "room")).toBe("unknown");
+  expect(Object.keys(list("room")).sort()).toEqual(["~ Adorf > ~ Alton", "~ Adorf > ~ Belleville", "~ Adorf > ~ Cedorf", "~ Cedorf > ~ Alton"]);
+  expect(bundled(d, all(), "room", { window: null })).toMatchObject({ inside: 2, unknown: 4 });
+});
+
 test("an area without any place on the map stands in its own middle", () => {
   const w = bundled(d, all(), "province", { window: null }), e = w.ends[w.endOf("Dakotadorf")];
   expect([latOf(e.y), lonOf(e.x)].map(Math.round)).toEqual([47, -100]);
