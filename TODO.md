@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T113, I25. -->
+<!-- Nächste Kennungen: T113, I26. -->
 <!-- Cluster: Windows (E9), Große Datenmengen (E13), Unplausible Daten (E14), Prüfen und Korrigieren
      (E10, E15), Erprobung mit Nutzern (E16), Weitere. -->
 
@@ -236,6 +236,10 @@
   - Aus „unbekannten Eltern“, fehlenden Daten und Anmerkungen werden Aufgaben mit Vorschlag der Quelle.
 
 ### Weitere
+- I25 Leinwände: nur nützliche Eigenschaften je Tafel
+  - Filtern und Einfärben auf Karte und Baum bieten nur noch an, was dort etwas zeigt (9, 8, 5 und 19
+    statt 67); die Kopfleiste behält alle. Wartet auf Freigabe der Bewertung.
+  - Siehe: docs/leinwand-kriterien.md
 - I20 Verlauf: Kartenausschnitt verschieben und zoomen (Befund 3)
   - Die Karten je Jahrzehnt im Verlauf haben einen festen Ausschnitt (`frameOf`). Verschieben und Zoomen,
     am besten für alle Jahrzehnte gemeinsam, damit sie vergleichbar bleiben. Machbarkeit in der Analyse
