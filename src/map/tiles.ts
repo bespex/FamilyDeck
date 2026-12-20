@@ -118,5 +118,11 @@ export async function openTiles(
     }
   };
   paint(C);
-  return { sync: (c) => map.jumpTo(at(c)), paint, remove: () => map.remove() };
+  // The canvas draws circles and arrows in the frame the camera moved; MapLibre would draw the tiles
+  // in its own next frame, so they swam one frame behind. Drawn at once, both move together.
+  const sync = (c: Cam) => {
+    map.jumpTo(at(c));
+    map.redraw();
+  };
+  return { sync, paint, remove: () => map.remove() };
 }
