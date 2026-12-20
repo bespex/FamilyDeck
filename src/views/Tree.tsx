@@ -9,7 +9,7 @@ import { data, dataRev, type Data, type Person } from "../data";
 import { PersonFind } from "../components/PersonFind";
 import { criterion, field, holds, kinSteps } from "../criteria/model";
 import { partNames } from "../tree/parts";
-import { addCrit, addFilter, contextMenu, life, nm, openPerson, setStart, startPerson } from "../select";
+import { addCrit, addFilter, contextMenu, life, nm, openPerson, selected, setStart, startPerson } from "../select";
 import { fmt, plural, t } from "../i18n";
 import { get, toast, update, useApp, type TreeParts, type Show } from "../store";
 import { GEO, PLACE, type TreeModel } from "../tree/layout";
@@ -610,6 +610,8 @@ export function Tree() {
       <div className="tstatus">
         <span>
           {plural(model.n, "person", "people")} · {plural(model.rows, "generation")}
+          {/* The filter greys the others here (docs/filter-rueckmeldung.md, B5): say how many */}
+          {s.people && Object.keys(s.sel).length > 0 && ` · ${t("{n} grey: not in the filter", { n: fmt(Math.max(0, model.n - selected().people.length)) })}`}
           {hits && (
             <>
               {" · "}

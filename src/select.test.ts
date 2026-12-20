@@ -4,7 +4,8 @@ import { get, update } from "./store";
 import { grown } from "./testdata/families";
 import { readSel } from "./actions";
 import { reviewOf } from "./review";
-import { count, jump, match, regionPath, setSel, undo } from "./select";
+import { addFilter, count, from, jump, match, regionPath, setSel, undo, VIEW_FILTER } from "./select";
+import { VIEWS } from "./store";
 
 // The test families name their districts: ask regions there
 update({ regionLevel: "region" });
@@ -137,4 +138,22 @@ test("the review finds a child born far from where its parents stayed, and a lif
   expect(kinds(mother.id)).toContain("Back and forth over long distances");
   mother.ev = [ev(1840, home.id), ev(1845, far.id), ev(1860, far.id)];
   expect(kinds(mother.id)).not.toContain("Back and forth over long distances");
+});
+
+// docs/filter-rueckmeldung.md: every change of the filter tells the answer where it was made and how
+// many people it left, so the receipt can say it in words
+test("a change of the filter says where it was made and what it left", () => {
+  update({ people: true });
+  const all = d.P.length;
+  addFilter("born", [1790, 1799]);
+  expect(get().selFx).toMatchObject({ origin: "outside", before: all, after: count({ born: [1790, 1799] }), key: "born" });
+  from("bar", () => addFilter("sex", "F"));
+  expect(get().selFx).toMatchObject({ origin: "bar", key: "sex" });
+  undo();
+  expect(get().selFx).toMatchObject({ origin: "undo", after: count({ born: [1790, 1799] }) });
+  setSel({});
+  expect(get().selFx).toMatchObject({ origin: "reset", after: all });
+  // Every view says how it follows the filter
+  for (const v of VIEWS) expect(VIEW_FILTER[v][1].length).toBeGreaterThan(0);
+  update({ people: false });
 });

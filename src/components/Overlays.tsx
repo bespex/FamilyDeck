@@ -196,8 +196,10 @@ function Toggles() {
           type="checkbox"
           checked={s.showHints}
           onChange={(e) => {
-            update({ showHints: e.target.checked });
+            // Switched on again, the hints of the first time come back too
+            update({ showHints: e.target.checked, ...(e.target.checked ? { seenFilter: false } : {}) });
             void setSetting("showHints", e.target.checked);
+            if (e.target.checked) void setSetting("seenFilter", false);
           }}
         />
         {t("Show hints")}

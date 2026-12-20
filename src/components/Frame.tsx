@@ -1,7 +1,7 @@
 // The frame around the Deck, as in CodeDeck and FileDeck: the side bar on the left (project, views,
 // groups), the Deck's head with the view's question, the selection bar and the time bar below.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Trees,
   Bookmark,
@@ -19,7 +19,7 @@ import {
   Menu as MenuIcon,
   TriangleAlert,
   Users,
-  type LucideIcon, Combine } from "lucide-react";
+  type LucideIcon, Combine, Filter } from "lucide-react";
 import { go, openFolder } from "../actions";
 import { SelBar } from "./Selection";
 import { WindowChip } from "./TimeWindow";
@@ -28,7 +28,7 @@ import { data, timeSpan } from "../data";
 import { TREE_MAX, treeTooLarge } from "../tree/model";
 import { yearEvery } from "./Charts";
 import { reviewItems } from "../review";
-import { addFilter, contextMenu, count as countOf, deleteGroup, removeFilter, sameSel, saveGroup, selected, setSel, VIEW_NAME } from "../select";
+import { addFilter, contextMenu, followsFilter, from, count as countOf, deleteGroup, removeFilter, sameSel, saveGroup, selected, setSel, VIEW_NAME } from "../select";
 import { CANVAS_VIEWS, update, useApp, VIEWS, type View } from "../store";
 import { mediaYearsCount } from "../views/Media";
 
@@ -129,6 +129,12 @@ export function Side() {
   const off = (v: View) => (v === "tree" && s.people && treeTooLarge(data()) ? t("Too many people for the tree: {n}, it is offered up to {max}", { n: fmt(data().P.length), max: fmt(TREE_MAX) }) : null);
   const canvas = CANVAS_VIEWS.includes(s.view);
   const open = canvas ? s.canvasSide : s.sideOpen;
+  // B3 (docs/filter-rueckmeldung.md): the views that follow a set filter carry the funnel; a change
+  // lights them once from top to bottom. The time bar is a filter of its own, seen where it is dragged
+  const filtered = s.people && Object.keys(s.sel).length > 0;
+  const sweep = s.selFx && s.selFx.origin !== "time" ? s.selFx.n : 0;
+  let order = 0;
+  const funnel = (v: View, on: boolean) => (on && filtered && followsFilter(v) ? <Filter key={sweep} className="fmark" size={11} style={{ "--i": order++ } as CSSProperties} aria-label={t("Follows the filter")} /> : null);
   const fold = () => update(canvas ? { canvasSide: !open } : { sideOpen: !open });
   // Folded: a strip with the signs of the views, so changing the view stays one click
   if (!open)
@@ -152,8 +158,9 @@ export function Side() {
                 const Icon = VIEW_ICON[v];
                 const why = off(v);
                 return (
-                  <button key={v} className={`ib ng${i + 1} ${s.view === v && p ? "on" : ""} ${why ? "off" : ""}`} disabled={!p} onClick={() => p && go(v)} title={why ? `${t(VIEW_NAME[v])} · ${why}` : `${t(VIEW_NAME[v])}${keyOf(v)}`}>
+                  <button key={v} className={`ib ng${i + 1} ${s.view === v && p ? "on" : ""} ${why ? "off" : ""}`} disabled={!p} onClick={() => p && go(v)} title={why ? `${t(VIEW_NAME[v])} · ${why}` : `${t(VIEW_NAME[v])}${keyOf(v)}${filtered && followsFilter(v) ? ` · ${t("Follows the filter")}` : ""}`}>
                     <Icon size={16} />
+                    {funnel(v, !why)}
                   </button>
                 );
               }),
@@ -225,6 +232,7 @@ export function Side() {
                 <span className="l" style={planned || why ? { color: "var(--sx-ink-2)" } : undefined}>
                   {t(VIEW_NAME[v])}
                 </span>
+                {funnel(v, !planned && !why)}
                 {count(v)}
               </button>
             );
@@ -247,8 +255,8 @@ export function Side() {
               <button
                 key={g.id ?? i}
                 className={`row ${sameSel(g.sel, s.sel) ? "on" : ""}`}
-                onClick={() => setSel({ ...g.sel })}
-                onContextMenu={(e) => contextMenu(e, [{ head: g.name }, { label: t("Use as filter"), run: () => setSel({ ...g.sel }) }, { label: t("Compare with the filtered people"), run: () => update({ cmpB: g.sel, view: "compare" }) }, { hr: true }, { label: t("Delete group"), run: () => deleteGroup(i) }])}
+                onClick={() => from("group", () => setSel({ ...g.sel }))}
+                onContextMenu={(e) => contextMenu(e, [{ head: g.name }, { label: t("Use as filter"), run: () => from("group", () => setSel({ ...g.sel })) }, { label: t("Compare with the filtered people"), run: () => update({ cmpB: g.sel, view: "compare" }) }, { hr: true }, { label: t("Delete group"), run: () => deleteGroup(i) }])}
                 title={g.name}
               >
                 <Bookmark size={16} />
@@ -361,9 +369,9 @@ function TimeChart() {
           if (b - a < 5) [a, b] = [Math.floor(a / 10) * 10, Math.floor(a / 10) * 10 + 9];
           else [a, b] = [Math.floor(a / 5) * 5, Math.ceil(b / 5) * 5 - 1];
           setDrag(null);
-          addFilter("range", [a, b]);
+          from("time", () => addFilter("range", [a, b]));
         }}
-        onDoubleClick={() => s.sel.range && removeFilter("range")}
+        onDoubleClick={() => s.sel.range && from("time", () => removeFilter("range"))}
       >
         {all.map((v, i) => {
           const [ha, hs] = [(v / max) * (H - 16), (sel[i] / max) * (H - 16)];

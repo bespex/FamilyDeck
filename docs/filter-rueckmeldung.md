@@ -1,6 +1,6 @@
-# Filter: Rückmeldung und Wirkung (Entwurf)
+# Filter: Rückmeldung und Wirkung
 
-Stand 2026-12-20, Entwurf zur Abstimmung (I23). Ergänzt P2 „Eine Auswahl für alles“ in `docs/konzept.md`
+Stand 2026-12-20, umgesetzt (D51). Ergänzt P2 „Eine Auswahl für alles“ in `docs/konzept.md`
 und die Bausteine der Kopfleiste in `docs/abschnitte.md`. Ein späteres Tutorial zum Durchklicken baut
 darauf auf, ersetzt es aber nicht.
 
@@ -138,25 +138,25 @@ Stand, nicht eine Kette.
 - **Die ganze Ansicht animieren** (Überblenden alt zu neu): teuer bei großen Dateien und lenkt vom Ort
   der Antwort ab.
 
-## 6. Offene Entscheidungen
+## 6. Entscheidungen
 
-1. **Flug (B1):** ja, oder nur Aufleuchten in der Kopfleiste? Vorschlag: Flug, weil er den Weg zeigt.
-2. **Quittung (B2):** 6 Sekunden, oder bis zur nächsten Handlung stehen lassen? Vorschlag: 6 Sekunden.
-3. **„Als Liste zeigen“:** Ansicht „Personen“ öffnen, oder die Liste in der rechten Leiste, damit man
-   in der Ansicht bleibt? Vorschlag: Ansicht „Personen“, mit „Zurück“ in die vorige Ansicht (wie heute
-   der Sprung aus den Details).
-4. **Band in jeder Ansicht (B5):** zusätzlich zur Kopfleiste, oder genügt das Trichterzeichen in der
-   Navigation? Vorschlag: Band, weil der Blick beim Lesen im Inhalt ist, nicht oben.
-5. **Erstes Mal (B6):** jetzt bauen oder mit dem Tutorial? Vorschlag: jetzt, als erster Baustein des
-   Tutorials.
+Am 2026-12-20 so entschieden (D51): Flug zur Kopfleiste; die Quittung steht 6 Sekunden; „Als Liste
+zeigen“ öffnet die Ansicht „Personen“, Zurück führt in die vorige; das Band steht in jeder Ansicht
+zusätzlich zur Kopfleiste, oben über dem Inhalt (in der Kopfleiste stünde dieselbe Zahl doppelt); der
+Hinweis beim ersten Mal kommt jetzt, als erster Baustein des Tutorials.
 
-## 7. Umsetzung (nach Freigabe)
+## 7. Umsetzung
 
-1. Register der Wirkung je Ansicht neben `VIEW_NAME`; B4 und B5 lesen es.
-2. B2 Quittung mit Handlungen, ausgelöst in `setSel` mit dem Anlass (von außen, Gruppe, Kopfleiste).
-3. B3 Zeichen in der Navigation, B1 Flug und Zählen (CSS-Übergänge, `prefers-reduced-motion`).
-4. B5 Band und Sätze in den Ansichten; Fußzeilen von Karte und Baum.
-5. B6 Blase für das erste Mal, als Baustein für das Tutorial.
+- `setSel` und `undo` (`select.ts`) melden jede Änderung als `selFx` im Store: Anlass (`from(origin, …)`
+  markiert Kopfleiste, Gruppe, Zeitleiste; alles andere ist „von außen“), Zahl vorher und nachher, die
+  geänderte Bedingung. Darauf antworten alle Bausteine.
+- B1, B2, B6: `components/FilterFx.tsx` (Flug mit der Web Animations API, Quittung, erstes Mal; gelesen
+  wird `seenFilter` aus den Einstellungen, „Bedienhinweise zeigen“ setzt es zurück).
+- B3: Trichterzeichen in `Side` (`Frame.tsx`), Lauf über CSS-Verzögerung je Zeile.
+- B4: `FilterReach` in `Selection.tsx`, aus dem Register `VIEW_FILTER` (`select.ts`).
+- B5: `FilterBand` in `FilterFx.tsx` über dem Inhalt jeder Ansicht außer den Leinwänden; die Fußzeile
+  des Baums nennt die grauen, die der Karte die Personen im Filter.
+- Zählen der Zahl in der Kopfleiste: `useCount` in `Selection.tsx`.
 
 Prüfung: Wer auf der Karte „Eingrenzen“ wählt, kann ohne Vorwissen sagen, wie viele Personen er hat,
 wo er sie als Liste sieht, welche Ansichten sich geändert haben und wie er zurückkommt.

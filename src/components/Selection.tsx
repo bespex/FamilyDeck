@@ -12,9 +12,10 @@ import { data, setPlaceMode, setRegionLevel, setRooms, type PlaceMode, type Regi
 import type { RoomFine } from "../backend";
 import { recomputeRooms } from "../actions";
 import { ROOM_KM } from "../moves";
-import { addFilter, atLevel, chips, dropCond, flipCond, keys, resting, LEVEL_NAME, life, nm, regionName, saveGroup, selected, setSel, startPerson, STATUS, twice, undo } from "../select";
+import { addFilter, atLevel, chips, dropCond, flipCond, followsFilter, from, keys, VIEW_FILTER, VIEW_NAME, resting, LEVEL_NAME, life, nm, regionName, saveGroup, selected, setSel, startPerson, STATUS, twice, undo } from "../select";
 import { fmt, keyLabel, t } from "../i18n";
-import { CANVAS_VIEWS, update, useApp, type Sel, type SelKey } from "../store";
+import { CANVAS_VIEWS, update, useApp, VIEWS, type Sel, type SelKey, type View } from "../store";
+import { go } from "../actions";
 
 export const SEL_ICON: Record<SelKey, LucideIcon> = {
   range: CalendarRange,
@@ -159,6 +160,12 @@ export function SelBar() {
   const [all, setAll] = useState(false);
   const [adding, setAdding] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  // The receipt and the band of a view open it: "Where does it act?"
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener("familydeck:open-filter", show);
+    return () => window.removeEventListener("familydeck:open-filter", show);
+  }, []);
   useEffect(() => {
     if (!open) return;
     // A click anywhere else puts the conditions away again
@@ -170,6 +177,7 @@ export function SelBar() {
   const list = chips(s.sel);
   const n = selected().people.length;
   const of = data().P.length;
+  const counted = useCount(n);
   const rows = all ? list : list.slice(0, SHOWN);
   return (
     <div className="selbar" ref={box}>
@@ -181,13 +189,13 @@ export function SelBar() {
                 <Mark key={c.c ?? c.k} k={c.k} c={c.c} not={c.not} small />
               ))}
             </span>
-            <b>{fmt(n)}</b>
+            <b>{fmt(counted)}</b>
             <span className="of">
               {t("of")} {fmt(of)}
             </span>
             <ChevronDown size={14} />
           </button>
-          <button className="ib" onClick={() => (setSel({}), setOpen(false))} title={t("Reset: all people")}>
+          <button className="ib" onClick={() => (from("bar", () => setSel({})), setOpen(false))} title={t("Reset: all people")}>
             <FunnelX size={15} />
           </button>
         </>
@@ -220,10 +228,10 @@ export function SelBar() {
                       c.parts[0]
                     )}
                   </span>
-                  <button className="neg" onClick={() => flipCond(c)} title={c.not ? t("Fit the condition again") : t("Everyone but these")}>
+                  <button className="neg" onClick={() => from("bar", () => flipCond(c))} title={c.not ? t("Fit the condition again") : t("Everyone but these")}>
                     {t("not")}
                   </button>
-                  <button className="ib" onClick={() => dropCond(c)} title={t("Remove")}>
+                  <button className="ib" onClick={() => from("bar", () => dropCond(c))} title={t("Remove")}>
                     <X size={14} />
                   </button>
                 </div>
@@ -236,6 +244,7 @@ export function SelBar() {
             </div>
           )}
           {(adding || !list.length) && <AddCondition sel={s.sel} done={() => setAdding(false)} />}
+          {list.length > 0 && !adding && <FilterReach close={() => setOpen(false)} />}
           {list.length > 0 && (
             <div className="selp-tools">
               <button className={`add ${adding ? "on" : ""}`} onClick={() => setAdding(!adding)}>
@@ -257,6 +266,49 @@ export function SelBar() {
   );
 }
 
+/** The number of the summary counts from the old to the new (B1, docs/filter-rueckmeldung.md), so the
+ *  eye sees that it changed; at once where the system asks for less motion. */
+function useCount(n: number): number {
+  const [shown, setShown] = useState(n);
+  const from = useRef(n);
+  useEffect(() => {
+    const a = from.current;
+    from.current = n;
+    if (a === n || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return setShown(n);
+    const t0 = performance.now();
+    let raf = 0;
+    const step = (now: number) => {
+      const u = Math.min(1, (now - t0) / 300);
+      setShown(Math.round(a + (n - a) * (1 - (1 - u) ** 3)));
+      if (u < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [n]);
+  return shown;
+}
+
+/** Where the filter acts (B4): a line per view, a click opens it; the views that show everybody below. */
+function FilterReach({ close }: { close: () => void }) {
+  const s = useApp();
+  const n = selected().people.length;
+  const row = (v: View) => (
+    <button key={v} className={`reach ${s.view === v ? "on" : ""}`} onClick={() => (go(v), close())}>
+      <b>{t(VIEW_NAME[v])}</b>
+      <span>{v === "people" ? `${t(VIEW_FILTER[v][1])} (${fmt(n)})` : t(VIEW_FILTER[v][1])}</span>
+    </button>
+  );
+  const views = VIEWS.filter((v) => s.demo || v !== "notes");
+  return (
+    <div className="selp-reach">
+      <div className="selp-head">{t("Acts in")}</div>
+      {views.filter(followsFilter).map(row)}
+      <div className="selp-head">{t("Not in")}</div>
+      {views.filter((v) => !followsFilter(v)).map(row)}
+    </div>
+  );
+}
+
 /** The kinds a condition can be added by here; a move comes from the migrations it is drawn in. */
 const ADDABLE: SelKey[] = ["surname", "born", "range", "place", "region", "sex", "branch", "occ", "tag", "status", "quality", "tree"];
 
@@ -264,7 +316,7 @@ const ADDABLE: SelKey[] = ["surname", "born", "range", "place", "region", "sex",
 function AddCondition({ sel, done }: { sel: Sel; done: () => void }) {
   const [kind, setKind] = useState<SelKey | null>(null);
   const add = <K extends SelKey>(k: K, v: Sel[K]) => {
-    addFilter(k, v);
+    from("bar", () => addFilter(k, v));
     done();
   };
   if (!kind)

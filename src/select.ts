@@ -4,7 +4,7 @@
 
 import type { MouseEvent } from "react";
 import { fmt, LOCALE, t, tError } from "./i18n";
-import { get, toast, update, type CritCond, type CtxItem, type NoteDraft, type Sel, type SelKey, type View } from "./store";
+import { get, toast, update, type CritCond, type CtxItem, type NoteDraft, type Sel, type SelFx, type SelKey, type SelOrigin, type View } from "./store";
 import * as be from "./backend";
 import { openMap, type MapService } from "./backend";
 import { shownTwice } from "./tree/model";
@@ -378,11 +378,53 @@ export const selText = (sel: Sel) => chips(sel).map(chipText).join(" · ") || t(
 /** Sets the selection and, with `view`, opens that view. Leaving a view is part of the step: Back
  *  takes the selection back and returns (docs/uebersicht.md, section 5). */
 export function setSel(next: Sel, view?: View) {
+  const fx = changeOf(get().sel, next, Object.keys(next).length ? origin : "reset");
   update((s) => {
     const leaves = view != null && view !== s.view;
-    return { hist: [...s.hist, { sel: s.sel, ...(leaves ? { view: s.view } : {}) }], sel: next, ...(view ? { view, viewer: null } : {}) };
+    return { hist: [...s.hist, { sel: s.sel, ...(leaves ? { view: s.view } : {}) }], sel: next, ...(view ? { view, viewer: null } : {}), selFx: fx };
   });
 }
+
+// ---- The answer to a change of the filter (docs/filter-rueckmeldung.md) ----
+let origin: SelOrigin = "outside";
+let fxN = 0;
+/** Runs a change of the filter made at `o`: the filter itself, a group, the time bar. Anything else is
+ *  "outside", the case the answer is for. */
+export function from<T>(o: SelOrigin, run: () => T): T {
+  const was = origin;
+  origin = o;
+  try {
+    return run();
+  } finally {
+    origin = was;
+  }
+}
+function changeOf(prev: Sel, next: Sel, o: SelOrigin): SelFx | null {
+  if (!get().people) return null;
+  const crit = Object.keys(next.crit ?? {}).find((id) => JSON.stringify(next.crit?.[id]) !== JSON.stringify(prev.crit?.[id])) ?? null;
+  const key = crit ? null : ((keys(next).find((k) => JSON.stringify(next[k]) !== JSON.stringify(prev[k])) as SelKey | undefined) ?? null);
+  return { n: ++fxN, origin: o, before: selected(prev).people.length, after: selected(next).people.length, key, crit };
+}
+
+/** How a view follows the filter (docs/filter-rueckmeldung.md, B4): it counts only the filtered
+ *  people, shows them as a list, greys the others, takes them as group A, suggests from them, or
+ *  shows everybody whatever the filter. A new view brings its line here. */
+export type FilterUse = "only" | "list" | "grey" | "a" | "suggest" | "none";
+export const VIEW_FILTER: Record<View, [FilterUse, string]> = {
+  dash: ["only", "counts only the filtered people"],
+  trend: ["only", "counts only the filtered people"],
+  people: ["list", "lists them"],
+  media: ["only", "only media of these people"],
+  stats: ["only", "counts only the filtered people"],
+  compare: ["a", "the filtered people are group A"],
+  graph: ["suggest", "suggests people from the filter; the graph itself shows everybody"],
+  map: ["only", "only their events and moves"],
+  tree: ["grey", "shows everybody, the others grey"],
+  review: ["none", "always shows everybody: mistakes must not hide behind a filter"],
+  consolidate: ["none", "always shows everybody: mistakes must not hide behind a filter"],
+  notes: ["none", "shows every annotation"],
+};
+export const followsFilter = (v: View) => VIEW_FILTER[v][0] !== "none";
 /** A condition with a new value fits again: a turned-round one with the same key is no longer. */
 export function addFilter<K extends SelKey>(k: K, v: Sel[K], view?: View) {
   setSel(withNot({ ...get().sel, [k]: v }, k, false), view);
@@ -411,7 +453,8 @@ export function undo() {
   const { hist } = get();
   if (!hist.length) return toast(t("Nothing to take back"));
   const step = hist[hist.length - 1];
-  update({ sel: step.sel, hist: hist.slice(0, -1), ...(step.view ? { view: step.view, viewer: null } : {}) });
+  const fx = changeOf(get().sel, step.sel, "undo");
+  update({ sel: step.sel, hist: hist.slice(0, -1), ...(step.view ? { view: step.view, viewer: null } : {}), selFx: fx });
 }
 export const sameSel = (a: Sel, b: Sel) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 

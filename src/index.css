@@ -1108,3 +1108,47 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .consolidate .cons-list { margin-top: 6px; max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px }
 .consolidate .cons-list .kvp { display: flex; justify-content: space-between; gap: 12px }
 .consolidate .cons-list .n { color: var(--sx-ink-3); font-variant-numeric: tabular-nums }
+
+/* ---- The answer to a change of the filter (docs/filter-rueckmeldung.md) ---- */
+/* B1: the sign flies to the filter, which lights once */
+.fxfly { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; will-change: transform }
+.selsum.fxglow { animation: fxglow .9s ease-out }
+@keyframes fxglow { 0% { box-shadow: 0 0 0 0 var(--sx-accent); background: var(--sx-accent-fill); color: var(--sx-on-accent) } 40% { box-shadow: 0 0 0 6px var(--sx-accent-soft) } 100% { box-shadow: 0 0 0 0 transparent } }
+.selsum.fxglow .of { animation: fxglowof .9s ease-out }
+@keyframes fxglowof { 0% { color: var(--sx-on-accent) } }
+/* B2: the receipt below the filter */
+.fxnote { position: fixed; z-index: 60; transform: translateX(-50%); width: max-content; max-width: min(460px, 80vw); padding: 9px 12px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; border: 1px solid var(--sx-overlay-line, var(--kd-line)); border-radius: var(--sx-radius-l, 10px); background: var(--sx-overlay, var(--sx-raised)); box-shadow: var(--kd-shadow); animation: fxin .18s ease-out }
+.fxnote::before { content: ""; position: absolute; top: -6px; left: calc(50% - 6px); width: 10px; height: 10px; transform: rotate(45deg); background: inherit; border-left: 1px solid var(--sx-overlay-line, var(--kd-line)); border-top: 1px solid var(--sx-overlay-line, var(--kd-line)) }
+.fxnote .fxh { display: flex; align-items: center; gap: 10px }
+.fxnote .fxh b { flex: 1 }
+.fxnote .fxl { color: var(--sx-ink-2) }
+.fxnote .fxa { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px }
+.fxnote kbd { font-size: 11px; color: inherit; opacity: .8 }
+/* B6: the first time it explains and waits */
+.fxnote.first { max-width: min(400px, 80vw); border-color: var(--sx-accent) }
+.fxnote .fxfirst { margin: 2px 0 0; color: var(--sx-ink-2); line-height: 1.45; white-space: normal }
+@keyframes fxin { from { opacity: 0; translate: 0 -4px } }
+/* B3: the views that follow the filter carry the funnel and light once in turn */
+#side .fmark { flex: none; color: var(--sx-accent); margin-left: auto; animation: fxsweep .5s ease-out both; animation-delay: calc(var(--i, 0) * 70ms) }
+#side .row .fmark + .k { margin-left: 6px }
+.nstrip .ib { position: relative }
+.nstrip .ib .fmark { position: absolute; right: 1px; bottom: 1px; width: 9px; height: 9px; margin: 0 }
+@keyframes fxsweep { 0% { transform: scale(1); filter: none } 35% { transform: scale(1.7); color: var(--sx-accent) } 100% { transform: scale(1) } }
+/* B4: where it acts, in the opened filter */
+.selp-reach { display: flex; flex-direction: column; gap: 1px; border-top: 1px solid var(--kd-sep, var(--kd-line)); padding-top: 8px }
+.selp-reach .selp-head { margin: 4px 0 3px }
+.selp-reach .reach { display: grid; grid-template-columns: 96px 1fr; gap: 8px; text-align: left; border: 0; background: none; padding: 3px 6px; border-radius: 6px; font: inherit; font-size: 12.5px; color: var(--sx-ink-2); cursor: pointer }
+.selp-reach .reach b { font-weight: 600; color: var(--sx-ink) }
+.selp-reach .reach:hover { background: var(--sx-hover, var(--sx-selection)) }
+.selp-reach .reach.on b { color: var(--sx-accent-ink) }
+/* B5: the band at the top of a view */
+.fband { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 18px; font-size: 12.5px; border-bottom: 1px solid var(--kd-line); background: var(--sx-accent-soft); color: var(--sx-ink-2) }
+.fband .lnk { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; font: inherit; color: var(--sx-ink) }
+.fband .lnk svg, .fband > svg { color: var(--sx-accent) }
+.fband .dim { color: var(--sx-ink-3) }
+.fband .warn { color: var(--sx-warn-ink, var(--sx-warn)) }
+.fband .sp { flex: 1 }
+.fband.none { background: none; color: var(--sx-ink-3) }
+@media (prefers-reduced-motion: reduce) {
+  .selsum.fxglow, .selsum.fxglow .of, #side .fmark, .fxnote { animation-duration: 1ms }
+}

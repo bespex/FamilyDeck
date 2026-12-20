@@ -46,6 +46,19 @@ export interface Note extends NoteDraft {
 export type Inspect = { type: "media"; id: number } | { type: "person"; id: string } | { type: "place"; id: string } | { type: "note"; draft: NoteDraft } | null;
 
 /** The shared selection (P2): every condition narrows; all views show the same people. */
+/** Where a change of the filter was made: from outside the filter (a menu, a number, the details), in
+ *  the filter itself, by a group, the time bar, taking back or resetting. */
+export type SelOrigin = "outside" | "bar" | "group" | "time" | "undo" | "reset";
+export interface SelFx {
+  n: number;
+  origin: SelOrigin;
+  before: number;
+  after: number;
+  /** The condition added or changed, for the sign that flies; a criterion by its id. */
+  key: SelKey | null;
+  crit: string | null;
+}
+
 export interface Sel {
   range?: [number, number];
   surname?: string;
@@ -193,6 +206,11 @@ export interface AppState {
   ask: Ask | null;
   menu: Menu;
   toast: { text: string; n: number } | null;
+  /** The last change of the filter, for the answer to it (docs/filter-rueckmeldung.md): `n` counts
+   *  changes, `origin` says where it was made, `before` and `after` how many people it left. */
+  selFx: SelFx | null;
+  /** The hint at the first filter was read (B6); it comes back when hints are switched on again. */
+  seenFilter: boolean;
   showPlanned: boolean;
   showHints: boolean;
   /** The demo project is open: invented people, everything works, nothing is saved. */
@@ -275,6 +293,8 @@ let state: AppState = {
   ask: null,
   menu: null,
   toast: null,
+  selFx: null,
+  seenFilter: false,
   showPlanned: false,
   showHints: true,
   demo: false,

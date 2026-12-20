@@ -7,6 +7,7 @@ import { LoaderCircle } from "lucide-react";
 import { DeckHead, Side, TimeBar } from "./components/Frame";
 import { Inspector } from "./components/Inspector";
 import { Overlays } from "./components/Overlays";
+import { FilterBand, FilterFx } from "./components/FilterFx";
 import { Viewer } from "./components/Viewer";
 import { Media, MediaTools } from "./views/Media";
 import { FileCards } from "./views/FileCards";
@@ -99,6 +100,7 @@ export default function App() {
         <section id="deckcol">
           <div id="deck">
             <DeckHead tools={waiting ? null : tools} />
+            {!canvas && !waiting && s.project && <FilterBand />}
             <main className={canvas ? "full" : undefined}>{waiting ? null : body}</main>
             <Viewer />
           </div>
@@ -117,6 +119,7 @@ export default function App() {
         </div>
       )}
       <Overlays />
+      <FilterFx />
     </>
   );
 }

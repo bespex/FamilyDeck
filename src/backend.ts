@@ -225,6 +225,8 @@ export interface Settings {
   projectsRoot?: string;
   showPlanned?: boolean;
   showHints?: boolean;
+  /** The hint at the first filter was read (docs/filter-rueckmeldung.md, B6). */
+  seenFilter?: boolean;
   /** The Mini-GOV was offered at the first start. */
   govAsked?: boolean;
 }
