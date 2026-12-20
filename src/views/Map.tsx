@@ -148,10 +148,15 @@ export function MapCanvas() {
     }
     return out.length ? out : null;
   }, [rev, chosen]);
+  // The map flies to a way only for a person newly chosen: the data worked out anew (size of an area,
+  // curated or original places) give the same person a new way, and the window must stay
+  const flown = useRef<string | null>(null);
   useEffect(() => {
     const r = R.current!;
     r.path = way;
-    if (way) {
+    const who = chosen?.id ?? null, fresh = who !== flown.current;
+    flown.current = who;
+    if (way && fresh) {
       // The whole way into view, unless it is there already
       const xs = way.map((p) => p.x), ys = way.map((p) => p.y), v = r.view;
       const seen = way.every((p) => v.sx(p.x) > covered()[0] + 20 && v.sx(p.x) < v.w - covered()[2] - 40 && v.sy(p.y) > 60 && v.sy(p.y) < v.h - 80);
