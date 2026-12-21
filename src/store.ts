@@ -236,6 +236,7 @@ export interface AppState {
   /** History of previous focus people in the Graph view, for its own Back button & trail menu. */
   graphHist: string[];
   graphMode: GraphMode;
+  graphDir: "h" | "v";
   graphTarget: string | null;
   graphDownDepth: number;
   graphOverlap: boolean;
@@ -340,6 +341,7 @@ let state: AppState = {
   focus: null,
   graphHist: [],
   graphMode: "ancestors",
+  graphDir: "h",
   graphTarget: null,
   graphDownDepth: 3,
   graphOverlap: false,

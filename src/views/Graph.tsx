@@ -1,7 +1,6 @@
 // Graph: person-centred analysis from the perspective of a chosen focus person (docs/graph.md).
-// Supports ancestors (with dead ends & implex), descendants, hourglass, ego network, and path
-// finding to a second person — with its own focus history, relationship labels on every card,
-// life overlap, smooth zoom/pan, SVG export, and direct CompareDialog access.
+// Direct mode icon strip, horizontal/vertical toggle, progressive card density, folded dead ends,
+// rounded branch curves, left accent stripe, smooth 60-FPS zoom/pan, and SVG export.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -23,7 +22,8 @@ import {
 } from "lucide-react";
 import { CompareDialog } from "../components/CompareDialog";
 import { PersonSearch } from "../components/PersonSearch";
-import { data, THIS_YEAR } from "../data";
+import { PersonTooltipCard } from "../components/PersonTooltip";
+import { data, THIS_YEAR, type Person } from "../data";
 import {
   buildAncestors,
   buildBloodConnectionGraph,
@@ -31,13 +31,12 @@ import {
   buildEgo,
   buildHourglass,
   buildPathGraph,
-  CARD_H,
-  CARD_W,
   commonAncestorInfo,
   findPaths,
   lifeOverlap,
   relationLabel,
   type GEdge,
+  type GNode,
   type GraphLayout,
   type GraphMode,
 } from "../graph/model";
@@ -56,20 +55,129 @@ const MODE_LABELS: Record<GraphMode, string> = {
   path: "Connection",
 };
 
+/** Self-explanatory 15×15 structure icons for the five Graph modes. */
+function ModeIcon({ mode }: { mode: GraphMode }) {
+  const props = { width: 15, height: 15, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  if (mode === "ancestors") {
+    return (
+      <svg {...props}>
+        <rect x="1.5" y="6" width="3.5" height="4" rx="1" />
+        <rect x="10.5" y="2" width="4" height="3.5" rx="1" />
+        <rect x="10.5" y="10.5" width="4" height="3.5" rx="1" />
+        <path d="M5 8 H7.8 V3.8 H10.5 M7.8 8 V12.2 H10.5" />
+      </svg>
+    );
+  }
+  if (mode === "descendants") {
+    return (
+      <svg {...props}>
+        <rect x="1.5" y="2" width="4" height="3.5" rx="1" />
+        <rect x="1.5" y="10.5" width="4" height="3.5" rx="1" />
+        <rect x="10.5" y="6" width="4" height="4" rx="1" />
+        <path d="M5.5 3.8 H8.2 V12.2 H5.5 M8.2 8 H10.5" />
+      </svg>
+    );
+  }
+  if (mode === "hourglass") {
+    return (
+      <svg {...props}>
+        <rect x="6" y="6" width="4" height="4" rx="1" />
+        <path d="M2 3 H4.5 V13 H2 M4.5 8 H6 M14 3 H11.5 V13 H14 M11.5 8 H10" />
+      </svg>
+    );
+  }
+  if (mode === "ego") {
+    return (
+      <svg {...props}>
+        <circle cx="8" cy="8" r="2.2" />
+        <circle cx="8" cy="2.5" r="1.4" />
+        <circle cx="8" cy="13.5" r="1.4" />
+        <circle cx="2.5" cy="8" r="1.4" />
+        <circle cx="13.5" cy="8" r="1.4" />
+        <path d="M8 3.9 V5.8 M8 10.2 V12.1 M3.9 8 H5.8 M10.2 8 H12.1" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...props}>
+      <circle cx="3" cy="12" r="1.8" />
+      <circle cx="13" cy="12" r="1.8" />
+      <circle cx="8" cy="3.5" r="1.8" />
+      <path d="M4.2 10.6 L6.8 5 M11.8 10.6 L9.2 5" />
+    </svg>
+  );
+}
+
+/** Orientation icons: horizontal (left-right) and vertical (top-bottom). */
+function DirIcon({ dir }: { dir: "h" | "v" }) {
+  const props = { width: 14, height: 14, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  return dir === "h" ? (
+    <svg {...props}>
+      <path d="M2 8 H14 M10.5 4.5 L14 8 L10.5 11.5" />
+    </svg>
+  ) : (
+    <svg {...props}>
+      <path d="M8 2 V14 M4.5 10.5 L8 14 L11.5 10.5" />
+    </svg>
+  );
+}
+
 /** Keep the DeckHead calm: all Graph controls live in the bar directly above the canvas. */
 export function GraphTools() {
   return null;
 }
 
+/** Smoothly rounded orthogonal connector (6 px corner radius instead of harsh 90° elbows). */
 function edgePath(e: GEdge): string {
-  // Explicit orientation: horizontal layouts always branch cleanly in the middle between columns,
-  // even when vertical distance between generations exceeds column gap.
+  const dx = e.x2 - e.x1;
+  const dy = e.y2 - e.y1;
+  if (Math.abs(dx) < 1 || Math.abs(dy) < 1) return `M${e.x1} ${e.y1} L${e.x2} ${e.y2}`;
+
   if (e.dir === "v") {
-    const my = e.y1 + (e.y2 - e.y1) / 2;
-    return `M${e.x1} ${e.y1} V${my} H${e.x2} V${e.y2}`;
+    const my = e.y1 + dy / 2;
+    const r = Math.min(7, Math.abs(dx) / 2, Math.abs(dy) / 4);
+    const sx = dx > 0 ? 1 : -1;
+    const sy = dy > 0 ? 1 : -1;
+    return `M${e.x1} ${e.y1} V${my - sy * r} Q${e.x1} ${my} ${e.x1 + sx * r} ${my} H${e.x2 - sx * r} Q${e.x2} ${my} ${e.x2} ${my + sy * r} V${e.y2}`;
   }
-  const mx = e.x1 + (e.x2 - e.x1) / 2;
-  return `M${e.x1} ${e.y1} H${mx} V${e.y2} H${e.x2}`;
+  const mx = e.x1 + dx / 2;
+  const r = Math.min(7, Math.abs(dy) / 2, Math.abs(dx) / 4);
+  const sx = dx > 0 ? 1 : -1;
+  const sy = dy > 0 ? 1 : -1;
+  return `M${e.x1} ${e.y1} H${mx - sx * r} Q${mx} ${e.y1} ${mx} ${e.y1 + sy * r} V${e.y2 - sy * r} Q${mx} ${e.y2} ${mx + sx * r} ${e.y2} H${e.x2}`;
+}
+
+/** Shortens middle given names when space is tight while keeping first given name & surname intact. */
+function shortGiven(given: string, maxChars: number): string {
+  if (given.length <= maxChars) return given;
+  const parts = given.split(/\s+/).filter(Boolean);
+  if (parts.length > 1) {
+    const abbrev = [parts[0], ...parts.slice(1).map((w) => `${w[0]}.`)].join(" ");
+    if (abbrev.length <= maxChars) return abbrev;
+    if (parts[0].length <= maxChars) return parts[0];
+  }
+  return `${given.slice(0, Math.max(2, maxChars - 1))}…`;
+}
+
+function shortFullName(p: Person, maxChars: number): string {
+  const full = nm(p);
+  if (full.length <= maxChars) return full;
+  if (p.given && p.sur) {
+    const g = shortGiven(p.given, Math.max(4, maxChars - p.sur.length - 1));
+    const cand = `${g} ${p.sur}`;
+    if (cand.length <= maxChars) return cand;
+  }
+  return `${full.slice(0, Math.max(4, maxChars - 1))}…`;
+}
+
+function stripeColor(n: GNode, sex: Person["sex"], isDead: boolean): string {
+  if (isDead) return "var(--sx-warn)";
+  if (n.kind === "focus") return "var(--sx-accent)";
+  if (n.kind === "target") return "var(--sx-series-2)";
+  if (n.kind === "common") return "var(--sx-series-3)";
+  if (sex === "M") return "var(--sx-series-1)";
+  if (sex === "F") return "var(--sx-series-2)";
+  return "var(--sx-line-strong)";
 }
 
 export function Graph() {
@@ -80,12 +188,12 @@ export function Graph() {
   const root = (s.focus ? PI[s.focus] : null) ?? (start ? PI[start.id] : null);
   const fromStart = root != null && root.id === start?.id;
 
-  const [openMenu, setOpenMenu] = useState<"trail" | "display" | "gens" | null>(null);
+  const [openMenu, setOpenMenu] = useState<"trail" | "opts" | "gens" | null>(null);
   const [markDead, setMarkDead] = useState(false);
   const [allPathsMode, setAllPathsMode] = useState(false);
   const [compareIds, setCompareIds] = useState<[string, string] | null>(null);
+  const [hover, setHover] = useState<{ n: GNode; q: Person; x: number; y: number } | null>(null);
 
-  // Smooth zoom & pan state (wheel events batched via requestAnimationFrame)
   const stageRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [cam, setCam] = useState({ x: 16, y: 16, z: 1 });
@@ -118,28 +226,26 @@ export function Graph() {
 
   const bloodGraph = useMemo(() => {
     if (!root || s.graphMode !== "path" || !targetPerson) return null;
-    return buildBloodConnectionGraph(d, root.id, targetPerson.id, 10);
-  }, [d, root, s.graphMode, targetPerson]);
+    return buildBloodConnectionGraph(d, root.id, targetPerson.id, 10, s.graphDir);
+  }, [d, root, s.graphMode, targetPerson, s.graphDir]);
 
   const paths = useMemo(() => {
     if (!root || s.graphMode !== "path" || !targetPerson) return [];
     if (!allPathsMode && bloodGraph) return [];
-    return findPaths(d, root.id, targetPerson.id, 4, 16);
+    return findPaths(d, root.id, targetPerson.id, 4, 30);
   }, [d, root, s.graphMode, targetPerson, allPathsMode, bloodGraph]);
 
-  // Progressive generation scaling only varies between 0.65 and 1.00; outside that range the
-  // layout stays constant and zoom runs purely on the SVG transform at 60 FPS.
-  const zoomKey = cam.z >= 1 ? 1 : cam.z <= 0.65 ? 0.65 : Math.round(cam.z * 40) / 40;
+  // Layout is completely independent of zoom -> 60 FPS GPU-accelerated SVG zoom & pan!
   const layout: GraphLayout = useMemo(() => {
     if (!root) return { nodes: [], edges: [], width: 400, height: 200 };
-    if (s.graphMode === "ancestors") return buildAncestors(d, root.id, s.depth, zoomKey);
-    if (s.graphMode === "descendants") return buildDescendants(d, root.id, s.depth, zoomKey);
-    if (s.graphMode === "hourglass") return buildHourglass(d, root.id, s.depth, s.graphDownDepth, zoomKey);
+    if (s.graphMode === "ancestors") return buildAncestors(d, root.id, s.depth, s.graphDir);
+    if (s.graphMode === "descendants") return buildDescendants(d, root.id, s.depth, s.graphDir);
+    if (s.graphMode === "hourglass") return buildHourglass(d, root.id, s.depth, s.graphDownDepth, s.graphDir);
     if (s.graphMode === "ego") return buildEgo(d, root.id);
     if (!targetPerson) return { nodes: [], edges: [], width: 400, height: 200 };
     if (!allPathsMode && bloodGraph) return bloodGraph;
     return buildPathGraph(d, root.id, targetPerson.id, paths);
-  }, [d, root, s.graphMode, s.depth, s.graphDownDepth, targetPerson, allPathsMode, bloodGraph, paths, zoomKey]);
+  }, [d, root, s.graphMode, s.depth, s.graphDownDepth, s.graphDir, targetPerson, allPathsMode, bloodGraph, paths]);
 
   const fitView = () => {
     const el = stageRef.current;
@@ -156,7 +262,7 @@ export function Graph() {
   useEffect(() => {
     fitView();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [root?.id, s.graphMode, s.depth, s.graphDownDepth, targetPerson?.id, allPathsMode]);
+  }, [root?.id, s.graphMode, s.depth, s.graphDownDepth, s.graphDir, targetPerson?.id, allPathsMode]);
 
   const exportSvg = () => {
     const svg = svgRef.current;
@@ -195,6 +301,7 @@ export function Graph() {
   const prevId = s.graphHist.length ? s.graphHist[s.graphHist.length - 1] : null;
   const prevPerson = prevId ? PI[prevId] : null;
   const showGensMenu = s.graphMode === "ancestors" || s.graphMode === "descendants" || s.graphMode === "hourglass";
+  const showDirToggle = s.graphMode !== "ego";
 
   const switchFocus = (id: string) => {
     setOpenMenu(null);
@@ -269,45 +376,43 @@ export function Graph() {
 
         <span className="sep" />
 
-        {/* Display options menu: mode + Overlap + Kekule */}
-        <div className="trail-wrap">
-          <button
-            className={`btn ${openMenu === "display" ? "on" : ""}`}
-            onClick={() => setOpenMenu((m) => (m === "display" ? null : "display"))}
-            title={t("Display options")}
-          >
-            <SlidersHorizontal size={14} /> {t(MODE_LABELS[s.graphMode])} <ChevronDown size={13} />
-          </button>
-          {openMenu === "display" && (
-            <div className="trail-pop graph-menu">
-              <div className="gm-head">{t("View")}</div>
-              {(["ancestors", "descendants", "hourglass", "ego", "path"] as GraphMode[]).map((m) => (
-                <button
-                  key={m}
-                  onClick={() => {
-                    update({ graphMode: m });
-                    setOpenMenu(null);
-                  }}
-                >
-                  <span>{t(MODE_LABELS[m])}</span>
-                  {s.graphMode === m && <Check size={14} />}
-                </button>
-              ))}
-              <div className="gm-hr" />
-              <div className="gm-head">{t("Options")}</div>
-              <label className="gm-chk">
-                <input type="checkbox" checked={s.graphOverlap} onChange={() => update({ graphOverlap: !s.graphOverlap })} />
-                <span>{t("Overlap")}</span>
-              </label>
-              {(s.graphMode === "ancestors" || s.graphMode === "hourglass") && (
-                <label className="gm-chk">
-                  <input type="checkbox" checked={s.graphKekule} onChange={() => update({ graphKekule: !s.graphKekule })} />
-                  <span>{t("Kekulé")}</span>
-                </label>
-              )}
-            </div>
-          )}
-        </div>
+        {/* Direct 5-mode icon strip (active mode shows label; inactive modes are compact icons with tooltip) */}
+        <span className="seg graph-modes">
+          {(["ancestors", "descendants", "hourglass", "ego", "path"] as GraphMode[]).map((m) => {
+            const active = s.graphMode === m;
+            return (
+              <button
+                key={m}
+                className={active ? "on" : undefined}
+                onClick={() => update({ graphMode: m })}
+                title={t(MODE_LABELS[m])}
+              >
+                <ModeIcon mode={m} />
+                {active && <span>{t(MODE_LABELS[m])}</span>}
+              </button>
+            );
+          })}
+        </span>
+
+        {/* Horizontal / Vertical layout toggle */}
+        {showDirToggle && (
+          <span className="seg" title={t("Layout orientation")}>
+            <button
+              className={s.graphDir === "h" ? "on" : undefined}
+              onClick={() => update({ graphDir: "h" })}
+              title={t("Horizontal layout")}
+            >
+              <DirIcon dir="h" />
+            </button>
+            <button
+              className={s.graphDir === "v" ? "on" : undefined}
+              onClick={() => update({ graphDir: "v" })}
+              title={t("Vertical layout")}
+            >
+              <DirIcon dir="v" />
+            </button>
+          </span>
+        )}
 
         {/* Generations menu */}
         {showGensMenu && (
@@ -318,7 +423,7 @@ export function Graph() {
               title={t("Number of generations")}
             >
               <Layers size={14} />{" "}
-              {s.graphMode === "hourglass" ? `↑${s.depth} · ↓${s.graphDownDepth}` : t("{n} generations", { n: s.depth })}{" "}
+              {s.graphMode === "hourglass" ? `↑${s.depth} · ↓${s.graphDownDepth}` : t("{n} gen.", { n: s.depth })}{" "}
               <ChevronDown size={13} />
             </button>
             {openMenu === "gens" && (
@@ -360,6 +465,32 @@ export function Graph() {
             )}
           </div>
         )}
+
+        {/* Compact display options button (Overlap, Kekule) */}
+        <div className="trail-wrap">
+          <button
+            className={`ib ${openMenu === "opts" || s.graphOverlap || s.graphKekule ? "on" : ""}`}
+            onClick={() => setOpenMenu((m) => (m === "opts" ? null : "opts"))}
+            title={t("Display options")}
+          >
+            <SlidersHorizontal size={15} />
+          </button>
+          {openMenu === "opts" && (
+            <div className="trail-pop graph-menu">
+              <div className="gm-head">{t("Display options")}</div>
+              <label className="gm-chk">
+                <input type="checkbox" checked={s.graphOverlap} onChange={() => update({ graphOverlap: !s.graphOverlap })} />
+                <span>{t("Overlap")}</span>
+              </label>
+              {(s.graphMode === "ancestors" || s.graphMode === "hourglass") && (
+                <label className="gm-chk">
+                  <input type="checkbox" checked={s.graphKekule} onChange={() => update({ graphKekule: !s.graphKekule })} />
+                  <span>{t("Kekulé")}</span>
+                </label>
+              )}
+            </div>
+          )}
+        </div>
 
         {layout.stats && layout.stats.possible != null && (
           <div className="stats">
@@ -470,6 +601,7 @@ export function Graph() {
         onMouseDown={(e) => {
           if (e.button !== 0 || (e.target as HTMLElement).closest(".graph-zoom")) return;
           e.preventDefault();
+          setHover(null);
           setPan({ sx: e.clientX, sy: e.clientY, cx: camRef.current.x, cy: camRef.current.y });
         }}
         onMouseMove={(e) => {
@@ -477,7 +609,10 @@ export function Graph() {
           scheduleCam({ x: pan.cx + (e.clientX - pan.sx), y: pan.cy + (e.clientY - pan.sy), z: camRef.current.z });
         }}
         onMouseUp={() => setPan(null)}
-        onMouseLeave={() => setPan(null)}
+        onMouseLeave={() => {
+          setPan(null);
+          setHover(null);
+        }}
       >
         {s.graphMode === "path" && !targetPerson ? (
           <div className="empty" style={{ height: "100%" }}>
@@ -492,6 +627,11 @@ export function Graph() {
         ) : (
           <svg ref={svgRef} className="ped" width="100%" height="100%">
             <g transform={`translate(${cam.x} ${cam.y}) scale(${cam.z})`}>
+              {layout.headers?.map((h) => (
+                <text key={h.key} x={h.x} y={h.y} className="ghdr" textAnchor={h.align ?? "start"}>
+                  {h.text}
+                </text>
+              ))}
               {layout.edges.map((e) => (
                 <g key={e.key}>
                   <path d={edgePath(e)} className={e.accent ? "accent" : e.dashed ? "dashed" : undefined} />
@@ -503,13 +643,12 @@ export function Graph() {
                 </g>
               ))}
               {layout.nodes.map((n) => {
-                const sc = n.scale ?? 1;
                 const q = n.pid ? (PI[n.pid] ?? null) : null;
                 if (!q) {
                   return (
-                    <g key={n.key} className="box unk" transform={`translate(${n.x} ${n.y}) scale(${sc})`}>
-                      <rect x={0} y={0} width={CARD_W} height={CARD_H} />
-                      <text x={10} y={34} className="d">
+                    <g key={n.key} className="box unk" transform={`translate(${n.x} ${n.y})`}>
+                      <rect x={0} y={0} width={n.w} height={n.h} />
+                      <text x={n.w / 2} y={n.h / 2 + 4} className="d" textAnchor="middle">
                         {t("unknown")}
                       </text>
                     </g>
@@ -519,7 +658,6 @@ export function Graph() {
                 const isDead = markDead && deadEndSet.has(q.id);
                 const cls = [
                   "box",
-                  q.sex === "M" ? "m" : q.sex === "F" ? "f" : "",
                   n.kind === "focus" ? "root" : n.kind === "target" ? "target" : n.kind === "common" ? "common" : "",
                   isDead ? "dead" : "",
                 ]
@@ -527,15 +665,29 @@ export function Graph() {
                   .join(" ");
                 const impColor = n.implex != null ? IMPLEX_COLORS[(n.implex - 1) % IMPLEX_COLORS.length] : null;
                 const place = q.bp && PLACES[q.bp] ? PLACES[q.bp].name : "";
-                const sub = `${life(q)}${place ? ` · ${place}` : ""}`;
                 const roleLine = n.role ?? "";
                 const ovText = ov ? t("{n} yr overlap", { n: ov.years }) : "";
+                const prefix = s.graphKekule && n.kekule != null ? `${n.kekule}. ` : "";
+                const stripe = stripeColor(n, q.sex, isDead);
 
                 return (
                   <g
                     key={n.key}
                     className={cls}
-                    transform={`translate(${n.x} ${n.y}) scale(${sc})`}
+                    transform={`translate(${n.x} ${n.y})`}
+                    onMouseEnter={(e) => {
+                      if (pan) return;
+                      const rect = stageRef.current?.getBoundingClientRect();
+                      if (!rect) return;
+                      setHover({ n, q, x: e.clientX - rect.left, y: e.clientY - rect.top });
+                    }}
+                    onMouseMove={(e) => {
+                      if (pan) return;
+                      const rect = stageRef.current?.getBoundingClientRect();
+                      if (!rect) return;
+                      setHover({ n, q, x: e.clientX - rect.left, y: e.clientY - rect.top });
+                    }}
+                    onMouseLeave={() => setHover((h) => (h?.n.key === n.key ? null : h))}
                     onClick={(e) => {
                       e.stopPropagation();
                       openPerson(q.id);
@@ -560,30 +712,120 @@ export function Graph() {
                       ]);
                     }}
                   >
-                    <title>{`${nm(q)}${roleLine ? ` · ${roleLine}` : ""}${ov ? `\n${t("Lived {n} years at the same time as {name} ({from}–{to})", { n: ov.years, name: nm(root), from: ov.from, to: ov.to })}` : ""}\n${t("Click: details · double click: set as focus · right click: more")}`}</title>
-                    <rect x={0} y={0} width={CARD_W} height={CARD_H} />
-                    {impColor && <circle cx={CARD_W - 10} cy={11} r={4.5} fill={impColor} />}
-                    <text x={10} y={19} className="nm">
-                      {s.graphKekule && n.kekule != null ? `${n.kekule}. ` : ""}
-                      {nm(q).slice(0, s.graphKekule && n.kekule != null ? 21 : 25)}
-                    </text>
-                    <text x={10} y={35} className="d">
-                      {sub.slice(0, 29)}
-                    </text>
-                    <text x={10} y={52} className="role">
-                      {roleLine.slice(0, ovText ? 18 : 28)}
-                      {ovText && (
-                        <tspan className="ov" dx={6}>
-                          · {ovText}
-                        </tspan>
-                      )}
-                    </text>
+                    <rect x={0} y={0} width={n.w} height={n.h} />
+                    {/* Calm 3 px left accent stripe instead of heavy coloured borders */}
+                    <rect x={1} y={4} width={3.5} height={Math.max(8, n.h - 8)} rx={2} fill={stripe} className="stripe" />
+                    {impColor && <circle cx={n.w - 9} cy={9} r={4} fill={impColor} />}
+
+                    {n.orient === "v" ? (
+                      // Vertical card: given name stacked cleanly above bold surname
+                      n.density === "minimal" ? (
+                        <>
+                          <text x={11} y={15} className="gv">
+                            {prefix}
+                            {shortGiven(q.given || "–", 14)}
+                          </text>
+                          <text x={11} y={30} className="nm">
+                            {(q.sur || nm(q)).slice(0, 14)}
+                          </text>
+                        </>
+                      ) : n.density === "compact" ? (
+                        <>
+                          <text x={11} y={16} className="gv">
+                            {prefix}
+                            {shortGiven(q.given || "–", 16)}
+                          </text>
+                          <text x={11} y={31} className="nm">
+                            {(q.sur || nm(q)).slice(0, 16)}
+                          </text>
+                          <text x={11} y={45} className="d">
+                            {life(q).slice(0, 17)}
+                          </text>
+                        </>
+                      ) : (
+                        <>
+                          <text x={11} y={17} className="gv">
+                            {prefix}
+                            {shortGiven(q.given || "–", 18)}
+                          </text>
+                          <text x={11} y={33} className="nm">
+                            {(q.sur || nm(q)).slice(0, 18)}
+                          </text>
+                          <text x={11} y={47} className="d">
+                            {life(q).slice(0, 20)}
+                          </text>
+                          <text x={11} y={60} className="role">
+                            {roleLine.slice(0, 19)}
+                          </text>
+                        </>
+                      )
+                    ) : n.density === "minimal" ? (
+                      // Horizontal minimal: single crisp name line
+                      <text x={11} y={18} className="nm">
+                        {prefix}
+                        {shortFullName(q, prefix ? 19 : 22)}
+                      </text>
+                    ) : n.density === "compact" ? (
+                      // Horizontal compact: name + years
+                      <>
+                        <text x={11} y={18} className="nm">
+                          {prefix}
+                          {shortFullName(q, prefix ? 21 : 25)}
+                        </text>
+                        <text x={11} y={35} className="d">
+                          {life(q)}
+                          {ovText ? ` · ${ovText}` : ""}
+                        </text>
+                      </>
+                    ) : (
+                      // Horizontal full: name + years/place + role (+ optional overlap)
+                      <>
+                        <text x={11} y={19} className="nm">
+                          {prefix}
+                          {shortFullName(q, prefix ? 22 : 26)}
+                        </text>
+                        <text x={11} y={35} className="d">
+                          {`${life(q)}${place ? ` · ${place}` : ""}`.slice(0, 29)}
+                        </text>
+                        <text x={11} y={52} className="role">
+                          {roleLine.slice(0, ovText ? 18 : 28)}
+                          {ovText && (
+                            <tspan className="ov" dx={6}>
+                              · {ovText}
+                            </tspan>
+                          )}
+                        </text>
+                      </>
+                    )}
                   </g>
                 );
               })}
             </g>
           </svg>
         )}
+
+        {hover && !pan && (() => {
+          const { n, q } = hover;
+          const rect = stageRef.current?.getBoundingClientRect();
+          const tipW = 280;
+          const tipH = 185;
+          const left = rect && hover.x + 16 + tipW > rect.width ? Math.max(8, hover.x - tipW - 14) : hover.x + 16;
+          const top = rect && hover.y + 16 + tipH > rect.height ? Math.max(8, hover.y - tipH - 12) : hover.y + 16;
+          const ov = q.id !== root.id ? lifeOverlap(root, q, THIS_YEAR) : null;
+          const stripe = stripeColor(n, q.sex, markDead && deadEndSet.has(q.id));
+          return (
+            <div className="tfloat graph-tip" style={{ left, top }}>
+              <PersonTooltipCard
+                person={q}
+                prefix={s.graphKekule && n.kekule != null ? `${n.kekule}. ` : ""}
+                role={n.role}
+                stripe={stripe}
+                note={ov ? t("Lived {n} years at the same time as {name} ({from}–{to})", { n: ov.years, name: nm(root), from: ov.from, to: ov.to }) : undefined}
+                hint={t("Click: details · double click: set as focus · right click: more")}
+              />
+            </div>
+          );
+        })()}
 
         <div className="tfloat graph-zoom">
           <button className="ib" onClick={() => setCam((c) => ({ ...c, z: Math.max(0.2, c.z / 1.2) }))} title={t("Zoom out")}>

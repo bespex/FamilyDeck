@@ -94,7 +94,7 @@ export type Build<P> = (d: Data, s: Selected, c: Context) => Content<P>;
 
 /** The modules in the order of the profile, each with the view it leads into and the question it answers. */
 export const MODULES: { id: ModuleId; view: View; label: string; question: string }[] = [
-  { id: "when", view: "trend", label: "When", question: "When did they live?" },
+  { id: "when", view: "stats", label: "Time & coverage", question: "How well is each era recorded?" },
   { id: "where", view: "map", label: "Where", question: "Where did they live, where did they go?" },
   { id: "who", view: "people", label: "Who", question: "Who belongs to them?" },
   { id: "life", view: "stats", label: "How they lived", question: "How did lives change?" },

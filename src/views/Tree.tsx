@@ -7,6 +7,7 @@ import { Maximize, Minus, Plus, Spline, SquareDashedMousePointer, Trees, Undo2 }
 import { useEffect, useMemo, useRef, useState } from "react";
 import { data, dataRev, type Data, type Person } from "../data";
 import { PersonFind } from "../components/PersonFind";
+import { PersonTooltipCard } from "../components/PersonTooltip";
 import { criterion, field, holds, kinSteps } from "../criteria/model";
 import { partNames } from "../tree/parts";
 import { addCrit, addFilter, contextMenu, life, nm, openPerson, selected, setStart, startPerson } from "../select";
@@ -635,44 +636,35 @@ export function Tree() {
         </span>
         <span ref={hud} className="lnk" onClick={() => void act.measure()} title={`${t("Measure: a flight through the tree, every frame timed")} (Shift+M)`} />
       </div>
-      <div ref={tip} className="tip ttip" hidden={!hp && !areaTip}>
+      <div ref={tip} className="tfloat ttip-card" hidden={!hp && !areaTip}>
         {!hp && areaTip && (
-          <>
-            <b>{areaTip.name}</b>
-            <br />
-            <span className="dim">{t("Family tree")} · {plural(areaTip.n, "person", "people")}</span>
-          </>
+          <div className="ptip-body" style={{ borderLeftColor: "var(--sx-accent)" }}>
+            <div className="gt-name">{areaTip.name}</div>
+            <div className="gt-ov" style={{ borderTop: 0, paddingTop: 0 }}>
+              {t("Family tree")} · {plural(areaTip.n, "person", "people")}
+            </div>
+          </div>
         )}
         {hp && (
-          <>
-            <b>{nm(hp)}</b>
-            <br />
-            {life(hp)}
-            {hp.bp && d.PLACES[hp.bp] ? ` · ${d.PLACES[hp.bp].name}` : ""}
-            {hp.occ ? <><br />{hp.occ}</> : null}
-            <br />
-            <span className="dim">{parents.length ? `${t("Parents")}: ${parents.map(nm).join(", ")}` : t("The file names no parents")}</span>
-            {ownTree && (
-              <>
-                <br />
-                <span className="dim">{t("Family tree {name}", { name: ownTree })}</span>
-              </>
-            )}
-            {model.twin[hover] >= 0 && (
-              <>
-                <br />
-                <span className="dim">
-                  {hk === PLACE.SIBLING ? t("Second place, among the siblings; the person stands with the partner (X)") : hk === PLACE.FAMILY ? t("Place in a further family: adopted, step-parents or named there too (X)") : t("Stands in the tree more than once (X: the other place)")}
-                </span>
-                {otherTree && (
-                  <>
-                    <br />
-                    <span className="dim">{t("Also stands in the family tree {name}", { name: otherTree })}</span>
-                  </>
-                )}
-              </>
-            )}
-          </>
+          <PersonTooltipCard
+            person={hp}
+            extra={[
+              { k: t("Parents"), v: parents.length ? parents.map(nm).join(", ") : t("The file names no parents") },
+              ...(ownTree ? [{ k: t("Family tree"), v: ownTree }] : []),
+            ]}
+            note={
+              model.twin[hover] >= 0 ? (
+                <>
+                  {hk === PLACE.SIBLING
+                    ? t("Second place, among the siblings; the person stands with the partner (X)")
+                    : hk === PLACE.FAMILY
+                      ? t("Place in a further family: adopted, step-parents or named there too (X)")
+                      : t("Stands in the tree more than once (X: the other place)")}
+                  {otherTree ? ` · ${t("Also stands in the family tree {name}", { name: otherTree })}` : ""}
+                </>
+              ) : undefined
+            }
+          />
         )}
       </div>
       <div ref={band} className="tband" hidden />
