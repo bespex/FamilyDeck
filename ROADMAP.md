@@ -218,7 +218,7 @@ Voraussetzung: T83 abgeschlossen (D56); P1 (T113) startet direkt auf heutigem Da
 - [x] T114 Einzelne Befunde direkt in „Prüfen“ entscheiden: Feldwahl-Editor (`usr_fix`) und „Als geklärt / Später“ (`usr_review_state`) (P3)
 - [x] T115 Bewertungsstatus und Fortschritt der Datenpflege im Fortschrittsband (harte/wahrscheinliche Fälle getrennt von Hinweisen & Lücken) (P4)
 - [x] T104 Halbautomatische Korrekturen, Projektregeln und Stapeländerungen mit Vorschau (nur „belegt“) (P5c)
-- [ ] T105 Berichtigte Daten zurück in Zielsysteme: konsolidierte GEDCOM-Kopie (mit überlieferter Form als Notiz) und lokale Arbeitsliste für Ancestry/RootsMagic (P6)
+- [~] T105 Berichtigte Daten zurück in Zielsysteme: konsolidierte GEDCOM-Kopie (mit überlieferter Form als Notiz) und lokale Arbeitsliste für Ancestry/RootsMagic (P6; gebaut, externe Importläufe offen)
 
 Prüfung: Prüfen führt ruhig über Bereich und Regel zum konkreten Treffer (auch bei 26.000 Befunden flüssig); eine Einzelentscheidung wird direkt im Treffer protokolliert und ist rücknehmbar; das Fortschrittsband zeigt den ehrlichen Klärungsstand; eine belegte Gruppe lässt sich in der Tabellen-Werkbank mit Vorschau gesammelt berichtigen; die Ausgabe benennt enthaltene und ausgelassene Entscheidungen; die GEDCOM-Quelldatei bleibt unverändert.
 

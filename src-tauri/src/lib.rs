@@ -264,18 +264,22 @@ fn gedcom_file(app: &State<'_, App>) -> Result<(PathBuf, Vec<u8>), String> {
     Ok((path, bytes))
 }
 
-/// What a corrected copy of the GEDCOM file would change (docs/konsolidierung.md section 6).
+/// What a corrected copy of the GEDCOM file would change (docs/konsolidierung.md section 6, T105).
 #[tauri::command(async)]
-fn export_plan(app: State<'_, App>) -> Result<familydeck_core::export::Plan, String> {
+fn export_plan(app: State<'_, App>, options: Option<familydeck_core::export::ExportOptions>) -> Result<familydeck_core::export::Plan, String> {
     let (_, bytes) = gedcom_file(&app)?;
-    familydeck_core::export::plan(&database(&app)?, &bytes).map_err(err)
+    familydeck_core::export::plan_with(&database(&app)?, &bytes, options.unwrap_or_default()).map_err(err)
 }
 
 /// Writes the corrected copy where the user chose; never over the project's own file.
 #[tauri::command(async)]
-fn export_write(app: State<'_, App>, dest: PathBuf) -> Result<familydeck_core::export::Plan, String> {
+fn export_write(
+    app: State<'_, App>,
+    dest: PathBuf,
+    options: Option<familydeck_core::export::ExportOptions>,
+) -> Result<familydeck_core::export::Plan, String> {
     let (path, bytes) = gedcom_file(&app)?;
-    familydeck_core::export::write(&database(&app)?, &bytes, &path, &dest).map_err(err)
+    familydeck_core::export::write_with(&database(&app)?, &bytes, &path, &dest, options.unwrap_or_default()).map_err(err)
 }
 
 #[tauri::command]

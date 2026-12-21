@@ -432,6 +432,8 @@ export interface ProjectValues {
   windowAsked?: boolean;
   /** Project place rule for standard form & historical belonging (T73, D31). */
   placeRule?: unknown;
+  /** IDs of active `usr_fix` records manually checked off as adopted in the target program (T105, D56). */
+  adoptedFixes?: string[];
 }
 
 export function projectValues(): Promise<ProjectValues> {
@@ -723,11 +725,32 @@ export async function pickFolder(title: string, gedcom = false): Promise<string 
 }
 
 /** What a corrected copy of the GEDCOM file changes (crates/familydeck-core/src/export.rs). */
+export interface ExportOptions {
+  legacyForm: "note" | "none";
+  includeFixes: boolean;
+}
+
+export interface ExportOmitted {
+  id: string;
+  entity: string;
+  field: string;
+  value: string;
+  reason: string;
+}
+
 export interface ExportPlan {
-  /** Place texts written otherwise, most lines first. */
+  /** Place texts with lost letters found again (D41), most lines first. */
   changes: { from: string; to: string; lines: number }[];
-  /** Lines changed for them. */
+  /** Active `usr_fix` replacements written into the copy (T105). */
+  fixChanges: { from: string; to: string; lines: number }[];
+  /** Decisions omitted from the GEDCOM copy, with explicit reason (T105, D56). */
+  omitted: ExportOmitted[];
+  /** Lines changed for D41 mended place names. */
   lines: number;
+  /** Lines changed for active `usr_fix` corrections. */
+  fixLines: number;
+  /** `NOTE` lines appended to preserve handed-down original values. */
+  notesAdded: number;
   /** `CHAR` in the header as the file has it, where the copy writes UTF-8. */
   charsetFrom: string | null;
   /** How the file was read; the copy is UTF-8. */
@@ -737,13 +760,13 @@ export interface ExportPlan {
   totalLines: number;
 }
 
-export async function exportPlan(): Promise<ExportPlan | null> {
+export async function exportPlan(options?: ExportOptions): Promise<ExportPlan | null> {
   if (!core()) return null;
-  return invoke<ExportPlan>("export_plan");
+  return invoke<ExportPlan>("export_plan", { options: options ?? null });
 }
 
-export async function exportWrite(dest: string): Promise<ExportPlan> {
-  return invoke<ExportPlan>("export_write", { dest });
+export async function exportWrite(dest: string, options?: ExportOptions): Promise<ExportPlan> {
+  return invoke<ExportPlan>("export_write", { dest, options: options ?? null });
 }
 
 /** Where to save a new GEDCOM file; starts beside the project's own. */

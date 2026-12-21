@@ -54,12 +54,12 @@
   - Fertig, wenn: Ursache gemessen und ein Weg mit dem Nutzer entschieden ist.
 
 ### Prüfen und Korrigieren
-- [ ] T105 Berichtigte Daten zurück in Zielsysteme (Ancestry, RootsMagic und andere) (P6)
+- [~] T105 Berichtigte Daten zurück in Zielsysteme (Ancestry, RootsMagic und andere) (P6)
   - Voraussetzung: T71, T72 (stabile Berichtigungen).
   - Stand Recherche 2026-12-20 (`docs/pruefen-konsolidieren.md` Abschnitt 16): kein Zielprogramm bietet sicheres Feld-für-Feld-Update über GEDCOM-XREF.
   - Entschieden (D56): zwei klar getrennte Angebote unter „Konsolidieren › Ausgabe“ – (1) **konsolidierte GEDCOM-Kopie** für einen neuen Baum (mit wählbarer überlieferter Form, Standard: Notiz am Ereignis; Begleitbericht enthaltener/ausgelassener Entscheidungen) und (2) **lokale Arbeitsliste** (CSV/HTML/Markdown nach Ort oder Person, manuell abhakbar + Abgleich beim Re-Import).
-  - [ ] `export.rs`: aktive `usr_fix`-Werte neben D41-Buchstabenergänzung in die GEDCOM-Kopie schreiben, überlieferte Form als Notiz (wählbar), Plan um ausgelassene Entscheidungen erweitern
-  - [ ] Lokale Arbeitsliste erzeugen + manuellen „dort übernommen“-Status speichern
+  - [x] `export.rs`: aktive `usr_fix`-Werte neben D41-Buchstabenergänzung in die GEDCOM-Kopie schreiben, überlieferte Form als Notiz (wählbar), Plan um ausgelassene Entscheidungen erweitern
+  - [x] Lokale Arbeitsliste erzeugen (Markdown & CSV, `src/worklist.ts`) + manuellen „dort übernommen“-Status speichern (`adoptedFixes`)
   - [ ] Importläufe mit erfundenen Testdateien in Zielprogrammen prüfen, Grenzen dokumentieren
   - Fertig, wenn: beide Ausgaben für alle aktiven Berichtigungen arbeiten, exakt benennen was enthalten/ausgelassen ist und die Originaldatei unverändert bleibt.
   - Siehe: `docs/pruefen-konsolidieren.md`, `docs/konsolidierung.md` Abschnitt 6, D43, D56
