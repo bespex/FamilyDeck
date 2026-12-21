@@ -1378,3 +1378,5 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .dlg.cmp-dlg .db { overflow: hidden; min-height: 0 }
 .dlg.cmp-dlg .cmp-col { overflow: auto; max-height: calc(88vh - 110px); padding: 14px 18px 22px }
 .dlg.cmp-dlg .cmp-col + .cmp-col { background: transparent }
+.cmp-foot-acts { display: inline-flex; align-items: center; gap: 8px }
+.cmp-foot-note { margin-right: 0 !important; margin-left: 8px }

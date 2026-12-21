@@ -32,8 +32,9 @@ export function CompareDialog({
       onClose={onClose}
       foot={
         <>
-          {note && <span className="info">{note}</span>}
-          {foot}
+          {foot && <span className="cmp-foot-acts">{foot}</span>}
+          {note && <span className="info cmp-foot-note">{note}</span>}
+          <span className="sp" />
           <button className="btn" onClick={onClose}>
             {t("Close")}
           </button>

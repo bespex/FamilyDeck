@@ -2,7 +2,7 @@
 // D31, D56). Reuses the shared FixDialog, applyUserBatch and projectValues so every decision stays
 // beside the GEDCOM file (D2) and appears in the shared Protocol.
 
-import { Check, ChevronLeft, ChevronRight, Copy, Users } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, RotateCcw, Unlink, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { applyUserBatch } from "../actions";
 import { projectValues, setProjectValue, type FixInput } from "../backend";
@@ -599,16 +599,18 @@ export function DuplicatesPane({ filterIds }: { filterIds: Set<string> | null })
             foot={
               dec ? (
                 <button className="btn" onClick={() => (void decide(pair.key, null), setComparingKey(null))}>
+                  <RotateCcw size={13} />
                   {t("Reopen")}
                 </button>
               ) : (
                 <>
-                  <button className="btn" onClick={() => (void decide(pair.key, "different"), setComparingKey(null))}>
-                    {t("Different")}
-                  </button>
                   <button className="btn pri" onClick={() => (void decide(pair.key, "same"), setComparingKey(null))}>
                     <Copy size={13} />
                     {t("Same person")}
+                  </button>
+                  <button className="btn on" onClick={() => (void decide(pair.key, "different"), setComparingKey(null))}>
+                    <Unlink size={13} />
+                    {t("Different")}
                   </button>
                 </>
               )
