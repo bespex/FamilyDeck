@@ -128,13 +128,7 @@
   - Siehe: docs/ungewoehnliche-daten.md Abschnitt 6
 
 ### Prüfen und Korrigieren
-<!-- Reihenfolge nach D56: P1–P4 + P5a (T113, T99, T71, T114, T115, T72) erledigt · offen: T70 (parallel) → P5b/c (T73, T104) → P6 (T105) -->
-
-- [ ] T70 Konsolidieren: zählen, wie weit die Verzeichnisse die Zugehörigkeit zur Zeit tragen
-  - Warum: Die Vorgabe der Ortsregel (D31, T73) hängt daran; Kreise haben in den mitgelieferten Daten lückenhafte Jahre. Kann parallel zu P5 laufen.
-  - [ ] kleines Messbeispiel in `crates/familydeck-core/examples/` gegen die beiden Beispieldateien laufen lassen (nur Zahlen, keine Ortsnamen)
-  - [ ] Anteil zeitgerecht bestimmbarer Ereignisse je Ebene (Staat, Provinz, Kreis) ohne Netz und Abgleich mit vollem GOV dokumentieren
-  - Fertig, wenn: die Zahlen in `docs/konsolidierung.md` Abschnitt 7 stehen.
+<!-- Reihenfolge nach D56: P1–P4, P5a & T70 erledigt · offen: P5b/c (T73, T104) → P6 (T105) -->
 
 - [ ] T73 Konsolidieren: Ortsregel, Standardform und Zeitstrahl der Zugehörigkeit (P5b)
   - Voraussetzung: T70 und T72.

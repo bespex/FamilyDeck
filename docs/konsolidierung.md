@@ -301,12 +301,20 @@ Daraus ohne Netz:
   Erkennen von Schreibweisen.
 - **Art des Ortes:** eine Kirche oder ein Friedhof ist eine Stätte in einem Ort.
 
-**Wie weit das für die Zugehörigkeit zur Zeit trägt** (Vorgabe der Ortsregel): Staat und Land lassen
-sich für die meisten Ereignisse aus den mitgelieferten Jahren bestimmen (Königreich, Provinz, Land). Bei
-Kreisen und Ämtern sind die Jahre lückenhaft: Wo sie fehlen, kann FamilyDeck die Zugehörigkeit zur Zeit
-nicht nennen und sagt das, statt die heutige als historisch auszugeben. Lückenlos wird es erst mit dem
-vollen GOV. Wie viele Ereignisse der Beispieldateien sich ohne Netz zeitgerecht zuordnen lassen, ist vor
-dem Bau zu zählen.
+**Wie weit das für die Zugehörigkeit zur Zeit trägt** (Vorgabe der Ortsregel, gemessen mit `examples/place_belonging.rs` an beiden Beispieldateien, Stand 2026-12-21, ohne Netz, mit Mini-GOV):
+
+Im mitgelieferten Ebenen-Verzeichnis (`data/place-levels.tsv`, aus Wikidata) tragen **94,2 %** der Staaten (832/883), **93,6 %** der Länder/Provinzen (903/965) und **62,5 %** der Kreise ohne Landschaften (1.111/1.778) Jahresgrenzen (`from`/`to`). Auf datierten Ereignissen mit Ort ergibt sich:
+
+| Ebene | Beispieldatei 1 (2.656 Ereignisse) | Beispieldatei 2 (913 Ereignisse) |
+|---|---|---|
+| **Staat** | 53,8 % zeitgerecht · 46,0 % unpassende Zeit · 0,0 % ohne Jahre · 0,2 % fehlt | 61,0 % zeitgerecht · 37,8 % unpassende Zeit · 0,0 % ohne Jahre · 1,2 % fehlt |
+| **Provinz / Land** | 53,7 % zeitgerecht · 45,8 % unpassende Zeit · 0,2 % ohne Jahre · 0,3 % fehlt | 59,9 % zeitgerecht · 37,8 % unpassende Zeit · 0,0 % ohne Jahre · 2,3 % fehlt |
+| **Kreis** | 5,4 % zeitgerecht · 87,0 % unpassende Zeit · 0,1 % ohne Jahre · 7,6 % fehlt | 4,9 % zeitgerecht · 67,0 % unpassende Zeit · 8,7 % ohne Jahre · 19,4 % fehlt |
+
+**Befund für die Ortsregel (T73):**
+- **Anachronismen erkennen** gelingt ohne Netz sehr zuverlässig: Bei Staat und Land sind fast alle Ereignisse zeitlich prüfbar (38–46 % tragen heutige Einheiten auf historischen Daten), bei Kreisen 72–92 %.
+- **Zeitgerecht zuordnen** gelingt ohne Netz nur dort, wo die Datei selbst eine zeitlich passende Einheit nennt oder sie über `within` erreichbar ist (~54–61 % bei Staat/Land, nur ~5 % bei Kreisen). Der Grund: Weder GeoNames noch das Mini-GOV noch `place-levels.tsv` führen eine vollständige historische Vorgängerkette je Ort und Jahr.
+- **Folgerung für T73:** Wo die Verzeichnisse keine zeitgerechte historische Einheit kennen, bleibt die heutige Einheit stehen und wird ehrlich als **„heutig“** gekennzeichnet (nie stillschweigend als historisch ausgegeben). Der Zeitstrahl im Ortsblatt macht unpassende Einheiten sofort sichtbar; eine lückenlose historische Zuordnung je Ereignisjahr (insbesondere auf Kreisebene) liefert erst das volle GOV.
 
 Was die mitgelieferten Daten *nicht* hergeben und erst das volle GOV kennt (online, auf Knopfdruck, T2):
 die lückenlose historische Zugehörigkeit mit Jahreszahlen, **Kirchspiele** (zu welcher Kirche ein Dorf
