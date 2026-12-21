@@ -7,7 +7,7 @@ import { ArrowLeft, ExternalLink, Flag, FolderInput, FolderOpen, Maximize2, Note
 import { openExternal, reveal, setProjectValue } from "../backend";
 import { data } from "../data";
 import { nm, openPerson, person, startPerson } from "../select";
-import { t } from "../i18n";
+import { keyLabel, t } from "../i18n";
 import { CANVAS_VIEWS, inspectBack, update, useApp, type Inspect } from "../store";
 import { FOUND_LABEL, KIND_ICON, STATUS_LABEL, Thumb } from "../views/Media";
 import { NoteEditor, PersonDetails, PlaceDetails } from "./DemoInspector";
@@ -198,7 +198,11 @@ export function Inspector() {
           className="ib"
           disabled={!prevInsp}
           onClick={inspectBack}
-          title={prevInsp ? t("Back to {view}", { view: labelOfInspect(prevInsp, s.people) }) : t("Back")}
+          title={
+            prevInsp
+              ? `${t("Back to {view}", { view: labelOfInspect(prevInsp, s.people) })} (${keyLabel("Ctrl+Alt+←")})`
+              : `${t("Back")} (${keyLabel("Ctrl+Alt+←")})`
+          }
           aria-label={t("Back")}
         >
           <ArrowLeft size={15} />

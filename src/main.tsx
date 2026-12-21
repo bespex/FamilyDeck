@@ -10,7 +10,7 @@ import { govInfo, inTauri, settings } from "./backend";
 import { step } from "./components/Viewer";
 import { go, openDemo, openLaunchPath } from "./actions";
 import { undo } from "./select";
-import { get, navBack, toast, update, VIEWS } from "./store";
+import { get, inspectBack, navBack, toast, update, VIEWS } from "./store";
 import { viewable } from "./views/Media";
 import * as store from "./store";
 
@@ -79,7 +79,10 @@ document.addEventListener("keydown", (e) => {
     else if (s.menu) update({ menu: null });
     else if (s.dialog || s.ask) update({ dialog: null, ask: null });
     else if (s.viewer != null) update({ viewer: null });
-  } else if (e.altKey && e.key === "ArrowLeft" && !inField && !s.dialog && s.project && s.navHist.length > 0) {
+  } else if (ctrl && e.altKey && e.key === "ArrowLeft" && !inField && !s.dialog && s.project && s.inspectHist.length > 0) {
+    e.preventDefault();
+    inspectBack();
+  } else if (e.altKey && !ctrl && e.key === "ArrowLeft" && !inField && !s.dialog && s.project && s.navHist.length > 0) {
     e.preventDefault();
     navBack();
   } else if (e.altKey && /^[0-9]$/.test(e.key) && s.project) {
