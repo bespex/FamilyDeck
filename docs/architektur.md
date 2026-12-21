@@ -130,7 +130,7 @@ testdata/              nur erfundene GEDCOM-Dateien und Medien
   und „Im Ordner zeigen“ prüfen dieselbe Grenze. PDF zeigt pdf.js, weil WebKitGTK keinen eigenen
   PDF-Betrachter hat. HTML wird als Text gelesen und in einem `iframe` ohne Skripte gezeigt (`sandbox`,
   `srcdoc`), mit einer eigenen Inhaltsrichtlinie: Bilder und Stile nur aus dem Projekt, nichts aus dem Netz.
-- **Prüfen:** `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `npx tsc --noEmit`, `npm test`
+- **Prüfen:** `cargo test --workspace` (Rundreise-Test braucht `gramps`, sonst übersprungen), `cargo clippy --workspace --all-targets`, `npx tsc --noEmit`, `npm test`
   (Vitest; rechnet auf den erfundenen Familien in `src/testdata/families.ts`: `tiny` unter jeder Mindestzahl
   der Übersicht, `grown` darüber). `cargo run -p familydeck-core --example dataset -- <datei.ged> <aus.json>`
   schreibt den Datensatz der Ansichten in eine Datei (für echte Dateien nach `.scratch/`, nie ins Terminal).

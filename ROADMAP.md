@@ -219,6 +219,10 @@ Voraussetzung: T83 abgeschlossen (D56); P1 (T113) startet direkt auf heutigem Da
 - [x] T115 Bewertungsstatus und Fortschritt der Datenpflege im Fortschrittsband (harte/wahrscheinliche Fälle getrennt von Hinweisen & Lücken) (P4)
 - [x] T104 Halbautomatische Korrekturen, Projektregeln und Stapeländerungen mit Vorschau (nur „belegt“) (P5c)
 - [~] T105 Berichtigte Daten zurück in Zielsysteme: konsolidierte GEDCOM-Kopie (mit überlieferter Form als Notiz) und lokale Arbeitsliste für Ancestry/RootsMagic (P6; gebaut, externe Importläufe offen)
+- [x] T116 Kopie behebt die Fehler P1, P3, P4, P5 aus `docs/rueckweg.md`: Notiz hinter den Unterzeilen, erkennbarer Anfang „FamilyDeck: “ in der Sprache des Projekts, Umbruch mit `CONC`, Datum außerhalb der GEDCOM-Grammatik unter „ausgelassen“; Rundreise-Test über die Gramps-Kommandozeile (`tests/roundtrip.rs`)
+- [ ] T117 Kopie: Zielprogramm wählen (P2: GEDCOM 7 → 5.5.1 umsetzen, Satz zu den Verlusten beim Neuaufsetzen); Re-Import erkennt eigene Notizen (`export::is_own_note`)
+- [ ] T118 Arbeitsliste für Ancestry im Web: nach Person mit Ancestry-Kennung ordnen, gleiche Berichtigungen gruppieren, Abhaken beim Re-Import; Stammlisten anderer Programme nur als Zusatz (`docs/rueckweg.md` Abschnitt 5; vorher prüfen, ob Ancestry Web eine Ortsliste hat)
+- [ ] T119 (zurückgestellt) RootsMagic-Datei lesen: der Nutzer nutzt RootsMagic nur als Zwischenstation für den Ancestry-Export; erst bei Bedarf von Nutzern (`docs/rueckweg.md` Abschnitt 6 und 8)
 
 Prüfung: Prüfen führt ruhig über Bereich und Regel zum konkreten Treffer (auch bei 26.000 Befunden flüssig); eine Einzelentscheidung wird direkt im Treffer protokolliert und ist rücknehmbar; das Fortschrittsband zeigt den ehrlichen Klärungsstand; eine belegte Gruppe lässt sich in der Tabellen-Werkbank mit Vorschau gesammelt berichtigen; die Ausgabe benennt enthaltene und ausgelassene Entscheidungen; die GEDCOM-Quelldatei bleibt unverändert.
 
