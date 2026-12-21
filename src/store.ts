@@ -10,6 +10,11 @@ import type { MediaSort } from "./views/mediaGroups";
 
 export type View = "dash" | "trend" | "people" | "media" | "stats" | "map" | "compare" | "graph" | "tree" | "review" | "consolidate" | "notes";
 export type ConsolidateTab = "places" | "rules" | "log" | "output";
+export interface NavStep {
+  view: View;
+  /** Previous selection when the jump also changed the filter (e.g. "Show in People"). */
+  sel?: Sel;
+}
 // Map and tree stand next to each other: both fill the window as a canvas with floating controls
 // Over time stands next to the overview: what changed is the first thing worth seeing (T77)
 export const VIEWS: View[] = ["dash", "trend", "people", "media", "stats", "compare", "graph", "map", "tree", "review", "consolidate", "notes"];
@@ -262,8 +267,14 @@ export interface AppState {
   treeTwice: boolean;
   /** The kind of item the review is narrowed to, or all. */
   reviewKind: string | null;
+  /** Remembered Review position so Back returns to the exact finding. */
+  reviewArea: "places" | "dates" | "family" | "import" | "gaps";
+  reviewRuleId: string | null;
+  reviewHitId: string | null;
   /** Whether Review / Consolidate narrows to the active global selection (D56; default false per D51). */
   reviewScopeSel: boolean;
+  /** View navigation history for the top-bar Back button (Alt+Left). */
+  navHist: NavStep[];
   /** Active workbench section in Consolidate (T72, D56). */
   consolidateTab: ConsolidateTab;
   /** Target place id when jumping from Review into Consolidate (cleared once handled). */
@@ -338,7 +349,11 @@ let state: AppState = {
   treeBands: true,
   treeTwice: true,
   reviewKind: null,
+  reviewArea: "places",
+  reviewRuleId: null,
+  reviewHitId: null,
   reviewScopeSel: false,
+  navHist: [],
   consolidateTab: "places",
   consolidatePlace: null,
   placeRule: DEFAULT_PLACE_RULE,
@@ -356,9 +371,38 @@ export function get(): AppState {
   return state;
 }
 
+let steppingBack = false;
+
 export function update(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
-  state = { ...state, ...(typeof patch === "function" ? patch(state) : patch) };
+  const prev = state;
+  const delta = typeof patch === "function" ? patch(state) : patch;
+  let next: AppState = { ...state, ...delta };
+  // Automatically record view transitions in `navHist` (unless explicitly reset or popping back)
+  if (!steppingBack && !("navHist" in delta) && prev.project && delta.view && delta.view !== prev.view) {
+    const selChanged = "sel" in delta && delta.sel !== prev.sel;
+    const step: NavStep = selChanged ? { view: prev.view, sel: prev.sel } : { view: prev.view };
+    next = { ...next, navHist: [...prev.navHist.slice(-39), step] };
+  }
+  state = next;
   listeners.forEach((l) => l());
+}
+
+/** Navigates back to the previous view (and restores the previous filter if that jump set one). */
+export function navBack() {
+  const { navHist } = state;
+  if (!navHist.length) return;
+  const step = navHist[navHist.length - 1];
+  steppingBack = true;
+  try {
+    update({
+      view: step.view,
+      viewer: null,
+      ...(step.sel !== undefined ? { sel: step.sel } : {}),
+      navHist: navHist.slice(0, -1),
+    });
+  } finally {
+    steppingBack = false;
+  }
 }
 
 function subscribe(l: () => void) {

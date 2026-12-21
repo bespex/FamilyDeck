@@ -58,7 +58,8 @@ svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-widt
 
 /* Buttons */
 .ib { border: 0; background: transparent; border-radius: var(--sx-radius-m, 6px); width: 28px; height: 28px; display: inline-grid; place-items: center; color: var(--sx-ink-3); padding: 0; flex: none }
-.ib:hover, .ib[aria-expanded="true"] { background: var(--sx-hover); color: var(--sx-ink) }
+.ib:hover:not(:disabled), .ib[aria-expanded="true"] { background: var(--sx-hover); color: var(--sx-ink) }
+.ib:disabled { opacity: .32; cursor: default }
 .ib.on { color: var(--sx-accent) }
 .btn { border: 1px solid var(--kd-line); background: var(--sx-raised); border-radius: var(--sx-radius-m, 6px); padding: 4px 10px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px }
 .btn:hover { background: var(--sx-hover) }

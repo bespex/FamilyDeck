@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
+  ArrowLeft,
   Trees,
   Bookmark,
   ChartColumn,
@@ -29,7 +30,7 @@ import { TREE_MAX, treeTooLarge } from "../tree/model";
 import { yearEvery } from "./Charts";
 import { reviewItems } from "../review";
 import { addFilter, contextMenu, followsFilter, from, count as countOf, deleteGroup, removeFilter, sameSel, saveGroup, selected, setSel, VIEW_NAME } from "../select";
-import { CANVAS_VIEWS, update, useApp, VIEWS, type View } from "../store";
+import { CANVAS_VIEWS, navBack, update, useApp, VIEWS, type View } from "../store";
 import { mediaYearsCount } from "../views/Media";
 
 export const VIEW_ICON: Record<View, LucideIcon> = {
@@ -283,6 +284,7 @@ export function Side() {
 export function DeckHead({ tools }: { tools?: ReactNode }) {
   const s = useApp();
   const Icon = VIEW_ICON[s.view];
+  const prevNav = s.navHist.length ? s.navHist[s.navHist.length - 1] : null;
   if (!s.project)
     return (
       <div className="dhead">
@@ -298,6 +300,15 @@ export function DeckHead({ tools }: { tools?: ReactNode }) {
     );
   return (
     <div className="dhead">
+      <button
+        className="ib"
+        disabled={!prevNav}
+        onClick={navBack}
+        title={prevNav ? `${t("Back to {view}", { view: t(VIEW_NAME[prevNav.view]) })} (Alt+←)` : `${t("Back")} (Alt+←)`}
+        aria-label={t("Back")}
+      >
+        <ArrowLeft size={16} />
+      </button>
       <h1>
         <Icon size={16} />
         {t(VIEW_NAME[s.view])}

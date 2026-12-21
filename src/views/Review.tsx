@@ -440,7 +440,7 @@ const AREA_META: { id: ReviewAreaId; label: string; infoOnly?: boolean }[] = [
 ];
 
 export function Review() {
-  const { demo, reviewKind, reviewScopeSel, sel, rev: appRev, placeMode } = useApp();
+  const { demo, reviewKind, reviewArea: area, reviewRuleId: ruleId, reviewHitId: hitId, reviewScopeSel, sel, rev: appRev, placeMode } = useApp();
   const d = data();
   const rev = dataRev();
   const w = timeWindow();
@@ -448,9 +448,9 @@ export function Review() {
 
   const groups = useMemo(() => buildRules(d, demo, filterIds, w), [d, rev, demo, filterIds, w?.from]);
 
-  const [area, setArea] = useState<ReviewAreaId>("places");
-  const [ruleId, setRuleId] = useState<string | null>(null);
-  const [hitId, setHitId] = useState<string | null>(null);
+  const setArea = (v: ReviewAreaId) => update({ reviewArea: v });
+  const setRuleId = (v: string | null) => update({ reviewRuleId: v });
+  const setHitId = (v: string | null) => update({ reviewHitId: v });
   const [page, setPage] = useState(0);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "open" | "deferred" | "cleared">("all");

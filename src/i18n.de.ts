@@ -1840,4 +1840,5 @@ export const de: Record<string, string> = {
   "No active user corrections to write into GEDCOM lines.": "Keine aktiven eigenen Berichtigungen für GEDCOM-Zeilen vorhanden.",
   "Omitted from GEDCOM copy: {n} decisions (kept in the project and worklist).": "In der GEDCOM-Kopie ausgelassen: {n} Entscheidungen (bleiben im Projekt und in der Arbeitsliste).",
   "View on map": "Auf Karte ansehen",
+  "Back to {view}": "Zurück zu „{view}“",
 };

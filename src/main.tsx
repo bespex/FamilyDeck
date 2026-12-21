@@ -10,7 +10,7 @@ import { govInfo, inTauri, settings } from "./backend";
 import { step } from "./components/Viewer";
 import { go, openDemo, openLaunchPath } from "./actions";
 import { undo } from "./select";
-import { get, toast, update, VIEWS } from "./store";
+import { get, navBack, toast, update, VIEWS } from "./store";
 import { viewable } from "./views/Media";
 import * as store from "./store";
 
@@ -79,6 +79,9 @@ document.addEventListener("keydown", (e) => {
     else if (s.menu) update({ menu: null });
     else if (s.dialog || s.ask) update({ dialog: null, ask: null });
     else if (s.viewer != null) update({ viewer: null });
+  } else if (e.altKey && e.key === "ArrowLeft" && !inField && !s.dialog && s.project && s.navHist.length > 0) {
+    e.preventDefault();
+    navBack();
   } else if (e.altKey && /^[0-9]$/.test(e.key) && s.project) {
     e.preventDefault();
     // Alt+0 is the tenth view
