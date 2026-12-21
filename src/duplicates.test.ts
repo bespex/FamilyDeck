@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findDuplicates } from "./duplicates";
+import { findDuplicates, personDifferences } from "./duplicates";
 import type { Person } from "./data";
 
 const mk = (id: string, given: string, sur: string, by: number, over: Partial<Person> = {}): Person => ({
@@ -39,5 +39,17 @@ describe("duplicate person detection (E10 Duplicates)", () => {
     const younger = mk("p2", "Johann", "Beispiel", 1842, { famc: "f1", dy: 1905 });
     const res = findDuplicates({ P: [older, younger], PLACES: {} });
     expect(res).toEqual([]);
+  });
+
+  it("lists concrete differences between two compared people", () => {
+    const a = mk("p1", "Johann Heinrich", "Meyer", 1842, { dy: 1910, famc: "f1" });
+    const b = mk("p2", "Johann", "Meier", 1843, { dy: 1910, famc: "f2" });
+    const diffs = personDifferences(a, b, {});
+    expect(diffs).toEqual([
+      "surname: Meyer / Meier",
+      "given name: Johann Heinrich / Johann",
+      "birth year: 1842 / 1843",
+      "different parents",
+    ]);
   });
 });

@@ -2,7 +2,7 @@
 // D31, D56). Reuses the shared FixDialog, applyUserBatch and projectValues so every decision stays
 // beside the GEDCOM file (D2) and appears in the shared Protocol.
 
-import { Check, ChevronLeft, ChevronRight, Copy, RotateCcw, Unlink, Users } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, RotateCcw, TriangleAlert, Unlink, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { applyUserBatch } from "../actions";
 import { projectValues, setProjectValue, type FixInput } from "../backend";
@@ -11,7 +11,7 @@ import { FixDialog } from "../components/FixDialog";
 import { fmt } from "../components/Frame";
 import { Dlg } from "../components/Overlays";
 import { data, dataRev, type Person } from "../data";
-import { findDuplicates } from "../duplicates";
+import { findDuplicates, personDifferences } from "../duplicates";
 import { t } from "../i18n";
 import { surnameGroups, toTitleCaseName, type SurnameGroup } from "../names";
 import { fixOptionsFor, paginate, REVIEW_PAGE_SIZE, reviewItems, SEVERITY_WORD, type ReviewItem } from "../review";
@@ -589,12 +589,34 @@ export function DuplicatesPane({ filterIds }: { filterIds: Set<string> | null })
         const pair = comparingKey ? candidates.find((c) => c.key === comparingKey) : null;
         if (!pair) return null;
         const dec = decisions[pair.key]?.decision;
+        const pa = d.PI[pair.a];
+        const pb = d.PI[pair.b];
+        const diffs = pa && pb ? personDifferences(pa, pb, d.PLACES) : [];
+        const formatDiff = (s: string) => {
+          const i = s.indexOf(": ");
+          return i > 0 ? `${t(s.slice(0, i))}: ${s.slice(i + 2)}` : t(s);
+        };
         return (
           <CompareDialog
             kind="person"
             leftId={pair.a}
             rightId={pair.b}
-            note={`${pair.score} % · ${pair.reasons.map((r) => t(r)).join(" · ")}`}
+            note={
+              <div className="cmp-summary">
+                <div className="cmp-sum-line ok">
+                  <Check size={14} />
+                  <span>
+                    <b>{pair.score} %</b> · {pair.reasons.map((r) => t(r)).join(" · ")}
+                  </span>
+                </div>
+                <div className={`cmp-sum-line ${diffs.length ? "diff" : "mute"}`}>
+                  <TriangleAlert size={14} />
+                  <span>
+                    {diffs.length ? diffs.map(formatDiff).join(" · ") : t("No contradicting fields found")}
+                  </span>
+                </div>
+              </div>
+            }
             onClose={() => setComparingKey(null)}
             foot={
               dec ? (

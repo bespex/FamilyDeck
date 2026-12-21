@@ -1885,4 +1885,13 @@ export const de: Record<string, string> = {
   "Click a row to compare both people side by side": "Zeile anklicken, um beide Personen direkt nebeneinander zu vergleichen",
   "Compare both people": "Beide Personen vergleichen",
   "Compare with candidate": "Mit Kandidat vergleichen",
+  surname: "Nachname",
+  "given name": "Vorname",
+  sex: "Geschlecht",
+  "birth year": "Geburtsjahr",
+  "death year": "Sterbejahr",
+  "birth place": "Geburtsort",
+  "different parents": "unterschiedliche Eltern",
+  occupation: "Beruf",
+  "No contradicting fields found": "Keine widersprüchlichen Angaben gefunden",
 };

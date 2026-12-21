@@ -134,3 +134,23 @@ export function findDuplicates(d: Pick<Data, "P" | "PLACES">): DuplicateCandidat
 
   return out.sort((x, y) => y.score - x.score || x.key.localeCompare(y.key));
 }
+
+/** Concrete differences between two people for the side-by-side comparison banner. */
+export function personDifferences(a: Person, b: Person, places: Data["PLACES"]): string[] {
+  const diffs: string[] = [];
+  if (a.sur.trim() !== b.sur.trim()) diffs.push(`surname: ${a.sur || "?"} / ${b.sur || "?"}`);
+  if (a.given.trim() !== b.given.trim()) diffs.push(`given name: ${a.given || "?"} / ${b.given || "?"}`);
+  if (a.sex !== b.sex) diffs.push(`sex: ${a.sex} / ${b.sex}`);
+  if (a.by != null && b.by != null && a.by !== b.by) diffs.push(`birth year: ${a.by} / ${b.by}`);
+  else if ((a.by == null) !== (b.by == null)) diffs.push(`birth year: ${a.by ?? "?"} / ${b.by ?? "?"}`);
+  if (a.dy != null && b.dy != null && a.dy !== b.dy) diffs.push(`death year: ${a.dy} / ${b.dy}`);
+  else if ((a.dy == null) !== (b.dy == null)) diffs.push(`death year: ${a.dy ?? "?"} / ${b.dy ?? "?"}`);
+  if (a.bp && b.bp && a.bp !== b.bp) {
+    diffs.push(`birth place: ${places[a.bp]?.name ?? "?"} / ${places[b.bp]?.name ?? "?"}`);
+  } else if ((a.bp != null) !== (b.bp != null)) {
+    diffs.push(`birth place: ${a.bp ? (places[a.bp]?.name ?? "?") : "?"} / ${b.bp ? (places[b.bp]?.name ?? "?") : "?"}`);
+  }
+  if (a.famc && b.famc && a.famc !== b.famc) diffs.push("different parents");
+  if (a.occ && b.occ && a.occ.toLowerCase() !== b.occ.toLowerCase()) diffs.push(`occupation: ${a.occ} / ${b.occ}`);
+  return diffs;
+}
