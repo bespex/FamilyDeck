@@ -11,7 +11,6 @@ import {
   ClipboardList,
   Combine,
   Copy,
-  FileOutput,
   FileText,
   HelpCircle,
   History,
@@ -247,11 +246,6 @@ export function Consolidate() {
             <FileText size={14} />
             <span>{t("Protocol export")}</span>
           </button>
-          <div className="cns-ni plan" data-plan={t("Work the corrections into the project's file, with preview, backup and re-import (later)")}>
-            <FileOutput size={14} />
-            <span>{t("Into the project's file")}</span>
-            <span className="pb">{t("later")}</span>
-          </div>
         </div>
 
         <div className="cns-nfoot">

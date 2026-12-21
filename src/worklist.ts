@@ -35,6 +35,49 @@ function resolveTarget(f: Fix, d: Pick<Data, "PI" | "FI" | "PLACES">): { group: 
   return { group: "person", target: f.entity, xref: f.entity };
 }
 
+const FIELD_LABELS: Record<string, string> = {
+  corrected: "Ortsname",
+  location: "Kartenlage",
+  same_as: "Ortszuordnung",
+  "birth:0.date": "Geburtsdatum",
+  "death:0.date": "Sterbedatum",
+  "marriage:0.date": "Heiratsdatum",
+  date: "Datum",
+  sex: "Geschlecht",
+  surname: "Nachname",
+  given: "Vorname",
+};
+
+const CERT_LABELS: Record<string, string> = {
+  proven: "belegt",
+  likely: "wahrscheinlich",
+  guess: "Vermutung",
+};
+
+const REASON_LABELS: Record<string, string> = {
+  typo: "Tippfehler",
+  wrong_place: "falscher Ort gleichen Namens",
+  swapped_roles: "vertauschte Rollen",
+  source_evidence: "durch Quelle belegt",
+  place_choice: "Ortswahl",
+  standard_form: "Ortsregel / Standardform",
+  rule: "Projektregel",
+  manual: "manuell berichtigt",
+};
+
+/** Human-readable label for a fix field, certainty or reason code (never raw internal keys). */
+export function humanField(field: string): string {
+  return FIELD_LABELS[field] ?? field;
+}
+export function humanCertainty(c: string): string {
+  return CERT_LABELS[c] ?? c;
+}
+export function humanReason(reasonText: string, reasonKind: string): string {
+  const txt = reasonText.trim();
+  if (txt) return txt;
+  return REASON_LABELS[reasonKind] ?? reasonKind;
+}
+
 /** Builds worklist rows from active/resolved `usr_fix` decisions, ordered by `groupBy`. */
 export function buildWorklist(
   fixes: Fix[],
@@ -46,16 +89,17 @@ export function buildWorklist(
   for (const f of fixes) {
     if (f.status !== "active" && f.status !== "resolved") continue;
     const { group, target, xref } = resolveTarget(f, d);
+    const rawField = f.targetKey ? `${f.targetKey}.${f.field}` : f.field;
     rows.push({
       id: f.id,
       group,
       target,
       xref,
-      field: f.targetKey ? `${f.targetKey}.${f.field}` : f.field,
+      field: humanField(rawField),
       from: f.originalValue,
       to: f.newValue,
-      certainty: f.certainty,
-      reason: f.reasonText || f.reasonKind,
+      certainty: humanCertainty(f.certainty),
+      reason: humanReason(f.reasonText, f.reasonKind),
       adopted: f.status === "resolved" || adoptedIds.has(f.id),
     });
   }
@@ -99,8 +143,11 @@ export function worklistToMarkdown(rows: WorklistRow[], projectName: string, inc
     for (const r of list) {
       const box = r.adopted ? "[x]" : "[ ]";
       const diff = r.from ? `\`${r.from}\` → **${r.to}**` : `**${r.to}**`;
-      const meta = [r.xref, r.field, r.certainty, r.reason].filter(Boolean).join(" · ");
-      out.push(`- ${box} **${r.target}** — ${diff}${includeMeta && meta ? ` _(${meta})_` : ""}`);
+      const ref = r.xref && r.xref !== "PLAC" ? ` (${r.xref})` : "";
+      out.push(`- ${box} **${r.target}**${ref} — ${r.field}: ${diff}`);
+      if (includeMeta && (r.reason || r.certainty)) {
+        out.push(`  - _Begründung: ${[r.reason, r.certainty].filter(Boolean).join(", ")}_`);
+      }
     }
     out.push("");
   }
@@ -161,9 +208,11 @@ export function protocolToMarkdown(input: ProtocolInput): string {
     out.push("## Berichtigungen", "");
     active.forEach((f, i) => {
       const { target, xref } = resolveTarget(f, d);
+      const rawField = f.targetKey ? `${f.targetKey}.${f.field}` : f.field;
       const diff = f.originalValue ? `\`${f.originalValue}\` → **${f.newValue}**` : `**${f.newValue}**`;
-      const meta = [xref, f.field, f.certainty, f.reasonText || f.reasonKind, f.status !== "active" ? f.status : ""].filter(Boolean).join(" · ");
-      out.push(`${i + 1}. **${target}** — ${diff} _(${meta})_`);
+      const ref = xref && xref !== "PLAC" ? ` (${xref})` : "";
+      const note = [humanReason(f.reasonText, f.reasonKind), humanCertainty(f.certainty)].filter(Boolean).join(", ");
+      out.push(`${i + 1}. **${target}**${ref} — ${humanField(rawField)}: ${diff}${note ? ` _(${note})_` : ""}`);
     });
     out.push("");
   }
