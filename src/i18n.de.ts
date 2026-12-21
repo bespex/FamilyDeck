@@ -1880,4 +1880,7 @@ export const de: Record<string, string> = {
   "birth year within 2 years": "Geburtsjahr ±2 Jahre",
   "same birth place": "gleicher Geburtsort",
   "same death year": "gleiches Sterbejahr",
+  "Compare people": "Personen vergleichen",
+  "Compare places": "Orte vergleichen",
+  "Click a row to compare both people side by side": "Zeile anklicken, um beide Personen direkt nebeneinander zu vergleichen",
 };

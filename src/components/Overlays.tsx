@@ -21,7 +21,7 @@ import { GovSetup } from "./GovSetup";
 import { PlaceSheet } from "./PlaceSheet";
 import { DecideDlg, WindowDlg } from "./TimeWindow";
 
-export function Dlg({ title, wide, className, children, foot, onClose }: { title: string; wide?: boolean; className?: string; children: React.ReactNode; foot?: React.ReactNode; onClose?: () => void }) {
+export function Dlg({ title, wide, className, head, children, foot, onClose }: { title: string; wide?: boolean; className?: string; head?: React.ReactNode; children: React.ReactNode; foot?: React.ReactNode; onClose?: () => void }) {
   const close = onClose ?? (() => update({ dialog: null, ask: null }));
   return (
     <div className="veil" onClick={close}>
@@ -29,6 +29,7 @@ export function Dlg({ title, wide, className, children, foot, onClose }: { title
         <div className="dh">
           <h2>{title}</h2>
           <span className="sp" />
+          {head}
           <button className="ib" onClick={close} title={`${t("Close")} (Esc)`}>
             <X size={16} />
           </button>

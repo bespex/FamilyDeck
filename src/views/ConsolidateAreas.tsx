@@ -2,10 +2,11 @@
 // D31, D56). Reuses the shared FixDialog, applyUserBatch and projectValues so every decision stays
 // beside the GEDCOM file (D2) and appears in the shared Protocol.
 
-import { Check, ChevronLeft, ChevronRight, Copy, Users } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Columns2, Copy, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { applyUserBatch } from "../actions";
 import { projectValues, setProjectValue, type FixInput } from "../backend";
+import { CompareDialog } from "../components/CompareDialog";
 import { FixDialog } from "../components/FixDialog";
 import { fmt } from "../components/Frame";
 import { Dlg } from "../components/Overlays";
@@ -418,6 +419,7 @@ export function DuplicatesPane({ filterIds }: { filterIds: Set<string> | null })
   const [filter, setFilter] = useState<DupFilter>("open");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
+  const [comparingKey, setComparingKey] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -506,15 +508,27 @@ export function DuplicatesPane({ filterIds }: { filterIds: Set<string> | null })
               const pb = d.PI[c.b];
               const dec = decisions[c.key]?.decision;
               return (
-                <tr key={c.key}>
+                <tr key={c.key} style={{ cursor: "pointer" }} onClick={() => setComparingKey(c.key)}>
                   <td>
-                    <button className="lnk" onClick={() => pa && openPerson(pa.id)}>
+                    <button
+                      className="lnk"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (pa) openPerson(pa.id);
+                      }}
+                    >
                       <b>{pa ? nm(pa) : c.a}</b>
                     </button>
                     <div className="cns-cell-sub">{describe(pa)}</div>
                   </td>
                   <td>
-                    <button className="lnk" onClick={() => pb && openPerson(pb.id)}>
+                    <button
+                      className="lnk"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (pb) openPerson(pb.id);
+                      }}
+                    >
                       <b>{pb ? nm(pb) : c.b}</b>
                     </button>
                     <div className="cns-cell-sub">{describe(pb)}</div>
@@ -523,34 +537,40 @@ export function DuplicatesPane({ filterIds }: { filterIds: Set<string> | null })
                     <div className="cns-cell-main">{c.score} %</div>
                     <div className="cns-cell-sub">{c.reasons.map((r) => t(r)).slice(0, 2).join(" · ")}</div>
                   </td>
-                  <td>
-                    {dec ? (
-                      <span className="cns-acts">
-                        <span className={`cns-st ${dec === "same" ? "ok" : ""}`}>
-                          {dec === "same" ? (
-                            <>
-                              <Check size={12} style={{ verticalAlign: "middle", marginRight: 3 }} />
-                              {t("Same person")}
-                            </>
-                          ) : (
-                            t("Different")
-                          )}
-                        </span>
-                        <button className="btn" onClick={() => void decide(c.key, null)}>
-                          {t("Reopen")}
-                        </button>
-                      </span>
-                    ) : (
-                      <span className="cns-acts">
-                        <button className="btn pri" onClick={() => void decide(c.key, "same")}>
-                          <Copy size={12} />
-                          {t("Same person")}
-                        </button>
-                        <button className="btn" onClick={() => void decide(c.key, "different")}>
-                          {t("Different")}
-                        </button>
-                      </span>
-                    )}
+                  <td onClick={(e) => e.stopPropagation()}>
+                    <span className="cns-acts">
+                      <button className="btn" onClick={() => setComparingKey(c.key)}>
+                        <Columns2 size={12} />
+                        {t("Compare")}
+                      </button>
+                      {dec ? (
+                        <>
+                          <span className={`cns-st ${dec === "same" ? "ok" : ""}`}>
+                            {dec === "same" ? (
+                              <>
+                                <Check size={12} style={{ verticalAlign: "middle", marginRight: 3 }} />
+                                {t("Same person")}
+                              </>
+                            ) : (
+                              t("Different")
+                            )}
+                          </span>
+                          <button className="btn" onClick={() => void decide(c.key, null)}>
+                            {t("Reopen")}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button className="btn pri" onClick={() => void decide(c.key, "same")}>
+                            <Copy size={12} />
+                            {t("Same person")}
+                          </button>
+                          <button className="btn" onClick={() => void decide(c.key, "different")}>
+                            {t("Different")}
+                          </button>
+                        </>
+                      )}
+                    </span>
                   </td>
                 </tr>
               );
@@ -583,8 +603,40 @@ export function DuplicatesPane({ filterIds }: { filterIds: Set<string> | null })
             </button>
           </span>
         )}
-        <span className="mute">{t("Click either person to compare them in the Inspector on the right")}</span>
+        <span className="mute">{t("Click a row to compare both people side by side")}</span>
       </div>
+
+      {(() => {
+        const pair = comparingKey ? candidates.find((c) => c.key === comparingKey) : null;
+        if (!pair) return null;
+        const dec = decisions[pair.key]?.decision;
+        return (
+          <CompareDialog
+            kind="person"
+            leftId={pair.a}
+            rightId={pair.b}
+            note={`${pair.score} % · ${pair.reasons.map((r) => t(r)).join(" · ")}`}
+            onClose={() => setComparingKey(null)}
+            foot={
+              dec ? (
+                <button className="btn" onClick={() => (void decide(pair.key, null), setComparingKey(null))}>
+                  {t("Reopen")}
+                </button>
+              ) : (
+                <>
+                  <button className="btn" onClick={() => (void decide(pair.key, "different"), setComparingKey(null))}>
+                    {t("Different")}
+                  </button>
+                  <button className="btn pri" onClick={() => (void decide(pair.key, "same"), setComparingKey(null))}>
+                    <Copy size={13} />
+                    {t("Same person")}
+                  </button>
+                </>
+              )
+            }
+          />
+        );
+      })()}
     </div>
   );
 }

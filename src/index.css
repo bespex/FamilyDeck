@@ -1374,3 +1374,7 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .cns-rlist { display: flex; flex-direction: column; gap: 6px }
 .cns-ritem { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 9px 12px; border: 1px solid var(--kd-line); border-radius: 7px; background: var(--sx-raised) }
 .cns-ritem.off { opacity: .55 }
+.dlg.cmp-dlg { width: min(980px, 95vw); max-height: 88vh }
+.dlg.cmp-dlg .db { overflow: hidden; min-height: 0 }
+.dlg.cmp-dlg .cmp-col { overflow: auto; max-height: calc(88vh - 110px); padding: 14px 18px 22px }
+.dlg.cmp-dlg .cmp-col + .cmp-col { background: transparent }
