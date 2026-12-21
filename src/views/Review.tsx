@@ -1062,6 +1062,7 @@ function HitDetail({
                   {d.PLACES[hit.placeId]?.full ?? d.PLACES[hit.placeId]?.name ?? hit.placeId}
                 </button>
               </span>
+              <PlacePeopleRow placeId={hit.placeId} d={d} />
             </div>
           </div>
 
@@ -1127,8 +1128,7 @@ function HitDetail({
                   {hit.place.full ?? hit.place.name}
                 </button>
               </span>
-              <span>{t("People")}</span>
-              <span>{fmt(hit.people)}</span>
+              <PlacePeopleRow placeId={hit.place.id} d={d} />
             </div>
           </div>
 
@@ -1205,12 +1205,7 @@ function HitDetail({
                   {hit.place.full ?? hit.place.name}
                 </button>
               </span>
-              {hit.kind === "why" && (
-                <>
-                  <span>{t("People")}</span>
-                  <span>{fmt(hit.people)}</span>
-                </>
-              )}
+              <PlacePeopleRow placeId={hit.place.id} d={d} />
               {hit.place.near && (
                 <>
                   <span>{t("Position")}</span>
@@ -1247,6 +1242,7 @@ function HitDetail({
               </span>
               <span>{t("Events")}</span>
               <span>{fmt(hit.events)}</span>
+              <PlacePeopleRow placeId={hit.placeId} d={d} />
             </div>
           </div>
 
@@ -1294,6 +1290,7 @@ function HitDetail({
                   {hit.place.full ?? hit.place.name}
                 </button>
               </span>
+              <PlacePeopleRow placeId={hit.place.id} d={d} />
               {hit.anachronisms.map((a) => (
                 <span key={`${a.level}:${a.unit}`} className="kvp">
                   <span>{a.unit}</span>
@@ -1394,5 +1391,31 @@ function HitDetail({
         </div>
       )}
     </div>
+  );
+}
+
+/** Direct clickable list of people associated with a place in Review (opens in #iside or jumps to People). */
+function PlacePeopleRow({ placeId, d }: { placeId: string; d: Data }) {
+  const list = d.P.filter((p) => p.places.has(placeId));
+  if (!list.length) return null;
+  const shown = list.slice(0, 6);
+  return (
+    <>
+      <span>
+        {t("People")} ({fmt(list.length)})
+      </span>
+      <span className="rev-ppl">
+        {shown.map((p) => (
+          <button key={p.id} className="lnk" {...person(p.id)}>
+            {nm(p)} <span className="unc">({life(p)})</span>
+          </button>
+        ))}
+        {list.length > shown.length && <span className="unc">+{fmt(list.length - shown.length)}</span>}
+        <button className="olink" onClick={() => addFilter("place", placeId, "people")}>
+          <Users size={12} />
+          {t("Show in People")}
+        </button>
+      </span>
+    </>
   );
 }

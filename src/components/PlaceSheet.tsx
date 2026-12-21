@@ -3,7 +3,7 @@
 // the file and the directories name it, who was there, and where to read on. The later workbench
 // for correcting places is this sheet with handles.
 import { useEffect, useState } from "react";
-import { ExternalLink, MapPin, Search, TriangleAlert } from "lucide-react";
+import { ExternalLink, MapPin, Search, TriangleAlert, Users } from "lucide-react";
 import { decidePlace, locatePlace, saveUserFix } from "../actions";
 import { openPlaceLink, placeInfo, type PlaceInfo, type PlaceLink, type PlaceSource, type PlaceUnit } from "../backend";
 import { data } from "../data";
@@ -11,7 +11,7 @@ import { fmt, lang, t } from "../i18n";
 import { lonLat } from "../map/project";
 import { formatPlace } from "../placeRule";
 import { reviewItems } from "../review";
-import { addFilter, filter, mapServiceItems, nm } from "../select";
+import { addFilter, filter, life, mapServiceItems, nm, openPerson } from "../select";
 import { toast, update, useApp } from "../store";
 import { Dlg } from "./Overlays";
 
@@ -368,6 +368,27 @@ export function PlaceSheet({ id }: { id: string }) {
                   <span>{t("First on record")}</span>
                   <span>
                     {nm(first.p)} <span className="unc">{first.e.y}</span>
+                  </span>
+                </>
+              )}
+              {people.size > 0 && (
+                <>
+                  <span>{t("People")}</span>
+                  <span className="rev-ppl">
+                    {[...people].slice(0, 6).map((pid) => {
+                      const q = d.PI[pid];
+                      if (!q) return null;
+                      return (
+                        <button key={pid} className="lnk" onClick={() => (openPerson(pid), close())}>
+                          {nm(q)} <span className="unc">({life(q)})</span>
+                        </button>
+                      );
+                    })}
+                    {people.size > 6 && <span className="unc">+{fmt(people.size - 6)}</span>}
+                    <button className="olink" onClick={() => (addFilter("place", id, "people"), close())}>
+                      <Users size={12} />
+                      {t("Show in People")}
+                    </button>
                   </span>
                 </>
               )}
