@@ -11,7 +11,7 @@ import { FilterBand, FilterFx } from "./components/FilterFx";
 import { Viewer } from "./components/Viewer";
 import { Media, MediaTools } from "./views/Media";
 import { FileCards } from "./views/FileCards";
-import { Consolidate } from "./views/Consolidate";
+import { Consolidate, ConsolidateTools } from "./views/Consolidate";
 import { Overview, OverviewTools } from "./views/Overview";
 import { Planned } from "./views/Planned";
 import { Start } from "./views/Start";
@@ -82,7 +82,7 @@ export default function App() {
     graph: [<Graph />, <GraphTools />],
     tree: s.people && treeTooLarge(data()) ? [<TreeTooLarge />, null] : [<Tree />, null],
     review: [<Review />, <ReviewTools />],
-    consolidate: [<Consolidate />, null],
+    consolidate: [<Consolidate />, <ConsolidateTools />],
     map: [<MapCanvas />, null],
     ...(s.demo ? { notes: [<Notes />, <NotesTools />] } : {}),
   };
@@ -100,8 +100,8 @@ export default function App() {
         <section id="deckcol">
           <div id="deck">
             <DeckHead tools={waiting ? null : tools} />
-            {!canvas && !waiting && s.project && s.view !== "review" && <FilterBand />}
-            <main className={canvas || s.view === "review" ? "full" : undefined}>{waiting ? null : body}</main>
+            {!canvas && !waiting && s.project && s.view !== "review" && s.view !== "consolidate" && <FilterBand />}
+            <main className={canvas || s.view === "review" || s.view === "consolidate" ? "full" : undefined}>{waiting ? null : body}</main>
             <Viewer />
           </div>
           <TimeBar />

@@ -8,6 +8,7 @@ import type { MediaList, ProjectInfo } from "./backend";
 import type { MediaSort } from "./views/mediaGroups";
 
 export type View = "dash" | "trend" | "people" | "media" | "stats" | "map" | "compare" | "graph" | "tree" | "review" | "consolidate" | "notes";
+export type ConsolidateTab = "places" | "log" | "output";
 // Map and tree stand next to each other: both fill the window as a canvas with floating controls
 // Over time stands next to the overview: what changed is the first thing worth seeing (T77)
 export const VIEWS: View[] = ["dash", "trend", "people", "media", "stats", "compare", "graph", "map", "tree", "review", "consolidate", "notes"];
@@ -260,8 +261,12 @@ export interface AppState {
   treeTwice: boolean;
   /** The kind of item the review is narrowed to, or all. */
   reviewKind: string | null;
-  /** Whether Review narrows its findings to the active global selection (D56; default false per D51). */
+  /** Whether Review / Consolidate narrows to the active global selection (D56; default false per D51). */
   reviewScopeSel: boolean;
+  /** Active workbench section in Consolidate (T72, D56). */
+  consolidateTab: ConsolidateTab;
+  /** Target place id when jumping from Review into Consolidate (cleared once handled). */
+  consolidatePlace: string | null;
   /** Search within the people list. */
   pq: string;
   sort: { k: string; d: 1 | -1 };
@@ -331,6 +336,8 @@ let state: AppState = {
   treeTwice: true,
   reviewKind: null,
   reviewScopeSel: false,
+  consolidateTab: "places",
+  consolidatePlace: null,
   pq: "",
   sort: { k: "by", d: 1 },
   cmpB: {},

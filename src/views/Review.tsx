@@ -985,10 +985,15 @@ function HitDetail({
                     {t("Inspect person")}
                   </button>
                   {hit.item.place && (
-                    <button className="btn" onClick={() => update({ dialog: "place", sheetPlace: hit.item.place! })}>
-                      <MapPin size={14} />
-                      {t("All about this place …")}
-                    </button>
+                    <>
+                      <button className="btn" onClick={() => update({ dialog: "place", sheetPlace: hit.item.place! })}>
+                        <MapPin size={14} />
+                        {t("All about this place …")}
+                      </button>
+                      <button className="btn" onClick={() => update({ view: "consolidate", consolidateTab: "places", consolidatePlace: hit.item.place! })}>
+                        {t("Edit in Consolidate")}
+                      </button>
+                    </>
                   )}
                   {demo && <NoteButton kind="Fact" label={`${nm(d.PI[hit.item.p])}: ${t(hit.item.key, hit.item.values)}`} refId={hit.item.p} />}
                 </div>
@@ -1044,6 +1049,9 @@ function HitDetail({
               <button className="btn" onClick={() => update({ dialog: "place", sheetPlace: hit.placeId })}>
                 {t("All about this place …")}
               </button>
+              <button className="btn" onClick={() => update({ view: "consolidate", consolidateTab: "places", consolidatePlace: hit.placeId })}>
+                {t("Edit in Consolidate")}
+              </button>
             </div>
           </div>
         </>
@@ -1095,6 +1103,9 @@ function HitDetail({
               </button>
               <button className="btn" onClick={() => update({ dialog: "place", sheetPlace: hit.place.id })}>
                 {t("All about this place …")}
+              </button>
+              <button className="btn" onClick={() => update({ view: "consolidate", consolidateTab: "places", consolidatePlace: hit.place.id })}>
+                {t("Edit in Consolidate")}
               </button>
             </div>
           </div>

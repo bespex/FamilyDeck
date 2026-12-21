@@ -10,7 +10,7 @@ import type { Sel } from "./store";
 import { get, toast, update, type AppState, type View } from "./store";
 
 /** What belongs to one project and must not carry over into the next. */
-const FRESH: Partial<AppState> = { demo: false, people: false, cmpB: {}, sel: {}, hist: [], groups: [], notes: [], focus: null, start: null, overviewLayout: "compact", overviewAnchor: null, pq: "", reviewKind: null, reviewScopeSel: false, inspect: null, viewer: null, ctx: null, media: null };
+const FRESH: Partial<AppState> = { demo: false, people: false, cmpB: {}, sel: {}, hist: [], groups: [], notes: [], focus: null, start: null, overviewLayout: "compact", overviewAnchor: null, pq: "", reviewKind: null, reviewScopeSel: false, consolidateTab: "places", consolidatePlace: null, inspect: null, viewer: null, ctx: null, media: null };
 
 /** The start page shows the error in place; with a project open nothing would, so it comes as a toast. */
 function failed(e: unknown) {
@@ -78,8 +78,9 @@ export async function decidePlace(text: string, sameAs: string | null, merge = f
   try {
     await (merge && sameAs ? be.mergePlaces(text, sameAs) : be.setPlaceSameAs(text, sameAs));
     const raw = await be.dataset();
-    if (raw) setData(fromCore(raw, get().regionLevel));
-    update({});
+    if (raw) setData(fromCore(raw, get().regionLevel, get().placeMode));
+    update((s) => ({ rev: s.rev + 1 }));
+    toast(t("Place assignment saved"));
   } catch (e) {
     toast(tError(String(e)));
   }
@@ -115,8 +116,9 @@ export async function locatePlace(place: string, at: [number, number] | null) {
   try {
     await be.setPlaceLocation(place, at);
     const raw = await be.dataset();
-    if (raw) setData(fromCore(raw, get().regionLevel));
-    update({});
+    if (raw) setData(fromCore(raw, get().regionLevel, get().placeMode));
+    update((s) => ({ rev: s.rev + 1 }));
+    toast(at ? t("Location saved") : t("Location cleared"));
   } catch (e) {
     toast(tError(String(e)));
   }
@@ -154,6 +156,17 @@ export async function revertUserFix(id: string) {
     await be.revertFix(id);
     await refreshFixes(false);
     toast(t("Decision taken back"));
+  } catch (e) {
+    toast(tError(String(e)));
+  }
+}
+
+/** Reverts every correction belonging to `batchId` in one step (T72, D56). */
+export async function revertUserBatch(batchId: string) {
+  try {
+    const n = await be.revertFixBatch(batchId);
+    await refreshFixes(false);
+    toast(t("{n} decisions taken back", { n }));
   } catch (e) {
     toast(tError(String(e)));
   }

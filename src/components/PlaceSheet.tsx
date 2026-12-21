@@ -3,11 +3,13 @@
 // the file and the directories name it, who was there, and where to read on. The later workbench
 // for correcting places is this sheet with handles.
 import { useEffect, useState } from "react";
-import { ExternalLink, MapPin, Search } from "lucide-react";
+import { ExternalLink, MapPin, Search, TriangleAlert } from "lucide-react";
+import { decidePlace, locatePlace, saveUserFix } from "../actions";
 import { openPlaceLink, placeInfo, type PlaceInfo, type PlaceLink, type PlaceSource, type PlaceUnit } from "../backend";
 import { data } from "../data";
 import { fmt, lang, t } from "../i18n";
 import { lonLat } from "../map/project";
+import { reviewItems } from "../review";
 import { addFilter, filter, mapServiceItems, nm } from "../select";
 import { toast, update, useApp } from "../store";
 import { Dlg } from "./Overlays";
@@ -79,6 +81,62 @@ export function PlaceSheet({ id }: { id: string }) {
   const texts: [string, number | null][] = known?.texts ?? (pl.texts ?? [pl.full ?? pl.name]).map((x) => [x, null]);
   const levels = known?.levels ?? Object.entries(pl.levels ?? (pl.region ? { region: pl.region } : {})).map(([level, written]) => ({ level, written: written as string, unit: null, landscape: false, within: [] }));
   const close = () => update({ dialog: null });
+
+  // Direct place editing handles (T72, D56): candidate assignment, location choice, manual coordinates,
+  // and corrected display name. All saved in `usr_place` / `usr_fix`, never touching the GEDCOM file.
+  const doubt = (d.placeDoubts ?? []).find((x) => x.place === id) ?? null;
+  const [doubtChoice, setDoubtChoice] = useState<string>(doubt?.candidates[0] ?? id);
+  const [optChoice, setOptChoice] = useState<string>(pl.options?.[0] ? String(pl.options[0].gn) : "");
+  const [coordInput, setCoordInput] = useState<string>(at ? `${at[1].toFixed(4)}, ${at[0].toFixed(4)}` : "");
+  const [nameInput, setNameInput] = useState<string>(pl.name);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setDoubtChoice(doubt?.candidates[0] ?? id);
+    setOptChoice(pl.options?.[0] ? String(pl.options[0].gn) : "");
+    setCoordInput(at ? `${at[1].toFixed(4)}, ${at[0].toFixed(4)}` : "");
+    setNameInput(pl.name);
+  }, [id, pl.name]);
+
+  // Open review findings referencing this place (back-references into Review)
+  const placeFindings = reviewItems().filter((r) => r.place === id);
+
+  const saveCoords = async () => {
+    const m = coordInput.trim().match(/^(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)$/);
+    if (!m) {
+      toast(t("Enter latitude and longitude as two numbers, e.g. 52.52, 13.40"));
+      return;
+    }
+    const lat = Number(m[1]);
+    const lon = Number(m[2]);
+    if (lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+      toast(t("Coordinates out of range"));
+      return;
+    }
+    setBusy(true);
+    await locatePlace(id, [lat, lon]);
+    setBusy(false);
+  };
+
+  const saveName = async () => {
+    const next = nameInput.trim();
+    if (!next || next === pl.name) return;
+    setBusy(true);
+    await saveUserFix({
+      entity: id,
+      targetKind: "place",
+      targetKey: "",
+      field: "corrected",
+      originalValue: pl.full ?? pl.name,
+      newValue: next,
+      certainty: "proven",
+      reasonKind: "manual",
+      reasonText: "",
+      ruleId: null,
+    });
+    setBusy(false);
+  };
+
   return (
     <Dlg
       title={t("About {place}", { place: pl.name })}
@@ -216,6 +274,101 @@ export function PlaceSheet({ id }: { id: string }) {
             <span className="unc">{t("No event names this place.")}</span>
           )}
         </div>
+        {!demo && (
+          <div className="sec">
+            <h4 className="cap">{t("Consolidate place")}</h4>
+            <p className="sec-note">{t("Decisions are saved in the project (usr_place / usr_fix), appear in the log and leave the GEDCOM file unchanged.")}</p>
+
+            {doubt && (
+              <div className="ps-edit">
+                <label>{t("Choose assignment")}</label>
+                <div className="ps-row">
+                  <select className="field" value={doubtChoice} onChange={(e) => setDoubtChoice(e.target.value)}>
+                    {doubt.candidates.map((cid) => (
+                      <option key={cid} value={cid}>
+                        {d.PLACES[cid]?.full ?? d.PLACES[cid]?.name ?? cid}
+                      </option>
+                    ))}
+                    <option value={id}>{t("a place of its own")}</option>
+                  </select>
+                  <button className="btn pri" disabled={busy} onClick={() => void decidePlace(id, doubtChoice)}>
+                    {t("Save assignment")}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {pl.unsure && pl.options && pl.options.length > 0 && (
+              <div className="ps-edit">
+                <label>{t("Choose location")}</label>
+                <div className="ps-row">
+                  <select className="field" value={optChoice} onChange={(e) => setOptChoice(e.target.value)}>
+                    {pl.options.map((o) => (
+                      <option key={o.gn} value={String(o.gn)}>
+                        {o.within.slice(0, 2).join(", ") || `${o.lat.toFixed(2)}, ${o.lon.toFixed(2)}`}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    className="btn pri"
+                    disabled={busy || !optChoice}
+                    onClick={() => {
+                      const opt = pl.options?.find((o) => String(o.gn) === optChoice);
+                      if (opt) void locatePlace(id, [opt.lat, opt.lon]);
+                    }}
+                  >
+                    {t("Save location")}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="ps-edit">
+              <label>{t("Location by hand (latitude, longitude)")}</label>
+              <div className="ps-row">
+                <input className="field" value={coordInput} onChange={(e) => setCoordInput(e.target.value)} placeholder="52.5200, 13.4050" />
+                <button className="btn" disabled={busy || !coordInput.trim()} onClick={() => void saveCoords()}>
+                  {t("Save location")}
+                </button>
+              </div>
+            </div>
+
+            <div className="ps-edit">
+              <label>{t("Name in reading “Corrected”")}</label>
+              <div className="ps-row">
+                <input className="field" value={nameInput} onChange={(e) => setNameInput(e.target.value)} />
+                <button className="btn" disabled={busy || !nameInput.trim() || nameInput.trim() === pl.name} onClick={() => void saveName()}>
+                  {t("Save decision")}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {placeFindings.length > 0 && (
+          <div className="sec">
+            <h4 className="cap">{t("Open review findings")}</h4>
+            <div className="ps-findings">
+              {placeFindings.slice(0, 8).map((f) => (
+                <button
+                  key={f.findingKey}
+                  className="lnk ps-fitem"
+                  onClick={() => {
+                    close();
+                    update({ view: "review", reviewKind: f.kind });
+                  }}
+                >
+                  <TriangleAlert size={13} />
+                  <span>
+                    <b>{t(f.kind)}</b> · {d.PI[f.p] ? nm(d.PI[f.p]) : f.p}
+                  </span>
+                </button>
+              ))}
+              {placeFindings.length > 8 && <span className="unc">{t("and {n} more", { n: placeFindings.length - 8 })}</span>}
+            </div>
+          </div>
+        )}
+
         <div className="sec">
           <h4 className="cap">{t("Read on")}</h4>
           <div className="olinks">

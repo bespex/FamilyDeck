@@ -128,23 +128,13 @@
   - Siehe: docs/ungewoehnliche-daten.md Abschnitt 6
 
 ### Prüfen und Korrigieren
-<!-- Reihenfolge nach D56: P1–P4 (T113, T99, T71, T114, T115) erledigt · offen: T70 (parallel) → P5 (T72, T73, T104) → P6 (T105) -->
+<!-- Reihenfolge nach D56: P1–P4 + P5a (T113, T99, T71, T114, T115, T72) erledigt · offen: T70 (parallel) → P5b/c (T73, T104) → P6 (T105) -->
 
 - [ ] T70 Konsolidieren: zählen, wie weit die Verzeichnisse die Zugehörigkeit zur Zeit tragen
   - Warum: Die Vorgabe der Ortsregel (D31, T73) hängt daran; Kreise haben in den mitgelieferten Daten lückenhafte Jahre. Kann parallel zu P5 laufen.
   - [ ] kleines Messbeispiel in `crates/familydeck-core/examples/` gegen die beiden Beispieldateien laufen lassen (nur Zahlen, keine Ortsnamen)
   - [ ] Anteil zeitgerecht bestimmbarer Ereignisse je Ebene (Staat, Provinz, Kreis) ohne Netz und Abgleich mit vollem GOV dokumentieren
   - Fertig, wenn: die Zahlen in `docs/konsolidierung.md` Abschnitt 7 stehen.
-
-- [ ] T72 Konsolidieren: Tabellen-Werkbank (Weg A), Ortsblatt und Protokoll (P5a)
-  - Voraussetzung: T71 (und T114 für gemeinsamen Editor).
-  - Entwurf & Vertrag: `docs/pruefen-konsolidieren.md` (D56), Referenz `.scratch/pruefen-konsolidieren/konsolidieren.html`.
-  - [ ] `src/views/Consolidate.tsx` auf Weg A umbauen: linke Werkbank-Leiste (*Bestand:* Orte, geplant Namen/Daten/Dubletten · *Werkbank:* Regeln, Protokoll, Ausgabe) + breite Übersichtstabelle (`In der Datei → Vorschau | Ereignisse | Sicherheit | Status`)
-  - [ ] `TextsAndPlaces` aus dem alten „Prüfen“ in die Orts-Werkbank übernehmen
-  - [ ] Ortsblatt als eigenes Blatt/Dialog (Ausbau von `PlaceSheet.tsx`): Schreibweisen an-/abwählen, Kandidaten + Lebenswege auf der Karte, Lage von Hand, Zusammenlegen/Trennen, Stätte im Ort, Rückverweise zu offenen Prüfbefunden
-  - [ ] Gemeinsames **Protokoll** als eigener Bereich in der Werkbank-Leiste (filterbar, einzelne & Stapel-Rücknahme)
-  - [ ] Sprung aus „Prüfen“ („Ähnliche Fälle in ‚Konsolidieren‘ bearbeiten“) öffnet gezielt den passenden Ortsfall
-  - Fertig, wenn: „Konsolidieren“ optisch klar als Tabellen-Werkbank arbeitet, Ortsfälle im Ortsblatt berichtigt werden und jede Entscheidung aus „Prüfen“ und „Konsolidieren“ im selben Protokoll erscheint.
 
 - [ ] T73 Konsolidieren: Ortsregel, Standardform und Zeitstrahl der Zugehörigkeit (P5b)
   - Voraussetzung: T70 und T72.

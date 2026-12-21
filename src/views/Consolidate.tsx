@@ -1,27 +1,42 @@
-// Consolidate (D31, docs/konsolidierung.md): correcting and unifying the data without changing the file.
-// The frame of the whole area stands, with its parts marked as planned (E10); the first part that works
-// is the output: a copy of the GEDCOM file with the letters found again in place names. Beneath the
-// button stands exactly what the copy changes and what it leaves as it is.
+// Consolidate (D31, D56, T72, docs/pruefen-konsolidieren.md): table workbench (Weg A), visually
+// distinct from Review's single-case triage. Left workbench navigation (Stock: Places + planned
+// areas; Workbench: Rules, shared Protocol, Output) beside a wide overview table, PlaceSheet
+// editing and GEDCOM copy output.
 
-import { Check, Combine, FileOutput, FolderOpen, ListChecks, Minus } from "lucide-react";
-import { useEffect, useState } from "react";
-import { exportPlan, exportWrite, pickSaveGedcom, reveal, type ExportPlan } from "../backend";
-import { t, tError } from "../i18n";
-import { toast, useApp } from "../store";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Combine,
+  FileOutput,
+  FolderOpen,
+  History,
+  MapPin,
+  Minus,
+  SlidersHorizontal,
+  TriangleAlert,
+  Undo2,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { reopenFinding, revertUserBatch, revertUserFix } from "../actions";
+import { exportPlan, exportWrite, listFixes, listReviewStates, pickSaveGedcom, reveal, type ExportPlan, type Fix, type ReviewState } from "../backend";
 import { fmt } from "../components/Frame";
-import { Card } from "./FileCards";
+import { PlaceModeSwitch } from "../components/Selection";
+import { data, dataRev, type Place } from "../data";
+import { t, tError } from "../i18n";
+import { lonLat } from "../map/project";
+import { paginate, REVIEW_PAGE_SIZE } from "../review";
+import { narrows, nm, openPerson, openPlace, selected } from "../select";
+import { toast, update, useApp, type ConsolidateTab } from "../store";
 
-/** The areas of the workbench (docs/konsolidierung.md section 4.1); only the output works yet. */
-const AREAS: [string, string][] = [
-  ["Places", "Spellings, wrong places, belonging (E10)"],
+/** Planned stock areas (kept visible as planned per AGENTS.md). */
+const PLANNED_STOCK: [string, string][] = [
   ["Names", "Typing errors, variants, form of a name (E10)"],
   ["Dates", "Impossible and doubtful dates (E10)"],
   ["Duplicates", "People, events and sources twice (E10)"],
-  ["Rules", "Rules that decide many cases at once (E10)"],
-  ["Log", "Every correction with its reason, to take back (E10)"],
 ];
 
-/** What a later copy will carry, once the corrections of E10 exist. */
+/** What a later copy will carry, once P6 (T105) is built. */
 const LATER = [
   "Corrections made by hand (E10)",
   "One spelling for each place, after the place rule of the project (E10)",
@@ -29,7 +44,575 @@ const LATER = [
   "The form as handed down, as a note at the event (E10)",
 ];
 
+/** DeckHead tools for Consolidate: reading switch + inline D51 selection scope toggle. */
+export function ConsolidateTools() {
+  const { sel, reviewScopeSel, people } = useApp();
+  const filtered = people && narrows(sel);
+  const all = people ? data().P.length : 0;
+  const shown = filtered ? selected().people.length : all;
+  return (
+    <>
+      <PlaceModeSwitch />
+      {filtered && (
+        <button
+          className={`rev-scope ${reviewScopeSel ? "on" : ""}`}
+          onClick={() => update({ reviewScopeSel: !reviewScopeSel })}
+          title={t("Review shows everyone by default so no finding hides (D51). Click to toggle.")}
+        >
+          <span>
+            {t("Filter")} {fmt(shown)}
+          </span>
+          <span className="mute">·</span>
+          <b>{reviewScopeSel ? t("only filtered") : t("showing all {n}", { n: fmt(all) })}</b>
+        </button>
+      )}
+    </>
+  );
+}
+
+interface PlaceRow {
+  id: string;
+  place: Place;
+  inFile: string;
+  spellings: number;
+  preview: string;
+  sub: string;
+  events: number;
+  people: number;
+  certainty: "sure" | "unsure" | "wrong" | "approx" | "unplaced";
+  certaintyLabel: string;
+  needsReview: boolean;
+  fixed: boolean;
+}
+
+type PlaceFilter = "all" | "open" | "multi" | "fixed" | "texts";
+
 export function Consolidate() {
+  const { consolidateTab: tab, consolidatePlace, demo, rev: appRev, project, reviewScopeSel, sel } = useApp();
+  const d = data();
+  const rev = dataRev();
+  const filterIds = reviewScopeSel && narrows(sel) ? selected().ids : null;
+
+  const [allFixes, setAllFixes] = useState<Fix[]>([]);
+  const [allStates, setAllStates] = useState<ReviewState[]>([]);
+
+  // Load full protocol (including reverted fixes) so the sidebar count and Log pane stay live
+  useEffect(() => {
+    let live = true;
+    void Promise.all([listFixes(false), listReviewStates()])
+      .then(([fs, ss]) => {
+        if (!live) return;
+        setAllFixes(fs);
+        setAllStates(ss);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [project?.dir, demo, appRev]);
+
+  // Honor jumps from Review ("Edit in Consolidate"): open Places tab + PlaceSheet for that place
+  useEffect(() => {
+    if (!consolidatePlace) return;
+    const id = consolidatePlace;
+    update({ consolidateTab: "places", consolidatePlace: null, dialog: "place", sheetPlace: id });
+    openPlace(id);
+  }, [consolidatePlace]);
+
+  const placeRows = useMemo<PlaceRow[]>(() => {
+    const evCount = new Map<string, number>();
+    const pplMap = new Map<string, Set<string>>();
+    for (const p of d.P) {
+      if (filterIds && !filterIds.has(p.id)) continue;
+      for (const e of p.ev) {
+        if (!e.pl) continue;
+        evCount.set(e.pl, (evCount.get(e.pl) ?? 0) + 1);
+        let set = pplMap.get(e.pl);
+        if (!set) pplMap.set(e.pl, (set = new Set()));
+        set.add(p.id);
+      }
+    }
+    const doubtIds = new Set((d.placeDoubts ?? []).map((x) => x.place));
+    const fixedPlaceIds = new Set(
+      allFixes.filter((f) => f.status === "active" && (f.targetKind === "place" || f.targetKind === "place_text")).map((f) => f.entity),
+    );
+    const out: PlaceRow[] = [];
+    for (const pl of d.places) {
+      const events = evCount.get(pl.id) ?? 0;
+      const people = pplMap.get(pl.id)?.size ?? 0;
+      if (filterIds && events === 0) continue;
+      const at = lonLat(d.PLACES, pl.id);
+      const spellings = pl.texts?.length ?? 1;
+      const inFile = pl.texts?.[0] ?? pl.full ?? pl.name;
+      const sub = [pl.levels?.region, pl.levels?.land ?? pl.levels?.country].filter(Boolean).join(", ");
+      let certainty: PlaceRow["certainty"] = "sure";
+      let certaintyLabel = "Sure";
+      if (pl.why === "contradicted") {
+        certainty = "wrong";
+        certaintyLabel = "Contradiction";
+      } else if (doubtIds.has(pl.id) || pl.unsure || pl.why === "landscape" || pl.why === "unknown_district" || pl.why === "far") {
+        certainty = "unsure";
+        certaintyLabel = "Unsure";
+      } else if (!at) {
+        certainty = "unplaced";
+        certaintyLabel = "No coordinates";
+      } else if (pl.approx || pl.why) {
+        certainty = "approx";
+        certaintyLabel = "Approximate";
+      }
+      const needsReview = certainty === "wrong" || certainty === "unsure";
+      out.push({
+        id: pl.id,
+        place: pl,
+        inFile,
+        spellings,
+        preview: pl.name,
+        sub,
+        events,
+        people,
+        certainty,
+        certaintyLabel,
+        needsReview,
+        fixed: fixedPlaceIds.has(pl.id),
+      });
+    }
+    // Needs review first, then by event frequency
+    const rank = { wrong: 0, unsure: 1, unplaced: 2, approx: 3, sure: 4 };
+    return out.sort((a, b) => rank[a.certainty] - rank[b.certainty] || b.events - a.events || a.preview.localeCompare(b.preview));
+  }, [d, rev, filterIds, allFixes]);
+
+  const openPlaces = useMemo(() => placeRows.filter((r) => r.needsReview).length, [placeRows]);
+  const activeDecisions = useMemo(() => allFixes.filter((f) => f.status !== "reverted").length + allStates.length, [allFixes, allStates]);
+
+  const setTab = (next: ConsolidateTab) => update({ consolidateTab: next });
+
+  return (
+    <div className="cns-shell">
+      {/* Left workbench sidebar: visually distinct from Review's top tab strip (Weg A, D56) */}
+      <aside className="cns-nav" aria-label={t("Areas")}>
+        <div className="cns-ngrp">
+          <div className="cns-nhd">{t("Stock")}</div>
+          <button className={`cns-ni ${tab === "places" ? "on" : ""}`} onClick={() => setTab("places")}>
+            <MapPin size={14} />
+            <span>{t("Places")}</span>
+            <span className="cns-ncnt">{fmt(placeRows.length)}</span>
+          </button>
+          {PLANNED_STOCK.map(([label, desc]) => (
+            <div key={label} className="cns-ni plan" data-plan={t(desc)}>
+              <span>{t(label)}</span>
+              <span className="pb">E10</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="cns-ngrp">
+          <div className="cns-nhd">{t("Workbench")}</div>
+          <div className="cns-ni plan" data-plan={t("Rules that decide many cases at once (E10)")}>
+            <SlidersHorizontal size={14} />
+            <span>{t("Rules")}</span>
+            <span className="pb">E10</span>
+          </div>
+          <button className={`cns-ni ${tab === "log" ? "on" : ""}`} onClick={() => setTab("log")}>
+            <History size={14} />
+            <span>{t("Log")}</span>
+            <span className="cns-ncnt">{fmt(activeDecisions)}</span>
+          </button>
+          <button className={`cns-ni ${tab === "output" ? "on" : ""}`} onClick={() => setTab("output")}>
+            <FileOutput size={14} />
+            <span>{t("Output")}</span>
+          </button>
+        </div>
+
+        <div className="cns-nfoot">
+          <button className="act" onClick={() => update({ view: "review" })}>
+            <TriangleAlert size={13} />
+            <span>{t("View open review findings")}</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main workbench stage */}
+      <section className="cns-main">
+        {tab === "places" && <PlacesPane rows={placeRows} openPlaces={openPlaces} />}
+        {tab === "log" && <LogPane fixes={allFixes} states={allStates} />}
+        {tab === "output" && <OutputPane />}
+      </section>
+    </div>
+  );
+}
+
+function PlacesPane({ rows, openPlaces }: { rows: PlaceRow[]; openPlaces: number }) {
+  const d = data();
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<PlaceFilter>("all");
+  const [page, setPage] = useState(0);
+
+  const texts = d.placeTexts ?? [];
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (filter === "open" && !r.needsReview) return false;
+      if (filter === "multi" && r.spellings < 2) return false;
+      if (filter === "fixed" && !r.fixed) return false;
+      if (!q) return true;
+      const hay = `${r.inFile} ${r.preview} ${r.sub} ${(r.place.texts ?? []).join(" ")}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [rows, query, filter]);
+
+  const filteredTexts = useMemo(() => {
+    if (filter !== "texts") return [];
+    const q = query.trim().toLowerCase();
+    return texts.filter((x) => !q || `${x.text} ${x.name}`.toLowerCase().includes(q));
+  }, [texts, query, filter]);
+
+  const pagedRows = useMemo(() => paginate(filtered, page, REVIEW_PAGE_SIZE), [filtered, page]);
+  const pagedTexts = useMemo(() => paginate(filteredTexts, page, REVIEW_PAGE_SIZE), [filteredTexts, page]);
+  const paged = filter === "texts" ? pagedTexts : pagedRows;
+
+  const pickFilter = (f: PlaceFilter) => {
+    setFilter(f);
+    setPage(0);
+  };
+
+  return (
+    <div className="cns-pane">
+      <div className="cns-bar">
+        <input
+          className="field cns-search"
+          value={query}
+          onChange={(e) => (setQuery(e.target.value), setPage(0))}
+          placeholder={t("Filter places or spellings …")}
+        />
+        <span className="seg">
+          <button className={filter === "all" ? "on" : ""} onClick={() => pickFilter("all")}>
+            {t("All")} ({fmt(rows.length)})
+          </button>
+          <button className={filter === "open" ? "on" : ""} onClick={() => pickFilter("open")}>
+            {t("Needs review")} ({fmt(openPlaces)})
+          </button>
+          <button className={filter === "multi" ? "on" : ""} onClick={() => pickFilter("multi")}>
+            {t("Multiple spellings")}
+          </button>
+          <button className={filter === "fixed" ? "on" : ""} onClick={() => pickFilter("fixed")}>
+            {t("Corrected")}
+          </button>
+          {texts.length > 0 && (
+            <button className={filter === "texts" ? "on" : ""} onClick={() => pickFilter("texts")}>
+              {t("Place texts")} ({fmt(texts.length)})
+            </button>
+          )}
+        </span>
+      </div>
+
+      <div className="cns-scroll">
+        {filter === "texts" ? (
+          <table className="cns-tbl">
+            <thead>
+              <tr>
+                <th>{t("Place text in the file")}</th>
+                <th>{t("Assigned place")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pagedTexts.slice.map((x) => (
+                <tr
+                  key={x.id}
+                  onClick={() => {
+                    openPlace(x.place);
+                    update({ dialog: "place", sheetPlace: x.place });
+                  }}
+                >
+                  <td>{x.text}</td>
+                  <td>
+                    <b>{x.name}</b>
+                  </td>
+                </tr>
+              ))}
+              {!paged.slice.length && (
+                <tr>
+                  <td colSpan={2} className="rev-empty">
+                    {t("nothing found")}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        ) : (
+          <table className="cns-tbl">
+            <thead>
+              <tr>
+                <th>{t("In the file")}</th>
+                <th>{t("Preview in “Corrected”")}</th>
+                <th className="num">{t("Events")}</th>
+                <th>{t("Certainty")}</th>
+                <th>{t("Status")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pagedRows.slice.map((r) => {
+                const dotCls =
+                  r.certainty === "wrong" ? "wrong" : r.certainty === "unsure" ? "place" : r.certainty === "sure" ? "ok" : "odd";
+                return (
+                  <tr
+                    key={r.id}
+                    onClick={() => {
+                      openPlace(r.id);
+                      update({ dialog: "place", sheetPlace: r.id });
+                    }}
+                  >
+                    <td>
+                      <div className="cns-cell-main">{r.inFile}</div>
+                      {r.spellings > 1 && <div className="cns-cell-sub">{t("{n} spellings", { n: r.spellings })}</div>}
+                    </td>
+                    <td>
+                      <div className="cns-cell-main">
+                        <b>{r.preview}</b>
+                        {r.fixed && <span className="fixdot" title={t("Corrected")} />}
+                      </div>
+                      {r.sub && <div className="cns-cell-sub">{r.sub}</div>}
+                    </td>
+                    <td className="num">
+                      <div>{fmt(r.events)}</div>
+                      <div className="cns-cell-sub">{t("{n} people", { n: fmt(r.people) })}</div>
+                    </td>
+                    <td>
+                      <span className="cns-cert">
+                        <i className={`rev-dot d-${dotCls}`} />
+                        {t(r.certaintyLabel)}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={`cns-st ${r.fixed ? "ok" : r.needsReview ? "open" : ""}`}>
+                        {r.fixed ? t("Corrected") : r.needsReview ? t("Open") : t("Confirmed")}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+              {!paged.slice.length && (
+                <tr>
+                  <td colSpan={5} className="rev-empty">
+                    {t("nothing found")}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <div className="rev-lfoot">
+        <span>
+          {paged.from}–{paged.to} / {fmt(filter === "texts" ? filteredTexts.length : filtered.length)}
+        </span>
+        {paged.pages > 1 && (
+          <span className="rev-pager">
+            <button className="ib" disabled={paged.page === 0} onClick={() => setPage(paged.page - 1)} title={t("Previous page")}>
+              <ChevronLeft size={14} />
+            </button>
+            <span>
+              {paged.page + 1}/{paged.pages}
+            </span>
+            <button className="ib" disabled={paged.page >= paged.pages - 1} onClick={() => setPage(paged.page + 1)} title={t("Next page")}>
+              <ChevronRight size={14} />
+            </button>
+          </span>
+        )}
+        <span className="mute">{t("Click a row to open the place sheet")}</span>
+      </div>
+    </div>
+  );
+}
+
+type LogFilter = "all" | "fixes" | "states" | "active";
+
+interface LogEntry {
+  key: string;
+  kind: "fix" | "state";
+  at: number;
+  active: boolean;
+  fix?: Fix;
+  state?: ReviewState;
+}
+
+function LogPane({ fixes, states }: { fixes: Fix[]; states: ReviewState[] }) {
+  const d = data();
+  const [filter, setFilter] = useState<LogFilter>("all");
+  const [query, setQuery] = useState("");
+
+  const entries = useMemo<LogEntry[]>(() => {
+    const out: LogEntry[] = [
+      ...fixes.map((f): LogEntry => ({ key: `fix:${f.id}`, kind: "fix", at: f.changed || f.created, active: f.status !== "reverted", fix: f })),
+      ...states.map((s): LogEntry => ({ key: `st:${s.findingKey}`, kind: "state", at: s.changed, active: true, state: s })),
+    ];
+    return out.sort((a, b) => b.at - a.at);
+  }, [fixes, states]);
+
+  const batchCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const f of fixes) {
+      if (f.batchId && (f.status === "active" || f.status === "tentative")) m.set(f.batchId, (m.get(f.batchId) ?? 0) + 1);
+    }
+    return m;
+  }, [fixes]);
+
+  const labelOfEntity = (id: string, targetKind: string) => {
+    if (targetKind === "place" || targetKind === "place_text") return d.PLACES[id]?.name ?? id;
+    if (d.PI[id]) return nm(d.PI[id]);
+    if (d.FI[id]) {
+      const f = d.FI[id];
+      const names = [f.h, f.w].map((x) => (x && d.PI[x] ? nm(d.PI[x]) : null)).filter(Boolean);
+      return names.join(" & ") || id;
+    }
+    return id;
+  };
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return entries.filter((e) => {
+      if (filter === "fixes" && e.kind !== "fix") return false;
+      if (filter === "states" && e.kind !== "state") return false;
+      if (filter === "active" && !e.active) return false;
+      if (!q) return true;
+      if (e.fix) {
+        const hay = `${labelOfEntity(e.fix.entity, e.fix.targetKind)} ${e.fix.originalValue} ${e.fix.newValue} ${e.fix.reasonText} ${e.fix.field}`.toLowerCase();
+        return hay.includes(q);
+      }
+      if (e.state) {
+        const hay = `${e.state.ruleId} ${e.state.findingKey} ${e.state.note} ${e.state.state}`.toLowerCase();
+        return hay.includes(q);
+      }
+      return true;
+    });
+  }, [entries, filter, query, d]);
+
+  const formatTime = (sec: number) => (sec ? new Date(sec * 1000).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) : "—");
+
+  return (
+    <div className="cns-pane">
+      <div className="cns-bar">
+        <input className="field cns-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Filter log …")} />
+        <span className="seg">
+          <button className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}>
+            {t("All")} ({fmt(entries.length)})
+          </button>
+          <button className={filter === "fixes" ? "on" : ""} onClick={() => setFilter("fixes")}>
+            {t("Corrections")} ({fmt(fixes.length)})
+          </button>
+          <button className={filter === "states" ? "on" : ""} onClick={() => setFilter("states")}>
+            {t("Review decisions")} ({fmt(states.length)})
+          </button>
+          <button className={filter === "active" ? "on" : ""} onClick={() => setFilter("active")}>
+            {t("Active only")}
+          </button>
+        </span>
+      </div>
+
+      <div className="cns-scroll">
+        {!filtered.length ? (
+          <div className="rev-empty">{t("No decisions recorded yet. Decisions from Review and Consolidate appear here and can be taken back.")}</div>
+        ) : (
+          <table className="cns-tbl cns-log">
+            <thead>
+              <tr>
+                <th>{t("When")}</th>
+                <th>{t("Kind")}</th>
+                <th>{t("Affected")}</th>
+                <th>{t("Change")}</th>
+                <th>{t("Status")}</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((e) => {
+                if (e.fix) {
+                  const f = e.fix;
+                  const isPlace = f.targetKind === "place" || f.targetKind === "place_text";
+                  const label = labelOfEntity(f.entity, f.targetKind);
+                  const batchN = f.batchId ? (batchCounts.get(f.batchId) ?? 0) : 0;
+                  return (
+                    <tr key={e.key} className={f.status === "reverted" ? "reverted" : ""}>
+                      <td className="cns-time">{formatTime(e.at)}</td>
+                      <td>{isPlace ? t("Place decision") : t("Correction")}</td>
+                      <td>
+                        <button
+                          className="lnk"
+                          onClick={() => (isPlace ? (openPlace(f.entity), update({ dialog: "place", sheetPlace: f.entity })) : d.PI[f.entity] && openPerson(f.entity))}
+                        >
+                          {label}
+                        </button>
+                      </td>
+                      <td>
+                        <div className="cns-cell-main">
+                          {f.originalValue ? (
+                            <>
+                              <span className="unc">{f.originalValue}</span> → <b>{f.newValue}</b>
+                            </>
+                          ) : (
+                            <b>{f.newValue}</b>
+                          )}
+                        </div>
+                        <div className="cns-cell-sub">
+                          {f.field}
+                          {f.reasonText ? ` · ${f.reasonText}` : ""}
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`cns-st ${f.status === "active" ? "ok" : f.status === "conflict" ? "open" : ""}`}>
+                          {t(f.status === "active" ? "Active" : f.status === "reverted" ? "Taken back" : f.status === "conflict" ? "Conflict" : f.status)}
+                        </span>
+                      </td>
+                      <td className="num">
+                        {f.status !== "reverted" && (
+                          <span className="cns-acts">
+                            <button className="btn" onClick={() => void revertUserFix(f.id)}>
+                              <Undo2 size={13} />
+                              {t("Undo")}
+                            </button>
+                            {f.batchId && batchN > 1 && (
+                              <button className="btn" onClick={() => void revertUserBatch(f.batchId!)}>
+                                {t("Undo batch ({n})", { n: batchN })}
+                              </button>
+                            )}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                }
+                const st = e.state!;
+                return (
+                  <tr key={e.key}>
+                    <td className="cns-time">{formatTime(e.at)}</td>
+                    <td>{t("Review decision")}</td>
+                    <td>{st.ruleId}</td>
+                    <td>
+                      <div className="cns-cell-main">{t(st.state === "cleared" ? "Marked as cleared" : "Deferred for later")}</div>
+                      <div className="cns-cell-sub">{st.note || st.findingKey}</div>
+                    </td>
+                    <td>
+                      <span className="cns-st ok">{t(st.state === "cleared" ? "Cleared" : "Later")}</span>
+                    </td>
+                    <td className="num">
+                      <button className="btn" onClick={() => void reopenFinding(st.findingKey)}>
+                        <Undo2 size={13} />
+                        {t("Reopen")}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function OutputPane() {
   const s = useApp();
   const [plan, setPlan] = useState<ExportPlan | null | undefined>(undefined);
   const [written, setWritten] = useState<string | null>(null);
@@ -66,24 +649,10 @@ export function Consolidate() {
   };
 
   return (
-    <div className="grid consolidate">
-      <Card title={t("Areas")} icon={<ListChecks size={16} />} span="c-areas">
-        <div className="cons-areas">
-          {AREAS.map(([name, what]) => (
-            <div key={name} className="row" data-plan={t(what)}>
-              <span className="l">{t(name)}</span>
-            </div>
-          ))}
-          <div className="row on">
-            <span className="l">{t("Output")}</span>
-          </div>
-        </div>
-      </Card>
-
-      <Card title={t("Output")} icon={<FileOutput size={16} />} span="c-out" foot={t("The project's GEDCOM file stays as it is. A copy is a new file beside it.")}>
-        <div className="cons-way" data-plan={t("Corrections kept in the project, read by every view (E10)")}>
-          <b>{t("Corrected in the project")}</b>
-        </div>
+    <div className="cns-out">
+      <div className="cns-out-inner">
+        <h2>{t("Output")}</h2>
+        <p className="rev-lead">{t("The project's GEDCOM file stays as it is. A copy is a new file beside it.")}</p>
 
         <div className="cons-way on">
           <b>{t("Copy as a new GEDCOM file")}</b>
@@ -106,13 +675,13 @@ export function Consolidate() {
           {plan && <Contents plan={plan} />}
         </div>
 
-        <div className="cons-way" data-plan={t("Work the corrections into the project's file, with preview, backup and re-import (E10)")}>
-          <b>{t("Into the project's file")}</b>
-        </div>
         <div className="cons-way" data-plan={t("A list to work through in the program the data come from (E10)")}>
           <b>{t("Work list")}</b>
         </div>
-      </Card>
+        <div className="cons-way" data-plan={t("Work the corrections into the project's file, with preview, backup and re-import (E10)")}>
+          <b>{t("Into the project's file")}</b>
+        </div>
+      </div>
     </div>
   );
 }
@@ -175,7 +744,7 @@ function Contents({ plan }: { plan: ExportPlan }) {
       {(plan.placesLeft > 0 || plan.otherLeft > 0) && (
         <div className="cons-item warn">
           <Minus size={14} />
-          <div>{t("Still damaged: {places} lines of places and {other} other lines (names, notes) keep their �.", { places: fmt(plan.placesLeft), other: fmt(plan.otherLeft) })}</div>
+          <div>{t("Still damaged: {places} lines of places and {other} other lines (names, notes) keep their \uFFFD.", { places: fmt(plan.placesLeft), other: fmt(plan.otherLeft) })}</div>
         </div>
       )}
       {LATER.map((l) => (

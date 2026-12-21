@@ -139,7 +139,7 @@ Voraussetzung: D31, D56 (T83 abgeschlossen in `docs/pruefen-konsolidieren.md`)
 - [x] T92 Konsolidieren: Rahmen und Kopie mit ergänzten Buchstaben
 - [ ] T70 Konsolidieren: zählen, wie weit die Verzeichnisse die Zugehörigkeit zur Zeit tragen
 - [x] T71 Fundament: Schema (`usr_fix`, `usr_fix_evidence`, `usr_review_state`, `usr_rule`), stabile Feldanker, Protokoll/Rücknahme, `usr_place`-Einbindung und Lesart „Berichtigt“ (P2)
-- [ ] T72 Konsolidieren: Tabellen-Werkbank (Weg A), Ortsblatt als Blatt, Protokoll-Ansicht und Sprung aus „Prüfen“ (P5a)
+- [x] T72 Konsolidieren: Tabellen-Werkbank (Weg A), Ortsblatt als Blatt, Protokoll-Ansicht und Sprung aus „Prüfen“ (P5a)
 - [ ] T73 Konsolidieren: Ortsregel, Standardform-Vorschau und Zeitstrahl der Zugehörigkeit (P5b)
 
 Prüfung: Ein falsch gelegter Ort einer Beispieldatei lässt sich im Ortsblatt berichtigen; Karte, Statistik und Baum rechnen in der Lesart „Berichtigt“ damit; die Entscheidung steht rücknehmbar im Protokoll; die GEDCOM-Datei ist unverändert.

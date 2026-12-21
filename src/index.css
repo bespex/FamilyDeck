@@ -1299,3 +1299,47 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .rev-foot { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--kd-line); font-size: 11.5px; color: var(--sx-ink-3) }
 .fixdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--kd-own); margin-left: 5px; vertical-align: middle }
 @media (max-width: 1180px) { .rev-band { flex-direction: column } .rev-summary { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 7px 14px; border-right: 0; border-bottom: 1px solid var(--kd-line) } .rev-summary .rev-bar { flex: 1; min-width: 72px; max-width: 160px } .rev-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 7px 10px 0 } }
+
+/* ---- Consolidate workbench (Weg A, T72, D56): left workbench nav + wide overview table ---- */
+.cns-shell { display: grid; grid-template-columns: 188px minmax(0, 1fr); height: 100%; min-height: 0; background: var(--sx-bg) }
+.cns-nav { display: flex; flex-direction: column; gap: 14px; padding: 12px 10px; border-right: 1px solid var(--kd-line); background: var(--sx-panel); overflow: auto }
+.cns-ngrp { display: flex; flex-direction: column; gap: 2px }
+.cns-nhd { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sx-ink-3); padding: 2px 8px 4px }
+.cns-ni { width: 100%; text-align: left; border: 0; background: transparent; border-radius: 6px; padding: 6px 8px; display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--sx-ink-2) }
+.cns-ni:hover:not(.plan) { background: var(--sx-hover); color: var(--sx-ink) }
+.cns-ni.on { background: var(--sx-selection); color: var(--sx-ink); font-weight: 600 }
+.cns-ni.on > svg { color: var(--sx-accent-ink) }
+.cns-ni.plan { opacity: .6; cursor: default }
+.cns-ncnt { margin-left: auto; font-size: 11.5px; color: var(--sx-ink-3); font-variant-numeric: tabular-nums }
+.cns-nfoot { margin-top: auto; padding: 8px 6px 2px; border-top: 1px solid var(--kd-line) }
+.cns-main { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden }
+.cns-pane { display: flex; flex-direction: column; height: 100%; min-height: 0 }
+.cns-bar { flex: none; padding: 9px 14px; border-bottom: 1px solid var(--kd-line); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--sx-bg) }
+.cns-search { flex: 1; min-width: 180px; max-width: 320px; font-size: 13px }
+.cns-scroll { flex: 1; min-height: 0; overflow: auto }
+.cns-tbl { width: 100%; border-collapse: collapse; font-size: 13px }
+.cns-tbl th { position: sticky; top: 0; z-index: 1; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--sx-ink-3); background: var(--sx-panel); padding: 8px 12px; border-bottom: 1px solid var(--kd-line) }
+.cns-tbl td { padding: 8px 12px; border-bottom: 1px solid var(--kd-line); vertical-align: middle }
+.cns-tbl tbody tr { cursor: pointer }
+.cns-tbl tbody tr:hover { background: var(--sx-hover) }
+.cns-tbl.cns-log tbody tr { cursor: default }
+.cns-tbl.cns-log tbody tr.reverted { opacity: .55 }
+.cns-tbl th.num, .cns-tbl td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+.cns-cell-main { color: var(--sx-ink); line-height: 1.35 }
+.cns-cell-sub { font-size: 11.5px; color: var(--sx-ink-3); margin-top: 1px }
+.cns-cert { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12.5px; color: var(--sx-ink-2) }
+.cns-cert .rev-dot { margin: 0 }
+.cns-st { font-size: 12px; color: var(--sx-ink-3); white-space: nowrap }
+.cns-st.ok { color: var(--sx-ok, var(--sx-series-4)); font-weight: 600 }
+.cns-st.open { color: var(--sx-warn); font-weight: 600 }
+.cns-time { font-size: 12px; color: var(--sx-ink-3); white-space: nowrap; font-variant-numeric: tabular-nums }
+.cns-acts { display: inline-flex; gap: 6px }
+.cns-out { flex: 1; overflow: auto; padding: 20px 26px 32px }
+.cns-out-inner { max-width: 680px; display: flex; flex-direction: column; gap: 14px }
+.cns-out-inner h2 { margin: 0; font-size: 19px; font-weight: 650 }
+.ps-edit { display: flex; flex-direction: column; gap: 4px; margin-top: 10px }
+.ps-edit label { font-size: 12px; color: var(--sx-ink-3) }
+.ps-row { display: flex; align-items: center; gap: 8px }
+.ps-row .field { flex: 1; min-width: 0 }
+.ps-findings { display: flex; flex-direction: column; gap: 5px; align-items: flex-start }
+.ps-fitem { display: inline-flex; align-items: center; gap: 6px; text-align: left }
