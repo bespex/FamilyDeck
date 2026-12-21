@@ -732,6 +732,8 @@ export async function pickFolder(title: string, gedcom = false): Promise<string 
 export interface ExportOptions {
   legacyForm: "note" | "none";
   includeFixes: boolean;
+  /** Language of the notes the copy adds; they end up in the user's own program (D4). */
+  lang?: "en" | "de";
 }
 
 export interface ExportOmitted {

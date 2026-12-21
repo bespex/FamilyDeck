@@ -27,6 +27,16 @@ pub enum LegacyForm {
     None,
 }
 
+/// Language of the notes the copy adds (D4): the notes end up in the user's own program, so they
+/// speak the user's language, not the code's.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum NoteLang {
+    #[default]
+    En,
+    De,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExportOptions {
@@ -34,6 +44,65 @@ pub struct ExportOptions {
     pub legacy_form: LegacyForm,
     #[serde(default = "default_true")]
     pub include_fixes: bool,
+    #[serde(default)]
+    pub lang: NoteLang,
+}
+
+/// Every note the copy adds starts with this, so a re-import can tell FamilyDeck's notes from the
+/// user's own (docs/rueckweg.md, P3).
+pub const NOTE_MARK: &str = "FamilyDeck: ";
+
+/// Whether a note text is one the copy added.
+pub fn is_own_note(text: &str) -> bool {
+    text.starts_with(NOTE_MARK)
+}
+
+/// The note that keeps a handed-down value beside its correction.
+pub fn legacy_note(lang: NoteLang, tag: &str, value: &str) -> String {
+    let (lead, what) = match lang {
+        NoteLang::En => ("as handed down", match tag {
+            "PLAC" => "place",
+            "DATE" => "date",
+            "SEX" => "sex",
+            other => other,
+        }),
+        NoteLang::De => ("überliefert", match tag {
+            "PLAC" => "Ort",
+            "DATE" => "Datum",
+            "SEX" => "Geschlecht",
+            other => other,
+        }),
+    };
+    format!("{NOTE_MARK}{lead}, {what}: {value}")
+}
+
+/// A `NOTE` at `level`, as lines. GEDCOM 5.5.1 allows 255 characters per line, so a long text
+/// goes on in `CONC` lines; 7.0 has no limit and no `CONC`.
+fn note_lines(level: u8, text: &str, v7: bool, end: &str) -> String {
+    const CHUNK: usize = 200;
+    let chars: Vec<char> = text.chars().collect();
+    if v7 || chars.len() <= CHUNK {
+        return format!("{level} NOTE {text}{end}");
+    }
+    let mut out = String::new();
+    let mut start = 0;
+    let mut first = true;
+    while start < chars.len() {
+        let mut cut = (start + CHUNK).min(chars.len());
+        // Readers trim line ends: never cut next to a space, or the space is lost
+        while cut < chars.len() && cut > start + 1 && (chars[cut] == ' ' || chars[cut - 1] == ' ') {
+            cut -= 1;
+        }
+        let piece: String = chars[start..cut].iter().collect();
+        if first {
+            out.push_str(&format!("{level} NOTE {piece}{end}"));
+            first = false;
+        } else {
+            out.push_str(&format!("{} CONC {piece}{end}", level + 1));
+        }
+        start = cut;
+    }
+    out
 }
 
 fn default_true() -> bool {
@@ -42,7 +111,7 @@ fn default_true() -> bool {
 
 impl Default for ExportOptions {
     fn default() -> Self {
-        Self { legacy_form: LegacyForm::Note, include_fixes: true }
+        Self { legacy_form: LegacyForm::Note, include_fixes: true, lang: NoteLang::En }
     }
 }
 
@@ -194,6 +263,18 @@ fn build(conn: &Connection, bytes: &[u8], opts: ExportOptions) -> Result<(String
                         });
                     }
                 }
+                ("event" | "family_event", "date")
+                    if gedcom::date::parse(&f.new_value).reading != gedcom::date::Reading::Standard =>
+                {
+                    // Target programs read anything else as text, the correction would be lost there
+                    plan.omitted.push(Omitted {
+                        id: f.id,
+                        entity: f.entity,
+                        field: f.field,
+                        value: f.new_value,
+                        reason: "not a GEDCOM date".into(),
+                    });
+                }
                 ("event" | "family_event", "date") => {
                     let mut parts = f.target_key.split(':');
                     let tag = event_tag(parts.next().unwrap_or("")).to_owned();
@@ -222,6 +303,11 @@ fn build(conn: &Connection, bytes: &[u8], opts: ExportOptions) -> Result<(String
     let mut cur_event_tag: Option<String> = None;
     let mut cur_event_idx: usize = 0;
     let mut event_seen: HashMap<String, usize> = HashMap::new();
+    let mut v7 = false;
+    let mut head_tag1 = String::new();
+    // A note for a replaced line waits until its substructures (`3 MAP` under `PLAC`, `3 PHRASE`
+    // under `DATE` …) are written: put right after the line, the note would adopt them.
+    let mut pending: Option<(u8, String)> = None;
 
     for (i, raw) in decoded.text.split_inclusive('\n').enumerate() {
         plan.total_lines += 1;
@@ -231,6 +317,18 @@ fn build(conn: &Connection, bytes: &[u8], opts: ExportOptions) -> Result<(String
             out.push_str(raw);
             continue;
         };
+        if let Some((lvl, _)) = &pending
+            && line.level <= *lvl
+            && let Some((_, text)) = pending.take()
+        {
+            out.push_str(&text);
+        }
+        if in_head && line.level == 1 {
+            head_tag1 = line.tag.to_owned();
+        }
+        if in_head && line.level == 2 && line.tag == "VERS" && head_tag1 == "GEDC" {
+            v7 = line.value.trim().starts_with('7');
+        }
         if line.level == 0 {
             in_head = line.tag == "HEAD";
             cur_entity = line.xref.and_then(|x| xref_to_entity.get(x).cloned());
@@ -269,7 +367,7 @@ fn build(conn: &Connection, bytes: &[u8], opts: ExportOptions) -> Result<(String
             out.push_str(next);
             out.push_str(end);
             if opts.legacy_form == LegacyForm::Note {
-                out.push_str(&format!("1 NOTE Original SEX: {}{end}", line.value));
+                pending = Some((line.level, note_lines(line.level, &legacy_note(opts.lang, "SEX", line.value), v7, end)));
                 plan.notes_added += 1;
             }
             continue;
@@ -289,7 +387,7 @@ fn build(conn: &Connection, bytes: &[u8], opts: ExportOptions) -> Result<(String
             out.push_str(next);
             out.push_str(end);
             if opts.legacy_form == LegacyForm::Note {
-                out.push_str(&format!("{} NOTE Original DATE: {}{end}", line.level, line.value));
+                pending = Some((line.level, note_lines(line.level, &legacy_note(opts.lang, "DATE", line.value), v7, end)));
                 plan.notes_added += 1;
             }
             continue;
@@ -316,7 +414,7 @@ fn build(conn: &Connection, bytes: &[u8], opts: ExportOptions) -> Result<(String
                 out.push_str(next);
                 out.push_str(end);
                 if opts.legacy_form == LegacyForm::Note {
-                    out.push_str(&format!("{} NOTE Original PLAC: {}{end}", line.level, line.value));
+                    pending = Some((line.level, note_lines(line.level, &legacy_note(opts.lang, "PLAC", line.value), v7, end)));
                     plan.notes_added += 1;
                 }
                 continue;
@@ -334,6 +432,10 @@ fn build(conn: &Connection, bytes: &[u8], opts: ExportOptions) -> Result<(String
             plan.other_left += 1;
         }
         out.push_str(raw);
+    }
+    // A file without `TRLR` can end on a replaced line
+    if let Some((_, text)) = pending.take() {
+        out.push_str(&text);
     }
 
     // Any active fix that was indexed as exportable but matched no GEDCOM line is reported as omitted
@@ -483,17 +585,17 @@ mod tests {
         .unwrap();
         fixes::record_place_decision(&conn, &place_id, "location", "48.137,11.576").unwrap();
 
-        let (text, plan) = build(&conn, FILE.as_bytes(), ExportOptions { legacy_form: LegacyForm::Note, include_fixes: true }).unwrap();
-        assert!(text.contains("1 SEX F\r\n1 NOTE Original SEX: M\r\n"));
-        assert!(text.contains("2 DATE 1774\r\n2 NOTE Original DATE: 1784\r\n"));
-        assert!(text.contains("2 PLAC München, Bayern, Deutschland\r\n2 NOTE Original PLAC: M\u{FFFD}nchen, Bayern\r\n"));
+        let (text, plan) = build(&conn, FILE.as_bytes(), ExportOptions { legacy_form: LegacyForm::Note, include_fixes: true, lang: NoteLang::En }).unwrap();
+        assert!(text.contains("1 SEX F\r\n1 NOTE FamilyDeck: as handed down, sex: M\r\n"));
+        assert!(text.contains("2 DATE 1774\r\n2 NOTE FamilyDeck: as handed down, date: 1784\r\n"));
+        assert!(text.contains("2 PLAC München, Bayern, Deutschland\r\n2 NOTE FamilyDeck: as handed down, place: M\u{FFFD}nchen, Bayern\r\n"));
         assert_eq!(plan.fix_lines, 3);
         assert_eq!(plan.notes_added, 3);
         assert_eq!(plan.omitted.len(), 1);
         assert_eq!(plan.omitted[0].field, "location");
 
-        let (no_notes, plan_no_notes) = build(&conn, FILE.as_bytes(), ExportOptions { legacy_form: LegacyForm::None, include_fixes: true }).unwrap();
-        assert!(!no_notes.contains("NOTE Original"));
+        let (no_notes, plan_no_notes) = build(&conn, FILE.as_bytes(), ExportOptions { legacy_form: LegacyForm::None, include_fixes: true, lang: NoteLang::En }).unwrap();
+        assert!(!no_notes.contains("NOTE FamilyDeck"));
         assert_eq!(plan_no_notes.notes_added, 0);
         assert_eq!(plan_no_notes.fix_lines, 3);
     }
@@ -510,5 +612,70 @@ mod tests {
         assert!(plan.changes_anything());
         assert_eq!(std::fs::read_to_string(&original).unwrap(), FILE);
         assert!(std::fs::read_to_string(&copy).unwrap().contains("PLAC München"));
+    }
+
+    fn fix(conn: &Connection, entity: &str, kind: &str, key: &str, field: &str, from: &str, to: &str) {
+        fixes::save_fix(
+            conn,
+            &fixes::FixInput {
+                entity: entity.into(),
+                target_kind: kind.into(),
+                target_key: key.into(),
+                field: field.into(),
+                original_value: from.into(),
+                new_value: to.into(),
+                certainty: "proven".into(),
+                reason_kind: "typo".into(),
+                reason_text: "".into(),
+                status: "active".into(),
+                rule_id: None,
+                batch_id: None,
+                evidence: vec![],
+            },
+        )
+        .unwrap();
+    }
+
+    // Gramps drops `3 MAP` when a note stands between it and its `PLAC` (docs/rueckweg.md, P1)
+    #[test]
+    fn the_note_waits_for_the_substructures_of_the_replaced_line() {
+        const MAP: &str = "0 HEAD\r\n1 GEDC\r\n2 VERS 5.5.1\r\n1 CHAR UTF-8\r\n0 @I1@ INDI\r\n1 NAME Anna /Beispiel/\r\n1 BIRT\r\n2 DATE 1784\r\n2 PLAC Musterdrof\r\n3 MAP\r\n4 LATI N53.1\r\n4 LONG E8.2\r\n2 SOUR @S1@\r\n0 TRLR\r\n";
+        let mut conn = crate::db::memory().unwrap();
+        crate::import::first(&mut conn, MAP.as_bytes(), "x.ged", None).unwrap();
+        let person: String = conn.query_row("SELECT entity FROM imp_person", [], |r| r.get(0)).unwrap();
+        fix(&conn, &person, "event", "birth:0", "date", "1784", "1774");
+        let place: String = conn.query_row("SELECT entity FROM imp_place", [], |r| r.get(0)).unwrap();
+        fix(&conn, &place, "place", "", "corrected", "Musterdrof", "Musterdorf");
+        let (text, plan) = build(&conn, MAP.as_bytes(), ExportOptions { lang: NoteLang::De, ..Default::default() }).unwrap();
+        assert!(text.contains("2 DATE 1774\r\n2 NOTE FamilyDeck: überliefert, Datum: 1784\r\n2 PLAC Musterdorf\r\n"));
+        assert!(text.contains("2 PLAC Musterdorf\r\n3 MAP\r\n4 LATI N53.1\r\n4 LONG E8.2\r\n2 NOTE FamilyDeck: überliefert, Ort: Musterdrof\r\n2 SOUR @S1@\r\n"));
+        assert_eq!(plan.notes_added, 2);
+    }
+
+    #[test]
+    fn a_7_0_date_keeps_its_phrase_and_a_date_that_is_no_gedcom_date_is_omitted() {
+        const V7: &str = "0 HEAD\r\n1 GEDC\r\n2 VERS 7.0\r\n0 @I1@ INDI\r\n1 BIRT\r\n2 DATE 1784\r\n3 PHRASE laut Taufbuch\r\n1 DEAT\r\n2 DATE 1840\r\n0 TRLR\r\n";
+        let mut conn = crate::db::memory().unwrap();
+        crate::import::first(&mut conn, V7.as_bytes(), "x.ged", None).unwrap();
+        let person: String = conn.query_row("SELECT entity FROM imp_person", [], |r| r.get(0)).unwrap();
+        fix(&conn, &person, "event", "birth:0", "date", "1784", "ABT 1774");
+        fix(&conn, &person, "event", "death:0", "date", "1840", "ungefähr Ostern 1841");
+        let (text, plan) = build(&conn, V7.as_bytes(), ExportOptions::default()).unwrap();
+        assert!(text.contains("2 DATE ABT 1774\r\n3 PHRASE laut Taufbuch\r\n2 NOTE FamilyDeck: as handed down, date: 1784\r\n1 DEAT\r\n2 DATE 1840\r\n"));
+        assert_eq!(plan.omitted.len(), 1);
+        assert_eq!(plan.omitted[0].reason, "not a GEDCOM date");
+    }
+
+    #[test]
+    fn a_long_note_goes_on_in_conc_lines_in_5_5_1_only() {
+        let long = format!("{} Ende", "Wort ".repeat(80));
+        let five = note_lines(2, &long, false, "\r\n");
+        let lines: Vec<&str> = five.split("\r\n").filter(|l| !l.is_empty()).collect();
+        assert!(lines.len() > 1 && lines[1..].iter().all(|l| l.starts_with("3 CONC ")));
+        assert!(lines.iter().all(|l| l.chars().count() <= 255));
+        let joined: String = lines.iter().map(|l| l.splitn(3, ' ').nth(2).unwrap()).collect();
+        assert_eq!(joined, long);
+        assert_eq!(note_lines(2, &long, true, "\r\n").lines().count(), 1);
+        assert!(is_own_note(&legacy_note(NoteLang::De, "PLAC", "X")));
     }
 }
