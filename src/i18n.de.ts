@@ -1838,4 +1838,5 @@ export const de: Record<string, string> = {
   "Active corrections written: {n} lines ({notes} legacy notes added).": "Aktive Berichtigungen geschrieben: {n} Zeilen ({notes} Notizen mit überlieferter Form ergänzt).",
   "No active user corrections to write into GEDCOM lines.": "Keine aktiven eigenen Berichtigungen für GEDCOM-Zeilen vorhanden.",
   "Omitted from GEDCOM copy: {n} decisions (kept in the project and worklist).": "In der GEDCOM-Kopie ausgelassen: {n} Entscheidungen (bleiben im Projekt und in der Arbeitsliste).",
+  "View on map": "Auf Karte ansehen",
 };

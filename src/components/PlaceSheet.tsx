@@ -416,11 +416,14 @@ export function PlaceSheet({ id }: { id: string }) {
                 <label>{t("Choose location")}</label>
                 <div className="ps-row">
                   <select className="field" value={optChoice} onChange={(e) => setOptChoice(e.target.value)}>
-                    {pl.options.map((o) => (
-                      <option key={o.gn} value={String(o.gn)}>
-                        {o.within.slice(0, 2).join(", ") || `${o.lat.toFixed(2)}, ${o.lon.toFixed(2)}`}
-                      </option>
-                    ))}
+                    {pl.options.map((o) => {
+                      const coord = `${Math.abs(o.lat).toFixed(3)}° ${o.lat >= 0 ? "N" : "S"}, ${Math.abs(o.lon).toFixed(3)}° ${o.lon >= 0 ? "E" : "W"}`;
+                      return (
+                        <option key={o.gn} value={String(o.gn)}>
+                          {o.within.length ? `${o.within.join(", ")} (${coord})` : coord}
+                        </option>
+                      );
+                    })}
                   </select>
                   <button
                     className="btn pri"

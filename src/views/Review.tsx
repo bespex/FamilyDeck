@@ -3,7 +3,7 @@
 // strip), then a clean 2-pane split: rules / paginated hits on the left, open finding detail with
 // one clear action zone on the right.
 
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, MapPin, SlidersHorizontal, Users } from "lucide-react";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, ExternalLink, MapPin, SlidersHorizontal, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { decidePlace, locatePlace, markFinding, reopenFinding } from "../actions";
 import { govInfo, inTauri, listFixes, listReviewStates, type Fix, type ReviewState } from "../backend";
@@ -36,7 +36,7 @@ import {
   type ReviewItem,
   type Severity,
 } from "../review";
-import { addCrit, addFilter, life, narrows, nm, openPerson, openPlace, person, selected } from "../select";
+import { addCrit, addFilter, life, mapServiceItems, narrows, nm, openPerson, openPlace, person, selected } from "../select";
 import { update, useApp } from "../store";
 
 /** Countries shipped in the GeoNames gazetteer (`tools/geonames.mjs`), for the Mini-GOV hint. */
@@ -1138,11 +1138,31 @@ function HitDetail({
             <div className="rev-choices">
               {(hit.place.options ?? []).map((o, i) => {
                 const key = String(o.gn);
+                const coord = `${Math.abs(o.lat).toFixed(3)}° ${o.lat >= 0 ? "N" : "S"}, ${Math.abs(o.lon).toFixed(3)}° ${o.lon >= 0 ? "E" : "W"}`;
+                const osm = mapServiceItems([o.lon, o.lat])[0];
+                const title = o.within.length ? o.within.join(", ") : coord;
                 return (
                   <label key={key} className={`rev-choice ${choice === key ? "picked" : ""}`}>
                     <input type="radio" name="unsure" checked={choice === key} onChange={() => setChoice(key)} />
                     <span>
-                      <b>{o.within.slice(0, 2).join(", ") || `${o.lat.toFixed(2)}, ${o.lon.toFixed(2)}`}</b>
+                      <b>{title}</b>
+                      <small className="rev-opt-meta">
+                        <span>{coord}</span>
+                        {osm && (
+                          <button
+                            type="button"
+                            className="olink"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              osm.run();
+                            }}
+                          >
+                            <ExternalLink size={12} />
+                            {t("View on map")}
+                          </button>
+                        )}
+                      </small>
                       {i === 0 && <small>{t("Taken for now: nearest to the family's other places")}</small>}
                     </span>
                   </label>
