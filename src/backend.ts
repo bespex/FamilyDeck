@@ -434,6 +434,10 @@ export interface ProjectValues {
   placeRule?: unknown;
   /** IDs of active `usr_fix` records manually checked off as adopted in the target program (T105, D56). */
   adoptedFixes?: string[];
+  /** Surname phonetic key -> chosen lead form (`docs/konsolidierung.md` §4.4). */
+  surnameLeads?: Record<string, string>;
+  /** Saved duplicate-person decisions (`docs/konsolidierung.md` §4.5, D31). */
+  duplicateDecisions?: Record<string, { decision: "same" | "different"; mode?: "note" | "worklist" | "merge" }>;
 }
 
 export function projectValues(): Promise<ProjectValues> {

@@ -129,7 +129,7 @@ Prüfung: Der Installer aus der Release-Seite installiert ohne Handgriffe; ein P
 
 ## E10: Konsolidieren: Fundament und Orts-Werkbank
 
-Status: in Arbeit
+Status: erledigt
 
 Ziel: Berichtigungen und Befund-Entscheidungen liegen als eigene Daten neben der Datei (T71), alle Ansichten beherrschen die dritte Lesart „Berichtigt“, und „Konsolidieren“ arbeitet als Tabellen-Werkbank (Weg A, D56) mit Ortsblatt und historischer Ortsregel.
 

@@ -4,10 +4,12 @@
 // editing and GEDCOM copy output.
 
 import {
+  Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
   Combine,
+  Copy,
   Download,
   FileOutput,
   FolderOpen,
@@ -20,6 +22,7 @@ import {
   SlidersHorizontal,
   Trash2,
   TriangleAlert,
+  Type,
   Undo2,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -36,13 +39,7 @@ import { paginate, REVIEW_PAGE_SIZE } from "../review";
 import { narrows, nm, openPerson, openPlace, selected } from "../select";
 import { toast, update, useApp, type ConsolidateTab } from "../store";
 import { buildWorklist, worklistToCsv, worklistToMarkdown } from "../worklist";
-
-/** Planned stock areas (kept visible as planned per AGENTS.md). */
-const PLANNED_STOCK: [string, string][] = [
-  ["Names", "Typing errors, variants, form of a name (E10)"],
-  ["Dates", "Impossible and doubtful dates (E10)"],
-  ["Duplicates", "People, events and sources twice (E10)"],
-];
+import { DatesPane, DuplicatesPane, NamesPane } from "./ConsolidateAreas";
 
 /** What a later copy will carry, once P6 (T105) is built. */
 const LATER = [
@@ -216,12 +213,18 @@ export function Consolidate() {
             <span>{t("Places")}</span>
             <span className="cns-ncnt">{fmt(placeRows.length)}</span>
           </button>
-          {PLANNED_STOCK.map(([label, desc]) => (
-            <div key={label} className="cns-ni plan" data-plan={t(desc)}>
-              <span>{t(label)}</span>
-              <span className="pb">E10</span>
-            </div>
-          ))}
+          <button className={`cns-ni ${tab === "names" ? "on" : ""}`} onClick={() => setTab("names")}>
+            <Type size={14} />
+            <span>{t("Names")}</span>
+          </button>
+          <button className={`cns-ni ${tab === "dates" ? "on" : ""}`} onClick={() => setTab("dates")}>
+            <Calendar size={14} />
+            <span>{t("Dates")}</span>
+          </button>
+          <button className={`cns-ni ${tab === "duplicates" ? "on" : ""}`} onClick={() => setTab("duplicates")}>
+            <Copy size={14} />
+            <span>{t("Duplicates")}</span>
+          </button>
         </div>
 
         <div className="cns-ngrp">
@@ -253,6 +256,9 @@ export function Consolidate() {
       {/* Main workbench stage */}
       <section className="cns-main">
         {tab === "places" && <PlacesPane rows={placeRows} openPlaces={openPlaces} />}
+        {tab === "names" && <NamesPane filterIds={filterIds} />}
+        {tab === "dates" && <DatesPane filterIds={filterIds} />}
+        {tab === "duplicates" && <DuplicatesPane filterIds={filterIds} />}
         {tab === "rules" && <RulesPane rules={allRules} rows={placeRows} />}
         {tab === "log" && <LogPane fixes={allFixes} states={allStates} />}
         {tab === "output" && <OutputPane fixes={allFixes} />}
