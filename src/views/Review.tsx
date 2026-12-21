@@ -128,7 +128,7 @@ function buildRules(d: Data, demo: boolean, filterIds: Set<string> | null, w: { 
         .filter((x) => touchesPlace(x.place))
         .map((x) => {
           const levels = P.filter((p) => p.places.has(x.place)).flatMap((p) => [...p.places].filter((o) => o !== x.place).map((o) => PLACES[o]?.levels ?? {}));
-          const ranked = x.candidates
+          const ranked = [...new Set(x.candidates)]
             .map((c) => {
               const lv = PLACES[c]?.levels ?? {};
               const score = levels.filter((o) => (lv.region && o.region === lv.region) || (lv.land && o.land === lv.land)).length;
@@ -1025,15 +1025,30 @@ function HitDetail({
             <h4 className="cap">{t("Choose assignment")}</h4>
             <p className="sec-note">{t("Your choice is saved in the project (usr_place) and survives every re-import.")}</p>
             <div className="rev-choices">
-              {hit.candidates.map(({ id, score }, i) => (
-                <label key={id} className={`rev-choice ${choice === id ? "picked" : ""}`}>
-                  <input type="radio" name="doubt" checked={choice === id} onChange={() => setChoice(id)} />
-                  <span>
-                    <b>{where(id)}</b>
-                    {i === 0 && score > 0 && <small>{t("Proposal: the other places of these people lie there")}</small>}
-                  </span>
-                </label>
-              ))}
+              {hit.candidates.map(({ id, score }, i) => {
+                const cp = d.PLACES[id];
+                const label = where(id);
+                const full = cp?.full && cp.full !== label ? cp.full : cp?.texts?.find((x) => x !== label);
+                const ppl = d.P.filter((p) => p.places.has(id)).length;
+                const at = lonLat(d.PLACES, id);
+                const extra = [
+                  full,
+                  ppl > 0 ? t("{n} people", { n: fmt(ppl) }) : null,
+                  at ? `${at[1].toFixed(2)}° N, ${at[0].toFixed(2)}° E` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <label key={id} className={`rev-choice ${choice === id ? "picked" : ""}`}>
+                    <input type="radio" name="doubt" checked={choice === id} onChange={() => setChoice(id)} />
+                    <span>
+                      <b>{label}</b>
+                      {extra && <small>{extra}</small>}
+                      {i === 0 && score > 0 && <small>{t("Proposal: the other places of these people lie there")}</small>}
+                    </span>
+                  </label>
+                );
+              })}
               <label className={`rev-choice ${choice === hit.placeId ? "picked" : ""}`}>
                 <input type="radio" name="doubt" checked={choice === hit.placeId} onChange={() => setChoice(hit.placeId)} />
                 <span>

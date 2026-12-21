@@ -10,8 +10,10 @@ import {
   Combine,
   FileOutput,
   FolderOpen,
+  HelpCircle,
   History,
   MapPin,
+  MapPinOff,
   Minus,
   SlidersHorizontal,
   TriangleAlert,
@@ -352,8 +354,16 @@ function PlacesPane({ rows, openPlaces }: { rows: PlaceRow[]; openPlaces: number
             </thead>
             <tbody>
               {pagedRows.slice.map((r) => {
-                const dotCls =
-                  r.certainty === "wrong" ? "wrong" : r.certainty === "unsure" ? "place" : r.certainty === "sure" ? "ok" : "odd";
+                const CertIcon =
+                  r.certainty === "wrong"
+                    ? TriangleAlert
+                    : r.certainty === "unsure"
+                      ? HelpCircle
+                      : r.certainty === "sure"
+                        ? Check
+                        : r.certainty === "unplaced"
+                          ? MapPinOff
+                          : MapPin;
                 return (
                   <tr
                     key={r.id}
@@ -369,17 +379,16 @@ function PlacesPane({ rows, openPlaces }: { rows: PlaceRow[]; openPlaces: number
                     <td>
                       <div className="cns-cell-main">
                         <b>{r.preview}</b>
-                        {r.fixed && <span className="fixdot" title={t("Corrected")} />}
                       </div>
                       {r.sub && <div className="cns-cell-sub">{r.sub}</div>}
                     </td>
                     <td className="num">
-                      <div>{fmt(r.events)}</div>
+                      <div className="cns-cell-main">{t("{n} events", { n: fmt(r.events) })}</div>
                       <div className="cns-cell-sub">{t("{n} people", { n: fmt(r.people) })}</div>
                     </td>
                     <td>
-                      <span className="cns-cert">
-                        <i className={`rev-dot d-${dotCls}`} />
+                      <span className={`cns-cert c-${r.certainty}`}>
+                        <CertIcon size={13} />
                         {t(r.certaintyLabel)}
                       </span>
                     </td>

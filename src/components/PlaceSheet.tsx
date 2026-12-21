@@ -284,11 +284,16 @@ export function PlaceSheet({ id }: { id: string }) {
                 <label>{t("Choose assignment")}</label>
                 <div className="ps-row">
                   <select className="field" value={doubtChoice} onChange={(e) => setDoubtChoice(e.target.value)}>
-                    {doubt.candidates.map((cid) => (
-                      <option key={cid} value={cid}>
-                        {d.PLACES[cid]?.full ?? d.PLACES[cid]?.name ?? cid}
-                      </option>
-                    ))}
+                    {[...new Set(doubt.candidates)].map((cid) => {
+                      const cp = d.PLACES[cid];
+                      const base = cp?.full ?? cp?.name ?? cid;
+                      const ppl = d.P.filter((p) => p.places.has(cid)).length;
+                      return (
+                        <option key={cid} value={cid}>
+                          {ppl > 0 ? `${base} (${t("{n} people", { n: fmt(ppl) })})` : base}
+                        </option>
+                      );
+                    })}
                     <option value={id}>{t("a place of its own")}</option>
                   </select>
                   <button className="btn pri" disabled={busy} onClick={() => void decidePlace(id, doubtChoice)}>
