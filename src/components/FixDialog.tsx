@@ -2,6 +2,7 @@
 // from Review and later from Consolidate. For contradictions like "Death before birth" the user
 // chooses which field to correct rather than FamilyDeck guessing a target value.
 
+import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { saveUserFix } from "../actions";
 import type { Data } from "../data";
@@ -78,6 +79,7 @@ export function FixDialog({ item, d, onClose }: { item: ReviewItem; d: Data; onC
             {t("Cancel")}
           </button>
           <button className="btn pri" disabled={busy || !value.trim()} onClick={() => void submit()}>
+            {busy && <LoaderCircle size={14} className="spin" />}
             {t("Save decision")}
           </button>
         </>

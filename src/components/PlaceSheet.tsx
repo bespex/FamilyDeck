@@ -3,7 +3,7 @@
 // the file and the directories name it, who was there, and where to read on. The later workbench
 // for correcting places is this sheet with handles.
 import { useEffect, useState } from "react";
-import { ExternalLink, MapPin, Search, TriangleAlert, Users } from "lucide-react";
+import { ExternalLink, LoaderCircle, MapPin, Search, TriangleAlert, Users } from "lucide-react";
 import { decidePlace, locatePlace, saveUserFix } from "../actions";
 import { openPlaceLink, placeInfo, type PlaceInfo, type PlaceLink, type PlaceSource, type PlaceUnit } from "../backend";
 import { data } from "../data";
@@ -425,7 +425,19 @@ export function PlaceSheet({ id }: { id: string }) {
                     })}
                     <option value={id}>{t("a place of its own")}</option>
                   </select>
-                  <button className="btn pri" disabled={busy} onClick={() => void decidePlace(id, doubtChoice)}>
+                  <button
+                    className="btn pri"
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      try {
+                        await decidePlace(id, doubtChoice);
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    {busy && <LoaderCircle size={14} className="spin" />}
                     {t("Save assignment")}
                   </button>
                 </div>
@@ -449,11 +461,18 @@ export function PlaceSheet({ id }: { id: string }) {
                   <button
                     className="btn pri"
                     disabled={busy || !optChoice}
-                    onClick={() => {
+                    onClick={async () => {
                       const opt = pl.options?.find((o) => String(o.gn) === optChoice);
-                      if (opt) void locatePlace(id, [opt.lat, opt.lon]);
+                      if (!opt) return;
+                      setBusy(true);
+                      try {
+                        await locatePlace(id, [opt.lat, opt.lon]);
+                      } finally {
+                        setBusy(false);
+                      }
                     }}
                   >
+                    {busy && <LoaderCircle size={14} className="spin" />}
                     {t("Save location")}
                   </button>
                 </div>
@@ -465,6 +484,7 @@ export function PlaceSheet({ id }: { id: string }) {
               <div className="ps-row">
                 <input className="field" value={coordInput} onChange={(e) => setCoordInput(e.target.value)} placeholder="52.5200, 13.4050" />
                 <button className="btn" disabled={busy || !coordInput.trim()} onClick={() => void saveCoords()}>
+                  {busy && <LoaderCircle size={14} className="spin" />}
                   {t("Save location")}
                 </button>
               </div>
@@ -475,6 +495,7 @@ export function PlaceSheet({ id }: { id: string }) {
               <div className="ps-row">
                 <input className="field" value={nameInput} onChange={(e) => setNameInput(e.target.value)} />
                 <button className="btn" disabled={busy || !nameInput.trim() || nameInput.trim() === pl.name} onClick={() => void saveName()}>
+                  {busy && <LoaderCircle size={14} className="spin" />}
                   {t("Save decision")}
                 </button>
               </div>

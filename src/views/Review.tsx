@@ -3,7 +3,7 @@
 // strip), then a clean 2-pane split: rules / paginated hits on the left, open finding detail with
 // one clear action zone on the right.
 
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Columns2, ExternalLink, MapPin, SlidersHorizontal, Users } from "lucide-react";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Columns2, ExternalLink, LoaderCircle, MapPin, SlidersHorizontal, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { decidePlace, locatePlace, markFinding, reopenFinding } from "../actions";
 import { govInfo, inTauri, listFixes, listReviewStates, type Fix, type ReviewState } from "../backend";
@@ -947,6 +947,15 @@ function HitDetail({
 }) {
   const sevWord = hit.sev === "place" ? t("Place assignment") : t(SEVERITY_WORD[hit.sev]);
   const canFix = hit.kind === "review" && !hit.item.softOnly && fixOptionsFor(hit.item, d).length > 0;
+  const [busyAct, setBusyAct] = useState<string | null>(null);
+  const runBusy = async (key: string, fn: () => Promise<unknown>) => {
+    setBusyAct(key);
+    try {
+      await fn();
+    } finally {
+      setBusyAct(null);
+    }
+  };
   // Second person involved in two-person family findings (parent or spouse), for side-by-side comparison
   const relatedPersonId = (() => {
     if (hit.kind !== "review" || !hit.item.family) return null;
@@ -1020,7 +1029,8 @@ function HitDetail({
                   {status === "cleared" ? t("Marked as cleared. The original data in the file remain unchanged.") : t("Deferred for later. Remains visible in the counts.")}
                 </p>
                 <div className="rev-do">
-                  <button className="btn" onClick={() => void reopenFinding(hit.item.findingKey)}>
+                  <button className="btn" disabled={busyAct !== null} onClick={() => void runBusy("reopen", () => reopenFinding(hit.item.findingKey))}>
+                    {busyAct === "reopen" && <LoaderCircle size={14} className="spin" />}
                     {t("Reopen")}
                   </button>
                   <button className="btn" onClick={() => openPerson(hit.item.p)}>
@@ -1039,20 +1049,23 @@ function HitDetail({
                 {!canFix && <p className="sec-note">{t("Unusual or missing evidence is not a proven error; no automatic change is suggested.")}</p>}
                 <div className="rev-do">
                   {canFix ? (
-                    <button className="btn pri" onClick={() => onEdit(hit.item)}>
+                    <button className="btn pri" disabled={busyAct !== null} onClick={() => onEdit(hit.item)}>
                       {t("Correct single case …")}
                     </button>
                   ) : (
-                    <button className="btn pri" onClick={() => void markFinding(hit.item, "cleared")}>
+                    <button className="btn pri" disabled={busyAct !== null} onClick={() => void runBusy("clear", () => markFinding(hit.item, "cleared"))}>
+                      {busyAct === "clear" && <LoaderCircle size={14} className="spin" />}
                       {t("Mark as cleared")}
                     </button>
                   )}
                   {canFix && (
-                    <button className="btn" onClick={() => void markFinding(hit.item, "cleared")}>
+                    <button className="btn" disabled={busyAct !== null} onClick={() => void runBusy("clear", () => markFinding(hit.item, "cleared"))}>
+                      {busyAct === "clear" && <LoaderCircle size={14} className="spin" />}
                       {t("Mark as cleared")}
                     </button>
                   )}
-                  <button className="btn" onClick={() => void markFinding(hit.item, "deferred")}>
+                  <button className="btn" disabled={busyAct !== null} onClick={() => void runBusy("defer", () => markFinding(hit.item, "deferred"))}>
+                    {busyAct === "defer" && <LoaderCircle size={14} className="spin" />}
                     {t("Later")}
                   </button>
                   <button className="btn" onClick={() => openPerson(hit.item.p)}>
@@ -1139,7 +1152,8 @@ function HitDetail({
               </label>
             </div>
             <div className="rev-do">
-              <button className="btn pri" disabled={!choice} onClick={() => choice && void decidePlace(hit.placeId, choice)}>
+              <button className="btn pri" disabled={!choice || busyAct !== null} onClick={() => choice && void runBusy("doubt", () => decidePlace(hit.placeId, choice))}>
+                {busyAct === "doubt" && <LoaderCircle size={14} className="spin" />}
                 {t("Save assignment")}
               </button>
               {choice && choice !== hit.placeId && (
@@ -1217,12 +1231,13 @@ function HitDetail({
             <div className="rev-do">
               <button
                 className="btn pri"
-                disabled={!choice}
+                disabled={!choice || busyAct !== null}
                 onClick={() => {
                   const opt = hit.place.options?.find((o) => String(o.gn) === choice);
-                  if (opt) void locatePlace(hit.place.id, [opt.lat, opt.lon]);
+                  if (opt) void runBusy("locate", () => locatePlace(hit.place.id, [opt.lat, opt.lon]));
                 }}
               >
+                {busyAct === "locate" && <LoaderCircle size={14} className="spin" />}
                 {t("Save location")}
               </button>
               <button className="btn" onClick={() => update({ dialog: "place", sheetPlace: hit.place.id })}>
