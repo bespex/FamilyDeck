@@ -2,7 +2,7 @@
 // D31, D56). Reuses the shared FixDialog, applyUserBatch and projectValues so every decision stays
 // beside the GEDCOM file (D2) and appears in the shared Protocol.
 
-import { Check, ChevronLeft, ChevronRight, Columns2, Copy, Users } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { applyUserBatch } from "../actions";
 import { projectValues, setProjectValue, type FixInput } from "../backend";
@@ -499,7 +499,7 @@ export function DuplicatesPane({ filterIds }: { filterIds: Set<string> | null })
               <th>{t("Person A")}</th>
               <th>{t("Person B")}</th>
               <th className="num">{t("Match")}</th>
-              <th>{t("Decision")}</th>
+              <th>{t("Status")}</th>
             </tr>
           </thead>
           <tbody>
@@ -537,38 +537,17 @@ export function DuplicatesPane({ filterIds }: { filterIds: Set<string> | null })
                     <div className="cns-cell-main">{c.score} %</div>
                     <div className="cns-cell-sub">{c.reasons.map((r) => t(r)).slice(0, 2).join(" · ")}</div>
                   </td>
-                  <td onClick={(e) => e.stopPropagation()}>
-                    <span className="cns-acts">
-                      <button className="btn" onClick={() => setComparingKey(c.key)}>
-                        <Columns2 size={12} />
-                        {t("Compare")}
-                      </button>
-                      {dec ? (
+                  <td>
+                    <span className={`cns-st ${dec === "same" ? "ok" : !dec ? "open" : ""}`}>
+                      {dec === "same" ? (
                         <>
-                          <span className={`cns-st ${dec === "same" ? "ok" : ""}`}>
-                            {dec === "same" ? (
-                              <>
-                                <Check size={12} style={{ verticalAlign: "middle", marginRight: 3 }} />
-                                {t("Same person")}
-                              </>
-                            ) : (
-                              t("Different")
-                            )}
-                          </span>
-                          <button className="btn" onClick={() => void decide(c.key, null)}>
-                            {t("Reopen")}
-                          </button>
+                          <Check size={12} style={{ verticalAlign: "middle", marginRight: 3 }} />
+                          {t("Same person")}
                         </>
+                      ) : dec === "different" ? (
+                        t("Different")
                       ) : (
-                        <>
-                          <button className="btn pri" onClick={() => void decide(c.key, "same")}>
-                            <Copy size={12} />
-                            {t("Same person")}
-                          </button>
-                          <button className="btn" onClick={() => void decide(c.key, "different")}>
-                            {t("Different")}
-                          </button>
-                        </>
+                        t("Open")
                       )}
                     </span>
                   </td>

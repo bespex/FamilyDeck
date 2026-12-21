@@ -1883,4 +1883,6 @@ export const de: Record<string, string> = {
   "Compare people": "Personen vergleichen",
   "Compare places": "Orte vergleichen",
   "Click a row to compare both people side by side": "Zeile anklicken, um beide Personen direkt nebeneinander zu vergleichen",
+  "Compare both people": "Beide Personen vergleichen",
+  "Compare with candidate": "Mit Kandidat vergleichen",
 };

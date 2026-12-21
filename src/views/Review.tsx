@@ -3,11 +3,12 @@
 // strip), then a clean 2-pane split: rules / paginated hits on the left, open finding detail with
 // one clear action zone on the right.
 
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, ExternalLink, MapPin, SlidersHorizontal, Users } from "lucide-react";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Columns2, ExternalLink, MapPin, SlidersHorizontal, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { decidePlace, locatePlace, markFinding, reopenFinding } from "../actions";
 import { govInfo, inTauri, listFixes, listReviewStates, type Fix, type ReviewState } from "../backend";
 import { NoteButton } from "../components/Charts";
+import { CompareDialog } from "../components/CompareDialog";
 import { FixDialog } from "../components/FixDialog";
 import { PlaceModeSwitch } from "../components/Selection";
 import { data, dataRev, fullData, timeWindow, type Data, type Place, type PlaceWhy } from "../data";
@@ -456,6 +457,7 @@ export function Review() {
   const [statusFilter, setStatusFilter] = useState<"all" | "open" | "deferred" | "cleared">("all");
   const [choice, setChoice] = useState<string | null>(null);
   const [editing, setEditing] = useState<ReviewItem | null>(null);
+  const [compare, setCompare] = useState<{ kind: "person" | "place"; leftId: string; rightId: string } | null>(null);
   const [govInstalled, setGovInstalled] = useState<boolean | null>(null);
   const [demoStates, setDemoStates] = useState<ReviewState[]>([]);
   const [demoFixes, setDemoFixes] = useState<Fix[]>([]);
@@ -887,6 +889,7 @@ export function Review() {
               status={evalHit(activeHit).status}
               change={evalHit(activeHit).change}
               onEdit={setEditing}
+              onCompare={setCompare}
               choice={choice}
               setChoice={setChoice}
               where={where}
@@ -906,6 +909,7 @@ export function Review() {
         </div>
       </section>
       {editing && <FixDialog item={editing} d={d} onClose={() => setEditing(null)} />}
+      {compare && <CompareDialog kind={compare.kind} leftId={compare.leftId} rightId={compare.rightId} onClose={() => setCompare(null)} />}
     </div>
   );
 }
@@ -918,6 +922,7 @@ function HitDetail({
   status,
   change,
   onEdit,
+  onCompare,
   choice,
   setChoice,
   where,
@@ -932,6 +937,7 @@ function HitDetail({
   status: "open" | "cleared" | "deferred";
   change: FindingChange;
   onEdit: (item: ReviewItem) => void;
+  onCompare: (c: { kind: "person" | "place"; leftId: string; rightId: string }) => void;
   choice: string | null;
   setChoice: (v: string | null) => void;
   where: (id: string) => string;
@@ -941,6 +947,24 @@ function HitDetail({
 }) {
   const sevWord = hit.sev === "place" ? t("Place assignment") : t(SEVERITY_WORD[hit.sev]);
   const canFix = hit.kind === "review" && !hit.item.softOnly && fixOptionsFor(hit.item, d).length > 0;
+  // Second person involved in two-person family findings (parent or spouse), for side-by-side comparison
+  const relatedPersonId = (() => {
+    if (hit.kind !== "review" || !hit.item.family) return null;
+    const f = d.FI[hit.item.family];
+    if (!f) return null;
+    const r = hit.item.ruleId;
+    if (r === "born-before-mother" || r === "mother-age-at-birth") return f.w && f.w !== hit.item.p ? f.w : null;
+    if (r === "born-before-father" || r === "father-age-at-birth") return f.h && f.h !== hit.item.p ? f.h : null;
+    if (r === "born-after-parent-death") {
+      const target = hit.item.key.includes("mother") ? f.w : f.h;
+      return target && target !== hit.item.p ? target : null;
+    }
+    if (r === "sex-does-not-fit-role") {
+      const other = f.h === hit.item.p ? f.w : f.h;
+      return other && other !== hit.item.p ? other : null;
+    }
+    return null;
+  })();
 
   return (
     <div className="rev-dinner">
@@ -1002,6 +1026,12 @@ function HitDetail({
                   <button className="btn" onClick={() => openPerson(hit.item.p)}>
                     {t("Inspect person")}
                   </button>
+                  {relatedPersonId && (
+                    <button className="btn" onClick={() => onCompare({ kind: "person", leftId: hit.item.p, rightId: relatedPersonId })}>
+                      <Columns2 size={14} />
+                      {t("Compare both people")}
+                    </button>
+                  )}
                 </div>
               </>
             ) : (
@@ -1028,6 +1058,12 @@ function HitDetail({
                   <button className="btn" onClick={() => openPerson(hit.item.p)}>
                     {t("Inspect person")}
                   </button>
+                  {relatedPersonId && (
+                    <button className="btn" onClick={() => onCompare({ kind: "person", leftId: hit.item.p, rightId: relatedPersonId })}>
+                      <Columns2 size={14} />
+                      {t("Compare both people")}
+                    </button>
+                  )}
                   {hit.item.place && (
                     <>
                       <button className="btn" onClick={() => update({ dialog: "place", sheetPlace: hit.item.place! })}>
@@ -1106,6 +1142,12 @@ function HitDetail({
               <button className="btn pri" disabled={!choice} onClick={() => choice && void decidePlace(hit.placeId, choice)}>
                 {t("Save assignment")}
               </button>
+              {choice && choice !== hit.placeId && (
+                <button className="btn" onClick={() => onCompare({ kind: "place", leftId: hit.placeId, rightId: choice })}>
+                  <Columns2 size={14} />
+                  {t("Compare with candidate")}
+                </button>
+              )}
               <button className="btn" onClick={() => update({ dialog: "place", sheetPlace: hit.placeId })}>
                 {t("All about this place …")}
               </button>
