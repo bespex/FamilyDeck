@@ -33,7 +33,6 @@ export function CompareDialog({
       foot={
         <>
           {foot && <span className="cmp-foot-acts">{foot}</span>}
-          {note && <span className="info cmp-foot-note">{note}</span>}
           <span className="sp" />
           <button className="btn" onClick={onClose}>
             {t("Close")}
@@ -41,6 +40,7 @@ export function CompareDialog({
         </>
       }
     >
+      {note && <div className="cmp-banner">{note}</div>}
       <div className="cmp-col">
         {kind === "person" ? <PersonDetails id={leftId} /> : <PlaceDetails id={leftId} />}
       </div>
