@@ -15,13 +15,15 @@ import {
   MapPin,
   MapPinOff,
   Minus,
+  Plus,
   SlidersHorizontal,
+  Trash2,
   TriangleAlert,
   Undo2,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { reopenFinding, revertUserBatch, revertUserFix, savePlaceRule } from "../actions";
-import { exportPlan, exportWrite, listFixes, listReviewStates, pickSaveGedcom, reveal, type ExportPlan, type Fix, type ReviewState } from "../backend";
+import { addProjectRule, applyUserBatch, removeProjectRule, reopenFinding, revertUserBatch, revertUserFix, savePlaceRule, setProjectRuleActive } from "../actions";
+import { exportPlan, exportWrite, listFixes, listReviewStates, listRules, pickSaveGedcom, reveal, type ExportPlan, type Fix, type FixInput, type ProjectRule, type ReviewState } from "../backend";
 import { fmt } from "../components/Frame";
 import { Dlg } from "../components/Overlays";
 import { PlaceModeSwitch } from "../components/Selection";
@@ -100,15 +102,17 @@ export function Consolidate() {
 
   const [allFixes, setAllFixes] = useState<Fix[]>([]);
   const [allStates, setAllStates] = useState<ReviewState[]>([]);
+  const [allRules, setAllRules] = useState<ProjectRule[]>([]);
 
-  // Load full protocol (including reverted fixes) so the sidebar count and Log pane stay live
+  // Load full protocol & project rules so sidebar counts, Rules and Log panes stay live
   useEffect(() => {
     let live = true;
-    void Promise.all([listFixes(false), listReviewStates()])
-      .then(([fs, ss]) => {
+    void Promise.all([listFixes(false), listReviewStates(), listRules()])
+      .then(([fs, ss, rs]) => {
         if (!live) return;
         setAllFixes(fs);
         setAllStates(ss);
+        setAllRules(rs);
       })
       .catch(() => {});
     return () => {
@@ -220,11 +224,11 @@ export function Consolidate() {
 
         <div className="cns-ngrp">
           <div className="cns-nhd">{t("Workbench")}</div>
-          <div className="cns-ni plan" data-plan={t("Rules that decide many cases at once (E10)")}>
+          <button className={`cns-ni ${tab === "rules" ? "on" : ""}`} onClick={() => setTab("rules")}>
             <SlidersHorizontal size={14} />
             <span>{t("Rules")}</span>
-            <span className="pb">E10</span>
-          </div>
+            <span className="cns-ncnt">{fmt(allRules.filter((r) => r.active).length)}</span>
+          </button>
           <button className={`cns-ni ${tab === "log" ? "on" : ""}`} onClick={() => setTab("log")}>
             <History size={14} />
             <span>{t("Log")}</span>
@@ -247,11 +251,26 @@ export function Consolidate() {
       {/* Main workbench stage */}
       <section className="cns-main">
         {tab === "places" && <PlacesPane rows={placeRows} openPlaces={openPlaces} />}
+        {tab === "rules" && <RulesPane rules={allRules} rows={placeRows} />}
         {tab === "log" && <LogPane fixes={allFixes} states={allStates} />}
         {tab === "output" && <OutputPane />}
       </section>
     </div>
   );
+}
+
+function isBatchable(r: PlaceRow): boolean {
+  return r.certainty === "sure" && !r.fixed && r.preview !== r.inFile;
+}
+
+interface BatchCandidate {
+  entity: string;
+  originalValue: string;
+  newValue: string;
+  events: number;
+  people: number;
+  reasonKind: string;
+  reasonText: string;
 }
 
 function PlacesPane({ rows, openPlaces }: { rows: PlaceRow[]; openPlaces: number }) {
@@ -261,6 +280,8 @@ function PlacesPane({ rows, openPlaces }: { rows: PlaceRow[]; openPlaces: number
   const [filter, setFilter] = useState<PlaceFilter>("all");
   const [page, setPage] = useState(0);
   const [ruleOpen, setRuleOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [batchOpen, setBatchOpen] = useState(false);
 
   const texts = d.placeTexts ?? [];
 
@@ -285,6 +306,29 @@ function PlacesPane({ rows, openPlaces }: { rows: PlaceRow[]; openPlaces: number
   const pagedRows = useMemo(() => paginate(filtered, page, REVIEW_PAGE_SIZE), [filtered, page]);
   const pagedTexts = useMemo(() => paginate(filteredTexts, page, REVIEW_PAGE_SIZE), [filteredTexts, page]);
   const paged = filter === "texts" ? pagedTexts : pagedRows;
+
+  const batchableOnPage = useMemo(() => pagedRows.slice.filter(isBatchable), [pagedRows.slice]);
+  const allPageSelected = batchableOnPage.length > 0 && batchableOnPage.every((r) => selectedIds.has(r.id));
+  const selectedRows = useMemo(() => rows.filter((r) => selectedIds.has(r.id) && isBatchable(r)), [rows, selectedIds]);
+  const excludedUncertain = useMemo(() => filtered.filter((r) => r.certainty !== "sure").length, [filtered]);
+
+  const toggleOne = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const togglePage = () => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allPageSelected) batchableOnPage.forEach((r) => next.delete(r.id));
+      else batchableOnPage.forEach((r) => next.add(r.id));
+      return next;
+    });
+  };
 
   const pickFilter = (f: PlaceFilter) => {
     setFilter(f);
@@ -325,6 +369,23 @@ function PlacesPane({ rows, openPlaces }: { rows: PlaceRow[]; openPlaces: number
         </button>
       </div>
 
+      {filter !== "texts" && selectedRows.length > 0 && (
+        <div className="cns-batchbar">
+          <span>
+            <b>{t("{n} proven places selected", { n: fmt(selectedRows.length) })}</b>
+            <span className="mute"> · {t("{n} events", { n: fmt(selectedRows.reduce((s, r) => s + r.events, 0)) })}</span>
+          </span>
+          <span className="cns-acts">
+            <button className="btn pri" onClick={() => setBatchOpen(true)}>
+              {t("Batch preview …")}
+            </button>
+            <button className="btn" onClick={() => setSelectedIds(new Set())}>
+              {t("Clear selection")}
+            </button>
+          </span>
+        </div>
+      )}
+
       <div className="cns-scroll">
         {filter === "texts" ? (
           <table className="cns-tbl">
@@ -362,6 +423,16 @@ function PlacesPane({ rows, openPlaces }: { rows: PlaceRow[]; openPlaces: number
           <table className="cns-tbl">
             <thead>
               <tr>
+                <th className="cns-chkcol">
+                  <input
+                    type="checkbox"
+                    checked={allPageSelected}
+                    disabled={batchableOnPage.length === 0}
+                    onChange={togglePage}
+                    title={t("Select proven suggestions on this page")}
+                    aria-label={t("Select proven suggestions on this page")}
+                  />
+                </th>
                 <th>{t("In the file")}</th>
                 <th>{t("Preview in “Corrected”")}</th>
                 <th className="num">{t("Events")}</th>
@@ -371,6 +442,7 @@ function PlacesPane({ rows, openPlaces }: { rows: PlaceRow[]; openPlaces: number
             </thead>
             <tbody>
               {pagedRows.slice.map((r) => {
+                const canBatch = isBatchable(r);
                 const CertIcon =
                   r.certainty === "wrong"
                     ? TriangleAlert
@@ -389,6 +461,23 @@ function PlacesPane({ rows, openPlaces }: { rows: PlaceRow[]; openPlaces: number
                       update({ dialog: "place", sheetPlace: r.id });
                     }}
                   >
+                    <td className="cns-chkcol" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(r.id) && canBatch}
+                        disabled={!canBatch}
+                        onChange={() => toggleOne(r.id)}
+                        title={
+                          canBatch
+                            ? t("Include in batch")
+                            : r.fixed
+                              ? t("Already corrected")
+                              : r.certainty !== "sure"
+                                ? t("Only proven suggestions can be applied in a batch (D56)")
+                                : t("Matches standard form already")
+                        }
+                      />
+                    </td>
                     <td>
                       <div className="cns-cell-main">{r.inFile}</div>
                       {r.spellings > 1 && <div className="cns-cell-sub">{t("{n} spellings", { n: r.spellings })}</div>}
@@ -424,7 +513,7 @@ function PlacesPane({ rows, openPlaces }: { rows: PlaceRow[]; openPlaces: number
               })}
               {!paged.slice.length && (
                 <tr>
-                  <td colSpan={5} className="rev-empty">
+                  <td colSpan={6} className="rev-empty">
                     {t("nothing found")}
                   </td>
                 </tr>
@@ -454,6 +543,229 @@ function PlacesPane({ rows, openPlaces }: { rows: PlaceRow[]; openPlaces: number
         <span className="mute">{t("Click a row to open the place sheet")}</span>
       </div>
       {ruleOpen && <PlaceRuleDialog rule={placeRule} onClose={() => setRuleOpen(false)} />}
+      {batchOpen && (
+        <BatchPreviewDialog
+          title={t("Apply proven place forms as a batch")}
+          candidates={selectedRows.map((r) => ({
+            entity: r.id,
+            originalValue: r.inFile,
+            newValue: r.preview,
+            events: r.events,
+            people: r.people,
+            reasonKind: "standard_form",
+            reasonText: t("Standard form (place rule)"),
+          }))}
+          excludedUncertain={excludedUncertain}
+          onClose={() => setBatchOpen(false)}
+          onApplied={() => {
+            setSelectedIds(new Set());
+            setBatchOpen(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Mandatory confirmation preview before any batch change (T104, D56, docs/pruefen-konsolidieren.md §6). */
+function BatchPreviewDialog({
+  title,
+  candidates,
+  excludedUncertain,
+  onClose,
+  onApplied,
+}: {
+  title: string;
+  candidates: BatchCandidate[];
+  excludedUncertain: number;
+  onClose: () => void;
+  onApplied: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const totalEvents = candidates.reduce((s, c) => s + c.events, 0);
+  const totalPeople = candidates.reduce((s, c) => s + c.people, 0);
+
+  const apply = async () => {
+    setBusy(true);
+    const items: FixInput[] = candidates.map((c) => ({
+      entity: c.entity,
+      targetKind: "place",
+      targetKey: "",
+      field: "corrected",
+      originalValue: c.originalValue,
+      newValue: c.newValue,
+      certainty: "proven",
+      reasonKind: c.reasonKind,
+      reasonText: c.reasonText,
+      ruleId: null,
+    }));
+    const res = await applyUserBatch(items);
+    setBusy(false);
+    if (res) onApplied();
+  };
+
+  return (
+    <Dlg
+      title={title}
+      wide
+      onClose={onClose}
+      foot={
+        <>
+          <span className="info">{t("Can be taken back together in one step in the Log (D56).")}</span>
+          <button className="btn" onClick={onClose}>
+            {t("Cancel")}
+          </button>
+          <button className="btn pri" disabled={busy || candidates.length === 0} onClick={() => void apply()}>
+            {t("Apply {n} corrections", { n: fmt(candidates.length) })}
+          </button>
+        </>
+      }
+    >
+      <div className="fix-form">
+        <div className="fix-orig">
+          <b>
+            {t("{n} places", { n: fmt(candidates.length) })} · {t("{n} events", { n: fmt(totalEvents) })} · {t("{n} people", { n: fmt(totalPeople) })}
+          </b>
+          <span className="unc">{t("Certainty: Proven · Reading “Corrected” only; the GEDCOM file stays unchanged.")}</span>
+        </div>
+
+        {excludedUncertain > 0 && (
+          <p className="sec-note" style={{ margin: 0 }}>
+            {t("{n} uncertain or open places in this view remain explicitly excluded from batch application.", { n: fmt(excludedUncertain) })}
+          </p>
+        )}
+
+        <div className="cns-bprev">
+          {candidates.slice(0, 120).map((c) => (
+            <div key={c.entity} className="cns-bprev-row">
+              <span>
+                <span className="unc">{c.originalValue}</span> → <b>{c.newValue}</b>
+              </span>
+              <span className="unc">{t("{n} events", { n: fmt(c.events) })}</span>
+            </div>
+          ))}
+          {candidates.length > 120 && <div className="unc">{t("and {n} more", { n: fmt(candidates.length - 120) })}</div>}
+        </div>
+      </div>
+    </Dlg>
+  );
+}
+
+/** Reusable project rules (`usr_rule`, T104): create, toggle on/off, preview hits and apply proven hits as a batch. */
+function RulesPane({ rules, rows }: { rules: ProjectRule[]; rows: PlaceRow[] }) {
+  const [pattern, setPattern] = useState("");
+  const [replacement, setReplacement] = useState("");
+  const [previewRule, setPreviewRule] = useState<ProjectRule | null>(null);
+
+  const matchRows = (pat: string, rep: string): { proven: BatchCandidate[]; uncertain: number } => {
+    const p = pat.trim();
+    if (!p) return { proven: [], uncertain: 0 };
+    const proven: BatchCandidate[] = [];
+    let uncertain = 0;
+    for (const r of rows) {
+      if (!r.inFile.includes(p)) continue;
+      const next = r.inFile.split(p).join(rep);
+      if (next === r.inFile) continue;
+      if (r.certainty === "sure") {
+        proven.push({
+          entity: r.id,
+          originalValue: r.inFile,
+          newValue: next,
+          events: r.events,
+          people: r.people,
+          reasonKind: "rule",
+          reasonText: `${p} → ${rep}`,
+        });
+      } else {
+        uncertain++;
+      }
+    }
+    return { proven, uncertain };
+  };
+
+  const draftMatch = useMemo(() => matchRows(pattern, replacement), [pattern, replacement, rows]);
+
+  const create = async () => {
+    if (!pattern.trim()) return;
+    const saved = await addProjectRule({
+      area: "places",
+      kind: "replace",
+      pattern: pattern.trim(),
+      replacement: replacement.trim(),
+      active: true,
+    });
+    if (saved) {
+      setPattern("");
+      setReplacement("");
+    }
+  };
+
+  const activePreview = useMemo(() => (previewRule ? matchRows(previewRule.pattern, previewRule.replacement) : null), [previewRule, rows]);
+
+  return (
+    <div className="cns-out">
+      <div className="cns-out-inner">
+        <h2>{t("Rules")}</h2>
+        <p className="rev-lead">{t("Reusable replacement rules for place names in this project (usr_rule). Rules never apply silently: every batch requires preview and confirmation.")}</p>
+
+        <div className="cns-rform">
+          <input className="field" value={pattern} onChange={(e) => setPattern(e.target.value)} placeholder={t("Find text (e.g. Kr. or Allemagne)")} />
+          <span className="mute">→</span>
+          <input className="field" value={replacement} onChange={(e) => setReplacement(e.target.value)} placeholder={t("Replace with (e.g. Kreis or Deutschland)")} />
+          <button className="btn pri" disabled={!pattern.trim()} onClick={() => void create()}>
+            <Plus size={14} />
+            {t("Add rule")}
+          </button>
+        </div>
+        {pattern.trim() && (
+          <div className="cns-cell-sub">
+            {t("Preview: {n} proven places match", { n: fmt(draftMatch.proven.length) })}
+            {draftMatch.uncertain > 0 ? ` · ${t("{n} uncertain excluded", { n: fmt(draftMatch.uncertain) })}` : ""}
+          </div>
+        )}
+
+        {!rules.length ? (
+          <div className="rev-empty">{t("No project rules defined yet.")}</div>
+        ) : (
+          <div className="cns-rlist">
+            {rules.map((r) => {
+              const m = matchRows(r.pattern, r.replacement);
+              return (
+                <div key={r.id} className={`cns-ritem ${r.active ? "" : "off"}`}>
+                  <label className="cns-chk">
+                    <input type="checkbox" checked={r.active} onChange={(e) => void setProjectRuleActive(r.id, e.target.checked)} />
+                    <span>
+                      <span className="unc">{r.pattern}</span> → <b>{r.replacement || "∅"}</b>
+                    </span>
+                  </label>
+                  <span className="cns-cell-sub">
+                    {t("{n} proven hits", { n: fmt(m.proven.length) })}
+                    {m.uncertain > 0 ? ` · ${t("{n} uncertain excluded", { n: fmt(m.uncertain) })}` : ""}
+                  </span>
+                  <span className="cns-acts" style={{ marginLeft: "auto" }}>
+                    <button className="btn" disabled={!r.active || m.proven.length === 0} onClick={() => setPreviewRule(r)}>
+                      {t("Preview batch …")}
+                    </button>
+                    <button className="ib" title={t("Delete rule")} onClick={() => void removeProjectRule(r.id)}>
+                      <Trash2 size={14} />
+                    </button>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {previewRule && activePreview && (
+        <BatchPreviewDialog
+          title={t("Apply rule: {from} → {to}", { from: previewRule.pattern, to: previewRule.replacement || "∅" })}
+          candidates={activePreview.proven}
+          excludedUncertain={activePreview.uncertain}
+          onClose={() => setPreviewRule(null)}
+          onApplied={() => setPreviewRule(null)}
+        />
+      )}
     </div>
   );
 }

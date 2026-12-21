@@ -176,6 +176,31 @@ export interface ReviewStateInput {
   state: string;
   note?: string;
 }
+
+export interface BatchResult {
+  batchId: string;
+  applied: Fix[];
+  skipped: number;
+}
+
+export interface ProjectRule {
+  id: string;
+  area: string;
+  kind: string;
+  pattern: string;
+  replacement: string;
+  active: boolean;
+  created: number;
+  changed: number;
+}
+
+export interface ProjectRuleInput {
+  area: string;
+  kind: string;
+  pattern: string;
+  replacement: string;
+  active?: boolean;
+}
 /** How large a room may grow (docs/raeume.md section 3). */
 export type RoomFine = "tight" | "mid" | "wide";
 /** A saved selection of a real project. */
@@ -838,6 +863,7 @@ const mock = (() => {
 
 const mockFixes: Fix[] = [];
 const mockReviewStates = new Map<string, ReviewState>();
+const mockRules: ProjectRule[] = [];
 
 export function listFixes(activeOnly = false): Promise<Fix[]> {
   if (core()) return invoke("list_fixes", { activeOnly });
@@ -921,4 +947,84 @@ export function setReviewState(input: ReviewStateInput): Promise<ReviewState> {
 export function clearReviewState(findingKey: string): Promise<boolean> {
   if (core()) return invoke("clear_review_state", { findingKey });
   return Promise.resolve(mockReviewStates.delete(findingKey));
+}
+
+export function applyFixBatch(items: FixInput[]): Promise<BatchResult> {
+  if (core()) return invoke("apply_fix_batch", { items });
+  const now = Math.floor(Date.now() / 1000);
+  const batchId = `mock-batch-${Date.now()}`;
+  const applied: Fix[] = [];
+  let skipped = 0;
+  for (const input of items) {
+    if (input.certainty !== "proven" || !input.newValue.trim()) {
+      skipped++;
+      continue;
+    }
+    for (const f of mockFixes) {
+      if (f.entity === input.entity && f.targetKind === input.targetKind && f.targetKey === (input.targetKey ?? "") && f.field === input.field && (f.status === "active" || f.status === "tentative")) {
+        f.status = "reverted";
+        f.changed = now;
+      }
+    }
+    const created: Fix = {
+      id: `mock-${Date.now()}-${mockFixes.length}`,
+      entity: input.entity,
+      targetKind: input.targetKind,
+      targetKey: input.targetKey ?? "",
+      field: input.field,
+      originalValue: input.originalValue,
+      newValue: input.newValue,
+      certainty: input.certainty,
+      reasonKind: input.reasonKind,
+      reasonText: input.reasonText ?? "",
+      status: input.status ?? "active",
+      ruleId: input.ruleId ?? null,
+      batchId,
+      created: now,
+      changed: now,
+      evidence: (input.evidence ?? []).map((e, i) => ({ id: `ev-${i}`, kind: e.kind, refId: e.refId ?? null, label: e.label ?? "" })),
+    };
+    mockFixes.unshift(created);
+    applied.push(created);
+  }
+  return Promise.resolve({ batchId, applied, skipped });
+}
+
+export function listRules(): Promise<ProjectRule[]> {
+  if (core()) return invoke("list_rules");
+  return Promise.resolve([...mockRules]);
+}
+
+export function saveRule(input: ProjectRuleInput): Promise<ProjectRule> {
+  if (core()) return invoke("save_rule", { input });
+  const now = Math.floor(Date.now() / 1000);
+  const created: ProjectRule = {
+    id: `mock-rule-${Date.now()}-${mockRules.length}`,
+    area: input.area,
+    kind: input.kind,
+    pattern: input.pattern,
+    replacement: input.replacement,
+    active: input.active ?? true,
+    created: now,
+    changed: now,
+  };
+  mockRules.unshift(created);
+  return Promise.resolve(created);
+}
+
+export function toggleRule(id: string, active: boolean): Promise<boolean> {
+  if (core()) return invoke("toggle_rule", { id, active });
+  const r = mockRules.find((x) => x.id === id);
+  if (!r) return Promise.resolve(false);
+  r.active = active;
+  r.changed = Math.floor(Date.now() / 1000);
+  return Promise.resolve(true);
+}
+
+export function deleteRule(id: string): Promise<boolean> {
+  if (core()) return invoke("delete_rule", { id });
+  const i = mockRules.findIndex((x) => x.id === id);
+  if (i < 0) return Promise.resolve(false);
+  mockRules.splice(i, 1);
+  return Promise.resolve(true);
 }

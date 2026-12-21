@@ -111,6 +111,44 @@ pub struct ReimportReport {
     pub conflicts: usize,
 }
 
+/// Result of applying a batch of proven corrections in one transaction (T104, D56).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchResult {
+    pub batch_id: String,
+    pub applied: Vec<Fix>,
+    pub skipped: usize,
+}
+
+/// A reusable project rule stored in `usr_rule` (T104, D56).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct Rule {
+    pub id: String,
+    pub area: String,
+    pub kind: String,
+    pub pattern: String,
+    pub replacement: String,
+    pub active: bool,
+    pub created: i64,
+    pub changed: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RuleInput {
+    pub area: String,
+    pub kind: String,
+    pub pattern: String,
+    pub replacement: String,
+    #[serde(default = "default_true")]
+    pub active: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
 /// Saves a user correction and its evidence. Any earlier active/tentative fix for the exact same
 /// `(entity, target_kind, target_key, field)` is marked `reverted` so at most one fix holds per field.
 pub fn save_fix(conn: &Connection, input: &FixInput) -> Result<Fix> {
@@ -254,6 +292,80 @@ pub fn revert_fix(conn: &Connection, id: &str) -> Result<bool> {
     Ok(true)
 }
 
+/// Applies a batch of corrections in one transaction under a shared `batch_id` (T104, D56).
+/// Enforces the batch safety contract: only `proven` items are applied; uncertain items are
+/// explicitly skipped and never silently written.
+pub fn apply_fix_batch(conn: &Connection, items: &[FixInput]) -> Result<BatchResult> {
+    let ts = now();
+    let batch_id = uuid::Uuid::new_v4().to_string();
+    let tx = conn.unchecked_transaction()?;
+    let mut applied = Vec::new();
+    let mut skipped = 0usize;
+
+    for input in items {
+        if input.certainty != "proven" || input.new_value.trim().is_empty() {
+            skipped += 1;
+            continue;
+        }
+        let id = uuid::Uuid::new_v4().to_string();
+        let status = if input.status.is_empty() { "active" } else { input.status.as_str() };
+        tx.execute(
+            "UPDATE usr_fix SET status = 'reverted', changed = ?1
+             WHERE entity = ?2 AND target_kind = ?3 AND target_key = ?4 AND field = ?5 AND status IN ('active', 'tentative')",
+            params![ts, input.entity, input.target_kind, input.target_key, input.field],
+        )?;
+        tx.execute(
+            "INSERT INTO usr_fix (id, entity, target_kind, target_key, field, original_value, new_value, certainty, reason_kind, reason_text, status, rule_id, batch_id, created, changed)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?14)",
+            params![
+                id,
+                input.entity,
+                input.target_kind,
+                input.target_key,
+                input.field,
+                input.original_value,
+                input.new_value,
+                input.certainty,
+                input.reason_kind,
+                input.reason_text,
+                status,
+                input.rule_id,
+                batch_id,
+                ts,
+            ],
+        )?;
+        let mut evidence = Vec::with_capacity(input.evidence.len());
+        for ev in &input.evidence {
+            let eid = uuid::Uuid::new_v4().to_string();
+            tx.execute(
+                "INSERT INTO usr_fix_evidence (id, fix, kind, ref_id, label) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![eid, id, ev.kind, ev.ref_id, ev.label],
+            )?;
+            evidence.push(Evidence { id: eid, kind: ev.kind.clone(), ref_id: ev.ref_id.clone(), label: ev.label.clone() });
+        }
+        applied.push(Fix {
+            id,
+            entity: input.entity.clone(),
+            target_kind: input.target_kind.clone(),
+            target_key: input.target_key.clone(),
+            field: input.field.clone(),
+            original_value: input.original_value.clone(),
+            new_value: input.new_value.clone(),
+            certainty: input.certainty.clone(),
+            reason_kind: input.reason_kind.clone(),
+            reason_text: input.reason_text.clone(),
+            status: status.to_owned(),
+            rule_id: input.rule_id.clone(),
+            batch_id: Some(batch_id.clone()),
+            created: ts,
+            changed: ts,
+            evidence,
+        });
+    }
+    tx.commit()?;
+    Ok(BatchResult { batch_id, applied, skipped })
+}
+
 /// Reverts every active/tentative correction belonging to `batch_id` in one transaction.
 pub fn revert_batch(conn: &Connection, batch_id: &str) -> Result<usize> {
     let ts = now();
@@ -262,6 +374,66 @@ pub fn revert_batch(conn: &Connection, batch_id: &str) -> Result<usize> {
         params![ts, batch_id],
     )?;
     Ok(n)
+}
+
+/// Lists all reusable project rules (`usr_rule`), newest first (T104).
+pub fn list_rules(conn: &Connection) -> Result<Vec<Rule>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, area, kind, pattern, replacement, active, created, changed
+         FROM usr_rule ORDER BY created DESC, rowid DESC",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(Rule {
+            id: r.get(0)?,
+            area: r.get(1)?,
+            kind: r.get(2)?,
+            pattern: r.get(3)?,
+            replacement: r.get(4)?,
+            active: r.get::<_, i64>(5)? != 0,
+            created: r.get(6)?,
+            changed: r.get(7)?,
+        })
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+/// Creates a reusable project rule (`usr_rule`, T104).
+pub fn save_rule(conn: &Connection, input: &RuleInput) -> Result<Rule> {
+    let ts = now();
+    let id = uuid::Uuid::new_v4().to_string();
+    conn.execute(
+        "INSERT INTO usr_rule (id, area, kind, pattern, replacement, active, created, changed)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
+        params![id, input.area, input.kind, input.pattern, input.replacement, if input.active { 1 } else { 0 }, ts],
+    )?;
+    Ok(Rule {
+        id,
+        area: input.area.clone(),
+        kind: input.kind.clone(),
+        pattern: input.pattern.clone(),
+        replacement: input.replacement.clone(),
+        active: input.active,
+        created: ts,
+        changed: ts,
+    })
+}
+
+/// Switches a project rule on or off (`usr_rule.active`).
+pub fn toggle_rule(conn: &Connection, id: &str, active: bool) -> Result<bool> {
+    let ts = now();
+    Ok(conn.execute(
+        "UPDATE usr_rule SET active = ?1, changed = ?2 WHERE id = ?3",
+        params![if active { 1 } else { 0 }, ts, id],
+    )? > 0)
+}
+
+/// Deletes a project rule (`usr_rule`).
+pub fn delete_rule(conn: &Connection, id: &str) -> Result<bool> {
+    Ok(conn.execute("DELETE FROM usr_rule WHERE id = ?1", [id])? > 0)
 }
 
 /// Records an existing `usr_place` decision (`same_as` or `location`) in `usr_fix` so place actions
@@ -502,5 +674,53 @@ mod tests {
         })
         .unwrap();
         assert_eq!(rep, ReimportReport { still_active: 1, resolved: 1, conflicts: 2 });
+    }
+
+    #[test]
+    fn apply_fix_batch_applies_proven_only_and_reverts_together() {
+        let c = db::memory().unwrap();
+        seed_entity(&c, "pl1", "place");
+        seed_entity(&c, "pl2", "place");
+        seed_entity(&c, "pl3", "place");
+        let mut uncertain = sample_fix("pl3", "corrected", "Alt", "Neu", None);
+        uncertain.certainty = "guess".into();
+        let res = apply_fix_batch(
+            &c,
+            &[
+                sample_fix("pl1", "corrected", "A", "A-Std", None),
+                sample_fix("pl2", "corrected", "B", "B-Std", None),
+                uncertain,
+            ],
+        )
+        .unwrap();
+        assert_eq!(res.applied.len(), 2);
+        assert_eq!(res.skipped, 1);
+        assert!(res.applied.iter().all(|f| f.batch_id.as_deref() == Some(res.batch_id.as_str())));
+        assert_eq!(list_fixes(&c, true).unwrap().len(), 2);
+
+        let reverted = revert_batch(&c, &res.batch_id).unwrap();
+        assert_eq!(reverted, 2);
+        assert!(list_fixes(&c, true).unwrap().is_empty());
+    }
+
+    #[test]
+    fn project_rules_round_trip() {
+        let c = db::memory().unwrap();
+        let r = save_rule(
+            &c,
+            &RuleInput {
+                area: "places".into(),
+                kind: "replace".into(),
+                pattern: "Allemagne".into(),
+                replacement: "Deutschland".into(),
+                active: true,
+            },
+        )
+        .unwrap();
+        assert_eq!(list_rules(&c).unwrap().len(), 1);
+        assert!(toggle_rule(&c, &r.id, false).unwrap());
+        assert!(!list_rules(&c).unwrap()[0].active);
+        assert!(delete_rule(&c, &r.id).unwrap());
+        assert!(list_rules(&c).unwrap().is_empty());
     }
 }

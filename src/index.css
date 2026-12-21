@@ -1359,3 +1359,15 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .ps-anach { margin-top: 10px; display: flex; flex-direction: column; gap: 4px }
 .ps-anach-row { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sx-warn) }
 .cns-chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sx-ink); cursor: pointer }
+.cns-chkcol { width: 32px; text-align: center }
+.cns-chkcol input { accent-color: var(--sx-accent); cursor: pointer }
+.cns-chkcol input:disabled { opacity: .35; cursor: not-allowed }
+.cns-batchbar { flex: none; padding: 7px 14px; border-bottom: 1px solid var(--kd-line); background: var(--sx-accent-soft); display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px }
+.cns-bprev { max-height: 280px; overflow: auto; border: 1px solid var(--kd-line); border-radius: 7px; padding: 4px 10px; display: flex; flex-direction: column }
+.cns-bprev-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--kd-line); font-size: 13px }
+.cns-bprev-row:last-child { border-bottom: 0 }
+.cns-rform { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.cns-rform .field { flex: 1; min-width: 170px }
+.cns-rlist { display: flex; flex-direction: column; gap: 6px }
+.cns-ritem { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 9px 12px; border: 1px solid var(--kd-line); border-radius: 7px; background: var(--sx-raised) }
+.cns-ritem.off { opacity: .55 }

@@ -9,7 +9,7 @@ import type { MediaList, ProjectInfo } from "./backend";
 import type { MediaSort } from "./views/mediaGroups";
 
 export type View = "dash" | "trend" | "people" | "media" | "stats" | "map" | "compare" | "graph" | "tree" | "review" | "consolidate" | "notes";
-export type ConsolidateTab = "places" | "log" | "output";
+export type ConsolidateTab = "places" | "rules" | "log" | "output";
 // Map and tree stand next to each other: both fill the window as a canvas with floating controls
 // Over time stands next to the overview: what changed is the first thing worth seeing (T77)
 export const VIEWS: View[] = ["dash", "trend", "people", "media", "stats", "compare", "graph", "map", "tree", "review", "consolidate", "notes"];

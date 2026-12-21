@@ -332,8 +332,33 @@ fn revert_fix(app: State<'_, App>, id: String) -> Result<bool, String> {
 }
 
 #[tauri::command]
+fn apply_fix_batch(app: State<'_, App>, items: Vec<fixes::FixInput>) -> Result<fixes::BatchResult, String> {
+    fixes::apply_fix_batch(&database(&app)?, &items).map_err(err)
+}
+
+#[tauri::command]
 fn revert_fix_batch(app: State<'_, App>, batch_id: String) -> Result<usize, String> {
     fixes::revert_batch(&database(&app)?, &batch_id).map_err(err)
+}
+
+#[tauri::command]
+fn list_rules(app: State<'_, App>) -> Result<Vec<fixes::Rule>, String> {
+    fixes::list_rules(&database(&app)?).map_err(err)
+}
+
+#[tauri::command]
+fn save_rule(app: State<'_, App>, input: fixes::RuleInput) -> Result<fixes::Rule, String> {
+    fixes::save_rule(&database(&app)?, &input).map_err(err)
+}
+
+#[tauri::command]
+fn toggle_rule(app: State<'_, App>, id: String, active: bool) -> Result<bool, String> {
+    fixes::toggle_rule(&database(&app)?, &id, active).map_err(err)
+}
+
+#[tauri::command]
+fn delete_rule(app: State<'_, App>, id: String) -> Result<bool, String> {
+    fixes::delete_rule(&database(&app)?, &id).map_err(err)
 }
 
 #[tauri::command]
@@ -667,8 +692,13 @@ pub fn run() {
             set_place_location,
             list_fixes,
             save_fix,
+            apply_fix_batch,
             revert_fix,
             revert_fix_batch,
+            list_rules,
+            save_rule,
+            toggle_rule,
+            delete_rule,
             list_review_states,
             set_review_state,
             clear_review_state,

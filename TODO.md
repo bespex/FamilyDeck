@@ -54,13 +54,6 @@
   - Fertig, wenn: Ursache gemessen und ein Weg mit dem Nutzer entschieden ist.
 
 ### Prüfen und Korrigieren
-- [ ] T104 Halbautomatische Korrekturen, Projektregeln und Stapeländerungen (P5c)
-  - Voraussetzung: T71, T72.
-  - Konzept steht in `docs/pruefen-konsolidieren.md` (D56): Checkboxen in der Tabellen-Werkbank von „Konsolidieren“ nur für **belegte** Vorschläge; kontextuelle Stapel-Leiste → Stapelvorschau-Dialog (Fälle, Ereignisse, Personen, Alt → Neu, explizit ausgeschlossene unsichere Fälle, gemeinsames Rückgängigmachen über `batch_id`); wiederverwendbare Projektregeln (`usr_rule`) mit Vorschau.
-  - [ ] Stapel-Auswahl und Stapelvorschau-Dialog in der Tabellen-Werkbank (`src/views/Consolidate.tsx`)
-  - [ ] Kern-Befehl `apply_fix_batch` + `revert_fix_batch` (`crates/familydeck-core/src/fixes.rs`)
-  - [ ] Projektregeln (`usr_rule`) anlegen, an-/abschalten, Treffervorschau
-  - Fertig, wenn: belegte Ortsfälle sich gesammelt mit Vorschau anwenden und über das Protokoll gemeinsam zurücknehmen lassen; unsichere Fälle bleiben explizit ausgeschlossen.
 - [ ] T105 Berichtigte Daten zurück in Zielsysteme (Ancestry, RootsMagic und andere) (P6)
   - Voraussetzung: T71, T72 (stabile Berichtigungen).
   - Stand Recherche 2026-12-20 (`docs/pruefen-konsolidieren.md` Abschnitt 16): kein Zielprogramm bietet sicheres Feld-für-Feld-Update über GEDCOM-XREF.
@@ -128,7 +121,7 @@
   - Siehe: docs/ungewoehnliche-daten.md Abschnitt 6
 
 ### Prüfen und Korrigieren
-<!-- Reihenfolge nach D56: P1–P4, P5a–b & T70 erledigt · offen: P5c (T104) → P6 (T105) -->
+<!-- Reihenfolge nach D56: P1–P5 & T70 erledigt · offen: P6 (T105) -->
 
 - [ ] T81 Räume korrigieren (R4)
   - Voraussetzung: T71 (gemeinsame Datenhaltung `usr_*` und Protokoll nach D56).

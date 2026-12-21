@@ -174,6 +174,56 @@ export async function revertUserBatch(batchId: string) {
   }
 }
 
+/** Applies a confirmed batch of proven corrections under one `batchId` with one-click Undo (T104, D56). */
+export async function applyUserBatch(items: be.FixInput[]): Promise<be.BatchResult | null> {
+  try {
+    const res = await be.applyFixBatch(items);
+    await refreshFixes(true);
+    toast(
+      res.skipped > 0
+        ? t("{n} applied, {s} skipped", { n: res.applied.length, s: res.skipped })
+        : t("{n} corrections applied", { n: res.applied.length }),
+      res.applied.length > 0 ? () => void revertUserBatch(res.batchId) : undefined,
+    );
+    return res;
+  } catch (e) {
+    toast(tError(String(e)));
+    return null;
+  }
+}
+
+/** Creates a reusable project rule (`usr_rule`, T104). */
+export async function addProjectRule(input: be.ProjectRuleInput): Promise<be.ProjectRule | null> {
+  try {
+    const created = await be.saveRule(input);
+    update((s) => ({ rev: s.rev + 1 }));
+    toast(t("Rule saved"));
+    return created;
+  } catch (e) {
+    toast(tError(String(e)));
+    return null;
+  }
+}
+
+export async function setProjectRuleActive(id: string, active: boolean) {
+  try {
+    await be.toggleRule(id, active);
+    update((s) => ({ rev: s.rev + 1 }));
+  } catch (e) {
+    toast(tError(String(e)));
+  }
+}
+
+export async function removeProjectRule(id: string) {
+  try {
+    await be.deleteRule(id);
+    update((s) => ({ rev: s.rev + 1 }));
+    toast(t("Rule deleted"));
+  } catch (e) {
+    toast(tError(String(e)));
+  }
+}
+
 /** Marks a review finding as cleared or deferred (`usr_review_state`, T114) without altering data. */
 export async function markFinding(item: ReviewItem, state: "cleared" | "deferred", note = "") {
   try {
