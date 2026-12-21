@@ -1820,4 +1820,5 @@ export const de: Record<string, string> = {
   "Preview batch …": "Stapel prüfen …",
   "Delete rule": "Regel löschen",
   "Apply rule: {from} → {to}": "Regel anwenden: {from} → {to}",
+  "{n} events": "{n} Ereignisse",
 };
