@@ -1656,7 +1656,8 @@ export const de: Record<string, string> = {
   "Keep separate from the candidates above": "Von den obigen Kandidaten getrennt halten",
   "Save assignment": "Zuordnung speichern",
   "Choose location": "Lage wählen",
-  "Your choice is saved in the project (usr_place) and updates the map immediately.": "Deine Wahl wird im Projekt gespeichert (usr_place) und aktualisiert die Karte sofort.",
+  "Sets only the map position (usr_place) and updates the map; the place name stays unchanged.": "Setzt nur die Kartenposition (usr_place) und aktualisiert die Karte; der Ortsname bleibt unverändert.",
+  "in {where}": "in {where}",
   "Save location": "Lage speichern",
   "Show in People": "In „Personen“ zeigen",
   // Reading switch (P2, T71)

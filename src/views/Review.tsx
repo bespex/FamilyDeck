@@ -1134,18 +1134,21 @@ function HitDetail({
 
           <div className="sec">
             <h4 className="cap">{t("Choose location")}</h4>
-            <p className="sec-note">{t("Your choice is saved in the project (usr_place) and updates the map immediately.")}</p>
+            <p className="sec-note">{t("Sets only the map position (usr_place) and updates the map; the place name stays unchanged.")}</p>
             <div className="rev-choices">
               {(hit.place.options ?? []).map((o, i) => {
                 const key = String(o.gn);
                 const coord = `${Math.abs(o.lat).toFixed(3)}° ${o.lat >= 0 ? "N" : "S"}, ${Math.abs(o.lon).toFixed(3)}° ${o.lon >= 0 ? "E" : "W"}`;
                 const osm = mapServiceItems([o.lon, o.lat])[0];
-                const title = o.within.length ? o.within.join(", ") : coord;
+                const within = o.within.length ? o.within.join(", ") : "";
                 return (
                   <label key={key} className={`rev-choice ${choice === key ? "picked" : ""}`}>
                     <input type="radio" name="unsure" checked={choice === key} onChange={() => setChoice(key)} />
                     <span>
-                      <b>{title}</b>
+                      <b>
+                        {hit.place.name}
+                        {within ? <span className="unc"> · {t("in {where}", { where: within })}</span> : ""}
+                      </b>
                       <small className="rev-opt-meta">
                         <span>{coord}</span>
                         {osm && (
