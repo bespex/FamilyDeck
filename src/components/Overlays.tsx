@@ -23,6 +23,16 @@ import { DecideDlg, WindowDlg } from "./TimeWindow";
 
 export function Dlg({ title, wide, className, head, children, foot, onClose }: { title: string; wide?: boolean; className?: string; head?: React.ReactNode; children: React.ReactNode; foot?: React.ReactNode; onClose?: () => void }) {
   const close = onClose ?? (() => update({ dialog: null, ask: null }));
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      close();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [close]);
   return (
     <div className="veil" onClick={close}>
       <section className={`dlg ${wide ? "wide" : ""} ${className ?? ""}`} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
