@@ -1346,6 +1346,15 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .cns-acts { display: inline-flex; gap: 6px }
 .cns-out { flex: 1; overflow: auto; padding: 20px 26px 32px }
 .cns-out-inner { max-width: 680px; display: flex; flex-direction: column; gap: 14px }
+.cns-out-wide { max-width: 860px; display: flex; flex-direction: column; gap: 16px }
+.out-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap }
+.out-head h2 { margin: 0 0 4px; font-size: 19px; font-weight: 650 }
+.out-head .rev-lead { margin: 0; max-width: 580px }
+.out-optbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 14px; border-radius: 8px; background: var(--sx-panel); border: 1px solid var(--kd-line) }
+.out-opt { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px }
+.out-phead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px }
+.out-code { margin: 0; padding: 14px 16px; border: 1px solid var(--kd-line); border-radius: 8px; background: var(--sx-raised); font: 12px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; white-space: pre-wrap; word-break: break-word; overflow: auto; max-height: 58vh; color: var(--sx-ink) }
+.out-balance { display: flex; flex-direction: column; gap: 14px }
 .cns-out-inner h2 { margin: 0; font-size: 19px; font-weight: 650 }
 .ps-edit { display: flex; flex-direction: column; gap: 4px; margin-top: 10px }
 .ps-edit label { font-size: 12px; color: var(--sx-ink-3) }

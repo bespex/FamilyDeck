@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWorklist, worklistToCsv, worklistToMarkdown } from "./worklist";
+import { buildWorklist, protocolToJson, protocolToMarkdown, worklistToCsv, worklistToHtml, worklistToMarkdown } from "./worklist";
 import type { Fix } from "./backend";
 import type { Data } from "./data";
 
@@ -49,10 +49,21 @@ describe("local worklist export (P6, T105)", () => {
     const csv = worklistToCsv(rows);
     expect(csv).toContain("Musterdorf");
     expect(csv).toContain('"Musterdorf, Deutschland"');
-    expect(csv).toContain("done,person,Johann Beispiel");
+    expect(csv).toContain("done,person,Johann Beispiel,@I1@");
 
     const md = worklistToMarkdown(rows, "Test");
     expect(md).toContain("- [ ] **Musterdorf**");
     expect(md).toContain("- [x] **Johann Beispiel**");
+
+    const html = worklistToHtml(rows, "Test");
+    expect(html).toContain("Musterdorf, Deutschland");
+    expect(html).toContain("☑");
+
+    const protMd = protocolToMarkdown({ projectName: "Test", fixes, states: [], rules: [], d: miniData, includeReverted: true });
+    expect(protMd).toContain("Aktive Berichtigungen:** 2");
+    expect(protMd).toContain("Zurückgenommene Berichtigungen");
+
+    const protJson = JSON.parse(protocolToJson({ projectName: "Test", fixes, states: [], rules: [], d: miniData }));
+    expect(protJson.fixes.length).toBe(2);
   });
 });

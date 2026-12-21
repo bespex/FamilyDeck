@@ -1,8 +1,7 @@
-// Local worklist generator for target programs (Ancestry, RootsMagic, etc.) that do not support
-// safe field-by-field GEDCOM-XREF updates (T105, D56, docs/pruefen-konsolidieren.md §11 & §16).
-// Pure & 100% local: no personal data ever leave the computer.
+// Local worklist & research protocol generators for "Consolidate › Output" (T105, D56,
+// docs/pruefen-konsolidieren.md §11 & §16). Pure & 100% local: no personal data leave the computer.
 
-import type { Fix } from "./backend";
+import type { Fix, ProjectRule, ReviewState } from "./backend";
 import type { Data } from "./data";
 import { nm } from "./select";
 
@@ -10,12 +9,30 @@ export interface WorklistRow {
   id: string;
   group: "place" | "person";
   target: string;
+  xref: string;
   field: string;
   from: string;
   to: string;
   certainty: string;
   reason: string;
   adopted: boolean;
+}
+
+function resolveTarget(f: Fix, d: Pick<Data, "PI" | "FI" | "PLACES">): { group: "place" | "person"; target: string; xref: string } {
+  const isPlace = f.targetKind === "place" || f.targetKind === "place_text";
+  if (isPlace) {
+    return { group: "place", target: d.PLACES[f.entity]?.name ?? f.entity, xref: "PLAC" };
+  }
+  if (d.PI[f.entity]) {
+    const p = d.PI[f.entity];
+    return { group: "person", target: nm(p), xref: p.xref };
+  }
+  if (d.FI[f.entity]) {
+    const fam = d.FI[f.entity];
+    const names = [fam.h, fam.w].map((id) => (id && d.PI[id] ? nm(d.PI[id]) : null)).filter(Boolean);
+    return { group: "person", target: names.join(" & ") || f.entity, xref: fam.id };
+  }
+  return { group: "person", target: f.entity, xref: f.entity };
 }
 
 /** Builds worklist rows from active/resolved `usr_fix` decisions, ordered by `groupBy`. */
@@ -28,19 +45,12 @@ export function buildWorklist(
   const rows: WorklistRow[] = [];
   for (const f of fixes) {
     if (f.status !== "active" && f.status !== "resolved") continue;
-    const isPlace = f.targetKind === "place" || f.targetKind === "place_text";
-    let target = f.entity;
-    if (isPlace) target = d.PLACES[f.entity]?.name ?? f.entity;
-    else if (d.PI[f.entity]) target = nm(d.PI[f.entity]);
-    else if (d.FI[f.entity]) {
-      const fam = d.FI[f.entity];
-      const names = [fam.h, fam.w].map((id) => (id && d.PI[id] ? nm(d.PI[id]) : null)).filter(Boolean);
-      target = names.join(" & ") || f.entity;
-    }
+    const { group, target, xref } = resolveTarget(f, d);
     rows.push({
       id: f.id,
-      group: isPlace ? "place" : "person",
+      group,
       target,
+      xref,
       field: f.targetKey ? `${f.targetKey}.${f.field}` : f.field,
       from: f.originalValue,
       to: f.newValue,
@@ -63,24 +73,141 @@ function csvCell(v: string): string {
 
 /** Renders the local worklist as RFC-4180 CSV (UTF-8 with BOM for Excel compatibility). */
 export function worklistToCsv(rows: WorklistRow[]): string {
-  const head = ["Status", "Kind", "Target", "Field", "In file", "Corrected", "Certainty", "Reason"];
+  const head = ["Status", "Kind", "Target", "Reference", "Field", "In file", "Corrected", "Certainty", "Reason"];
   const lines = [head.map(csvCell).join(",")];
   for (const r of rows) {
     lines.push(
-      [r.adopted ? "done" : "open", r.group, r.target, r.field, r.from, r.to, r.certainty, r.reason].map(csvCell).join(","),
+      [r.adopted ? "done" : "open", r.group, r.target, r.xref, r.field, r.from, r.to, r.certainty, r.reason].map(csvCell).join(","),
     );
   }
   return "\uFEFF" + lines.join("\r\n") + "\r\n";
 }
 
-/** Renders the local worklist as a checkable Markdown task list. */
-export function worklistToMarkdown(rows: WorklistRow[], projectName: string): string {
+/** Renders the local worklist as a checkable Markdown task list, grouped by Places and People. */
+export function worklistToMarkdown(rows: WorklistRow[], projectName: string, includeMeta = true): string {
   const out = [`# ${projectName} – Arbeitsliste / Worklist`, ""];
-  for (const r of rows) {
-    const box = r.adopted ? "[x]" : "[ ]";
-    const diff = r.from ? `\`${r.from}\` → **${r.to}**` : `**${r.to}**`;
-    const meta = [r.field, r.certainty, r.reason].filter(Boolean).join(" · ");
-    out.push(`- ${box} **${r.target}** — ${diff} _(${meta})_`);
+  const places = rows.filter((r) => r.group === "place");
+  const people = rows.filter((r) => r.group === "person");
+  const firstIsPlace = rows[0]?.group !== "person";
+  const sections: [string, WorklistRow[]][] = firstIsPlace
+    ? [["## Orte / Places", places], ["## Personen & Ereignisse / People", people]]
+    : [["## Personen & Ereignisse / People", people], ["## Orte / Places", places]];
+
+  for (const [heading, list] of sections) {
+    if (!list.length) continue;
+    out.push(heading, "");
+    for (const r of list) {
+      const box = r.adopted ? "[x]" : "[ ]";
+      const diff = r.from ? `\`${r.from}\` → **${r.to}**` : `**${r.to}**`;
+      const meta = [r.xref, r.field, r.certainty, r.reason].filter(Boolean).join(" · ");
+      out.push(`- ${box} **${r.target}** — ${diff}${includeMeta && meta ? ` _(${meta})_` : ""}`);
+    }
+    out.push("");
   }
-  return out.join("\n") + "\n";
+  return out.join("\n");
+}
+
+function escHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** Renders a clean, self-contained printable offline HTML checklist. */
+export function worklistToHtml(rows: WorklistRow[], projectName: string): string {
+  const body = rows
+    .map(
+      (r) => `<tr>
+        <td>${r.adopted ? "☑" : "☐"}</td>
+        <td><b>${escHtml(r.target)}</b><br><small>${escHtml(r.xref)} · ${escHtml(r.field)}</small></td>
+        <td>${escHtml(r.from)}</td>
+        <td><b>${escHtml(r.to)}</b></td>
+        <td>${escHtml(r.certainty)}<br><small>${escHtml(r.reason)}</small></td>
+      </tr>`,
+    )
+    .join("\n");
+  return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>${escHtml(projectName)} – Arbeitsliste</title>
+<style>body{font:13px/1.45 system-ui,sans-serif;margin:28px;color:#222}h1{font-size:18px;margin:0 0 12px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 9px;border-bottom:1px solid #ddd;vertical-align:top}th{font-size:11px;text-transform:uppercase;color:#666}small{color:#666}@media print{body{margin:12mm}}</style>
+</head><body><h1>${escHtml(projectName)} – Arbeitsliste (${rows.length})</h1>
+<table><thead><tr><th></th><th>Ziel</th><th>In der Datei</th><th>Berichtigt</th><th>Begründung</th></tr></thead><tbody>${body}</tbody></table></body></html>`;
+}
+
+export interface ProtocolInput {
+  projectName: string;
+  fixes: Fix[];
+  states: ReviewState[];
+  rules: ProjectRule[];
+  d: Pick<Data, "PI" | "FI" | "PLACES">;
+  includeReverted?: boolean;
+  includeStates?: boolean;
+  includeRules?: boolean;
+}
+
+/** Renders a full, auditable research & consolidation protocol in Markdown (D56). */
+export function protocolToMarkdown(input: ProtocolInput): string {
+  const { projectName, fixes, states, rules, d, includeReverted = false, includeStates = true, includeRules = true } = input;
+  const active = fixes.filter((f) => f.status !== "reverted");
+  const reverted = fixes.filter((f) => f.status === "reverted");
+  const out = [
+    `# ${projectName} – Konsolidierungs- & Forschungsprotokoll`,
+    `_Erzeugt aus FamilyDeck · Originaldatei unverändert (D2)_`,
+    "",
+    "## Zusammenfassung",
+    `- **Aktive Berichtigungen:** ${active.length}`,
+    ...(includeStates ? [`- **Prüfentscheidungen:** ${states.length} (${states.filter((s) => s.state === "cleared").length} geklärt, ${states.filter((s) => s.state === "deferred").length} später)`] : []),
+    ...(includeRules ? [`- **Projektregeln:** ${rules.filter((r) => r.active).length} aktiv (${rules.length} gesamt)`] : []),
+    "",
+  ];
+
+  if (active.length) {
+    out.push("## Berichtigungen", "");
+    active.forEach((f, i) => {
+      const { target, xref } = resolveTarget(f, d);
+      const diff = f.originalValue ? `\`${f.originalValue}\` → **${f.newValue}**` : `**${f.newValue}**`;
+      const meta = [xref, f.field, f.certainty, f.reasonText || f.reasonKind, f.status !== "active" ? f.status : ""].filter(Boolean).join(" · ");
+      out.push(`${i + 1}. **${target}** — ${diff} _(${meta})_`);
+    });
+    out.push("");
+  }
+
+  if (includeStates && states.length) {
+    out.push("## Prüfentscheidungen (ohne Datenänderung)", "");
+    for (const st of states) {
+      out.push(`- **${st.ruleId}** (${st.state}) · \`${st.findingKey}\`${st.note ? ` — ${st.note}` : ""}`);
+    }
+    out.push("");
+  }
+
+  if (includeRules && rules.length) {
+    out.push("## Projektregeln", "");
+    for (const r of rules) {
+      out.push(`- ${r.active ? "[aktiv]" : "[inaktiv]"} \`${r.pattern}\` → \`${r.replacement}\` (${r.area})`);
+    }
+    out.push("");
+  }
+
+  if (includeReverted && reverted.length) {
+    out.push("## Zurückgenommene Berichtigungen", "");
+    for (const f of reverted) {
+      const { target } = resolveTarget(f, d);
+      out.push(`- _${target} · ${f.field}: \`${f.originalValue}\` → \`${f.newValue}\` (zurückgenommen)_`);
+    }
+    out.push("");
+  }
+
+  return out.join("\n");
+}
+
+/** Renders the full protocol as a structured JSON package for archiving or transfer. */
+export function protocolToJson(input: ProtocolInput): string {
+  const { projectName, fixes, states, rules, includeReverted = false, includeStates = true, includeRules = true } = input;
+  return JSON.stringify(
+    {
+      project: projectName,
+      exportedAt: new Date().toISOString(),
+      fixes: includeReverted ? fixes : fixes.filter((f) => f.status !== "reverted"),
+      ...(includeStates ? { reviewStates: states } : {}),
+      ...(includeRules ? { rules } : {}),
+    },
+    null,
+    2,
+  );
 }

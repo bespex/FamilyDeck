@@ -9,7 +9,7 @@ import type { MediaList, ProjectInfo } from "./backend";
 import type { MediaSort } from "./views/mediaGroups";
 
 export type View = "dash" | "trend" | "people" | "media" | "stats" | "map" | "compare" | "graph" | "tree" | "review" | "consolidate" | "notes";
-export type ConsolidateTab = "places" | "names" | "dates" | "duplicates" | "rules" | "log" | "output";
+export type ConsolidateTab = "places" | "names" | "dates" | "duplicates" | "rules" | "log" | "out-worklist" | "out-gedcom" | "out-protocol";
 export interface NavStep {
   view: View;
   /** Previous selection when the jump also changed the filter (e.g. "Show in People"). */

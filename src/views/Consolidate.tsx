@@ -8,16 +8,15 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Combine,
   Copy,
-  Download,
   FileOutput,
-  FolderOpen,
+  FileText,
   HelpCircle,
   History,
   MapPin,
   MapPinOff,
-  Minus,
   Plus,
   SlidersHorizontal,
   Trash2,
@@ -27,27 +26,19 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { addProjectRule, applyUserBatch, removeProjectRule, reopenFinding, revertUserBatch, revertUserFix, savePlaceRule, setProjectRuleActive } from "../actions";
-import { exportPlan, exportWrite, listFixes, listReviewStates, listRules, pickSaveGedcom, projectValues, reveal, setProjectValue, type ExportOptions, type ExportPlan, type Fix, type FixInput, type ProjectRule, type ReviewState } from "../backend";
+import { listFixes, listReviewStates, listRules, type Fix, type FixInput, type ProjectRule, type ReviewState } from "../backend";
 import { fmt } from "../components/Frame";
 import { Dlg } from "../components/Overlays";
 import { PlaceModeSwitch } from "../components/Selection";
 import { data, dataRev, type Place } from "../data";
-import { t, tError } from "../i18n";
+import { t } from "../i18n";
 import { lonLat } from "../map/project";
 import { formatPlace, type PlaceBelonging, type PlaceLanguage, type PlaceLevelKey, type PlacePrefixMode, type PlaceRule } from "../placeRule";
 import { paginate, REVIEW_PAGE_SIZE } from "../review";
 import { narrows, nm, openPerson, openPlace, selected } from "../select";
-import { toast, update, useApp, type ConsolidateTab } from "../store";
-import { buildWorklist, worklistToCsv, worklistToMarkdown } from "../worklist";
+import { update, useApp, type ConsolidateTab } from "../store";
 import { DatesPane, DuplicatesPane, NamesPane } from "./ConsolidateAreas";
-
-/** What a later copy will carry, once P6 (T105) is built. */
-const LATER = [
-  "Corrections made by hand (E10)",
-  "One spelling for each place, after the place rule of the project (E10)",
-  "Levels the text leaves out: district, province, state (E10)",
-  "The form as handed down, as a note at the event (E10)",
-];
+import { GedcomOutputPane, ProtocolOutputPane, WorklistOutputPane } from "./ConsolidateOutput";
 
 /** DeckHead tools for Consolidate: reading switch + inline D51 selection scope toggle. */
 export function ConsolidateTools() {
@@ -239,10 +230,28 @@ export function Consolidate() {
             <span>{t("Log")}</span>
             <span className="cns-ncnt">{fmt(activeDecisions)}</span>
           </button>
-          <button className={`cns-ni ${tab === "output" ? "on" : ""}`} onClick={() => setTab("output")}>
-            <FileOutput size={14} />
-            <span>{t("Output")}</span>
+        </div>
+
+        <div className="cns-ngrp">
+          <div className="cns-nhd">{t("Output")}</div>
+          <button className={`cns-ni ${tab === "out-worklist" ? "on" : ""}`} onClick={() => setTab("out-worklist")}>
+            <ClipboardList size={14} />
+            <span>{t("Work list")}</span>
+            <span className="cns-ncnt">{fmt(allFixes.filter((f) => f.status === "active").length)}</span>
           </button>
+          <button className={`cns-ni ${tab === "out-gedcom" ? "on" : ""}`} onClick={() => setTab("out-gedcom")}>
+            <Combine size={14} />
+            <span>{t("GEDCOM copy")}</span>
+          </button>
+          <button className={`cns-ni ${tab === "out-protocol" ? "on" : ""}`} onClick={() => setTab("out-protocol")}>
+            <FileText size={14} />
+            <span>{t("Protocol export")}</span>
+          </button>
+          <div className="cns-ni plan" data-plan={t("Work the corrections into the project's file, with preview, backup and re-import (later)")}>
+            <FileOutput size={14} />
+            <span>{t("Into the project's file")}</span>
+            <span className="pb">{t("later")}</span>
+          </div>
         </div>
 
         <div className="cns-nfoot">
@@ -261,7 +270,9 @@ export function Consolidate() {
         {tab === "duplicates" && <DuplicatesPane filterIds={filterIds} />}
         {tab === "rules" && <RulesPane rules={allRules} rows={placeRows} />}
         {tab === "log" && <LogPane fixes={allFixes} states={allStates} />}
-        {tab === "output" && <OutputPane fixes={allFixes} />}
+        {tab === "out-worklist" && <WorklistOutputPane fixes={allFixes} />}
+        {tab === "out-gedcom" && <GedcomOutputPane />}
+        {tab === "out-protocol" && <ProtocolOutputPane fixes={allFixes} states={allStates} rules={allRules} />}
       </section>
     </div>
   );
@@ -1046,304 +1057,3 @@ function LogPane({ fixes, states }: { fixes: Fix[]; states: ReviewState[] }) {
   );
 }
 
-function downloadText(filename: string, content: string, mime: string) {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-function OutputPane({ fixes }: { fixes: Fix[] }) {
-  const s = useApp();
-  const d = data();
-  const [legacyForm, setLegacyForm] = useState<ExportOptions["legacyForm"]>("note");
-  const [plan, setPlan] = useState<ExportPlan | null | undefined>(undefined);
-  const [written, setWritten] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [groupBy, setGroupBy] = useState<"place" | "person">("place");
-  const [adopted, setAdopted] = useState<Set<string>>(() => new Set());
-
-  useEffect(() => {
-    let live = true;
-    exportPlan({ legacyForm, includeFixes: true })
-      .then((p) => live && setPlan(p))
-      .catch((e) => {
-        if (live) setPlan(null);
-        toast(tError(String(e)));
-      });
-    return () => {
-      live = false;
-    };
-  }, [s.project?.dir, s.rev, legacyForm]);
-
-  useEffect(() => {
-    let live = true;
-    void projectValues().then((v) => {
-      if (live && Array.isArray(v.adoptedFixes)) setAdopted(new Set(v.adoptedFixes));
-    });
-    return () => {
-      live = false;
-    };
-  }, [s.project?.dir]);
-
-  const toggleAdopted = async (id: string) => {
-    const next = new Set(adopted);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setAdopted(next);
-    if (!s.demo) await setProjectValue("adoptedFixes", [...next]);
-  };
-
-  const worklist = useMemo(() => buildWorklist(fixes, d, adopted, groupBy), [fixes, d, adopted, groupBy]);
-  const doneCount = worklist.filter((r) => r.adopted).length;
-
-  const p = s.project;
-  const write = async () => {
-    if (!p) return;
-    const stem = p.gedcom.replace(/\.[^.]+$/, "");
-    const dest = await pickSaveGedcom(t("Save the corrected copy"), `${p.dir}/${stem} (${t("corrected")}).ged`);
-    if (!dest) return;
-    setBusy(true);
-    try {
-      await exportWrite(dest, { legacyForm, includeFixes: true });
-      setWritten(dest);
-      toast(t("Copy written: {path}", { path: dest }));
-    } catch (e) {
-      toast(tError(String(e)));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const hasChanges = Boolean(plan && (plan.lines || plan.fixLines || plan.charsetFrom));
-  const stem = (p?.name || "familydeck").replace(/[^a-zA-Z0-9_-]+/g, "_");
-
-  return (
-    <div className="cns-out">
-      <div className="cns-out-inner">
-        <h2>{t("Output")}</h2>
-        <p className="rev-lead">
-          {t("The project's GEDCOM file stays as it is. Target programs like Ancestry or RootsMagic do not offer safe field-by-field updates via GEDCOM-XREF: choose between a consolidated copy for a new tree and a local worklist for an existing tree (D56).")}
-        </p>
-
-        {/* Path 1: Consolidated GEDCOM copy */}
-        <div className="cons-way on">
-          <b>{t("1. Consolidated GEDCOM copy (for a new tree)")}</b>
-          <p className="unc">{t("Made from the lines of the original; carries mended place letters and active corrections. Unknown tags stay unchanged (D6).")}</p>
-
-          <div className="line" style={{ margin: "6px 0 8px", gap: 10, flexWrap: "wrap" }}>
-            <label className="cns-chk">
-              <span className="unc">{t("Original form:")}</span>
-              <select className="field" value={legacyForm} onChange={(e) => setLegacyForm(e.target.value as ExportOptions["legacyForm"])}>
-                <option value="note">{t("As a note at the event (default)")}</option>
-                <option value="none">{t("Omit original form")}</option>
-              </select>
-            </label>
-            <button className="btn pri" disabled={!plan || busy || !hasChanges} onClick={() => void write()}>
-              <Combine size={14} />
-              {t("Write the copy …")}
-            </button>
-            {written && (
-              <button className="btn" onClick={() => void reveal(written)} title={written}>
-                <FolderOpen size={14} />
-                {t("Show the copy")}
-              </button>
-            )}
-          </div>
-          {plan && !hasChanges && <div className="unc">{t("Nothing to correct yet: the copy would equal the original.")}</div>}
-          {plan === undefined && <div className="unc">{t("Working out what the copy changes …")}</div>}
-          {plan === null && <div className="unc">{s.demo ? t("The demo project has no file of its own.") : t("Not available.")}</div>}
-          {plan && <Contents plan={plan} />}
-        </div>
-
-        {/* Path 2: Local worklist for Ancestry / RootsMagic / etc. */}
-        <div className="cons-way on">
-          <b>{t("2. Local worklist (for an existing tree in Ancestry, RootsMagic, etc.)")}</b>
-          <p className="unc">
-            {t("Stays completely on your computer. Check off items once adopted in your target program; the next re-import also reconciles them automatically.")}
-          </p>
-          <div className="line" style={{ margin: "6px 0 10px", gap: 8, flexWrap: "wrap" }}>
-            <span className="seg">
-              <button className={groupBy === "place" ? "on" : ""} onClick={() => setGroupBy("place")}>
-                {t("Places first")}
-              </button>
-              <button className={groupBy === "person" ? "on" : ""} onClick={() => setGroupBy("person")}>
-                {t("People first")}
-              </button>
-            </span>
-            <button
-              className="btn"
-              disabled={!worklist.length}
-              onClick={() => downloadText(`${stem}-worklist.md`, worklistToMarkdown(worklist, p?.name ?? "FamilyDeck"), "text/markdown;charset=utf-8")}
-            >
-              <Download size={13} />
-              Markdown (.md)
-            </button>
-            <button
-              className="btn"
-              disabled={!worklist.length}
-              onClick={() => downloadText(`${stem}-worklist.csv`, worklistToCsv(worklist), "text/csv;charset=utf-8")}
-            >
-              <Download size={13} />
-              CSV (.csv)
-            </button>
-            {worklist.length > 0 && (
-              <span className="unc" style={{ marginLeft: "auto" }}>
-                {t("{d} of {n} adopted", { d: fmt(doneCount), n: fmt(worklist.length) })}
-              </span>
-            )}
-          </div>
-
-          {!worklist.length ? (
-            <div className="unc">{t("No active corrections yet. Corrections saved in Review or Consolidate appear here.")}</div>
-          ) : (
-            <div className="cns-bprev">
-              {worklist.slice(0, 100).map((r) => (
-                <label key={r.id} className="cns-bprev-row" style={{ cursor: "pointer" }}>
-                  <span className="cns-chk">
-                    <input type="checkbox" checked={r.adopted} onChange={() => void toggleAdopted(r.id)} />
-                    <span style={{ textDecoration: r.adopted ? "line-through" : undefined, opacity: r.adopted ? 0.6 : 1 }}>
-                      <b>{r.target}</b> · {r.from ? <span className="unc">{r.from} → </span> : null}
-                      <b>{r.to}</b>
-                    </span>
-                  </span>
-                  <span className="unc">{r.field}</span>
-                </label>
-              ))}
-              {worklist.length > 100 && <div className="unc">{t("and {n} more", { n: fmt(worklist.length - 100) })}</div>}
-            </div>
-          )}
-        </div>
-
-        <div className="cons-way" data-plan={t("Work the corrections into the project's file, with preview, backup and re-import (E10)")}>
-          <b>{t("Into the project's file")}</b>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** What the copy contains, exactly: each change with its numbers, omitted decisions, and what stays. */
-function Contents({ plan }: { plan: ExportPlan }) {
-  const [open, setOpen] = useState(false);
-  const [openFixes, setOpenFixes] = useState(false);
-  const [openOmitted, setOpenOmitted] = useState(false);
-  const texts = plan.changes.length;
-  const readAs = !/^Utf8/.test(plan.encoding);
-  const unchanged = Math.max(0, plan.totalLines - plan.lines - plan.fixLines - (plan.charsetFrom ? 1 : 0));
-  return (
-    <div className="cons-contents">
-      <h4>{t("The copy contains")}</h4>
-      <div className={`cons-item ${plan.fixLines ? "" : "off"}`}>
-        {plan.fixLines ? <Check size={14} /> : <Minus size={14} />}
-        <div>
-          {plan.fixLines
-            ? t("Active corrections written: {n} lines ({notes} legacy notes added).", { n: fmt(plan.fixLines), notes: fmt(plan.notesAdded) })
-            : t("No active user corrections to write into GEDCOM lines.")}
-          {plan.fixChanges.length > 0 && (
-            <>
-              {" "}
-              <span className="lnk" onClick={() => setOpenFixes(!openFixes)}>
-                {openFixes ? t("Hide the list") : t("Show the list")}
-              </span>
-              {openFixes && (
-                <div className="cons-list">
-                  {plan.fixChanges.slice(0, 200).map((c) => (
-                    <div key={`${c.from}->${c.to}`} className="kvp">
-                      <span>
-                        <span className="unc">{c.from}</span> → {c.to}
-                      </span>
-                      <span className="n">{fmt(c.lines)}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-      {plan.omitted.length > 0 && (
-        <div className="cons-item warn">
-          <Minus size={14} />
-          <div>
-            {t("Omitted from GEDCOM copy: {n} decisions (kept in the project and worklist).", { n: fmt(plan.omitted.length) })}{" "}
-            <span className="lnk" onClick={() => setOpenOmitted(!openOmitted)}>
-              {openOmitted ? t("Hide the list") : t("Show the list")}
-            </span>
-            {openOmitted && (
-              <div className="cons-list">
-                {plan.omitted.slice(0, 100).map((o) => (
-                  <div key={o.id} className="kvp">
-                    <span>
-                      <b>{o.field}</b>: {o.value} <span className="unc">({o.reason})</span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-      <div className={`cons-item ${plan.lines ? "" : "off"}`}>
-        {plan.lines ? <Check size={14} /> : <Minus size={14} />}
-        <div>
-          {plan.lines
-            ? t("Lost letters found again in place names: {texts} place names in {lines} lines.", { texts: fmt(texts), lines: fmt(plan.lines) })
-            : t("No place name with lost letters that could be found again.")}
-          {plan.lines > 0 && (
-            <>
-              {" "}
-              <span className="lnk" onClick={() => setOpen(!open)}>
-                {open ? t("Hide the list") : t("Show the list")}
-              </span>
-              {open && (
-                <div className="cons-list">
-                  {plan.changes.slice(0, 500).map((c) => (
-                    <div key={c.from} className="kvp">
-                      <span>
-                        <span className="unc">{c.from}</span> → {c.to}
-                      </span>
-                      <span className="n">{fmt(c.lines)}</span>
-                    </div>
-                  ))}
-                  {texts > 500 && <div className="unc">{t("and {n} more", { n: fmt(texts - 500) })}</div>}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-      {plan.charsetFrom && (
-        <div className="cons-item">
-          <Check size={14} />
-          <div>{t("Character set in the header: {from} becomes UTF-8, as the copy is written.", { from: plan.charsetFrom })}</div>
-        </div>
-      )}
-      {readAs && (
-        <div className="cons-item">
-          <Check size={14} />
-          <div>{t("Written as UTF-8; the original was read as {encoding}.", { encoding: plan.encoding })}</div>
-        </div>
-      )}
-      <div className="cons-item">
-        <Minus size={14} />
-        <div>{t("Unchanged: the other {n} lines, character for character, unknown tags included.", { n: fmt(unchanged) })}</div>
-      </div>
-      {(plan.placesLeft > 0 || plan.otherLeft > 0) && (
-        <div className="cons-item warn">
-          <Minus size={14} />
-          <div>{t("Still damaged: {places} lines of places and {other} other lines (names, notes) keep their \uFFFD.", { places: fmt(plan.placesLeft), other: fmt(plan.otherLeft) })}</div>
-        </div>
-      )}
-      {LATER.map((l) => (
-        <div key={l} className="cons-item" data-plan={t(l)}>
-          <Minus size={14} />
-          <div>{t(l)}</div>
-        </div>
-      ))}
-    </div>
-  );
-}
