@@ -13,13 +13,17 @@ import { useSize } from "./Charts";
 const pct = (s: Share) => (s.of ? Math.round((100 * (s.of - s.lack)) / s.of) : 0);
 
 export function Completeness({ c, compact = false }: { c: Complete; compact?: boolean }) {
-  const BAND = compact ? 16 : 30;
-  const GAP = compact ? 4 : 8;
-  const AXIS = 15;
-  const [ref, { w }] = useSize<HTMLDivElement>();
+  const [ref, { w, h: availH }] = useSize<HTMLDivElement>();
   // A mark nobody can be asked for (all may still live) has no band
   const marks = MARKS.filter((m) => c.all[m.id].of > 0);
   if (!c.steps.length) return <div className="unc">{t("No person with a year")}</div>;
+  const GAP = compact ? 5 : 8;
+  const AXIS = 16;
+  const BAND = compact && availH > 0
+    ? Math.max(16, Math.min(34, Math.floor((availH - AXIS) / Math.max(1, marks.length)) - GAP))
+    : compact
+      ? 22
+      : 30;
   const bw = w / c.steps.length;
   const h = marks.length * (BAND + GAP) + AXIS;
   // Labels at round years, as close as their text allows
@@ -40,7 +44,7 @@ export function Completeness({ c, compact = false }: { c: Complete; compact?: bo
           );
         })}
       </div>
-      <div ref={ref} style={{ height: h }}>
+      <div ref={ref} style={compact ? undefined : { height: h }}>
         {w > 0 && (
           <svg className="chart line" width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
             {marks.map((m, k) =>

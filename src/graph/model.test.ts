@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { Family, Person } from "../data";
 import { t } from "../i18n";
-import { buildAncestors, buildBloodConnectionGraph, buildDescendants, buildEgo, buildHourglass, commonAncestorInfo, commonAncestors, findPaths, lifeOverlap, relationLabel } from "./model";
+import { buildAncestors, buildBloodConnectionGraph, buildDescendants, buildEgo, buildHourglass, commonAncestorInfo, commonAncestors, findPaths, genCardScale, lifeOverlap, relationLabel } from "./model";
 
 const mkP = (id: string, sex: "M" | "F", by: number | null, dy: number | null, famc: string | null = null, fams: string[] = []): Person =>
   ({ id, xref: id, sex, given: id, sur: "Test", famc, fams, tags: [], by, bq: by == null ? "none" : "exact", dy: dy ?? undefined, dq: dy == null ? "none" : "exact", occ: "", ev: [], places: new Set(), regions: new Set(), media: 0, cites: 0 }) as unknown as Person;
@@ -99,4 +99,35 @@ test("blood connection graph puts parents to the right, children to the left, an
   expect(nodeOf("e").x).toBe(nodeOf("c").x);
   expect(nodeOf("f").x).toBeGreaterThan(nodeOf("e").x);
   expect(nodeOf("gp1").x).toBeGreaterThan(nodeOf("f").x);
+});
+
+test("genCardScale shrinks gen 5/6/7+ at 100% and holds each step while zooming out until zoom drops below it", () => {
+  // At 100% zoom: gen 1..4 = 100%, gen 5 = 85%, gen 6 = 75%, gen 7 = 65%
+  expect([0, 3, 4, 5, 6].map((g) => genCardScale(g, 1))).toEqual([1, 1, 0.85, 0.75, 0.65]);
+  // At 80% zoom: effective screen scale = zoom * localScale -> gen 1..5 at 80%, gen 6 holds 75%, gen 7 holds 65%
+  expect(0.8 * genCardScale(0, 0.8)).toBeCloseTo(0.8);
+  expect(0.8 * genCardScale(4, 0.8)).toBeCloseTo(0.8);
+  expect(0.8 * genCardScale(5, 0.8)).toBeCloseTo(0.75);
+  expect(0.8 * genCardScale(6, 0.8)).toBeCloseTo(0.65);
+  // At 60% zoom: below all thresholds, every generation shrinks together to 60%
+  for (const g of [0, 4, 5, 6]) expect(0.6 * genCardScale(g, 0.6)).toBeCloseTo(0.6);
+});
+
+test("direct ancestors from gen 5 onward use NxUr-Großvater / -mutter", () => {
+  const g5 = mkP("g5", "F", 1740, 1810, null, ["f5"]);
+  const g4 = mkP("g4", "M", 1770, 1840, "f5", ["f4"]);
+  const g3 = mkP("g3", "M", 1800, 1870, "f4", ["f3"]);
+  const g2 = mkP("g2", "M", 1830, 1900, "f3", ["f2"]);
+  const g1 = mkP("g1", "M", 1860, 1930, "f2", ["f1"]);
+  const e = mkP("e", "M", 1890, 1960, "f1", []);
+  const PI = Object.fromEntries([e, g1, g2, g3, g4, g5].map((p) => [p.id, p]));
+  const FI = {
+    f1: mkF("f1", "g1", null, ["e"]),
+    f2: mkF("f2", "g2", null, ["g1"]),
+    f3: mkF("f3", "g3", null, ["g2"]),
+    f4: mkF("f4", "g4", null, ["g3"]),
+    f5: mkF("f5", null, "g5", ["g4"]),
+  };
+  expect(relationLabel({ PI, FI }, "e", "g4")).toBe(t("2x great-grandfather"));
+  expect(relationLabel({ PI, FI }, "e", "g5")).toBe(t("{n}x great-grandmother", { n: 3 }));
 });

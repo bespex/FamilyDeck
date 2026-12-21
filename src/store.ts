@@ -342,7 +342,7 @@ let state: AppState = {
   graphMode: "ancestors",
   graphTarget: null,
   graphDownDepth: 3,
-  graphOverlap: true,
+  graphOverlap: false,
   graphKekule: false,
   start: null,
   overviewLayout: "compact",

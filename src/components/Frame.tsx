@@ -312,7 +312,7 @@ export function DeckHead({ tools }: { tools?: ReactNode }) {
       </h1>
       <div id="dtools">{tools}</div>
       <span className="sp" />
-      <SelBar />
+      {s.view !== "graph" && <SelBar />}
       <WindowChip />
       <span className="sp" />
       <span className="q">{t(VIEW_QUESTION[s.view])}</span>

@@ -124,7 +124,12 @@ function directAncestorLabel(gen: number, sex: Sex): string {
   if (gen === 2) return sex === "M" ? t("Grandfather") : sex === "F" ? t("Grandmother") : t("Grandparent");
   if (gen === 3) return sex === "M" ? t("Great-grandfather") : sex === "F" ? t("Great-grandmother") : t("Great-grandparent");
   if (gen === 4) return sex === "M" ? t("2x great-grandfather") : sex === "F" ? t("2x great-grandmother") : t("2x great-grandparent");
-  return t("Ancestor (gen. {n})", { n: gen });
+  const n = gen - 2;
+  return sex === "M"
+    ? t("{n}x great-grandfather", { n })
+    : sex === "F"
+      ? t("{n}x great-grandmother", { n })
+      : t("{n}x great-grandparent", { n });
 }
 
 function directDescendantLabel(gen: number, sex: Sex): string {
@@ -153,8 +158,29 @@ function sharedParentsCount(d: Pick<Data, "PI" | "FI">, a: string, b: string): n
   return n;
 }
 
-/** Human-readable relationship of `toId` seen from `fromId`, in the active UI language. */
+const relCache = new WeakMap<object, Map<string, Map<string, string>>>();
+
+/** Human-readable relationship of `toId` seen from `fromId`, in the active UI language.
+ *  Cached per `(d, fromId)` so repeated layout passes during zoom are O(1). */
 export function relationLabel(d: Pick<Data, "PI" | "FI">, fromId: string, toId: string): string {
+  let byFrom = relCache.get(d);
+  if (!byFrom) {
+    byFrom = new Map();
+    relCache.set(d, byFrom);
+  }
+  let byTo = byFrom.get(fromId);
+  if (!byTo) {
+    byTo = new Map();
+    byFrom.set(fromId, byTo);
+  }
+  const hit = byTo.get(toId);
+  if (hit !== undefined) return hit;
+  const val = computeRelationLabel(d, fromId, toId);
+  byTo.set(toId, val);
+  return val;
+}
+
+function computeRelationLabel(d: Pick<Data, "PI" | "FI">, fromId: string, toId: string): string {
   const to = d.PI[toId];
   if (!to || !d.PI[fromId]) return "";
   if (fromId === toId) return t("Focus person");
@@ -306,6 +332,8 @@ export interface GNode {
   y: number;
   w: number;
   h: number;
+  /** Local card scale (1 = 100%, < 1 for deeper generations). */
+  scale?: number;
   /** Role badge shown on the card (e.g. "Grandmother", "2. Wife"). */
   role?: string;
   /** Kekule number in ancestor mode (1 = focus, 2 = father, 3 = mother, ...). */
@@ -322,6 +350,8 @@ export interface GEdge {
   y1: number;
   x2: number;
   y2: number;
+  /** "h" (default): horizontal elbow (left <-> right); "v": vertical elbow (top <-> bottom). */
+  dir?: "h" | "v";
   dashed?: boolean;
   accent?: boolean;
   label?: string;
@@ -346,12 +376,39 @@ export const CARD_H = 62;
 const GAP_X = 46;
 const GAP_Y = 14;
 
-/** Ancestor pedigree layout (focus on left, generations growing right), with dead ends & implex. */
-export function buildAncestors(d: Pick<Data, "PI" | "FI">, rootId: string, depth: number): GraphLayout {
+/** Target screen scale per 0-based generation (gen 1..4 -> 100%, 5th -> 85%, 6th -> 75%, 7th+ -> 65%). */
+export function genBaseScale(gen0: number): number {
+  if (gen0 <= 3) return 1;
+  if (gen0 === 4) return 0.85;
+  if (gen0 === 5) return 0.75;
+  return 0.65;
+}
+
+/** Local card scale inside a canvas transformed by `zoom`:
+ *  - at zoom = 1: 1.0 / 0.85 / 0.75 / 0.65
+ *  - zooming out (zoom < 1): effective screen scale is `min(zoom, base)`, so deeper generations
+ *    hold their step until `zoom` drops below it, then shrink together
+ *  - zooming in (zoom > 1): scales proportionally with `zoom`. */
+export function genCardScale(gen0: number, zoom = 1): number {
+  const base = genBaseScale(gen0);
+  if (zoom >= 1) return base;
+  const eff = Math.min(zoom, base);
+  return eff / Math.max(0.05, zoom);
+}
+
+/** Ancestor pedigree layout (focus on left, generations growing right), with dead ends, implex
+ *  and progressive compact scaling from the 5th generation onward. */
+export function buildAncestors(d: Pick<Data, "PI" | "FI">, rootId: string, depth: number, zoom = 1): GraphLayout {
   const G = Math.max(2, Math.min(7, depth));
-  const rowH = CARD_H + GAP_Y;
-  const colW = CARD_W + GAP_X;
-  const H = 2 ** (G - 1) * rowH;
+  const sc = Array.from({ length: G }, (_, g) => genCardScale(g, zoom));
+  const colX: number[] = [16];
+  for (let g = 1; g < G; g++) {
+    colX.push(colX[g - 1] + CARD_W * sc[g - 1] + Math.round(GAP_X * Math.min(sc[g - 1], sc[g])));
+  }
+  let H = 0;
+  for (let g = 0; g < G; g++) {
+    H = Math.max(H, 2 ** g * (CARD_H + GAP_Y) * sc[g]);
+  }
 
   interface Slot {
     pid: string | null;
@@ -360,14 +417,15 @@ export function buildAncestors(d: Pick<Data, "PI" | "FI">, rootId: string, depth
     kekule: number;
     x: number;
     y: number;
+    scale: number;
   }
   const slots: Slot[] = [];
   const counts = new Map<string, number>();
 
   const walk = (pid: string | null, g: number, i: number, kekule: number) => {
-    const x = 16 + g * colW;
+    const x = colX[g];
     const y = ((i + 0.5) * H) / 2 ** g;
-    slots.push({ pid, g, i, kekule, x, y });
+    slots.push({ pid, g, i, kekule, x, y, scale: sc[g] });
     if (pid) counts.set(pid, (counts.get(pid) ?? 0) + 1);
     if (g < G - 1) {
       const f = pid && d.PI[pid]?.famc ? d.FI[d.PI[pid].famc!] : undefined;
@@ -389,7 +447,7 @@ export function buildAncestors(d: Pick<Data, "PI" | "FI">, rootId: string, depth
     const par = slotMap.get(`${s.g - 1}-${Math.floor(s.i / 2)}`)!;
     edges.push({
       key: `e-${s.g}-${s.i}`,
-      x1: par.x + CARD_W,
+      x1: par.x + CARD_W * par.scale,
       y1: par.y,
       x2: s.x,
       y2: s.y,
@@ -409,13 +467,16 @@ export function buildAncestors(d: Pick<Data, "PI" | "FI">, rootId: string, depth
       if (!f || !f.h || !d.PI[f.h] || !f.w || !d.PI[f.w]) deadEndSet.add(s.pid);
     }
     const imp = s.pid ? implexMap.get(s.pid) : undefined;
+    const w = CARD_W * s.scale;
+    const h = CARD_H * s.scale;
     return {
       key: `a-${s.g}-${s.i}`,
       pid: s.pid,
       x: s.x,
-      y: s.y - CARD_H / 2,
-      w: CARD_W,
-      h: CARD_H,
+      y: s.y - h / 2,
+      w,
+      h,
+      scale: s.scale,
       kekule: s.kekule,
       implex: imp,
       kind: s.g === 0 ? "focus" : s.pid == null ? "unknown" : undefined,
@@ -427,23 +488,26 @@ export function buildAncestors(d: Pick<Data, "PI" | "FI">, rootId: string, depth
   return {
     nodes,
     edges,
-    width: 32 + G * colW - GAP_X,
+    width: colX[G - 1] + CARD_W * sc[G - 1] + 16,
     height: Math.max(H + 20, CARD_H + 40),
     stats: { possible, filled, implex, deadEnds: deadEndSet.size, deadEndIds: [...deadEndSet] },
   };
 }
 
 /** Descendant tree layout (focus on left, generations growing right). */
-export function buildDescendants(d: Pick<Data, "PI" | "FI">, rootId: string, depth: number): GraphLayout {
+export function buildDescendants(d: Pick<Data, "PI" | "FI">, rootId: string, depth: number, zoom = 1): GraphLayout {
   const G = Math.max(2, Math.min(6, depth));
-  const rowH = CARD_H + GAP_Y;
-  const colW = CARD_W + GAP_X;
+  const sc = Array.from({ length: G }, (_, g) => genCardScale(g, zoom));
+  const colX: number[] = [16];
+  for (let g = 1; g < G; g++) {
+    colX.push(colX[g - 1] + CARD_W * sc[g - 1] + Math.round(GAP_X * Math.min(sc[g - 1], sc[g])));
+  }
 
   interface DTree {
     pid: string;
     g: number;
     kids: DTree[];
-    leaves: number;
+    subH: number;
     x: number;
     y: number;
   }
@@ -462,8 +526,9 @@ export function buildDescendants(d: Pick<Data, "PI" | "FI">, rootId: string, dep
         }
       }
     }
-    const leaves = kids.length ? kids.reduce((sum, k) => sum + k.leaves, 0) : 1;
-    return { pid, g, kids, leaves, x: 0, y: 0 };
+    const ownH = (CARD_H + GAP_Y) * sc[g];
+    const subH = kids.length ? Math.max(ownH, kids.reduce((sum, k) => sum + k.subH, 0)) : ownH;
+    return { pid, g, kids, subH, x: 0, y: 0 };
   };
 
   const root = build(rootId, 0);
@@ -473,14 +538,17 @@ export function buildDescendants(d: Pick<Data, "PI" | "FI">, rootId: string, dep
 
   const place = (t: DTree, topY: number) => {
     maxG = Math.max(maxG, t.g);
-    t.x = 16 + t.g * colW;
+    const s = sc[t.g];
+    const w = CARD_W * s;
+    const h = CARD_H * s;
+    t.x = colX[t.g];
     if (!t.kids.length) {
-      t.y = topY + rowH / 2;
+      t.y = topY + t.subH / 2;
     } else {
       let curY = topY;
       for (const k of t.kids) {
         place(k, curY);
-        curY += k.leaves * rowH;
+        curY += k.subH;
       }
       t.y = (t.kids[0].y + t.kids[t.kids.length - 1].y) / 2;
     }
@@ -488,16 +556,17 @@ export function buildDescendants(d: Pick<Data, "PI" | "FI">, rootId: string, dep
       key: `d-${t.pid}`,
       pid: t.pid,
       x: t.x,
-      y: t.y - CARD_H / 2,
-      w: CARD_W,
-      h: CARD_H,
+      y: t.y - h / 2,
+      w,
+      h,
+      scale: s,
       kind: t.g === 0 ? "focus" : undefined,
       role: relationLabel(d, rootId, t.pid),
     });
     for (const k of t.kids) {
       edges.push({
         key: `de-${t.pid}-${k.pid}`,
-        x1: t.x + CARD_W,
+        x1: t.x + w,
         y1: t.y,
         x2: k.x,
         y2: k.y,
@@ -509,42 +578,39 @@ export function buildDescendants(d: Pick<Data, "PI" | "FI">, rootId: string, dep
   return {
     nodes,
     edges,
-    width: 32 + (maxG + 1) * colW - GAP_X,
-    height: Math.max(root.leaves * rowH + 24, CARD_H + 40),
+    width: colX[maxG] + CARD_W * sc[maxG] + 16,
+    height: Math.max(root.subH + 24, CARD_H + 40),
   };
 }
 
 /** Hourglass layout: ancestors grow left, focus sits in the middle, descendants grow right. */
-export function buildHourglass(d: Pick<Data, "PI" | "FI">, rootId: string, upDepth: number, downDepth: number): GraphLayout {
-  const anc = buildAncestors(d, rootId, upDepth);
-  const desc = buildDescendants(d, rootId, downDepth);
+export function buildHourglass(d: Pick<Data, "PI" | "FI">, rootId: string, upDepth: number, downDepth: number, zoom = 1): GraphLayout {
+  const anc = buildAncestors(d, rootId, upDepth, zoom);
+  const desc = buildDescendants(d, rootId, downDepth, zoom);
 
-  // Mirror ancestor x so ancestors grow leftward from the focus node
-  const ancMaxX = Math.max(...anc.nodes.map((n) => n.x));
+  // Mirror ancestor x around the right edge of the ancestor layout so ancestors grow leftward
+  const ancRight = Math.max(...anc.nodes.map((n) => n.x + n.w));
   const focusAnc = anc.nodes.find((n) => n.kind === "focus")!;
   const focusDesc = desc.nodes.find((n) => n.kind === "focus")!;
 
   const H = Math.max(anc.height, desc.height);
   const ancShiftY = (H - anc.height) / 2;
   const descShiftY = (H - desc.height) / 2;
-  // Align both focus nodes vertically to the middle of the combined canvas
   const centerY = Math.max(focusAnc.y + ancShiftY, focusDesc.y + descShiftY);
   const dyAnc = centerY - focusAnc.y;
   const dyDesc = centerY - focusDesc.y;
-  const focusX = ancMaxX + 16;
+  const mirrorX = (x: number, w: number) => ancRight - (x + w) + 16;
+  const focusX = mirrorX(focusAnc.x, focusAnc.w);
 
   const nodes: GNode[] = [];
   const edges: GEdge[] = [];
 
   for (const n of anc.nodes) {
-    const mx = focusX - (n.x - 16);
-    nodes.push({ ...n, key: `h-${n.key}`, x: mx, y: n.y + dyAnc });
+    nodes.push({ ...n, key: `h-${n.key}`, x: mirrorX(n.x, n.w), y: n.y + dyAnc });
   }
   for (const e of anc.edges) {
-    const x1 = focusX - (e.x1 - 16) + CARD_W;
-    const x2 = focusX - (e.x2 - 16) + CARD_W;
-    // Swap endpoints cleanly so connector attaches to left side of focus / right side of parent
-    edges.push({ ...e, key: `h-${e.key}`, x1: x1 - CARD_W, y1: e.y1 + dyAnc, x2: x2 - CARD_W, y2: e.y2 + dyAnc });
+    // Mirror edge endpoints across the same axis
+    edges.push({ ...e, key: `h-${e.key}`, x1: ancRight - e.x1 + 16, y1: e.y1 + dyAnc, x2: ancRight - e.x2 + 16, y2: e.y2 + dyAnc });
   }
 
   // Descendants on the right (skip duplicate focus node)
@@ -629,6 +695,8 @@ export function buildEgo(d: Pick<Data, "PI" | "FI">, rootId: string): GraphLayou
 
   // Parents
   const parPos = placeRow(parents, yParents);
+  const parById = new Map(parPos.map((pos) => [pos.id, pos]));
+  const parMidX = parPos.length ? (parPos[0].x + parPos[parPos.length - 1].x + CARD_W) / 2 : focusPos.x + CARD_W / 2;
   for (const pos of parPos) {
     nodes.push({
       key: `ego-p-${pos.id}`,
@@ -643,8 +711,20 @@ export function buildEgo(d: Pick<Data, "PI" | "FI">, rootId: string): GraphLayou
       key: `ee-p-${pos.id}`,
       x1: pos.x + CARD_W / 2,
       y1: pos.y + CARD_H,
+      x2: parMidX,
+      y2: yParents + CARD_H + rowGap / 2,
+      dir: "v",
+    });
+  }
+  if (parPos.length) {
+    // Drop from the parents' junction to the focus person
+    edges.push({
+      key: `ee-p-focus`,
+      x1: parMidX,
+      y1: yParents + CARD_H + rowGap / 2,
       x2: focusPos.x + CARD_W / 2,
       y2: focusPos.y,
+      dir: "v",
     });
   }
 
@@ -673,14 +753,19 @@ export function buildEgo(d: Pick<Data, "PI" | "FI">, rootId: string): GraphLayou
         y2: pos.y + CARD_H / 2,
         accent: true,
       });
-    } else if (!isFoc) {
+    } else if (!isFoc && parPos.length) {
+      // Connect sibling cleanly upward to the shared parent(s) instead of across the card top
+      const sibFam = d.PI[pos.id]?.famc ? d.FI[d.PI[pos.id].famc!] : undefined;
+      const shared = [sibFam?.h, sibFam?.w].filter((id): id is string => !!id && parById.has(id));
+      const anchorX = shared.length === 1 ? parById.get(shared[0])!.x + CARD_W / 2 : parMidX;
       edges.push({
         key: `ee-sib-${pos.id}`,
-        x1: pos.x + CARD_W / 2,
-        y1: pos.y,
-        x2: focusPos.x + CARD_W / 2,
-        y2: focusPos.y,
-        dashed: true,
+        x1: anchorX,
+        y1: shared.length === 1 ? yParents + CARD_H : yParents + CARD_H + rowGap / 2,
+        x2: pos.x + CARD_W / 2,
+        y2: pos.y,
+        dir: "v",
+        dashed: shared.length === 1,
       });
     }
   }
@@ -703,6 +788,7 @@ export function buildEgo(d: Pick<Data, "PI" | "FI">, rootId: string): GraphLayou
       y1: focusPos.y + CARD_H,
       x2: pos.x + CARD_W / 2,
       y2: pos.y,
+      dir: "v",
     });
   }
 
@@ -771,7 +857,9 @@ export function buildBloodConnectionGraph(d: Pick<Data, "PI" | "FI">, fromId: st
   const yMid = (yTop + yBot) / 2;
 
   const colX = (distFromCommon: number) => 16 + (maxDepth - distFromCommon) * colW;
-  const commonX = colX(0);
+  // Slightly wider gap before a shared ancestral couple so the sibling fork and couple bracket read clearly
+  const coupleExtra = ca.length === 2 ? 22 : 0;
+  const commonX = colX(0) + coupleExtra;
 
   // Place common ancestor(s) on the right (1 card centred, or couple stacked vertically)
   const commonPos: { id: string; x: number; y: number }[] =
@@ -821,21 +909,6 @@ export function buildBloodConnectionGraph(d: Pick<Data, "PI" | "FI">, fromId: st
       });
     }
   });
-  // Connect last node of branch A to each common ancestor on the right
-  if (branchA.length) {
-    const lastAX = colX(1) + CARD_W;
-    for (const cp of commonPos) {
-      edges.push({
-        key: `bce-a-ca-${cp.id}`,
-        x1: lastAX,
-        y1: yTop + CARD_H / 2,
-        x2: cp.x,
-        y2: cp.y + CARD_H / 2,
-        accent: cp.id === ca[0].id,
-      });
-    }
-  }
-
   // Place lineage B (excluding the common ancestor at the end) along yBot
   const branchB = lineB.slice(0, -1);
   branchB.forEach((pid, i) => {
@@ -862,16 +935,52 @@ export function buildBloodConnectionGraph(d: Pick<Data, "PI" | "FI">, fromId: st
       });
     }
   });
+
+  // Clean symmetric parent-child junction:
+  // Both sibling branches merge at the midpoint between children and common ancestor(s),
+  // and from there branch cleanly to the single common ancestor or the shared parental couple.
+  const childRightX = colX(1) + CARD_W;
+  const midX = (childRightX + commonX) / 2;
+  const midY = yMid + CARD_H / 2;
+
+  if (branchA.length) {
+    edges.push({
+      key: `bce-a-junction`,
+      x1: childRightX,
+      y1: yTop + CARD_H / 2,
+      x2: midX,
+      y2: midY,
+      accent: true,
+    });
+  }
   if (branchB.length) {
-    const lastBX = colX(1) + CARD_W;
+    edges.push({
+      key: `bce-b-junction`,
+      x1: childRightX,
+      y1: yBot + CARD_H / 2,
+      x2: midX,
+      y2: midY,
+      accent: true,
+    });
+  }
+  if (commonPos.length === 1) {
+    edges.push({
+      key: `bce-junction-ca`,
+      x1: midX,
+      y1: midY,
+      x2: commonPos[0].x,
+      y2: commonPos[0].y + CARD_H / 2,
+      accent: true,
+    });
+  } else {
     for (const cp of commonPos) {
       edges.push({
-        key: `bce-b-ca-${cp.id}`,
-        x1: lastBX,
-        y1: yBot + CARD_H / 2,
+        key: `bce-junction-ca-${cp.id}`,
+        x1: midX,
+        y1: midY,
         x2: cp.x,
         y2: cp.y + CARD_H / 2,
-        accent: cp.id === ca[0].id,
+        accent: true,
       });
     }
   }
@@ -879,7 +988,7 @@ export function buildBloodConnectionGraph(d: Pick<Data, "PI" | "FI">, fromId: st
   return {
     nodes,
     edges,
-    width: Math.max(32 + (maxDepth + 1) * colW - GAP_X, 420),
+    width: Math.max(commonX + CARD_W + 16, 420),
     height: yBot + CARD_H + 32,
   };
 }
@@ -948,6 +1057,7 @@ export function buildPathGraph(d: Pick<Data, "PI" | "FI">, fromId: string, toId:
           y1: goRight || goLeft ? py + CARD_H / 2 : py + CARD_H,
           x2: goRight ? x : goLeft ? x + CARD_W : x + CARD_W / 2,
           y2: goRight || goLeft ? y + CARD_H / 2 : y,
+          dir: goRight || goLeft ? "h" : "v",
           accent: pi === 0,
           label: viaLabel(step.via),
         });

@@ -18,7 +18,7 @@ export const who: Build<WhoPic> = (_d, s) => {
   const surnames = tally(ps, (p) => p.sur);
   const occupations = tally(ps, (p) => p.occ);
   const named = surnames.reduce((n, x) => n + x[1], 0);
-  const pic: WhoPic = { people: ps.length, living: ps.filter((p) => p.living).length, families: s.families.length, surnames: surnames.slice(0, 12), occupations: occupations.slice(0, 8) };
+  const pic: WhoPic = { people: ps.length, living: ps.filter((p) => p.living).length, families: s.families.length, surnames: surnames.slice(0, 28), occupations: occupations.slice(0, 8) };
 
   const basis: Sentence[] = [{ key: "{people}, {families}.", values: { people: counted(ps.length, "person", "people"), families: counted(s.families.length, "family", "families") } }];
   if (ps.length - named) basis.push({ key: "{people} without a surname.", values: { people: counted(ps.length - named, "person", "people") } });

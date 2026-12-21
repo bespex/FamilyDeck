@@ -562,30 +562,43 @@ svg.ped .box.dead rect { stroke: var(--sx-warn); stroke-width: 2 }
 svg.ped .box { cursor: pointer }
 svg.ped .box:hover rect { fill: var(--sx-hover) }
 svg.ped .box.unk rect { fill: transparent; stroke-dasharray: 4 3; stroke: var(--sx-line-strong) }
-svg.ped text { fill: var(--sx-ink); font-size: 12px }
+svg.ped { user-select: none; -webkit-user-select: none }
+svg.ped text { fill: var(--sx-ink); font-size: 12px; user-select: none; -webkit-user-select: none }
 svg.ped text.nm { font-weight: 600 }
 svg.ped text.d { fill: var(--sx-ink-3); font-size: 11px }
 svg.ped text.role { fill: var(--sx-accent-ink); font-size: 10.5px; font-weight: 600 }
-svg.ped text.ov { fill: var(--sx-ink-2); font-size: 10px }
+svg.ped text.role .ov { fill: var(--sx-ink-3); font-weight: 400; font-size: 10px }
 svg.ped text.elbl { fill: var(--sx-ink-3); font-size: 10px; text-anchor: middle }
 svg.ped path { stroke: var(--sx-line-strong); fill: none; stroke-width: 1.3 }
 svg.ped path.dashed { stroke-dasharray: 4 3; opacity: .7 }
 svg.ped path.accent { stroke: var(--sx-accent); stroke-width: 2.2 }
-.graph-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; padding: 8px 12px; background: var(--kd-card); border: 1px solid var(--kd-line); border-radius: 10px }
+*:has(> .graph-view) { overflow: hidden; display: flex; flex-direction: column }
+.graph-view { flex: 1; display: flex; flex-direction: column; height: 100%; min-height: 0 }
+.graph-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; padding: 8px 12px; background: var(--kd-card); border: 1px solid var(--kd-line); border-radius: 10px }
 .graph-bar .sep { width: 1px; height: 20px; background: var(--kd-line) }
 .graph-bar .focus-name { font-weight: 650; color: var(--sx-ink); font-size: 14px }
 .graph-bar .stats { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--sx-ink-2) }
 .graph-bar .trail-wrap { position: relative }
+.graph-bar .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 4px }
 .graph-bar .trail-pop { position: absolute; left: 0; top: calc(100% + 4px); z-index: 30; min-width: 240px; max-height: 280px; overflow: auto; background: var(--kd-card); border: 1px solid var(--sx-line-strong); border-radius: 8px; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 2px }
-.graph-bar .trail-pop button { text-align: left; padding: 6px 8px; border-radius: 6px; border: 0; background: transparent; color: var(--sx-ink); cursor: pointer; font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px }
+.graph-bar .trail-pop button { text-align: left; padding: 6px 8px; border-radius: 6px; border: 0; background: transparent; color: var(--sx-ink); cursor: pointer; font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px }
 .graph-bar .trail-pop button:hover { background: var(--sx-hover) }
-.graph-path-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; padding: 10px 12px; background: color-mix(in oklab, var(--sx-accent) 7%, var(--kd-card)); border: 1px solid color-mix(in oklab, var(--sx-accent) 30%, var(--kd-line)); border-radius: 10px }
+.graph-bar .graph-menu { min-width: 190px; padding: 6px }
+.graph-bar .gm-head { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--sx-ink-3); padding: 4px 8px 2px }
+.graph-bar .gm-hr { height: 1px; background: var(--kd-line); margin: 5px 4px }
+.graph-bar .gm-chk { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; font-size: 12.5px; color: var(--sx-ink); cursor: pointer }
+.graph-bar .gm-chk:hover { background: var(--sx-hover) }
+.graph-path-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; padding: 10px 12px; background: color-mix(in oklab, var(--sx-accent) 7%, var(--kd-card)); border: 1px solid color-mix(in oklab, var(--sx-accent) 30%, var(--kd-line)); border-radius: 10px }
+.graph-target-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px 3px 10px; border-radius: 999px; background: var(--kd-card); border: 1px solid var(--sx-series-2); font-size: 12.5px; font-weight: 600 }
+.graph-target-chip .ib { width: 20px; height: 20px; border-radius: 50% }
 .graph-path-search { position: relative; min-width: 240px; flex: 0 1 300px }
-.graph-path-search input { width: 100%; padding: 6px 10px; border-radius: 7px; border: 1px solid var(--sx-line-strong); background: var(--sx-bg); color: var(--sx-ink); font-size: 13px }
+.graph-path-search .ico { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--sx-ink-3); pointer-events: none }
+.graph-path-search input { width: 100%; padding: 6px 10px 6px 28px; border-radius: 7px; border: 1px solid var(--sx-line-strong); background: var(--sx-bg); color: var(--sx-ink); font-size: 13px }
 .graph-path-drop { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; max-height: 240px; overflow: auto; background: var(--kd-card); border: 1px solid var(--sx-line-strong); border-radius: 8px; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 2px }
+.graph-path-drop .empty-drop { padding: 8px; font-size: 12.5px; color: var(--sx-ink-3) }
 .graph-path-drop button { text-align: left; padding: 6px 8px; border-radius: 6px; border: 0; background: transparent; color: var(--sx-ink); cursor: pointer; font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px }
 .graph-path-drop button:hover { background: var(--sx-hover) }
-.graph-stage { position: relative; overflow: hidden; padding: 0; height: calc(100vh - 260px); min-height: 420px; cursor: grab; user-select: none }
+.graph-stage { position: relative; overflow: hidden; padding: 0; flex: 1; min-height: 320px; cursor: grab; user-select: none; -webkit-user-select: none }
 .graph-stage.panning { cursor: grabbing }
 .graph-stage .graph-zoom { right: 12px; bottom: 12px; z-index: 10; display: flex; align-items: center; gap: 2px; padding: 4px }
 .graph-stage .graph-zoom > i { width: 1px; height: 18px; background: var(--kd-line); margin: 0 5px }
@@ -642,12 +655,12 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .big { display: block; font-size: 30px; font-weight: 650; letter-spacing: -.02em; line-height: 1.05; font-variant-numeric: tabular-nums }
 .mid { font-size: 21px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums }
 .small { font-size: 12px; color: var(--sx-ink-3) }
-.fig.who { flex-direction: row; flex-wrap: wrap; align-content: flex-start; align-items: center; gap: 6px 22px; overflow: hidden }
-.fig.who .nums { display: flex; gap: 22px; flex: none }
+.fig.who { flex-direction: row; flex-wrap: nowrap; align-items: stretch; gap: 6px 22px; overflow: hidden }
+.fig.who .nums { display: flex; gap: 22px; flex: none; align-items: center }
 .fig.who .big { font-size: 24px }
 .fig.who .small { white-space: nowrap }
 .fig.who .nums > div { padding: 2px 6px; margin: -2px -6px }
-.fig.who .names { display: flex; flex-wrap: wrap; align-items: baseline; align-content: flex-start; gap: 0 10px; overflow: hidden; flex: 1; min-width: 130px; height: 46px; line-height: 23px; color: var(--sx-ink-2) }
+.fig.who .names { display: flex; flex-wrap: wrap; align-items: baseline; align-content: flex-start; gap: 2px 10px; overflow: hidden; flex: 1; min-width: 130px; min-height: 0; line-height: 22px; color: var(--sx-ink-2) }
 .fig.who .names .first { color: var(--sx-ink); font-weight: 600 }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px }
 .two .cap { margin-bottom: 6px }
@@ -670,6 +683,8 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .basis details[open] summary { display: block; margin: 0 0 2px }
 /* How well each time is on record: a band per mark, filled as far as it is there */
 .complete { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 12px }
+.complete.compact { flex: 1; min-height: 0; height: 100%; align-items: stretch }
+.complete.compact > div:last-child { min-height: 0; height: 100% }
 .complete .names { display: flex; flex-direction: column }
 .complete .names button { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px }
 .complete .names button:disabled { color: inherit; cursor: default; text-decoration: none }
