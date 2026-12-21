@@ -1125,19 +1125,25 @@ function HitDetail({
                 const full = cp?.full && cp.full !== label ? cp.full : cp?.texts?.find((x) => x !== label);
                 const ppl = d.P.filter((p) => p.places.has(id)).length;
                 const at = lonLat(d.PLACES, id);
-                const extra = [
-                  full,
-                  ppl > 0 ? t("{n} people", { n: fmt(ppl) }) : null,
-                  at ? `${at[1].toFixed(2)}° N, ${at[0].toFixed(2)}° E` : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ");
+                const coord = at ? `${at[1].toFixed(2)}° N, ${at[0].toFixed(2)}° E` : null;
                 return (
                   <label key={id} className={`rev-choice ${choice === id ? "picked" : ""}`}>
                     <input type="radio" name="doubt" checked={choice === id} onChange={() => setChoice(id)} />
                     <span>
                       <b>{label}</b>
-                      {extra && <small>{extra}</small>}
+                      {(full || ppl > 0 || coord) && (
+                        <small>
+                          {full}
+                          {full && ppl > 0 ? " · " : ""}
+                          {ppl > 0 && (
+                            <>
+                              <strong className="rev-num">{fmt(ppl)}</strong> {t("people")}
+                            </>
+                          )}
+                          {(full || ppl > 0) && coord ? " · " : ""}
+                          {coord}
+                        </small>
+                      )}
                       {i === 0 && score > 0 && <small>{t("Proposal: the other places of these people lie there")}</small>}
                     </span>
                   </label>
@@ -1459,7 +1465,7 @@ function PlacePeopleRow({ placeId, d }: { placeId: string; d: Data }) {
   return (
     <>
       <span>
-        {t("People")} ({fmt(list.length)})
+        {t("People")} (<strong className="rev-num">{fmt(list.length)}</strong>)
       </span>
       <span className="rev-ppl">
         {shown.map((p) => (

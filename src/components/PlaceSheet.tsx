@@ -357,7 +357,7 @@ export function PlaceSheet({ id }: { id: string }) {
             <div className="kv">
               <span>{t("Events")}</span>
               <span>
-                {fmt(here.length)} {ys.length > 0 && `(${Math.min(...ys)}–${Math.max(...ys)})`} · {fmt(people.size)} {t("people")}{" "}
+                {fmt(here.length)} {ys.length > 0 && `(${Math.min(...ys)}–${Math.max(...ys)})`} · <strong className="rev-num">{fmt(people.size)}</strong> {t("people")}{" "}
                 <button className="olink" onClick={() => (addFilter("place", id), close())}>
                   <MapPin size={13} />
                   {t("As filter")}
