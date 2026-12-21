@@ -3,12 +3,12 @@
 
 import { SideStrip } from "./Selection";
 import { useEffect } from "react";
-import { ExternalLink, Flag, FolderInput, FolderOpen, Maximize2, NotebookPen, Pencil, PanelRight } from "lucide-react";
+import { ArrowLeft, ExternalLink, Flag, FolderInput, FolderOpen, Maximize2, NotebookPen, Pencil, PanelRight } from "lucide-react";
 import { openExternal, reveal, setProjectValue } from "../backend";
 import { data } from "../data";
 import { nm, openPerson, person, startPerson } from "../select";
 import { t } from "../i18n";
-import { CANVAS_VIEWS, update, useApp } from "../store";
+import { CANVAS_VIEWS, inspectBack, update, useApp, type Inspect } from "../store";
 import { FOUND_LABEL, KIND_ICON, STATUS_LABEL, Thumb } from "../views/Media";
 import { NoteEditor, PersonDetails, PlaceDetails } from "./DemoInspector";
 import { size } from "./Viewer";
@@ -167,10 +167,25 @@ export function StartChip() {
   );
 }
 
+function labelOfInspect(item: NonNullable<Inspect>, peopleLoaded: boolean): string {
+  if (item.type === "person" && peopleLoaded) {
+    const p = data().PI[item.id];
+    if (p) return nm(p);
+  }
+  if (item.type === "place" && peopleLoaded) {
+    const pl = data().PLACES[item.id];
+    if (pl) return pl.name;
+  }
+  if (item.type === "media") return t("Medium");
+  if (item.type === "note") return item.draft.label;
+  return t("Details");
+}
+
 export function Inspector() {
   const s = useApp();
   const canvas = CANVAS_VIEWS.includes(s.view);
   const person = s.inspect?.type === "person" ? s.inspect.id : null;
+  const prevInsp = s.inspectHist.length ? s.inspectHist[s.inspectHist.length - 1] : null;
   useEffect(() => {
     // The project remembers whose details were open last (a real one; the demo keeps nothing)
     if (person && s.people && !s.demo) void setProjectValue("lastPerson", person).catch(() => {});
@@ -179,6 +194,15 @@ export function Inspector() {
     <aside id="iside" className="sx-chrome">
       <SideStrip />
       <div className="ihead">
+        <button
+          className="ib"
+          disabled={!prevInsp}
+          onClick={inspectBack}
+          title={prevInsp ? t("Back to {view}", { view: labelOfInspect(prevInsp, s.people) }) : t("Back")}
+          aria-label={t("Back")}
+        >
+          <ArrowLeft size={15} />
+        </button>
         <StartChip />
         <span className="sp" />
         <button className="ib" onClick={() => update(canvas ? { canvasInsp: false } : { inspOpen: !s.inspOpen })} title={t("Fold the side bar")}>

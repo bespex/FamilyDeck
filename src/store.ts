@@ -193,6 +193,8 @@ export interface AppState {
   /** The decade the pointer is on in the contents bar: the year bar shows it. */
   mediaHover: [number, number] | null;
   inspect: Inspect;
+  /** Previous inspector targets (person → place → person) for the right-panel Back button. */
+  inspectHist: NonNullable<Inspect>[];
   inspOpen: boolean;
   /** Places as FamilyDeck curates them, or the texts as the file writes them (docs/orte.md section 10). */
   placeMode: PlaceMode;
@@ -306,6 +308,7 @@ let state: AppState = {
   mediaToc: true,
   mediaHover: null,
   inspect: null,
+  inspectHist: [],
   inspOpen: true,
   regionLevel: "region",
   roomFine: "mid",
@@ -373,6 +376,13 @@ export function get(): AppState {
 
 let steppingBack = false;
 
+function sameInspect(a: Inspect, b: Inspect): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.type !== b.type) return false;
+  if (a.type === "note" && b.type === "note") return a.draft.label === b.draft.label && a.draft.ref === b.draft.ref;
+  return "id" in a && "id" in b && a.id === b.id;
+}
+
 export function update(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
   const prev = state;
   const delta = typeof patch === "function" ? patch(state) : patch;
@@ -382,6 +392,10 @@ export function update(patch: Partial<AppState> | ((s: AppState) => Partial<AppS
     const selChanged = "sel" in delta && delta.sel !== prev.sel;
     const step: NavStep = selChanged ? { view: prev.view, sel: prev.sel } : { view: prev.view };
     next = { ...next, navHist: [...prev.navHist.slice(-39), step] };
+  }
+  // Automatically record inspector transitions (person -> place -> person ...) in `inspectHist`
+  if (!steppingBack && !("inspectHist" in delta) && prev.inspect && "inspect" in delta && delta.inspect && !sameInspect(prev.inspect, delta.inspect)) {
+    next = { ...next, inspectHist: [...prev.inspectHist.slice(-39), prev.inspect] };
   }
   state = next;
   listeners.forEach((l) => l());
@@ -399,6 +413,23 @@ export function navBack() {
       viewer: null,
       ...(step.sel !== undefined ? { sel: step.sel } : {}),
       navHist: navHist.slice(0, -1),
+    });
+  } finally {
+    steppingBack = false;
+  }
+}
+
+/** Navigates back to the previous person, place or medium in the right-hand Inspector. */
+export function inspectBack() {
+  const { inspectHist } = state;
+  if (!inspectHist.length) return;
+  const prev = inspectHist[inspectHist.length - 1];
+  steppingBack = true;
+  try {
+    update({
+      inspect: prev,
+      inspectHist: inspectHist.slice(0, -1),
+      ...(CANVAS_VIEWS.includes(state.view) ? { canvasInsp: true } : { inspOpen: true }),
     });
   } finally {
     steppingBack = false;
