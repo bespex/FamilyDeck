@@ -55,7 +55,10 @@ export function PersonDetails({ id }: { id: string }) {
           {p.sex === "M" ? t("Man") : p.sex === "F" ? t("Woman") : t("Sex not given")}
           {age != null && age >= 0 ? ` · ${t("{n} years", { n: age })}${p.living ? ` · ${t("living")}` : ""}` : ""}
         </div>
-        <h2>{nm(p)}</h2>
+        <h2>
+          {nm(p)}
+          {p.fixed?.some((f) => f === "given" || f === "surname") && <span className="fixdot" title={t("Corrected")} />}
+        </h2>
         <div className="life">{life(p)}</div>
       </div>
       <div className="acts">
@@ -96,8 +99,9 @@ export function PersonDetails({ id }: { id: string }) {
         </h4>
         {p.ev.map((e, i) => (
           <div className="ev" key={i}>
-            <span className={`y ${e.q && e.q !== "exact" ? "unc" : ""}`} title={evDate(e)}>
+            <span className={`y ${e.q && e.q !== "exact" ? "unc" : ""}`} title={e.fixed ? `${evDate(e)} · ${t("Corrected")}` : evDate(e)}>
               {e.q === "none" || e.y == null ? "?" : (e.q === "abt" ? "~" : e.q === "bef" ? "<" : e.q === "aft" ? ">" : "") + e.y}
+              {e.fixed && <span className="fixdot" />}
             </span>
             <span className="dot" style={{ background: evColor(e.t) }} />
             <span>

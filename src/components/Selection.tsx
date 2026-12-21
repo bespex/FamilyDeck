@@ -119,8 +119,7 @@ export function RoomFineSwitch() {
 }
 export const ROOM_FINE: Record<RoomFine, string> = { tight: "tight", mid: "medium", wide: "wide" };
 
-/** Places as FamilyDeck curates them, or the texts as the file writes them: for every view at once
- *  (docs/orte.md section 10). */
+/** Data reading: Original, Curated by FamilyDeck, or Corrected with user fixes (`usr_fix`, T71, D31). */
 export function PlaceModeSwitch() {
   const { placeMode, demo } = useApp();
   const set = (mode: PlaceMode) => {
@@ -129,10 +128,10 @@ export function PlaceModeSwitch() {
     update({});
   };
   return (
-    <span className="seg" title={demo ? t("The demo's places are invented: there is no file to show") : t("Places: as FamilyDeck merged them, or as the file writes them")}>
-      {(["curated", "original"] as const).map((m) => (
+    <span className="seg" title={demo ? t("The demo's places are invented: there is no file to show") : t("Data reading: original, curated by FamilyDeck, or with your corrections")}>
+      {(["original", "curated", "corrected"] as const).map((m) => (
         <button key={m} className={placeMode === m ? "on" : ""} disabled={demo} onClick={() => set(m)}>
-          {t(m === "curated" ? "Curated" : "Original")}
+          {t(m === "original" ? "Original" : m === "curated" ? "Curated" : "Corrected")}
         </button>
       ))}
     </span>

@@ -2,16 +2,37 @@
 // "Findings of the review"). Rules that speak only where the file is exact enough to prove
 // something: every item names whom it concerns, its kind, and the sentence that says it.
 import { MARRY_HARD, MARRY_SOFT, MAX_AGE, parentAgeIs, yearsAtMarriage, yearsLived } from "./age";
+import type { FixInput } from "./backend";
 import { data, dataRev, THIS_YEAR, type Data, type Person, type Quality } from "./data";
+import { t } from "./i18n";
 import { km, lonLat } from "./map/project";
 
+/** The areas of the Review view (D56, docs/pruefen-konsolidieren.md). */
+export type ReviewAreaId = "places" | "dates" | "family" | "import" | "gaps";
+/** The areas that hold rule-based findings from `reviewOf`. */
+export type RuleArea = "places" | "dates" | "family";
+
+/** Version of the review rules: bumped when a rule changes meaning, so cleared findings resurface. */
+export const REVIEW_RULE_VERSION = 1;
+
 /** Something in the data that looks wrong: whom it concerns, of which kind it is, and the sentence
- *  that says it (a key for `t()` with its values). */
+ *  that says it (a key for `t()` with its values). Carries a stable `ruleId` and deterministic
+ *  `findingKey` so decisions in `usr_review_state` survive re-runs and re-imports (D56). */
 export interface ReviewItem {
   p: string;
   /** The place a finding doubts the position of (the findings about where). */
   place?: string;
+  /** The family involved, where a rule is about a marriage or parent-child link. */
+  family?: string;
   kind: string;
+  /** Stable kebab-case rule identifier (`REVIEW_RULE_ID`). */
+  ruleId: string;
+  /** Deterministic key identifying this specific hit within its rule. */
+  findingKey: string;
+  /** Which area of the Review view this finding belongs to. */
+  area: RuleArea;
+  /** Purely soft hints (e.g. over 100 years, link without source) kept out of the error denominator. */
+  softOnly?: boolean;
   key: string;
   values: Record<string, number | string>;
   /** How grave: sure to be wrong, likely wrong, or only unusual (`severityOf`). */
@@ -27,6 +48,52 @@ export const TOO_LONG = "Life span over 120 years";
 const SURE = new Set(["Death before birth", "Year in the future", "Born before the mother", "Born before the father", "Married after death", "Own ancestor", "Born after a parent's death"]);
 /** What can hardly be true: a date is wrong or two people are one. */
 const LIKELY = new Set([TOO_LONG, "Births too close together", "Sex does not fit the role"]);
+/** Soft hints that do not count in the actionable error denominator (D56). */
+export const SOFT_ONLY = new Set(["Older than 100 years", "Link without a source"]);
+/** Stable rule IDs for all 19 review kinds. */
+export const REVIEW_RULE_ID: Record<string, string> = {
+  "Death before birth": "death-before-birth",
+  "Year in the future": "year-in-future",
+  "Born before the mother": "born-before-mother",
+  "Age of the mother at the birth": "mother-age-at-birth",
+  "Born before the father": "born-before-father",
+  "Age of the father at the birth": "father-age-at-birth",
+  "Age at marriage": "age-at-marriage",
+  "Married after death": "married-after-death",
+  [TOO_LONG]: "life-span-over-120",
+  "Older than 100 years": "older-than-100",
+  "Born after a parent's death": "born-after-parent-death",
+  "Births too close together": "births-too-close",
+  "Sex does not fit the role": "sex-does-not-fit-role",
+  "Own ancestor": "own-ancestor",
+  "Link without a source": "link-without-source",
+  "Detour to a far place": "detour-far-place",
+  "Born far from the siblings": "born-far-from-siblings",
+  "Born far from the parents": "born-far-from-parents",
+  "Back and forth over long distances": "back-and-forth",
+};
+/** Which area of the Review view each rule belongs to. */
+export const REVIEW_AREA_OF: Record<string, RuleArea> = {
+  "Death before birth": "dates",
+  "Year in the future": "dates",
+  "Age of the mother at the birth": "dates",
+  "Age of the father at the birth": "dates",
+  "Age at marriage": "dates",
+  "Married after death": "dates",
+  [TOO_LONG]: "dates",
+  "Older than 100 years": "dates",
+  "Born before the mother": "family",
+  "Born before the father": "family",
+  "Born after a parent's death": "family",
+  "Births too close together": "family",
+  "Sex does not fit the role": "family",
+  "Own ancestor": "family",
+  "Link without a source": "family",
+  "Detour to a far place": "places",
+  "Born far from the siblings": "places",
+  "Born far from the parents": "places",
+  "Back and forth over long distances": "places",
+};
 /** How grave a finding is. A kind can hold all three (an age at marriage before the own birth, at
  *  11, at 14), so the sentence decides where the kind does not. */
 export function severityOf(kind: string, key: string): Severity {
@@ -63,7 +130,7 @@ export const REVIEW_HELP: Record<string, string> = {
 /** Everything in a project's data that looks wrong. */
 export function reviewOf(d: Data): ReviewItem[] {
   const { P, F, PI, anomalies } = d;
-  const out: Omit<ReviewItem, "sev">[] = [];
+  const out: Omit<ReviewItem, "sev" | "ruleId" | "findingKey" | "area" | "softOnly">[] = [];
   anomalies.forEach((a) => out.push({ p: a.p, kind: "Death before birth", key: "Death ({d}) before birth ({b}): digits swapped?", values: { d: a.died, b: a.born } }));
   // A year still to come dates nothing (src/data.ts leaves it out): once per person
   P.forEach((p) => {
@@ -85,8 +152,8 @@ export function reviewOf(d: Data): ReviewItem[] {
         if (child?.by == null || child.bq === "none") return;
         const a = child.by - q.by!;
         const how = a < 0 ? null : parentAgeIs(a, role);
-        if (a < 0) out.push({ p: c, kind: says.kinds[0], key: says.before, values: { n: -a } });
-        else if (how) out.push({ p: c, kind: says.kinds[1], key: says[how], values: { a } });
+        if (a < 0) out.push({ p: c, family: f.id, kind: says.kinds[0], key: says.before, values: { n: -a } });
+        else if (how) out.push({ p: c, family: f.id, kind: says.kinds[1], key: says[how], values: { a } });
       });
     }
     // Age at the marriage, and a marriage after the own death
@@ -95,10 +162,10 @@ export function reviewOf(d: Data): ReviewItem[] {
       const q = id != null ? PI[id] : undefined;
       const a = yearsAtMarriage(q, f.y);
       if (!q) continue;
-      if (a != null && a < 0) out.push({ p: q.id, kind: "Age at marriage", key: "Married {n} years before the own birth", values: { n: -a } });
-      else if (a != null && a < MARRY_HARD) out.push({ p: q.id, kind: "Age at marriage", key: "Married at {a}: one of the dates is wrong?", values: { a } });
-      else if (a != null && a < MARRY_SOFT) out.push({ p: q.id, kind: "Age at marriage", key: "Married at {a}", values: { a } });
-      if (q.dy != null && q.dq !== "none" && f.y > q.dy + 1) out.push({ p: q.id, kind: "Married after death", key: "Married {n} years after the own death", values: { n: f.y - q.dy } });
+      if (a != null && a < 0) out.push({ p: q.id, family: f.id, kind: "Age at marriage", key: "Married {n} years before the own birth", values: { n: -a } });
+      else if (a != null && a < MARRY_HARD) out.push({ p: q.id, family: f.id, kind: "Age at marriage", key: "Married at {a}: one of the dates is wrong?", values: { a } });
+      else if (a != null && a < MARRY_SOFT) out.push({ p: q.id, family: f.id, kind: "Age at marriage", key: "Married at {a}", values: { a } });
+      if (q.dy != null && q.dq !== "none" && f.y > q.dy + 1) out.push({ p: q.id, family: f.id, kind: "Married after death", key: "Married {n} years after the own death", values: { n: f.y - q.dy } });
     }
   });
   P.forEach((p) => {
@@ -117,18 +184,18 @@ export function reviewOf(d: Data): ReviewItem[] {
       const born = exact(c.by, c.bq);
       if (born == null) continue;
       const md = w ? exact(w.dy, w.dq) : null, fd = h ? exact(h.dy, h.dq) : null;
-      if (md != null && born > md) out.push({ p: c.id, kind: "Born after a parent's death", key: "Born {n} years after the mother's death", values: { n: born - md } });
+      if (md != null && born > md) out.push({ p: c.id, family: f.id, kind: "Born after a parent's death", key: "Born {n} years after the mother's death", values: { n: born - md } });
       // A father may die before the birth, but not more than a year before
-      else if (fd != null && born > fd + 1) out.push({ p: c.id, kind: "Born after a parent's death", key: "Born {n} years after the father's death", values: { n: born - fd } });
+      else if (fd != null && born > fd + 1) out.push({ p: c.id, family: f.id, kind: "Born after a parent's death", key: "Born {n} years after the father's death", values: { n: born - fd } });
     }
     // Two births of one mother need nine months between them; a day apart at most are twins
     const dated = kids.map((c) => [c, day(c)] as const).filter((x): x is readonly [Person, number] => x[1] != null).sort((a, b) => a[1] - b[1]);
     for (let i = 1; w && i < dated.length; i++) {
       const gap = dated[i][1] - dated[i - 1][1];
-      if (gap > 2 && gap < 240) out.push({ p: dated[i][0].id, kind: "Births too close together", key: "Born {n} months after a sibling", values: { n: Math.max(1, Math.round(gap / 30.44)) } });
+      if (gap > 2 && gap < 240) out.push({ p: dated[i][0].id, family: f.id, kind: "Births too close together", key: "Born {n} months after a sibling", values: { n: Math.max(1, Math.round(gap / 30.44)) } });
     }
     // Entered as the husband but a woman, as the wife but a man. Two of one sex are a couple, not a slip
-    if (h && w ? h.sex === "F" && w.sex === "M" : (h?.sex === "F" && !w) || (w?.sex === "M" && !h)) for (const q of [h, w]) if (q) out.push({ p: q.id, kind: "Sex does not fit the role", key: q === h ? "Entered as the husband, but female" : "Entered as the wife, but male", values: {} });
+    if (h && w ? h.sex === "F" && w.sex === "M" : (h?.sex === "F" && !w) || (w?.sex === "M" && !h)) for (const q of [h, w]) if (q) out.push({ p: q.id, family: f.id, kind: "Sex does not fit the role", key: q === h ? "Entered as the husband, but female" : "Entered as the wife, but male", values: {} });
   });
   // Somebody among the own ancestors: a loop no family can have
   const parents = (p: Person) => {
@@ -207,7 +274,145 @@ export function reviewOf(d: Data): ReviewItem[] {
       if (home && !there && !out.some((r) => r.p === b.c.id && r.kind === "Born far from the siblings")) out.push({ p: b.c.id, place: b.c.bp!, kind: "Born far from the parents", key: "Born in {place}, {km} km from where a parent was before and after, in {home}. The wrong place of that name?", values: { place: name(b.c.bp!), km: Math.round(km(home.at, b.at)), home: name(home.id) } });
     }
   });
-  return out.map((r) => ({ ...r, sev: severityOf(r.kind, r.key) }));
+  // Attach stable ruleId, area, softOnly, severity and deterministic findingKey (disambiguated when
+  // the same person/family/place triggers a rule twice, e.g. two far detours in one life).
+  const seen = new Map<string, number>();
+  return out.map((r) => {
+    const ruleId = REVIEW_RULE_ID[r.kind] ?? r.kind.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const base = [ruleId, r.p, r.family ?? "", r.place ?? "", r.values.y ?? ""].filter(Boolean).join(":");
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    const findingKey = n === 0 ? base : `${base}#${n}`;
+    return {
+      ...r,
+      ruleId,
+      findingKey,
+      area: REVIEW_AREA_OF[r.kind] ?? "dates",
+      ...(SOFT_ONLY.has(r.kind) ? { softOnly: true } : {}),
+      sev: severityOf(r.kind, r.key),
+    };
+  });
+}
+
+/** Deterministic fingerprint of the input values that triggered a finding: if the underlying data
+ *  change on a re-import, a previously cleared review state no longer hides the finding (D56). */
+export function fingerprintOf(item: Pick<ReviewItem, "key" | "values">): string {
+  const vals = Object.keys(item.values)
+    .sort()
+    .map((k) => `${k}=${item.values[k]}`)
+    .join("|");
+  return `${item.key}|${vals}`;
+}
+
+export interface FixOption {
+  id: string;
+  label: string;
+  entity: string;
+  targetKind: FixInput["targetKind"];
+  targetKey: string;
+  field: FixInput["field"];
+  originalValue: string;
+  inputKind: "text" | "sex";
+  defaultReason: string;
+}
+
+const fullName = (p: Person) => `${p.given} ${p.sur}`.trim() || t("(no name)");
+const dateOf = (p: Person | undefined, type: string) => {
+  const ev = p?.ev.find((e) => e.t === type);
+  return ev?.text ?? (ev?.y != null ? String(ev.y) : "?");
+};
+
+/** Determines which concrete field(s) can be corrected for a review finding (T114). Pure so tests
+ *  can verify that contradictions offer explicit field choice and never invent a target value. */
+export function fixOptionsFor(item: ReviewItem, d: Data): FixOption[] {
+  const p = d.PI[item.p];
+  if (!p) return [];
+  const f = item.family ? d.FI[item.family] : undefined;
+  const out: FixOption[] = [];
+
+  switch (item.ruleId) {
+    case "death-before-birth":
+    case "life-span-over-120":
+      out.push(
+        { id: "birt", label: t("Birth date of {name}", { name: fullName(p) }), entity: p.id, targetKind: "event", targetKey: "birth:0", field: "date", originalValue: dateOf(p, "BIRT"), inputKind: "text", defaultReason: "typo" },
+        { id: "deat", label: t("Death date of {name}", { name: fullName(p) }), entity: p.id, targetKind: "event", targetKey: "death:0", field: "date", originalValue: dateOf(p, "DEAT"), inputKind: "text", defaultReason: "typo" },
+      );
+      break;
+    case "year-in-future": {
+      const ev = p.ev.find((e) => e.y != null && String(e.y) === String(item.values.y));
+      const kind = ev?.t === "BIRT" ? "birth" : ev?.t === "DEAT" ? "death" : ev?.t ?? "birth";
+      out.push({ id: "future", label: t("Date of the event ({y})", { y: item.values.y ?? "" }), entity: p.id, targetKind: "event", targetKey: `${kind}:0`, field: "date", originalValue: ev?.text ?? String(item.values.y ?? ""), inputKind: "text", defaultReason: "typo" });
+      break;
+    }
+    case "age-at-marriage":
+    case "married-after-death":
+      if (f) {
+        out.push({ id: "marr", label: t("Marriage date"), entity: f.id, targetKind: "family_event", targetKey: "marriage:0", field: "date", originalValue: f.y != null ? String(f.y) : "?", inputKind: "text", defaultReason: "typo" });
+      }
+      if (item.ruleId === "married-after-death") {
+        out.push({ id: "deat", label: t("Death date of {name}", { name: fullName(p) }), entity: p.id, targetKind: "event", targetKey: "death:0", field: "date", originalValue: dateOf(p, "DEAT"), inputKind: "text", defaultReason: "typo" });
+      } else {
+        out.push({ id: "birt", label: t("Birth date of {name}", { name: fullName(p) }), entity: p.id, targetKind: "event", targetKey: "birth:0", field: "date", originalValue: dateOf(p, "BIRT"), inputKind: "text", defaultReason: "typo" });
+      }
+      break;
+    case "born-before-mother":
+    case "mother-age-at-birth":
+    case "born-before-father":
+    case "father-age-at-birth":
+    case "born-after-parent-death": {
+      out.push({ id: "child-birt", label: t("Birth date of {name}", { name: fullName(p) }), entity: p.id, targetKind: "event", targetKey: "birth:0", field: "date", originalValue: dateOf(p, "BIRT"), inputKind: "text", defaultReason: "typo" });
+      const mother = f?.w ? d.PI[f.w] : undefined;
+      const father = f?.h ? d.PI[f.h] : undefined;
+      const parent = item.ruleId.includes("mother") || item.key.includes("mother") ? mother : father;
+      if (parent) {
+        const isDeath = item.ruleId === "born-after-parent-death";
+        out.push({
+          id: "parent-date",
+          label: isDeath ? t("Death date of {name}", { name: fullName(parent) }) : t("Birth date of {name}", { name: fullName(parent) }),
+          entity: parent.id,
+          targetKind: "event",
+          targetKey: isDeath ? "death:0" : "birth:0",
+          field: "date",
+          originalValue: dateOf(parent, isDeath ? "DEAT" : "BIRT"),
+          inputKind: "text",
+          defaultReason: "typo",
+        });
+      }
+      break;
+    }
+    case "births-too-close":
+      out.push({ id: "birt", label: t("Birth date of {name}", { name: fullName(p) }), entity: p.id, targetKind: "event", targetKey: "birth:0", field: "date", originalValue: dateOf(p, "BIRT"), inputKind: "text", defaultReason: "typo" });
+      break;
+    case "sex-does-not-fit-role":
+      out.push({ id: "sex", label: t("Sex of {name}", { name: fullName(p) }), entity: p.id, targetKind: "person_field", targetKey: "", field: "sex", originalValue: p.sex, inputKind: "sex", defaultReason: "swapped_roles" });
+      break;
+    default:
+      if (item.place && d.PLACES[item.place]) {
+        out.push({
+          id: "place-name",
+          label: t("Place name"),
+          entity: item.place,
+          targetKind: "place",
+          targetKey: "",
+          field: "corrected",
+          originalValue: d.PLACES[item.place].full ?? d.PLACES[item.place].name,
+          inputKind: "text",
+          defaultReason: "wrong_place",
+        });
+      }
+      break;
+  }
+  return out;
+}
+
+/** Page slice for large finding lists (T99): keeps rendering fast even with 26,000+ findings. */
+export const REVIEW_PAGE_SIZE = 50;
+export function paginate<T>(items: T[], page: number, size = REVIEW_PAGE_SIZE): { slice: T[]; page: number; pages: number; from: number; to: number } {
+  const pages = Math.max(1, Math.ceil(items.length / size));
+  const clamped = Math.max(0, Math.min(page, pages - 1));
+  const start = clamped * size;
+  const slice = items.slice(start, start + size);
+  return { slice, page: clamped, pages, from: items.length ? start + 1 : 0, to: start + slice.length };
 }
 
 let review: { rev: number; out: ReviewItem[] } | null = null;

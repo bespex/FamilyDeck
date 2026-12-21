@@ -30,6 +30,10 @@ pub struct Dataset {
     pub centres: HashMap<String, (f64, f64)>,
     /// Whether the rooms are computed and the places changed since (docs/raeume.md)
     pub rooms: crate::places::rooms::State,
+    /// Active user corrections (`usr_fix`, T71, D56) applied in the "Berichtigt" reading.
+    pub fixes: Vec<crate::fixes::Fix>,
+    /// Non-destructive review decisions (`usr_review_state`, T71, D56).
+    pub review_states: Vec<crate::fixes::ReviewState>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -427,6 +431,8 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
             out.families[f].events.push(event);
         }
     }
+    out.fixes = crate::fixes::list_fixes(conn, true)?;
+    out.review_states = crate::fixes::list_review_states(conn)?;
     Ok(out)
 }
 

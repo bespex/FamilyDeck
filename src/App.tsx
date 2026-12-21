@@ -21,7 +21,7 @@ import { Graph, GraphTools } from "./views/demo/Graph";
 import { MapCanvas } from "./views/Map";
 import { Notes, NotesTools } from "./views/demo/Notes";
 import { People, PeopleTools } from "./views/demo/People";
-import { Review, ReviewTools } from "./views/demo/Review";
+import { Review, ReviewTools } from "./views/Review";
 import { Stats, StatsTools } from "./views/demo/Stats";
 import type { ReactNode } from "react";
 import { CANVAS_VIEWS, useApp, type View } from "./store";
@@ -100,8 +100,8 @@ export default function App() {
         <section id="deckcol">
           <div id="deck">
             <DeckHead tools={waiting ? null : tools} />
-            {!canvas && !waiting && s.project && <FilterBand />}
-            <main className={canvas ? "full" : undefined}>{waiting ? null : body}</main>
+            {!canvas && !waiting && s.project && s.view !== "review" && <FilterBand />}
+            <main className={canvas || s.view === "review" ? "full" : undefined}>{waiting ? null : body}</main>
             <Viewer />
           </div>
           <TimeBar />

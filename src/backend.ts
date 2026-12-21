@@ -101,6 +101,77 @@ export interface Dataset {
   /** The middle of provinces and countries, by "province:X" and "country:X" (latitude, longitude). */
   centres?: Record<string, [number, number]>;
   rooms?: RoomState;
+  /** Active user corrections applied in the "Berichtigt" reading (T71, D56). */
+  fixes?: Fix[];
+  /** Non-destructive review decisions (T71, D56). */
+  reviewStates?: ReviewState[];
+}
+
+export interface Evidence {
+  id: string;
+  kind: string;
+  refId: string | null;
+  label: string;
+}
+
+export interface EvidenceInput {
+  kind: string;
+  refId?: string | null;
+  label?: string;
+}
+
+export interface Fix {
+  id: string;
+  entity: string;
+  targetKind: string;
+  targetKey: string;
+  field: string;
+  originalValue: string;
+  newValue: string;
+  certainty: string;
+  reasonKind: string;
+  reasonText: string;
+  status: string;
+  ruleId: string | null;
+  batchId: string | null;
+  created: number;
+  changed: number;
+  evidence: Evidence[];
+}
+
+export interface FixInput {
+  entity: string;
+  targetKind: string;
+  targetKey?: string;
+  field: string;
+  originalValue: string;
+  newValue: string;
+  certainty: string;
+  reasonKind: string;
+  reasonText?: string;
+  status?: string;
+  ruleId?: string | null;
+  batchId?: string | null;
+  evidence?: EvidenceInput[];
+}
+
+export interface ReviewState {
+  findingKey: string;
+  ruleId: string;
+  ruleVersion: number;
+  inputFingerprint: string;
+  state: string;
+  note: string;
+  changed: number;
+}
+
+export interface ReviewStateInput {
+  findingKey: string;
+  ruleId: string;
+  ruleVersion: number;
+  inputFingerprint: string;
+  state: string;
+  note?: string;
 }
 /** How large a room may grow (docs/raeume.md section 3). */
 export type RoomFine = "tight" | "mid" | "wide";
@@ -757,3 +828,92 @@ const mock = (() => {
   };
   return { items, names: { ...Object.fromEntries(people), "@S1@": "Kirchenbuch Beispielstadt", "@S2@": "Adressbuch 1900" }, info };
 })();
+
+// ---- User corrections and review decisions (T71, D56) ----
+
+const mockFixes: Fix[] = [];
+const mockReviewStates = new Map<string, ReviewState>();
+
+export function listFixes(activeOnly = false): Promise<Fix[]> {
+  if (core()) return invoke("list_fixes", { activeOnly });
+  return Promise.resolve(activeOnly ? mockFixes.filter((f) => f.status === "active") : [...mockFixes]);
+}
+
+export function saveFix(input: FixInput): Promise<Fix> {
+  if (core()) return invoke("save_fix", { input });
+  const now = Math.floor(Date.now() / 1000);
+  for (const f of mockFixes) {
+    if (f.entity === input.entity && f.targetKind === input.targetKind && f.targetKey === (input.targetKey ?? "") && f.field === input.field && (f.status === "active" || f.status === "tentative")) {
+      f.status = "reverted";
+      f.changed = now;
+    }
+  }
+  const created: Fix = {
+    id: `mock-${Date.now()}-${mockFixes.length}`,
+    entity: input.entity,
+    targetKind: input.targetKind,
+    targetKey: input.targetKey ?? "",
+    field: input.field,
+    originalValue: input.originalValue,
+    newValue: input.newValue,
+    certainty: input.certainty,
+    reasonKind: input.reasonKind,
+    reasonText: input.reasonText ?? "",
+    status: input.status ?? "active",
+    ruleId: input.ruleId ?? null,
+    batchId: input.batchId ?? null,
+    created: now,
+    changed: now,
+    evidence: (input.evidence ?? []).map((e, i) => ({ id: `ev-${i}`, kind: e.kind, refId: e.refId ?? null, label: e.label ?? "" })),
+  };
+  mockFixes.unshift(created);
+  return Promise.resolve(created);
+}
+
+export function revertFix(id: string): Promise<boolean> {
+  if (core()) return invoke("revert_fix", { id });
+  const f = mockFixes.find((x) => x.id === id && x.status !== "reverted");
+  if (!f) return Promise.resolve(false);
+  f.status = "reverted";
+  f.changed = Math.floor(Date.now() / 1000);
+  return Promise.resolve(true);
+}
+
+export function revertFixBatch(batchId: string): Promise<number> {
+  if (core()) return invoke("revert_fix_batch", { batchId });
+  let n = 0;
+  const now = Math.floor(Date.now() / 1000);
+  for (const f of mockFixes) {
+    if (f.batchId === batchId && (f.status === "active" || f.status === "tentative")) {
+      f.status = "reverted";
+      f.changed = now;
+      n++;
+    }
+  }
+  return Promise.resolve(n);
+}
+
+export function listReviewStates(): Promise<ReviewState[]> {
+  if (core()) return invoke("list_review_states");
+  return Promise.resolve([...mockReviewStates.values()]);
+}
+
+export function setReviewState(input: ReviewStateInput): Promise<ReviewState> {
+  if (core()) return invoke("set_review_state", { input });
+  const st: ReviewState = {
+    findingKey: input.findingKey,
+    ruleId: input.ruleId,
+    ruleVersion: input.ruleVersion,
+    inputFingerprint: input.inputFingerprint,
+    state: input.state,
+    note: input.note ?? "",
+    changed: Math.floor(Date.now() / 1000),
+  };
+  mockReviewStates.set(st.findingKey, st);
+  return Promise.resolve(st);
+}
+
+export function clearReviewState(findingKey: string): Promise<boolean> {
+  if (core()) return invoke("clear_review_state", { findingKey });
+  return Promise.resolve(mockReviewStates.delete(findingKey));
+}

@@ -4,6 +4,10 @@ Konzept (D31), noch nicht gebaut; die Etappe steht in `ROADMAP.md` (E10). Es bes
 Werkzeug wird, mit dem man einen Bestand berichtigt und vereinheitlicht, ohne neue Ahnenlinien zu
 erfassen und ohne die Regeln der Ahnenforschung zu verletzen. Beispiele sind erfunden.
 
+Die gemeinsame Bedienung mit „Prüfen“, der Bewertungsstatus und die Umsetzungsetappen stehen in
+[`docs/pruefen-konsolidieren.md`](pruefen-konsolidieren.md). Dieses Dokument bleibt die fachliche Vorgabe
+für Ortsfälle, Berichtigungen, Datenhaltung und Ausgabe.
+
 Inhalt: 1 Grundsatz · 2 Was sich konsolidieren lässt · 3 Ablauf · 4 Oberfläche · 5 Datenhaltung ·
 6 Ausgabe · 7 Wissen aus den Quellen · 8 Verweise nach außen · 9 Weitere Quellen · 10 Etappen ·
 11 Entscheidungen
@@ -87,9 +91,13 @@ annehmen lässt sich nur „belegt“.
 
 ### 4.1 Ein neuer Bereich „Konsolidieren“
 
-Neben „Prüfen“ in der Programmleiste. Die Trennung: **„Prüfen“ fragt, was nicht stimmen kann**
-(Befunde, je Person); **„Konsolidieren“ ist die Werkbank, an der man es und alles Uneinheitliche behebt**
-(Fälle, je Sache). Ein Befund in „Prüfen“ führt mit einem Klick zum Fall.
+Neben „Prüfen“ in der Programmleiste. Die Trennung: **„Prüfen“ fragt, was nicht stimmen kann und was
+mit einem konkreten Befund zu tun ist** (Befunde, je Person/Ereignis/Ort); **„Konsolidieren“ ist die
+Werkbank, an der man den Bestand systematisch und gesammelt vereinheitlicht** (Fälle, je Sache). Eine
+geeignete Einzelentscheidung kann direkt in „Prüfen“ erfolgen. Der Sprung zu „Konsolidieren“ ist optional
+und öffnet verwandte Treffer, Schreibweisen und Regeln. Beide Wege verwenden dieselbe Entscheidung und
+denselben Protokolleintrag. Der Ablauf und die App-Oberfläche sind in `docs/pruefen-konsolidieren.md`
+festgelegt.
 
 ```
 ┌ Konsolidieren ─ [Original | Kuratiert | Berichtigt] ───────────── 312 offen · 148 entschieden ┐
@@ -396,8 +404,7 @@ Entschieden (D31, 2026-12-12):
 
 Noch offen:
 
-4. **Überlieferte Form in der berichtigten Datei:** als Notiz, als zweite Form, oder weglassen?
-5. **Verweise zu Personen** in Portalen: bleibt es beim Nein?
-6. **Entschieden (D43):** „Prüfen“ und „Konsolidieren“ sind zwei Bereiche. Früher offen: zwei Bereiche (Vorschlag) oder einer mit zwei
-   Reitern?
-7. **Welche Online-Dienste** überhaupt (hängt an T2).
+4. **Entschieden (D56, 2026-12-20) – Überlieferte Form in der berichtigten Datei:** wählbar (Notiz am Ereignis, zweite Namensform oder weglassen), **Standard: als Notiz am Ereignis**.
+5. **Entschieden (D56, 2026-12-20) – Verweise zu Personen in Portalen:** bleibt beim **Nein** (Datenschutzgrundsatz: keine Personendaten verlassen den Rechner).
+6. **Entschieden (D43, ergänzt durch D56):** „Prüfen“ und „Konsolidieren“ sind zwei optisch klar getrennte Bereiche (Triage-Fokus vs. Tabellen-Werkbank).
+7. **Noch offen – Welche Online-Dienste** überhaupt (hängt an T2).

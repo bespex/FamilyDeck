@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 /// Raised with every change of the schema. `imp_*` can be rebuilt from the file at any time; a change
 /// to identity or `usr_*` needs a migration that keeps what is there.
-pub const SCHEMA: i32 = 6;
+pub const SCHEMA: i32 = 7;
 
 pub fn path(dir: &Path) -> PathBuf {
     dir.join(project::DIR).join("project.db")
@@ -40,6 +40,7 @@ fn prepare(mut conn: Connection) -> Result<Connection> {
             tx.execute_batch(TABLES)?;
             tx.execute_batch(GEO)?;
             tx.execute_batch(ROOMS)?;
+            tx.execute_batch(FIXES)?;
             tx.pragma_update(None, "user_version", SCHEMA)?;
             tx.commit()?;
         }
@@ -50,16 +51,18 @@ fn prepare(mut conn: Connection) -> Result<Connection> {
             tx.execute_batch("DROP TABLE IF EXISTS geo_text; DROP TABLE IF EXISTS geo_doubt; DROP TABLE IF EXISTS geo_place; DROP TABLE IF EXISTS geo_state; DROP TABLE IF EXISTS geo_room;")?;
             tx.execute_batch(GEO)?;
             tx.execute_batch(ROOMS)?;
+            tx.execute_batch(FIXES)?;
             tx.pragma_update(None, "user_version", SCHEMA)?;
             tx.commit()?;
         }
         3 => {
-            // 4 adds the rooms (docs/raeume.md), 5 why a place lies where it lies; computed on the
-            // next read
+            // 4 adds the rooms (docs/raeume.md), 5 why a place lies where it lies, 6 mended texts,
+            // 7 user corrections and review states (T71, D56)
             let tx = conn.transaction()?;
             tx.execute_batch(ROOMS)?;
             tx.execute_batch("ALTER TABLE geo_place ADD COLUMN why TEXT;")?;
             tx.execute_batch(MENDED)?;
+            tx.execute_batch(FIXES)?;
             tx.pragma_update(None, "user_version", SCHEMA)?;
             tx.commit()?;
         }
@@ -67,13 +70,23 @@ fn prepare(mut conn: Connection) -> Result<Connection> {
             let tx = conn.transaction()?;
             tx.execute_batch("ALTER TABLE geo_place ADD COLUMN why TEXT;")?;
             tx.execute_batch(MENDED)?;
+            tx.execute_batch(FIXES)?;
             tx.pragma_update(None, "user_version", SCHEMA)?;
             tx.commit()?;
         }
         5 => {
-            // 6: the place texts with the characters lost before the file came here, found again
+            // 6: mended place texts; 7: user corrections and review states (T71, D56)
             let tx = conn.transaction()?;
             tx.execute_batch(MENDED)?;
+            tx.execute_batch(FIXES)?;
+            tx.pragma_update(None, "user_version", SCHEMA)?;
+            tx.commit()?;
+        }
+        6 => {
+            // 7: user corrections (`usr_fix`, `usr_fix_evidence`, `usr_rule`) and review decisions
+            // (`usr_review_state`), kept strictly separate from `imp_*` (D2, D31, D56, T71)
+            let tx = conn.transaction()?;
+            tx.execute_batch(FIXES)?;
             tx.pragma_update(None, "user_version", SCHEMA)?;
             tx.commit()?;
         }
@@ -389,6 +402,62 @@ CREATE TABLE geo_room (
 );
 "#;
 
+/// `usr_fix`, `usr_fix_evidence`, `usr_review_state`, `usr_rule` (T71, D31, D56): user corrections
+/// and review decisions kept beside `imp_*`. The import never writes here; corrections hang on
+/// permanent entity UUIDs and deterministic structural keys (`target_kind`, `target_key`, `field`).
+const FIXES: &str = r#"
+CREATE TABLE usr_fix (
+  id TEXT PRIMARY KEY,
+  entity TEXT NOT NULL REFERENCES entity(id),
+  target_kind TEXT NOT NULL,        -- person_field, name, event, family_event, relation, place, place_text
+  target_key TEXT NOT NULL,         -- deterministic key within entity (e.g. "birth:0", "name:0", "")
+  field TEXT NOT NULL,              -- given, surname, sex, date, place, value, role, location, same_as, corrected
+  original_value TEXT NOT NULL,     -- value in the file when decided (for re-import comparison)
+  new_value TEXT NOT NULL,          -- value that holds in reading "Berichtigt"
+  certainty TEXT NOT NULL,          -- proven, likely, guess
+  reason_kind TEXT NOT NULL,        -- typo, variant, wrong_place, swapped_roles, source_evidence, manual
+  reason_text TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'active',  -- active, tentative, reverted, resolved, conflict
+  rule_id TEXT,                     -- optional usr_rule.id or review rule_id
+  batch_id TEXT,                    -- shared id for grouped undo
+  created INTEGER NOT NULL,
+  changed INTEGER NOT NULL
+);
+CREATE INDEX usr_fix_entity ON usr_fix(entity, status);
+CREATE INDEX usr_fix_batch ON usr_fix(batch_id);
+
+CREATE TABLE usr_fix_evidence (
+  id TEXT PRIMARY KEY,
+  fix TEXT NOT NULL REFERENCES usr_fix(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,               -- source, media, external, note
+  ref_id TEXT,                      -- source entity id, media xref, GOV/GeoNames/Wikidata id
+  label TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX usr_fix_evidence_fix ON usr_fix_evidence(fix);
+
+CREATE TABLE usr_review_state (
+  finding_key TEXT PRIMARY KEY,     -- deterministic ReviewItem.findingKey
+  rule_id TEXT NOT NULL,
+  rule_version INTEGER NOT NULL,
+  input_fingerprint TEXT NOT NULL,  -- snapshot of the triggering values; changes resurface the finding
+  state TEXT NOT NULL,              -- cleared, deferred, rejected
+  note TEXT NOT NULL DEFAULT '',
+  changed INTEGER NOT NULL
+);
+CREATE INDEX usr_review_state_rule ON usr_review_state(rule_id, state);
+
+CREATE TABLE usr_rule (
+  id TEXT PRIMARY KEY,
+  area TEXT NOT NULL,               -- places, names, dates, relations
+  kind TEXT NOT NULL,               -- replace, standard_form, alias
+  pattern TEXT NOT NULL,
+  replacement TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1,
+  created INTEGER NOT NULL,
+  changed INTEGER NOT NULL
+);
+"#;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -400,7 +469,7 @@ mod tests {
             c.query_row("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name LIKE ?1 ESCAPE '\\'", [like], |r| r.get(0))
                 .unwrap()
         };
-        assert_eq!((count("entity%"), count("import_run"), count("imp\\_%") > 15, count("usr\\_%")), (2, 1, true, 9));
+        assert_eq!((count("entity%"), count("import_run"), count("imp\\_%") > 15, count("usr\\_%")), (2, 1, true, 13));
         let version: i32 = c.pragma_query_value(None, "user_version", |r| r.get(0)).unwrap();
         assert_eq!(version, SCHEMA);
     }

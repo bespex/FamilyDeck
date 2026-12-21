@@ -3,7 +3,7 @@
 // they show. A real file leaves gaps the invented one never has: no year of birth, one parent only,
 // no sex, no coordinates; the types say so.
 
-import type { Dataset, DatasetEvent, PlaceOption, RoomState } from "./backend";
+import type { Dataset, DatasetEvent, Fix, PlaceOption, ReviewState, RoomState } from "./backend";
 import { t } from "./i18n";
 import { get } from "./store";
 import { demo, THIS_YEAR, type Status } from "./demo/data";
@@ -72,6 +72,8 @@ export interface Ev {
   text?: string;
   /** A word in place of the date that says something: died, died young (docs/ungewoehnliche-daten.md). */
   says?: "dead" | "young" | "unknown" | "status";
+  /** True when a user correction (`usr_fix`, T71) modified this event in the "Berichtigt" reading. */
+  fixed?: boolean;
 }
 
 export interface Person {
@@ -102,6 +104,8 @@ export interface Person {
   /** Media and citations at the person, where the file was read (citations also invented in the demo). */
   media?: number;
   cites?: number;
+  /** Fields corrected by the user in the "Berichtigt" reading (T71). */
+  fixed?: string[];
 }
 
 export interface Family {
@@ -156,6 +160,10 @@ export interface Data {
   placeMended?: number;
   /** Whether the rooms are computed and the places changed since (docs/raeume.md). */
   rooms?: RoomState;
+  /** Active user corrections (`usr_fix`, T71) loaded with the dataset. */
+  fixes?: Fix[];
+  /** Non-destructive review decisions (`usr_review_state`, T71) loaded with the dataset. */
+  reviewStates?: ReviewState[];
 }
 
 let real: Data | null = null;
@@ -283,7 +291,90 @@ export function stations(p: Person, PLACES: Record<string, Place>): Ev[] {
   });
 }
 
-export type PlaceMode = "curated" | "original";
+export type PlaceMode = "original" | "curated" | "corrected";
+
+/** Parses a corrected date string entered by the user (e.g. "1774", "12.03.1774", "1774-03-12", "abt 1774"). */
+function parseCorrectedDate(raw: string): { y: number | null; q: Quality; d?: [number, number]; text?: string } {
+  const s = raw.trim();
+  const q: Quality = /^(ca\.?|um|abt\.?|about|~)\s*/i.test(s)
+    ? "abt"
+    : /^(vor|bef\.?|before|<)\s*/i.test(s)
+      ? "bef"
+      : /^(nach|aft\.?|after|>)\s*/i.test(s)
+        ? "aft"
+        : "exact";
+  const body = s.replace(/^(ca\.?|um|abt\.?|about|vor|bef\.?|before|nach|aft\.?|after|~|<|>)\s*/i, "").trim();
+  const dmy = /^(\d{1,2})\.(\d{1,2})\.(-?\d{1,4})$/.exec(body);
+  if (dmy) return { y: Number(dmy[3]), q, d: [Number(dmy[1]), Number(dmy[2])] };
+  const iso = /^(-?\d{1,4})-(\d{1,2})-(\d{1,2})$/.exec(body);
+  if (iso) return { y: Number(iso[1]), q, d: [Number(iso[3]), Number(iso[2])] };
+  const yr = /(-?\d{3,4})/.exec(body);
+  return yr ? { y: Number(yr[1]), q, ...(body !== yr[1] ? { text: s } : {}) } : { y: null, q: "none", text: s };
+}
+
+/** Applies active user corrections (`usr_fix`, T71) onto people, families and places in the
+ *  "Berichtigt" reading. Pure so tests can verify the exact effect of every fix. */
+export function applyFixes(PI: Record<string, Person>, FI: Record<string, Family>, PLACES: Record<string, Place>, fixes: Fix[]) {
+  for (const f of fixes) {
+    if (f.status !== "active") continue;
+    if (f.targetKind === "person_field" || f.targetKind === "name") {
+      const p = PI[f.entity];
+      if (!p) continue;
+      if (f.field === "given") p.given = f.newValue;
+      else if (f.field === "surname") p.sur = f.newValue;
+      else if (f.field === "sex" && (f.newValue === "M" || f.newValue === "F" || f.newValue === "U")) p.sex = f.newValue;
+      else continue;
+      (p.fixed ??= []).push(f.field);
+    } else if (f.targetKind === "event") {
+      const p = PI[f.entity];
+      if (!p) continue;
+      const [kindPart, idxPart] = f.targetKey.split(":");
+      const wantType = TYPE[kindPart] ?? kindPart;
+      const idx = idxPart != null && idxPart !== "" ? Number(idxPart) : 0;
+      const matches = p.ev.filter((e) => e.t === wantType);
+      const ev = matches[idx] ?? matches[0];
+      if (!ev) continue;
+      if (f.field === "date") {
+        const parsed = parseCorrectedDate(f.newValue);
+        ev.y = parsed.y;
+        ev.q = parsed.q;
+        ev.d = parsed.d;
+        ev.text = parsed.text;
+        ev.fixed = true;
+        (p.fixed ??= []).push(`${wantType}.date`);
+      } else if (f.field === "place" && PLACES[f.newValue]) {
+        ev.pl = f.newValue;
+        ev.fixed = true;
+        (p.fixed ??= []).push(`${wantType}.place`);
+      } else if (f.field === "value") {
+        ev.v = f.newValue;
+        ev.fixed = true;
+        (p.fixed ??= []).push(`${wantType}.value`);
+      }
+    } else if (f.targetKind === "family_event") {
+      const fam = FI[f.entity];
+      if (!fam) continue;
+      if (f.field === "date") {
+        const parsed = parseCorrectedDate(f.newValue);
+        fam.y = parsed.y != null && parsed.y <= THIS_YEAR ? parsed.y : null;
+        for (const pid of [fam.h, fam.w]) {
+          const ev = pid ? PI[pid]?.ev.find((e) => e.f === fam.id && e.t === "MARR") : undefined;
+          if (ev) {
+            ev.y = parsed.y;
+            ev.q = parsed.q;
+            ev.d = parsed.d;
+            ev.text = parsed.text;
+            ev.fixed = true;
+            (PI[pid!]!.fixed ??= []).push("MARR.date");
+          }
+        }
+      }
+    } else if (f.targetKind === "place" && f.field === "corrected") {
+      const pl = PLACES[f.entity];
+      if (pl && f.newValue) pl.name = f.newValue;
+    }
+  }
+}
 
 // The time window (T111, D49): who was born before `windowFrom` stays out of the data every view
 // works on. "Prüfen" alone reads all (`fullData`).
@@ -445,6 +536,7 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
 
   const TRIPS: Move[] = [];
   const anomalies: Data["anomalies"] = [];
+  if (mode === "corrected" && raw.fixes?.length) applyFixes(PI, FI, PLACES, raw.fixes);
   P.forEach((p) => {
     p.ev = inOrder(p.ev);
     // A year in the future cannot be true: it dates nothing, "Prüfen" names it (D49)
@@ -490,5 +582,5 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
   P.forEach((p) => p.regions.forEach((r) => r !== NO_REGION && (count[r] = (count[r] ?? 0) + 1)));
   const regions = Object.keys(count).sort((a, b) => count[b] - count[a]);
   const placeTexts = (raw.placeTexts ?? []).map((x) => ({ id: x.id, text: x.text, place: x.place, name: curatedName[x.place] ?? "?" }));
-  return { P, F, PI, FI, PLACES, places: Object.values(PLACES), regions, MOVES, MOVE_OF, TRIPS, anomalies, placeDoubts: raw.placeDoubts ?? [], original, curatedOf, placeTexts, placeStage: raw.placeStage, placeMended: raw.placeMended, rooms: raw.rooms, centres: raw.centres };
+  return { P, F, PI, FI, PLACES, places: Object.values(PLACES), regions, MOVES, MOVE_OF, TRIPS, anomalies, placeDoubts: raw.placeDoubts ?? [], original, curatedOf, placeTexts, placeStage: raw.placeStage, placeMended: raw.placeMended, rooms: raw.rooms, centres: raw.centres, fixes: raw.fixes ?? [], reviewStates: raw.reviewStates ?? [] };
 }

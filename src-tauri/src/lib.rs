@@ -8,7 +8,7 @@ use familydeck_core::gedcom::Scan;
 use familydeck_core::import;
 use familydeck_core::media::{self, MediaItem, Summary};
 use familydeck_core::project::{self, Inspection, Project};
-use familydeck_core::{db, query};
+use familydeck_core::{db, fixes, query};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use settings::Store;
@@ -296,13 +296,59 @@ fn delete_group(app: State<'_, App>, id: String) -> Result<(), String> {
 /// The user's word on a place text: another spelling of `same_as`, kept apart (its own id), or none.
 #[tauri::command(async)]
 fn set_place_same_as(app: State<'_, App>, text: String, same_as: Option<String>) -> Result<(), String> {
-    familydeck_core::places::geo::set_same_as(&database(&app)?, &text, same_as.as_deref()).map_err(err)
+    let conn = database(&app)?;
+    familydeck_core::places::geo::set_same_as(&conn, &text, same_as.as_deref()).map_err(err)?;
+    if let Some(ref target) = same_as {
+        let _ = fixes::record_place_decision(&conn, &text, "same_as", target);
+    }
+    Ok(())
 }
 
 /// Where a place lies, chosen by the user among the gazetteer's options; `None` leaves it to FamilyDeck.
 #[tauri::command(async)]
 fn set_place_location(app: State<'_, App>, place: String, at: Option<(f64, f64)>) -> Result<(), String> {
-    familydeck_core::places::geo::set_location(&database(&app)?, &place, at).map_err(err)
+    let conn = database(&app)?;
+    familydeck_core::places::geo::set_location(&conn, &place, at).map_err(err)?;
+    if let Some((lat, lon)) = at {
+        let _ = fixes::record_place_decision(&conn, &place, "location", &format!("{lat:.5},{lon:.5}"));
+    }
+    Ok(())
+}
+
+/// User corrections and review decisions (T71, D56).
+#[tauri::command]
+fn list_fixes(app: State<'_, App>, active_only: bool) -> Result<Vec<fixes::Fix>, String> {
+    fixes::list_fixes(&database(&app)?, active_only).map_err(err)
+}
+
+#[tauri::command]
+fn save_fix(app: State<'_, App>, input: fixes::FixInput) -> Result<fixes::Fix, String> {
+    fixes::save_fix(&database(&app)?, &input).map_err(err)
+}
+
+#[tauri::command]
+fn revert_fix(app: State<'_, App>, id: String) -> Result<bool, String> {
+    fixes::revert_fix(&database(&app)?, &id).map_err(err)
+}
+
+#[tauri::command]
+fn revert_fix_batch(app: State<'_, App>, batch_id: String) -> Result<usize, String> {
+    fixes::revert_batch(&database(&app)?, &batch_id).map_err(err)
+}
+
+#[tauri::command]
+fn list_review_states(app: State<'_, App>) -> Result<Vec<fixes::ReviewState>, String> {
+    fixes::list_review_states(&database(&app)?).map_err(err)
+}
+
+#[tauri::command]
+fn set_review_state(app: State<'_, App>, input: fixes::ReviewStateInput) -> Result<fixes::ReviewState, String> {
+    fixes::set_review_state(&database(&app)?, &input).map_err(err)
+}
+
+#[tauri::command]
+fn clear_review_state(app: State<'_, App>, finding_key: String) -> Result<bool, String> {
+    fixes::clear_review_state(&database(&app)?, &finding_key).map_err(err)
 }
 
 /// The Mini-GOV installed on this computer, if any.
@@ -619,6 +665,13 @@ pub fn run() {
             merge_places,
             compute_rooms,
             set_place_location,
+            list_fixes,
+            save_fix,
+            revert_fix,
+            revert_fix_batch,
+            list_review_states,
+            set_review_state,
+            clear_review_state,
             gov_info,
             gov_install,
             gov_remove,

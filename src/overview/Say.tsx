@@ -43,13 +43,6 @@ export function leap(to: Target): Gestures {
       onClick: () => {
         update({ reviewKind: to.review });
         go("review");
-        // The findings are not the first card of the view: bring them into sight once drawn
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          const el = document.getElementById("review-found");
-          el?.scrollIntoView({ behavior: "smooth", block: "start" });
-          el?.classList.add("flash");
-          setTimeout(() => el?.classList.remove("flash"), 1200);
-        }));
       },
     };
   if ("compare" in to)

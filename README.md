@@ -69,6 +69,7 @@ Bedingungen aus allen Ansichten lassen sich kombinieren und als Gruppe speichern
 | Aufbau, Datenmodell, Re-Import | `docs/architektur.md` |
 | GEDCOM und Dialekte | `docs/gedcom.md` |
 | Entscheidungen | `docs/ENTSCHEIDUNGEN.md` |
+| Prüfen und Konsolidieren (Konzept) | `docs/pruefen-konsolidieren.md` |
 
 Technik: Tauri 2, Rust, React, be spex kit. Lizenz: MIT (`LICENSE`). Ortsdaten: GeoNames (CC BY 4.0),
 Wikidata (CC0), Umrisse von Natural Earth (gemeinfrei); das Mini-GOV (CC BY-ND 4.0) liefert FamilyDeck nicht

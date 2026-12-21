@@ -1038,7 +1038,20 @@ export function Overlays() {
       <Menus />
       <ContextMenu />
       <div id="toast" className={s.toast ? "show" : ""}>
-        {s.toast?.text}
+        <span>{s.toast?.text}</span>
+        {s.toast?.undo && (
+          <button
+            className="btn"
+            style={{ marginLeft: 10, padding: "2px 8px", fontSize: 12 }}
+            onClick={() => {
+              const run = s.toast?.undo;
+              update({ toast: null });
+              run?.();
+            }}
+          >
+            {t("Undo")}
+          </button>
+        )}
       </div>
     </>
   );

@@ -5,7 +5,7 @@
 Ziel: Eine Desktop-App für Linux, die Ancestry-GEDCOM-Dateien tolerant einliest, über Dashboard,
 Statistik, Karte und Graph auf Anforderung erschließt und Re-Importe ohne Verlust eigener Daten übersteht.
 
-Stand: 2026-12-19
+Stand: 2026-12-20
 
 ## E1: Oberflächen-Gerüst
 
@@ -127,22 +127,22 @@ Voraussetzung: T67 braucht einen Rechner mit Windows; T68 die Entscheidung zur S
 
 Prüfung: Der Installer aus der Release-Seite installiert ohne Handgriffe; ein Projekt mit Medien öffnet, alle Ansichten laufen; die Tests sind in der CI unter Windows grün.
 
-## E10: Konsolidieren: Fundament und Orte
+## E10: Konsolidieren: Fundament und Orts-Werkbank
 
 Status: in Arbeit
 
-Ziel: Berichtigungen liegen als eigene Daten neben der Datei, und Orte lassen sich an einer Werkbank berichtigen und vereinheitlichen.
+Ziel: Berichtigungen und Befund-Entscheidungen liegen als eigene Daten neben der Datei (T71), alle Ansichten beherrschen die dritte Lesart „Berichtigt“, und „Konsolidieren“ arbeitet als Tabellen-Werkbank (Weg A, D56) mit Ortsblatt und historischer Ortsregel.
 
-Voraussetzung: D31; Konzept in `docs/konsolidierung.md`; T83 (manuelle Eingriffe als Ganzes)
+Voraussetzung: D31, D56 (T83 abgeschlossen in `docs/pruefen-konsolidieren.md`)
 
 - [x] T74 Ortsauskunft: alles über einen Ort auf einem Blatt, mit Verweisen
 - [x] T92 Konsolidieren: Rahmen und Kopie mit ergänzten Buchstaben
 - [ ] T70 Konsolidieren: zählen, wie weit die Verzeichnisse die Zugehörigkeit zur Zeit tragen
-- [ ] T71 Konsolidieren: Fundament
-- [ ] T72 Konsolidieren: Bereich und Ortsblatt
-- [ ] T73 Konsolidieren: Ortsregel, Standardform und Zeitstrahl der Zugehörigkeit
+- [x] T71 Fundament: Schema (`usr_fix`, `usr_fix_evidence`, `usr_review_state`, `usr_rule`), stabile Feldanker, Protokoll/Rücknahme, `usr_place`-Einbindung und Lesart „Berichtigt“ (P2)
+- [ ] T72 Konsolidieren: Tabellen-Werkbank (Weg A), Ortsblatt als Blatt, Protokoll-Ansicht und Sprung aus „Prüfen“ (P5a)
+- [ ] T73 Konsolidieren: Ortsregel, Standardform-Vorschau und Zeitstrahl der Zugehörigkeit (P5b)
 
-Prüfung: Ein falsch gelegter Ort einer Beispieldatei lässt sich im Ortsblatt berichtigen; Karte, Statistik und Baum rechnen in der Lesart „Berichtigt“ damit; die GEDCOM-Datei ist unverändert.
+Prüfung: Ein falsch gelegter Ort einer Beispieldatei lässt sich im Ortsblatt berichtigen; Karte, Statistik und Baum rechnen in der Lesart „Berichtigt“ damit; die Entscheidung steht rücknehmbar im Protokoll; die GEDCOM-Datei ist unverändert.
 
 ## E11: Räume und Linien
 
@@ -184,7 +184,7 @@ Ziel: Auch Dateien mit weit über 100.000 Personen bleiben benutzbar; was dafür
 
 - [~] T103 Leistung bei sehr großen Dateien
 - [ ] T98 Baum bei sehr großen Dateien
-- [ ] T99 „Prüfen“ bei sehr vielen Befunden
+- [x] T99 „Prüfen“ bei sehr vielen Befunden *(mit T113 in E15 erledigt)*
 
 Prüfung: Mit einer Datei von rund 200.000 Personen öffnet jede Ansicht in vertretbarer Zeit oder ist mit Grund abgeschaltet; nichts hängt.
 
@@ -207,17 +207,20 @@ Prüfung: Eine erfundene Datei mit Jahren vor Christus, einem Jahr in der Zukunf
 
 ## E15: Prüfen und Korrigieren
 
-Status: offen
+Status: in Arbeit
 
-Ziel: Befunde aus „Prüfen“ lassen sich halbautomatisch und im Stapel berichtigen, und die Berichtigungen kommen, soweit das Zielsystem es zulässt, zurück nach Ancestry und in andere Programme.
+Ziel: „Prüfen“ führt ruhig über Fortschrittsband, Bereich, Regel und Einzelfall zur Entscheidung (Weg A, D56), bewältigt auch sehr große Befundmengen (T99), unterstützt direkte Einzelberichtigungen und belegte Stapel, und bringt Berichtigungen ehrlich zurück in Zielsysteme.
 
-Voraussetzung: E10 (Berichtigungen als eigene Daten, T71)
+Voraussetzung: T83 abgeschlossen (D56); P1 (T113) startet direkt auf heutigem Datenstand; P3–P6 bauen auf T71 (E10) auf.
 
-- [ ] T83 Manuelle Eingriffe jeder Art als Ganzes konzipieren
-- [ ] T104 Halbautomatische Korrekturen und Stapeländerungen
-- [ ] T105 Berichtigte Daten zurück in Zielsysteme (Ancestry und andere)
+- [x] T83 Manuelle Eingriffe jeder Art als Ganzes konzipieren (D56, `docs/pruefen-konsolidieren.md`)
+- [x] T113 „Prüfen“ neu ordnen: 2-Spalten-Triage neben `#iside`, reale Bereiche, inline D51-Auswahl-Umschalter und Paging für T99 (P1)
+- [x] T114 Einzelne Befunde direkt in „Prüfen“ entscheiden: Feldwahl-Editor (`usr_fix`) und „Als geklärt / Später“ (`usr_review_state`) (P3)
+- [ ] T115 Bewertungsstatus und Fortschritt der Datenpflege im Fortschrittsband (harte/wahrscheinliche Fälle getrennt von Hinweisen & Lücken) (P4)
+- [ ] T104 Halbautomatische Korrekturen, Projektregeln und Stapeländerungen mit Vorschau (nur „belegt“) (P5c)
+- [ ] T105 Berichtigte Daten zurück in Zielsysteme: konsolidierte GEDCOM-Kopie (mit überlieferter Form als Notiz) und lokale Arbeitsliste für Ancestry/RootsMagic (P6)
 
-Prüfung: Eine Gruppe gleichartiger Befunde einer Beispieldatei lässt sich mit Vorschau in einem Schritt berichtigen und zurücknehmen; ein Zielsystem nimmt die Kopie an; die GEDCOM-Datei ist unverändert.
+Prüfung: Prüfen führt ruhig über Bereich und Regel zum konkreten Treffer (auch bei 26.000 Befunden flüssig); eine Einzelentscheidung wird direkt im Treffer protokolliert und ist rücknehmbar; das Fortschrittsband zeigt den ehrlichen Klärungsstand; eine belegte Gruppe lässt sich in der Tabellen-Werkbank mit Vorschau gesammelt berichtigen; die Ausgabe benennt enthaltene und ausgelassene Entscheidungen; die GEDCOM-Quelldatei bleibt unverändert.
 
 ## E16: Erprobung mit Nutzern
 

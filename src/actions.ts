@@ -3,13 +3,14 @@
 
 import * as be from "./backend";
 import { t, tError, plural } from "./i18n";
-import { data, fromCore, setData, setRooms, setWindow, type RegionLevel } from "./data";
+import { data, fromCore, setData, setPlaceMode, setRooms, setWindow, type RegionLevel } from "./data";
+import { fingerprintOf, REVIEW_RULE_VERSION, type ReviewItem } from "./review";
 import { offer } from "./window";
 import type { Sel } from "./store";
 import { get, toast, update, type AppState, type View } from "./store";
 
 /** What belongs to one project and must not carry over into the next. */
-const FRESH: Partial<AppState> = { demo: false, people: false, cmpB: {}, sel: {}, hist: [], groups: [], notes: [], focus: null, start: null, overviewLayout: "compact", overviewAnchor: null, pq: "", reviewKind: null, inspect: null, viewer: null, ctx: null, media: null };
+const FRESH: Partial<AppState> = { demo: false, people: false, cmpB: {}, sel: {}, hist: [], groups: [], notes: [], focus: null, start: null, overviewLayout: "compact", overviewAnchor: null, pq: "", reviewKind: null, reviewScopeSel: false, inspect: null, viewer: null, ctx: null, media: null };
 
 /** The start page shows the error in place; with a project open nothing would, so it comes as a toast. */
 function failed(e: unknown) {
@@ -116,6 +117,72 @@ export async function locatePlace(place: string, at: [number, number] | null) {
     const raw = await be.dataset();
     if (raw) setData(fromCore(raw, get().regionLevel));
     update({});
+  } catch (e) {
+    toast(tError(String(e)));
+  }
+}
+
+/** Reloads the dataset from core (or bumps `rev` in demo mode) after a fix or review decision. */
+async function refreshFixes(switchToCorrected = false) {
+  if (switchToCorrected && get().placeMode === "curated" && !get().demo) {
+    update({ placeMode: "corrected" });
+    setPlaceMode("corrected");
+  }
+  if (!get().demo) {
+    const raw = await be.dataset();
+    if (raw) setData(fromCore(raw, get().regionLevel, get().placeMode));
+  }
+  update((s) => ({ rev: s.rev + 1 }));
+}
+
+/** Saves a single-case user correction (`usr_fix`, T114) and offers one-click Undo in the toast. */
+export async function saveUserFix(input: be.FixInput): Promise<be.Fix | null> {
+  try {
+    const saved = await be.saveFix(input);
+    await refreshFixes(true);
+    toast(t("Correction saved"), () => void revertUserFix(saved.id));
+    return saved;
+  } catch (e) {
+    toast(tError(String(e)));
+    return null;
+  }
+}
+
+/** Reverts a single user correction (`usr_fix`, T114). */
+export async function revertUserFix(id: string) {
+  try {
+    await be.revertFix(id);
+    await refreshFixes(false);
+    toast(t("Decision taken back"));
+  } catch (e) {
+    toast(tError(String(e)));
+  }
+}
+
+/** Marks a review finding as cleared or deferred (`usr_review_state`, T114) without altering data. */
+export async function markFinding(item: ReviewItem, state: "cleared" | "deferred", note = "") {
+  try {
+    await be.setReviewState({
+      findingKey: item.findingKey,
+      ruleId: item.ruleId,
+      ruleVersion: REVIEW_RULE_VERSION,
+      inputFingerprint: fingerprintOf(item),
+      state,
+      note,
+    });
+    await refreshFixes(false);
+    toast(state === "cleared" ? t("Marked as cleared (no data changed)") : t("Deferred for later"), () => void reopenFinding(item.findingKey));
+  } catch (e) {
+    toast(tError(String(e)));
+  }
+}
+
+/** Reopens a previously cleared or deferred finding (`usr_review_state`, T114). */
+export async function reopenFinding(findingKey: string) {
+  try {
+    await be.clearReviewState(findingKey);
+    await refreshFixes(false);
+    toast(t("Finding reopened"));
   } catch (e) {
     toast(tError(String(e)));
   }

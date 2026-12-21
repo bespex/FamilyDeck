@@ -157,7 +157,7 @@ mit Zähler, das Deck als ruhige, abgesetzte Bühne, Farbthemen und Stile aus de
 | Vergleich | Worin unterscheiden sich zwei Gruppen? | A = Auswahl, B = Region, gespeicherte Gruppe oder per Rechtsklick; Kennzahlen nebeneinander; später dritte Gruppe und Verlauf über die Zeit |
 | Baum | Was zeigt der ganze Baum? | Alle Personen auf einer Leinwand, stufenlos zoombar, mit schwebenden Tafeln; die Auswahl hebt hervor, die Fläche ist färbbar. Bewusste Ausnahme von P1 (D25, `docs/baum-leinwand.md`) |
 | Graph | Wie hängen diese Menschen zusammen? | Vorfahren mit wählbarer Tiefe, ohne gewählte Person von der Bezugsperson aus (Abschnitt 6); später Nachkommen, Verwandtschaftspfad mit Bezeichnung („Cousin 2. Grades“), Netz der Auswahl |
-| Prüfen | Was muss ich nach dem Import klären? | unsichere Zuordnungen mit Kandidaten, Personen, die in der neuen Datei fehlen, Unplausibles (Tod vor Geburt, Mutter 52), Lücken, Orte ohne Koordinaten mit Vorschlägen |
+| Prüfen | Was muss ich nach dem Import klären, und was tue ich mit diesem Befund? | Befunde nach Bereichen und Regeln, konkrete Treffer mit Schwere und Kontext, direkte Einzelentscheidung wo sinnvoll; Bewertungsstatus des Klärungsstands. Details: `docs/pruefen-konsolidieren.md` |
 | Anmerkungen | Was habe ich mir notiert? | alle Anmerkungen mit Anker und Zusammenhang; Export als Markdown und als Vorlage für eine KI |
 
 Dazu Dialoge: **Projekte** (wechseln, neu, Archiv öffnen, weitergeben mit „ohne lebende Personen“),

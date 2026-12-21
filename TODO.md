@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T113, I26. -->
+<!-- Nächste Kennungen: T116, I26. -->
 <!-- Cluster: Windows (E9), Große Datenmengen (E13), Unplausible Daten (E14), Prüfen und Korrigieren
      (E10, E15), Erprobung mit Nutzern (E16), Weitere. -->
 
@@ -52,45 +52,24 @@
     (`TREE_MAX` in `src/tree/model.ts`). Offen: ob die Grenze niedriger liegen soll (ein Fürstenhaus mit
     4.700 Personen braucht rund 6 s für die Anordnung) und welcher Weg auf Dauer gilt.
   - Fertig, wenn: Ursache gemessen und ein Weg mit dem Nutzer entschieden ist.
-- [ ] T99 „Prüfen“ bei sehr vielen Befunden (Befund 9)
-  - Beobachtet: Mit vielen Befunden wird die Seite unübersichtlich. Vorschlag des Nutzers: je Kachel nur
-    die ersten zehn zeigen.
-  - Gemessen (T103, 200.000 Personen): die Befunde zu rechnen (`reviewItems`) dauert 2,5 bis 6 s; der
-    Rest der Wartezeit ist das Zeichnen von rund 26.000 Befunden.
-  - Zu klären: Reihenfolge (was zuerst: schwerste, jüngste, nach Person), wie man an den Rest kommt („alle
-    N zeigen“, als Auswahl in „Personen“), ob die Kachel die Gesamtzahl nennt; gilt auch für die
-    Ortsbefunde (`PlaceFindings`). Einstieg: `src/views/demo/Review.tsx`, `src/review.ts`.
-  - Weitere Idee des Nutzers: je Prüfung eine Kachel nur mit Statistik (Zahl, Anteil, Verteilung), ohne die
-    Befunde selbst; die Befunde öffnen sich in einem Popup oder einer Detailseite. Mit der Top-10-Lösung
-    vergleichen.
-  - Fertig, wenn: Vorschlag mit dem Nutzer abgestimmt ist.
 
 ### Prüfen und Korrigieren
-- [ ] T83 Manuelle Eingriffe jeder Art als Ganzes konzipieren (später, vor jeder Umsetzung)
-  - Warum: Berichtigen, Zusammenführen, Umbenennen und Anmerken sind bisher je Bereich einzeln geplant; sie
-    brauchen eine gemeinsame Datenhaltung (`usr_*`), Bedienung und Lesart, bevor eines davon gebaut wird.
-  - Fertig, wenn: ein Abschnitt (eigenes Dokument) alle Eingriffe sammelt und als Ganzes beschreibt; die
-    betroffenen Aufgaben verweisen darauf und sind danach neu geschnitten.
-  - Sammeln: Konsolidieren T71–T73 (Berichtigungen, Ortsblatt, Ortsregel), Räume korrigieren T81,
-    Berufe nach Bezeichnung (Fehlschnitte), Schreibweisen von Orten (`curate.rs`), Anmerkungen und Gruppen
-    (E3, `usr_view`), Medienordner und Pfadersetzungen (`usr_media_root`), Linien (Zuordnung von Hand).
-  - Siehe: docs/konsolidierung.md, docs/raeume.md Abschnitt 4 (R4), docs/statistik.md (Berufe)
-- [ ] T104 Halbautomatische Korrekturen und Stapeländerungen
-  - Warum: Viele Befunde aus „Prüfen“ haben eine naheliegende Berichtigung; bei Hunderten geht das nicht
-    mehr einzeln von Hand.
-  - Wunsch des Nutzers: Vorschläge aus den Prüfregeln einzeln oder als Stapel annehmen, mit Vorschau und
-    Rücknahme, um die Datenqualität zu heben.
-  - Zu klären: welche Befunde einen sicheren Vorschlag haben; Stapel nach Regel, Auswahl oder Kriterium;
-    Datenhaltung als Berichtigung (D2, D31, T71); was ein Re-Import damit macht.
-  - Voraussetzung: T83, T71.
-  - Fertig, wenn: das Konzept mit dem Nutzer abgestimmt ist und in `docs/konsolidierung.md` steht.
-- [ ] T105 Berichtigte Daten zurück in Zielsysteme (Ancestry und andere)
-  - Warum: Berichtigungen nützen erst, wenn sie im Programm ankommen, in dem der Baum gepflegt wird.
-  - Zu klären: was jedes Zielsystem annimmt (Ancestry, RootsMagic, MyHeritage, Gramps: neuer Baum aus
-    GEDCOM, Abgleich, nur von Hand), welche Form die Ausgabe braucht (Kopie wie D43, im Dialekt des Ziels;
-    Arbeitsliste zum Nachtragen), was dabei verloren geht (Medien, Quellen, Kennungen, T3).
-  - Fertig, wenn: je Zielsystem Weg und Grenzen dokumentiert und ein Vorschlag mit dem Nutzer abgestimmt ist.
-  - Siehe: docs/konsolidierung.md (Ausgabe), D43
+- [ ] T104 Halbautomatische Korrekturen, Projektregeln und Stapeländerungen (P5c)
+  - Voraussetzung: T71, T72.
+  - Konzept steht in `docs/pruefen-konsolidieren.md` (D56): Checkboxen in der Tabellen-Werkbank von „Konsolidieren“ nur für **belegte** Vorschläge; kontextuelle Stapel-Leiste → Stapelvorschau-Dialog (Fälle, Ereignisse, Personen, Alt → Neu, explizit ausgeschlossene unsichere Fälle, gemeinsames Rückgängigmachen über `batch_id`); wiederverwendbare Projektregeln (`usr_rule`) mit Vorschau.
+  - [ ] Stapel-Auswahl und Stapelvorschau-Dialog in der Tabellen-Werkbank (`src/views/Consolidate.tsx`)
+  - [ ] Kern-Befehl `apply_fix_batch` + `revert_fix_batch` (`crates/familydeck-core/src/fixes.rs`)
+  - [ ] Projektregeln (`usr_rule`) anlegen, an-/abschalten, Treffervorschau
+  - Fertig, wenn: belegte Ortsfälle sich gesammelt mit Vorschau anwenden und über das Protokoll gemeinsam zurücknehmen lassen; unsichere Fälle bleiben explizit ausgeschlossen.
+- [ ] T105 Berichtigte Daten zurück in Zielsysteme (Ancestry, RootsMagic und andere) (P6)
+  - Voraussetzung: T71, T72 (stabile Berichtigungen).
+  - Stand Recherche 2026-12-20 (`docs/pruefen-konsolidieren.md` Abschnitt 16): kein Zielprogramm bietet sicheres Feld-für-Feld-Update über GEDCOM-XREF.
+  - Entschieden (D56): zwei klar getrennte Angebote unter „Konsolidieren › Ausgabe“ – (1) **konsolidierte GEDCOM-Kopie** für einen neuen Baum (mit wählbarer überlieferter Form, Standard: Notiz am Ereignis; Begleitbericht enthaltener/ausgelassener Entscheidungen) und (2) **lokale Arbeitsliste** (CSV/HTML/Markdown nach Ort oder Person, manuell abhakbar + Abgleich beim Re-Import).
+  - [ ] `export.rs`: aktive `usr_fix`-Werte neben D41-Buchstabenergänzung in die GEDCOM-Kopie schreiben, überlieferte Form als Notiz (wählbar), Plan um ausgelassene Entscheidungen erweitern
+  - [ ] Lokale Arbeitsliste erzeugen + manuellen „dort übernommen“-Status speichern
+  - [ ] Importläufe mit erfundenen Testdateien in Zielprogrammen prüfen, Grenzen dokumentieren
+  - Fertig, wenn: beide Ausgaben für alle aktiven Berichtigungen arbeiten, exakt benennen was enthalten/ausgelassen ist und die Originaldatei unverändert bleibt.
+  - Siehe: `docs/pruefen-konsolidieren.md`, `docs/konsolidierung.md` Abschnitt 6, D43, D56
 
 ### Erprobung mit Nutzern
 - [ ] T108 Testnutzer gewinnen: in Foren um Unterstützung bitten
@@ -149,27 +128,42 @@
   - Siehe: docs/ungewoehnliche-daten.md Abschnitt 6
 
 ### Prüfen und Korrigieren
+<!-- Reihenfolge nach D56: P1–P3 (T113, T99, T71, T114) erledigt · offen: T70 (parallel) → P4 (T115) → P5 (T72, T73, T104) → P6 (T105) -->
+
 - [ ] T70 Konsolidieren: zählen, wie weit die Verzeichnisse die Zugehörigkeit zur Zeit tragen
-  - Warum: Die Vorgabe der Ortsregel (D31) hängt daran; Kreise haben in den mitgelieferten Daten lückenhafte Jahre.
-  - Fertig, wenn: für beide Beispieldateien steht fest, welcher Anteil der Ereignisse sich ohne Netz je Ebene zeitgerecht zuordnen lässt (nur Zahlen), und was das volle GOV dazu liefern würde.
-  - Siehe: docs/konsolidierung.md Abschnitt 7
-- [ ] T71 Konsolidieren: Fundament
-  - Vor Beginn: die offenen Punkte des Konzepts (Abschnitt 11, Nr. 4 bis 7) mit dem Nutzer ausführlich klären.
-  - Warum: Ohne Berichtigungen als eigene Daten gibt es nichts, worauf die Werkbank arbeitet.
-  - Fertig, wenn: eine Berichtigung (Name, Ort eines Ereignisses) lässt sich von Hand setzen, mit Grund und Beleg; die dritte Lesart „Berichtigt“ gilt in allen Ansichten; berichtigte Werte sind gekennzeichnet; Protokoll mit Rücknahme.
-  - Siehe: docs/konsolidierung.md Abschnitte 1, 5 und 10
-- [ ] T72 Konsolidieren: Bereich und Ortsblatt
-  - Warum: Orte sind der größte und lohnendste Teil; die Fehler der Ortsauflösung lassen sich nur dort von Hand beheben.
-  - Fertig, wenn: Bereich „Konsolidieren“ mit Fällen je Ort; Ortsblatt mit Schreibweisen, Kandidaten und Lebenswegen auf der Karte, Lage von Hand, Zusammenlegen und Trennen, Stätte in einem Ort.
-  - Siehe: docs/konsolidierung.md Abschnitte 4.1 und 4.2
-- [ ] T73 Konsolidieren: Ortsregel, Standardform und Zeitstrahl der Zugehörigkeit
-  - Warum: Erst die Regel macht aus berichtigten Orten einheitliche, und die Zugehörigkeit zur Zeit ist die Vorgabe (D31).
-  - Fertig, wenn: Ortsregel je Projekt; Standardform als Vorschau je Ort; Zeitstrahl der Zugehörigkeit mit den Ereignissen; Befunde zur Zeit; Wissen und Verweise aus den Verzeichnissen.
-  - Siehe: docs/konsolidierung.md Abschnitte 4.3, 7 und 8
+  - Warum: Die Vorgabe der Ortsregel (D31, T73) hängt daran; Kreise haben in den mitgelieferten Daten lückenhafte Jahre. Kann parallel zu P4 laufen.
+  - [ ] kleines Messbeispiel in `crates/familydeck-core/examples/` gegen die beiden Beispieldateien laufen lassen (nur Zahlen, keine Ortsnamen)
+  - [ ] Anteil zeitgerecht bestimmbarer Ereignisse je Ebene (Staat, Provinz, Kreis) ohne Netz und Abgleich mit vollem GOV dokumentieren
+  - Fertig, wenn: die Zahlen in `docs/konsolidierung.md` Abschnitt 7 stehen.
+
+- [ ] T115 Bewertungsstatus und Fortschritt der Datenpflege (P4)
+  - Voraussetzung: T71 und T114.
+  - Warum: Nutzer sollen ehrlichen Fortschritt sehen, ohne dass weiche Hinweise oder Lücken das Bild verzerren.
+  - [ ] Berechnung je Bereich aus gespeicherten `usr_fix`/`usr_review_state` (rein, getestet): harte/wahrscheinliche Fälle + offene Ortslagen im Nenner; „Später“ bleibt im Nenner; „Verbindung ohne Beleg“, „Älter als 100“ und „Lücken“ getrennt
+  - [ ] Ruhiges Fortschrittsband in „Prüfen“ mit Gesamtquote (`X von Y geklärt`), expliziter Zahl harter Widersprüche und Fortschrittsbalken je entscheidbarem Bereich
+  - [ ] Veränderung seit letztem Import / Regelstand kennzeichnen („neu seit Import“ / Widerspruch); bei unvergleichbaren Ständen keinen Trend behaupten
+  - Fertig, wenn: Entscheiden eines Befunds das Fortschrittsband ehrlich und nachvollziehbar aktualisiert und zurückgestellte Fälle den Wert nicht künstlich schönen.
+
+- [ ] T72 Konsolidieren: Tabellen-Werkbank (Weg A), Ortsblatt und Protokoll (P5a)
+  - Voraussetzung: T71 (und T114 für gemeinsamen Editor).
+  - Entwurf & Vertrag: `docs/pruefen-konsolidieren.md` (D56), Referenz `.scratch/pruefen-konsolidieren/konsolidieren.html`.
+  - [ ] `src/views/Consolidate.tsx` auf Weg A umbauen: linke Werkbank-Leiste (*Bestand:* Orte, geplant Namen/Daten/Dubletten · *Werkbank:* Regeln, Protokoll, Ausgabe) + breite Übersichtstabelle (`In der Datei → Vorschau | Ereignisse | Sicherheit | Status`)
+  - [ ] `TextsAndPlaces` aus dem alten „Prüfen“ in die Orts-Werkbank übernehmen
+  - [ ] Ortsblatt als eigenes Blatt/Dialog (Ausbau von `PlaceSheet.tsx`): Schreibweisen an-/abwählen, Kandidaten + Lebenswege auf der Karte, Lage von Hand, Zusammenlegen/Trennen, Stätte im Ort, Rückverweise zu offenen Prüfbefunden
+  - [ ] Gemeinsames **Protokoll** als eigener Bereich in der Werkbank-Leiste (filterbar, einzelne & Stapel-Rücknahme)
+  - [ ] Sprung aus „Prüfen“ („Ähnliche Fälle in ‚Konsolidieren‘ bearbeiten“) öffnet gezielt den passenden Ortsfall
+  - Fertig, wenn: „Konsolidieren“ optisch klar als Tabellen-Werkbank arbeitet, Ortsfälle im Ortsblatt berichtigt werden und jede Entscheidung aus „Prüfen“ und „Konsolidieren“ im selben Protokoll erscheint.
+
+- [ ] T73 Konsolidieren: Ortsregel, Standardform und Zeitstrahl der Zugehörigkeit (P5b)
+  - Voraussetzung: T70 und T72.
+  - [ ] Ortsregel je Projekt (`usr_setting`): historische Zugehörigkeit wo bekannt (Vorgabe D31), Ebenenfolge, Sprache, Zusätze
+  - [ ] Standardform-Vorschau in der Ortstabelle und im Ortsblatt; fehlende historische Jahre ehrlich als „heutig“ kennzeichnen
+  - [ ] Zeitstrahl der Zugehörigkeit im Ortsblatt mit den Ereignissen der Datei + zeitliche Ortsbefunde für „Prüfen“
+  - Fertig, wenn: die Ortsregel eine nachvollziehbare Standardform je Ort liefert und der Zeitstrahl unpassende Einheiten (z. B. „Niedersachsen“ für 1850) sofort sichtbar macht.
+
 - [ ] T81 Räume korrigieren (R4)
-  - Wartet auf T83 (Konzept für manuelle Eingriffe).
-  - Fertig, wenn: Räume lassen sich zusammenlegen, teilen und umbenennen (`usr_room`), die Korrektur
-    übersteht einen Re-Import.
+  - Voraussetzung: T71 (gemeinsame Datenhaltung `usr_*` und Protokoll nach D56).
+  - Fertig, wenn: Räume lassen sich zusammenlegen, teilen und umbenennen (`usr_room`), die Korrektur steht im Protokoll und übersteht einen Re-Import.
 - [ ] T62 Unstimmiges über „Prüfen“ und Kriterien, die der Kern liefern muss
   - Gebaut: fünf weitere Befunde (nach dem Tod eines Elternteils geboren, Geschwister zu dicht, Geschlecht passt nicht zur Rolle, eigener Vorfahr, Verbindung ohne Beleg). Offen: vermutlich doppelt erfasste Personen (mit Ausnahme nachbenannter Kinder), Vater zu jung oder zu alt, Heirat vor Geburt oder nach Tod, Ereignis nach dem Tod; Adoption, Entfernung Geburtsort–Sterbeort, neu seit dem letzten Import.
   - [ ] Verwandtschaftsbezeichnung am Weg zwischen zwei Personen (über die Sprache, D4)

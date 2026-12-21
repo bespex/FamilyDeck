@@ -204,7 +204,7 @@ export interface AppState {
   sheetPlace: string | null;
   ask: Ask | null;
   menu: Menu;
-  toast: { text: string; n: number } | null;
+  toast: { text: string; n: number; undo?: () => void } | null;
   /** The last change of the filter, for the answer to it (docs/filter-rueckmeldung.md): `n` counts
    *  changes, `origin` says where it was made, `before` and `after` how many people it left. */
   selFx: SelFx | null;
@@ -260,6 +260,8 @@ export interface AppState {
   treeTwice: boolean;
   /** The kind of item the review is narrowed to, or all. */
   reviewKind: string | null;
+  /** Whether Review narrows its findings to the active global selection (D56; default false per D51). */
+  reviewScopeSel: boolean;
   /** Search within the people list. */
   pq: string;
   sort: { k: string; d: 1 | -1 };
@@ -328,6 +330,7 @@ let state: AppState = {
   treeBands: true,
   treeTwice: true,
   reviewKind: null,
+  reviewScopeSel: false,
   pq: "",
   sort: { k: "by", d: 1 },
   cmpB: {},
@@ -359,9 +362,9 @@ export function useApp(): AppState {
 let toastN = 0;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-/** A short message at the bottom; disappears by itself. */
-export function toast(text: string) {
-  update({ toast: { text, n: ++toastN } });
+/** A short message at the bottom; disappears by itself. With `undo`, stays a little longer. */
+export function toast(text: string, undo?: () => void) {
+  update({ toast: { text, n: ++toastN, undo } });
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => update({ toast: null }), 2800);
+  toastTimer = setTimeout(() => update({ toast: null }), undo ? 5000 : 2800);
 }

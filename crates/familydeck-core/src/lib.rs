@@ -4,6 +4,7 @@
 
 pub mod db;
 pub mod export;
+pub mod fixes;
 pub mod gedcom;
 pub mod import;
 pub mod media;
