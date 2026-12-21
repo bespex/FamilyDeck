@@ -2,7 +2,7 @@
 // "Findings of the review"). Rules that speak only where the file is exact enough to prove
 // something: every item names whom it concerns, its kind, and the sentence that says it.
 import { MARRY_HARD, MARRY_SOFT, MAX_AGE, parentAgeIs, yearsAtMarriage, yearsLived } from "./age";
-import type { FixInput } from "./backend";
+import type { Fix, FixInput, ReviewState } from "./backend";
 import { data, dataRev, THIS_YEAR, type Data, type Person, type Quality } from "./data";
 import { t } from "./i18n";
 import { km, lonLat } from "./map/project";
@@ -420,4 +420,249 @@ let review: { rev: number; out: ReviewItem[] } | null = null;
 export function reviewItems(): ReviewItem[] {
   if (review?.rev !== dataRev()) review = { rev: dataRev(), out: reviewOf(data()) };
   return review.out;
+}
+
+// ---- Clearance progress & status model (P4, T115, D56, docs/pruefen-konsolidieren.md section 10) ----
+
+/** Clearance status tier per area and overall. Measures how many recognised, actionable findings
+ *  have been decided — never historical truth or completeness of research. */
+export type ProgressTier = "unrated" | "open" | "working" | "mostly" | "good";
+
+export const PROGRESS_TIER_WORD: Record<ProgressTier, string> = {
+  unrated: "Not rated",
+  open: "Open",
+  working: "In progress",
+  mostly: "Mostly cleared",
+  good: "Well cleared",
+};
+
+/** Reverse lookup from stable `ruleId` to its review area. */
+export const AREA_BY_RULE_ID: Record<string, RuleArea> = Object.fromEntries(
+  Object.entries(REVIEW_RULE_ID).map(([kind, id]) => [id, REVIEW_AREA_OF[kind] ?? "dates"]),
+);
+
+/** Documented, configuration-independent clearance tier thresholds (section 10):
+ *  < 50 % Open · 50–79 % In progress · 80–94 % Mostly cleared · >= 95 % Well cleared. */
+export function tierOf(cleared: number, total: number): ProgressTier {
+  if (total <= 0) return "unrated";
+  const pct = (cleared / total) * 100;
+  if (pct >= 95) return "good";
+  if (pct >= 80) return "mostly";
+  if (pct >= 50) return "working";
+  return "open";
+}
+
+/** How a stored `usr_review_state` relates to a current finding. */
+export type FindingChange = "none" | "input_changed" | "rule_changed";
+
+/** Evaluates a single `ReviewItem` against its stored `ReviewState` (if any). */
+export function findingStatusOf(
+  item: Pick<ReviewItem, "findingKey" | "key" | "values">,
+  stateByKey: Map<string, ReviewState>,
+): { status: "open" | "cleared" | "deferred"; change: FindingChange } {
+  const st = stateByKey.get(item.findingKey);
+  if (!st) return { status: "open", change: "none" };
+  if (st.ruleVersion !== REVIEW_RULE_VERSION) return { status: "open", change: "rule_changed" };
+  if (st.inputFingerprint !== fingerprintOf(item)) return { status: "open", change: "input_changed" };
+  if (st.state === "cleared") return { status: "cleared", change: "none" };
+  if (st.state === "deferred") return { status: "deferred", change: "none" };
+  return { status: "open", change: "none" };
+}
+
+export interface PlaceFindingCounts {
+  /** Actionable place findings (doubts, unsure locations, grave/likely PlaceWhy). */
+  actionable: number;
+  /** Hard place contradictions (`why === "contradicted"`). */
+  hard: number;
+  /** Soft place hints kept out of the denominator (`bare`, `beside`, `district`, `approx`, `unplaced`). */
+  soft: number;
+}
+
+export interface AreaProgress {
+  area: ReviewAreaId;
+  /** Only `places`, `dates`, `family` participate in the actionable clearance denominator. */
+  rated: boolean;
+  /** Actionable cases in the denominator (`open + deferred + cleared`). */
+  total: number;
+  /** Decided as cleared (`usr_review_state = cleared` or resolved by `usr_fix`). */
+  cleared: number;
+  /** Deferred for later (`usr_review_state = deferred`); stays in `total`, never improves `cleared`. */
+  deferred: number;
+  /** Undecided actionable cases (`total - cleared - deferred`). */
+  open: number;
+  /** Hard contradictions (`sev === "wrong"`) still open or deferred. */
+  hardOpen: number;
+  /** Soft hints / gaps kept strictly outside the denominator. */
+  soft: number;
+  /** Findings that resurfaced because input data or rule version changed. */
+  resurfaced: number;
+  /** Re-import conflicts (`usr_fix.status === "conflict"`). */
+  conflicts: number;
+  pct: number | null;
+  tier: ProgressTier;
+}
+
+export interface ReviewProgress {
+  byArea: Record<ReviewAreaId, AreaProgress>;
+  total: number;
+  cleared: number;
+  deferred: number;
+  open: number;
+  hardOpen: number;
+  soft: number;
+  /** Findings resurfaced due to changed input data (e.g. re-import). */
+  inputChanged: number;
+  /** Findings resurfaced due to a rule version bump (makes trend non-comparable). */
+  ruleChanged: number;
+  /** Total resurfaced findings (`inputChanged + ruleChanged`). */
+  resurfaced: number;
+  /** Fixes marked `conflict` after a re-import. */
+  conflicts: number;
+  /** False when stored decisions come from an older rule version: do not claim a trend (T115). */
+  comparable: boolean;
+  pct: number | null;
+  tier: ProgressTier;
+}
+
+function emptyArea(area: ReviewAreaId, rated: boolean): AreaProgress {
+  return { area, rated, total: 0, cleared: 0, deferred: 0, open: 0, hardOpen: 0, soft: 0, resurfaced: 0, conflicts: 0, pct: null, tier: "unrated" };
+}
+
+/** Pure clearance progress calculation across all review areas (T115, D56).
+ *  - Soft hints (`Older than 100`, `Link without a source`, soft place hints) and `gaps` stay out of the denominator.
+ *  - Deferred (`Later`) stays in the denominator and is tracked separately so deferring never inflates progress.
+ *  - Active/resolved `usr_fix` records that resolved a finding count as cleared without double-counting open hits. */
+export function reviewProgress(input: {
+  items: ReviewItem[];
+  placeCounts?: PlaceFindingCounts;
+  reviewStates: ReviewState[];
+  fixes: Fix[];
+  /** Whether the current dataset is in the "corrected" reading (where `usr_fix` removes resolved anomalies). */
+  correctedReading?: boolean;
+  /** Optional person-ID filter when the user toggled "only filtered" in Review. */
+  filterIds?: Set<string> | null;
+  /** Optional counts for info-only areas (`gaps`, `import`). */
+  gapCount?: number;
+  importCount?: number;
+}): ReviewProgress {
+  const { items, placeCounts, reviewStates, fixes, correctedReading = false, filterIds = null, gapCount = 0, importCount = 0 } = input;
+  const byArea: Record<ReviewAreaId, AreaProgress> = {
+    places: emptyArea("places", true),
+    dates: emptyArea("dates", true),
+    family: emptyArea("family", true),
+    import: emptyArea("import", false),
+    gaps: emptyArea("gaps", false),
+  };
+  byArea.gaps.soft = gapCount;
+  byArea.import.soft = importCount;
+
+  const stateByKey = new Map<string, ReviewState>();
+  for (const st of reviewStates) stateByKey.set(st.findingKey, st);
+
+  // Track which (ruleId, entity) pairs are still open so we never double-count a fix that did not resolve its finding
+  const openRuleEntities = new Set<string>();
+  let inputChanged = 0;
+  let ruleChanged = 0;
+
+  for (const item of items) {
+    if (filterIds && !filterIds.has(item.p)) continue;
+    const ap = byArea[item.area];
+    if (item.softOnly) {
+      ap.soft++;
+      continue;
+    }
+    ap.total++;
+    const { status, change } = findingStatusOf(item, stateByKey);
+    if (change === "input_changed") {
+      ap.resurfaced++;
+      inputChanged++;
+    } else if (change === "rule_changed") {
+      ap.resurfaced++;
+      ruleChanged++;
+    }
+    if (status === "cleared") {
+      ap.cleared++;
+    } else if (status === "deferred") {
+      ap.deferred++;
+      if (item.sev === "wrong") ap.hardOpen++;
+    } else {
+      ap.open++;
+      if (item.sev === "wrong") ap.hardOpen++;
+      openRuleEntities.add(`${item.ruleId}:${item.p}`);
+    }
+  }
+
+  // Open place determination findings (from geo.rs / curate.rs)
+  if (placeCounts) {
+    byArea.places.total += placeCounts.actionable;
+    byArea.places.open += placeCounts.actionable;
+    byArea.places.hardOpen += placeCounts.hard;
+    byArea.places.soft += placeCounts.soft;
+  }
+
+  // Account for user corrections (`usr_fix`) and re-import conflicts
+  for (const f of fixes) {
+    if (f.status === "reverted") continue;
+    if (filterIds && f.targetKind !== "place" && f.targetKind !== "place_text" && !filterIds.has(f.entity)) continue;
+    const isPlace = f.targetKind === "place" || f.targetKind === "place_text";
+    const area: RuleArea = isPlace ? "places" : (f.ruleId && AREA_BY_RULE_ID[f.ruleId]) || "dates";
+    const ap = byArea[area];
+
+    if (f.status === "conflict") {
+      ap.conflicts++;
+      ap.total++;
+      ap.open++;
+      continue;
+    }
+    if (f.status !== "active" && f.status !== "resolved") continue;
+
+    // Place decisions (`usr_place` mirrored in `usr_fix`) remove the doubt/unsure immediately in all readings.
+    // Data fixes (`event`, `family_event`, `person_field`) remove the finding in the "corrected" reading (or when resolved on re-import).
+    const resolvedHere = isPlace || f.status === "resolved" || (correctedReading && (!f.ruleId || !openRuleEntities.has(`${f.ruleId}:${f.entity}`)));
+    if (resolvedHere) {
+      ap.total++;
+      ap.cleared++;
+    }
+  }
+
+  // Finalise per-area percentages & tiers, and aggregate across rated areas only
+  let total = 0;
+  let cleared = 0;
+  let deferred = 0;
+  let open = 0;
+  let hardOpen = 0;
+  let soft = 0;
+  let resurfaced = 0;
+  let conflicts = 0;
+
+  for (const id of ["places", "dates", "family"] as const) {
+    const ap = byArea[id];
+    ap.pct = ap.total > 0 ? Math.round((ap.cleared / ap.total) * 100) : null;
+    ap.tier = tierOf(ap.cleared, ap.total);
+    total += ap.total;
+    cleared += ap.cleared;
+    deferred += ap.deferred;
+    open += ap.open;
+    hardOpen += ap.hardOpen;
+    soft += ap.soft;
+    resurfaced += ap.resurfaced;
+    conflicts += ap.conflicts;
+  }
+
+  return {
+    byArea,
+    total,
+    cleared,
+    deferred,
+    open,
+    hardOpen,
+    soft,
+    inputChanged,
+    ruleChanged,
+    resurfaced,
+    conflicts,
+    comparable: ruleChanged === 0,
+    pct: total > 0 ? Math.round((cleared / total) * 100) : null,
+    tier: tierOf(cleared, total),
+  };
 }

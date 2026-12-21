@@ -216,7 +216,7 @@ Voraussetzung: T83 abgeschlossen (D56); P1 (T113) startet direkt auf heutigem Da
 - [x] T83 Manuelle Eingriffe jeder Art als Ganzes konzipieren (D56, `docs/pruefen-konsolidieren.md`)
 - [x] T113 „Prüfen“ neu ordnen: 2-Spalten-Triage neben `#iside`, reale Bereiche, inline D51-Auswahl-Umschalter und Paging für T99 (P1)
 - [x] T114 Einzelne Befunde direkt in „Prüfen“ entscheiden: Feldwahl-Editor (`usr_fix`) und „Als geklärt / Später“ (`usr_review_state`) (P3)
-- [ ] T115 Bewertungsstatus und Fortschritt der Datenpflege im Fortschrittsband (harte/wahrscheinliche Fälle getrennt von Hinweisen & Lücken) (P4)
+- [x] T115 Bewertungsstatus und Fortschritt der Datenpflege im Fortschrittsband (harte/wahrscheinliche Fälle getrennt von Hinweisen & Lücken) (P4)
 - [ ] T104 Halbautomatische Korrekturen, Projektregeln und Stapeländerungen mit Vorschau (nur „belegt“) (P5c)
 - [ ] T105 Berichtigte Daten zurück in Zielsysteme: konsolidierte GEDCOM-Kopie (mit überlieferter Form als Notiz) und lokale Arbeitsliste für Ancestry/RootsMagic (P6)
 

@@ -3,10 +3,10 @@
 // strip), then a clean 2-pane split: rules / paginated hits on the left, open finding detail with
 // one clear action zone on the right.
 
-import { ArrowLeft, ChevronLeft, ChevronRight, MapPin, SlidersHorizontal, Users } from "lucide-react";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, MapPin, SlidersHorizontal, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { decidePlace, locatePlace, markFinding, reopenFinding } from "../actions";
-import { govInfo, inTauri, listReviewStates, type ReviewState } from "../backend";
+import { govInfo, inTauri, listFixes, listReviewStates, type Fix, type ReviewState } from "../backend";
 import { NoteButton } from "../components/Charts";
 import { FixDialog } from "../components/FixDialog";
 import { PlaceModeSwitch } from "../components/Selection";
@@ -14,9 +14,10 @@ import { data, dataRev, fullData, timeWindow, type Data, type Place, type PlaceW
 import { fmt, t, yearText } from "../i18n";
 import { lonLat } from "../map/project";
 import {
-  fingerprintOf,
+  findingStatusOf,
   fixOptionsFor,
   paginate,
+  PROGRESS_TIER_WORD,
   REVIEW_AREA_OF,
   REVIEW_HELP,
   REVIEW_KINDS,
@@ -24,9 +25,12 @@ import {
   REVIEW_RULE_VERSION,
   reviewItems,
   reviewOf,
+  reviewProgress,
   SEVERITIES,
   SEVERITY_WORD,
   SOFT_ONLY,
+  type FindingChange,
+  type PlaceFindingCounts,
   type ReviewAreaId,
   type ReviewItem,
   type Severity,
@@ -392,7 +396,7 @@ const AREA_META: { id: ReviewAreaId; label: string; infoOnly?: boolean }[] = [
 ];
 
 export function Review() {
-  const { demo, reviewKind, reviewScopeSel, sel, rev: appRev } = useApp();
+  const { demo, reviewKind, reviewScopeSel, sel, rev: appRev, placeMode } = useApp();
   const d = data();
   const rev = dataRev();
   const w = timeWindow();
@@ -410,33 +414,40 @@ export function Review() {
   const [editing, setEditing] = useState<ReviewItem | null>(null);
   const [govInstalled, setGovInstalled] = useState<boolean | null>(null);
   const [demoStates, setDemoStates] = useState<ReviewState[]>([]);
+  const [demoFixes, setDemoFixes] = useState<Fix[]>([]);
 
   useEffect(() => {
     if (inTauri && !demo) void govInfo().then((g) => setGovInstalled(!!g));
   }, [demo]);
 
-  // In demo/preview mode, review decisions live in backend's in-memory mock; in real projects they come with `d.reviewStates`
+  // In demo/preview mode, decisions live in backend's in-memory mock; in real projects they come with `d`
   useEffect(() => {
     if (!demo) return;
     let live = true;
-    void listReviewStates().then((xs) => live && setDemoStates(xs));
+    void Promise.all([listReviewStates(), listFixes(false)]).then(([xs, fs]) => {
+      if (!live) return;
+      setDemoStates(xs);
+      setDemoFixes(fs);
+    });
     return () => {
       live = false;
     };
   }, [demo, appRev]);
 
+  const reviewStates = demo ? demoStates : (d.reviewStates ?? []);
+  const fixes = demo ? demoFixes : (d.fixes ?? []);
+
   const stateByKey = useMemo(() => {
     const m = new Map<string, ReviewState>();
-    for (const st of demo ? demoStates : (d.reviewStates ?? [])) m.set(st.findingKey, st);
+    for (const st of reviewStates) m.set(st.findingKey, st);
     return m;
-  }, [demo, demoStates, d.reviewStates]);
+  }, [reviewStates]);
 
-  const statusOf = (h: Hit): "open" | "cleared" | "deferred" => {
-    if (h.kind !== "review") return "open";
-    const st = stateByKey.get(h.item.findingKey);
-    if (!st || st.ruleVersion !== REVIEW_RULE_VERSION || st.inputFingerprint !== fingerprintOf(h.item)) return "open";
-    return st.state === "cleared" ? "cleared" : st.state === "deferred" ? "deferred" : "open";
+  const evalHit = (h: Hit): { status: "open" | "cleared" | "deferred"; change: FindingChange } => {
+    if (h.kind !== "review") return { status: "open", change: "none" };
+    return findingStatusOf(h.item, stateByKey);
   };
+  const statusOf = (h: Hit) => evalHit(h).status;
 
   // Honor jumps from Overview (Say.tsx) setting `reviewKind`
   useEffect(() => {
@@ -502,22 +513,33 @@ export function Review() {
     return () => window.removeEventListener("keydown", onKey);
   }, [activeRule, paged.slice, activeHit?.id]);
 
-  // Summary counts across actionable areas (soft hints & gaps kept separate)
-  const summary = useMemo(() => {
-    let actionable = 0;
-    let hard = 0;
-    let soft = 0;
+  // Honest clearance progress per area and overall (P4, T115, D56)
+  const progress = useMemo(() => {
+    const placeCounts: PlaceFindingCounts = { actionable: 0, hard: 0, soft: 0 };
+    let gapCount = 0;
+    let importCount = 0;
     for (const g of groups) {
-      if (g.area === "gaps" || g.area === "import") continue;
-      if (g.softOnly) {
-        soft += g.hits.length;
-        continue;
+      if (g.area === "gaps") gapCount += g.hits.length;
+      else if (g.area === "import") importCount += g.hits.length;
+      else if (g.area === "places" && g.id.startsWith("place-")) {
+        if (g.softOnly) placeCounts.soft += g.hits.length;
+        else {
+          placeCounts.actionable += g.hits.length;
+          for (const h of g.hits) if (h.sev === "wrong") placeCounts.hard++;
+        }
       }
-      actionable += g.hits.length;
-      for (const h of g.hits) if (h.sev === "wrong") hard++;
     }
-    return { actionable, hard, soft };
-  }, [groups]);
+    return reviewProgress({
+      items: reviewItems(),
+      placeCounts,
+      reviewStates,
+      fixes,
+      correctedReading: placeMode === "corrected",
+      filterIds,
+      gapCount,
+      importCount,
+    });
+  }, [groups, rev, reviewStates, fixes, placeMode, filterIds]);
 
   const selectArea = (id: ReviewAreaId) => {
     setArea(id);
@@ -541,48 +563,93 @@ export function Review() {
 
   return (
     <div className="rev-shell">
-      {/* Layer 2: Read-only summary on the left, clearly separated from clickable area tabs */}
+      {/* Layer 2: Calm progress summary on the left, clearly separated from clickable folder tabs */}
       <section className="rev-band" aria-label={t("Review areas")}>
-        <div className="rev-summary" title={t("Actionable findings in this project; soft hints and gaps are counted separately.")}>
-          <span className="rev-sum-lbl">{t("Total")}</span>
-          <strong className="rev-sum-val">{fmt(summary.actionable)}</strong>
+        <div
+          className="rev-summary"
+          title={
+            progress.total > 0
+              ? `${t(PROGRESS_TIER_WORD[progress.tier])}: ${t("{c} of {t} cleared", { c: fmt(progress.cleared), t: fmt(progress.total) })} · ${t("{n} open", { n: fmt(progress.open) })}${progress.deferred > 0 ? ` · ${t("{n} later", { n: fmt(progress.deferred) })}` : ""}${progress.soft > 0 ? ` · ${t("{n} hints", { n: fmt(progress.soft) })}` : ""}`
+              : t("Actionable findings in this project; soft hints and gaps are counted separately.")
+          }
+        >
+          <div className="rev-sum-head">
+            <span className="rev-sum-lbl">{t("Total")}</span>
+            <span className={`rev-tier t-${progress.tier}`}>{t(PROGRESS_TIER_WORD[progress.tier])}</span>
+          </div>
+          <div className="rev-sum-row">
+            <strong className="rev-sum-val">
+              {progress.total > 0 ? t("{c} of {t} cleared", { c: fmt(progress.cleared), t: fmt(progress.total) }) : fmt(0)}
+            </strong>
+            {progress.pct != null && <span className="rev-sum-pct">{progress.pct} %</span>}
+          </div>
+          {progress.total > 0 && (
+            <div className="rev-bar" aria-hidden="true">
+              <i className="rev-bar-ok" style={{ width: `${(progress.cleared / progress.total) * 100}%` }} />
+              {progress.deferred > 0 && <i className="rev-bar-def" style={{ width: `${(progress.deferred / progress.total) * 100}%` }} />}
+            </div>
+          )}
           <span className="rev-sum-sub">
-            {summary.hard > 0 ? (
-              <span className="hard">{t("{n} surely wrong", { n: fmt(summary.hard) })}</span>
+            {progress.hardOpen > 0 ? (
+              <span className="hard">{t("{n} surely wrong", { n: fmt(progress.hardOpen) })}</span>
+            ) : progress.open > 0 ? (
+              t("{n} open", { n: fmt(progress.open) })
+            ) : progress.total > 0 ? (
+              t("all cleared")
             ) : (
-              t("to review")
+              t("nothing found")
             )}
-            {summary.soft > 0 ? ` · ${t("{n} hints", { n: fmt(summary.soft) })}` : ""}
+            {progress.deferred > 0 ? ` · ${t("{n} later", { n: fmt(progress.deferred) })}` : ""}
+            {progress.conflicts > 0 ? (
+              <>
+                {" · "}
+                <span className="hard">{t("{n} conflicts", { n: fmt(progress.conflicts) })}</span>
+              </>
+            ) : progress.resurfaced > 0 ? (
+              progress.comparable ? (
+                ` · ${t("{n} new since import", { n: fmt(progress.inputChanged) })}`
+              ) : (
+                ` · ${t("rule version changed")}`
+              )
+            ) : progress.soft > 0 ? (
+              ` · ${t("{n} hints", { n: fmt(progress.soft) })}`
+            ) : null}
           </span>
         </div>
 
         <div className="rev-tabs" role="tablist" aria-label={t("Review areas")}>
           {AREA_META.map((m) => {
+            const ap = progress.byArea[m.id];
             const gs = groups.filter((g) => g.area === m.id);
-            const actCount = gs.filter((g) => !g.softOnly).reduce((s, g) => s + g.hits.length, 0);
-            const softCount = gs.filter((g) => g.softOnly).reduce((s, g) => s + g.hits.length, 0);
-            const hardCount = gs.filter((g) => !g.softOnly).reduce((s, g) => s + g.hits.filter((h) => h.sev === "wrong").length, 0);
-            const totalCount = actCount + softCount;
-            const empty = totalCount === 0;
+            const rawHits = gs.reduce((s, g) => s + g.hits.length, 0);
+            const empty = rawHits === 0 && ap.total === 0;
             const on = !empty && area === m.id;
-            const shownCount = m.infoOnly ? totalCount : actCount > 0 ? actCount : softCount;
+            const allCleared = ap.rated && ap.total > 0 && ap.open === 0 && ap.deferred === 0;
+            const shownCount = m.infoOnly ? rawHits : ap.total > 0 ? ap.open + ap.deferred : ap.soft;
             const emptyTitle =
               m.id === "import" && !demo && !w
                 ? t("Nothing to decide yet: questions arise when a new version of the file is brought in.")
                 : t("nothing found");
+            const tabTitle = empty
+              ? emptyTitle
+              : ap.rated && ap.total > 0
+                ? `${t(m.label)} · ${t(PROGRESS_TIER_WORD[ap.tier])}: ${t("{c} of {t} cleared", { c: fmt(ap.cleared), t: fmt(ap.total) })}${ap.deferred > 0 ? ` · ${t("{n} later", { n: fmt(ap.deferred) })}` : ""}${ap.soft > 0 ? ` · ${t("{n} hints", { n: fmt(ap.soft) })}` : ""}`
+                : undefined;
             return (
               <button
                 key={m.id}
                 role="tab"
                 aria-selected={on}
                 disabled={empty}
-                title={empty ? emptyTitle : undefined}
+                title={tabTitle}
                 className={`rev-tab ${on ? "on" : ""} ${empty ? "empty" : ""}`}
                 onClick={() => !empty && selectArea(m.id)}
               >
                 <div className="rev-top">
                   <span className="rev-name">{t(m.label)}</span>
-                  <span className="rev-cnt">{fmt(shownCount)}</span>
+                  <span className={`rev-cnt ${allCleared ? "ok" : ""}`}>
+                    {allCleared ? <Check size={13} strokeWidth={2.4} /> : fmt(shownCount)}
+                  </span>
                 </div>
                 {m.infoOnly ? (
                   <div className="rev-meta">
@@ -598,22 +665,35 @@ export function Review() {
                   </div>
                 ) : (
                   <div className="rev-meta">
-                    {hardCount > 0 ? (
+                    {ap.hardOpen > 0 ? (
                       <>
-                        <span className="hard">{t("{n} surely wrong", { n: fmt(hardCount) })}</span>
-                        {actCount > hardCount ? ` · ${fmt(actCount - hardCount)}` : ""}
-                        {softCount > 0 ? ` · ${t("{n} hints", { n: fmt(softCount) })}` : ""}
+                        <span className="hard">{t("{n} surely wrong", { n: fmt(ap.hardOpen) })}</span>
+                        {ap.cleared > 0 ? ` · ${fmt(ap.cleared)}/${fmt(ap.total)}` : ap.open + ap.deferred > ap.hardOpen ? ` · ${fmt(ap.open + ap.deferred - ap.hardOpen)}` : ""}
                       </>
-                    ) : actCount > 0 ? (
-                      <>
-                        <b>{t("{n} open", { n: fmt(actCount) })}</b>
-                        {softCount > 0 ? ` · ${t("{n} hints", { n: fmt(softCount) })}` : ""}
-                      </>
-                    ) : softCount > 0 ? (
-                      t("{n} hints", { n: fmt(softCount) })
+                    ) : ap.total > 0 ? (
+                      ap.cleared > 0 ? (
+                        <>
+                          {t("{c} of {t} cleared", { c: fmt(ap.cleared), t: fmt(ap.total) })}
+                          {ap.deferred > 0 ? ` · ${t("{n} later", { n: fmt(ap.deferred) })}` : ""}
+                        </>
+                      ) : (
+                        <>
+                          <b>{t("{n} open", { n: fmt(ap.open) })}</b>
+                          {ap.deferred > 0 ? ` · ${t("{n} later", { n: fmt(ap.deferred) })}` : ""}
+                          {ap.soft > 0 ? ` · ${t("{n} hints", { n: fmt(ap.soft) })}` : ""}
+                        </>
+                      )
+                    ) : ap.soft > 0 ? (
+                      t("{n} hints", { n: fmt(ap.soft) })
                     ) : (
                       t("nothing found")
                     )}
+                  </div>
+                )}
+                {ap.rated && ap.total > 0 && (
+                  <div className="rev-tbar" aria-hidden="true">
+                    <i className="rev-bar-ok" style={{ width: `${(ap.cleared / ap.total) * 100}%` }} />
+                    {ap.deferred > 0 && <i className="rev-bar-def" style={{ width: `${(ap.deferred / ap.total) * 100}%` }} />}
                   </div>
                 )}
               </button>
@@ -688,7 +768,7 @@ export function Review() {
 
             {activeRule &&
               paged.slice.map((h) => {
-                const st = statusOf(h);
+                const { status: st, change } = evalHit(h);
                 const dotCls = st === "cleared" ? "ok" : st === "deferred" ? "odd" : h.sev;
                 return (
                   <button key={h.id} className={`rev-row ${activeHit?.id === h.id ? "sel" : ""} ${st === "cleared" ? "done" : ""}`} onClick={() => setHitId(h.id)}>
@@ -696,7 +776,11 @@ export function Review() {
                     <div className="rev-rbody">
                       <div className="rev-rt">
                         <b>{h.title}</b>
-                        {st !== "open" && <span>{t(st === "cleared" ? "Cleared" : "Later")}</span>}
+                        {st !== "open" ? (
+                          <span>{t(st === "cleared" ? "Cleared" : "Later")}</span>
+                        ) : change !== "none" ? (
+                          <span className="rev-chg">{t(change === "input_changed" ? "New since import" : "Rule changed")}</span>
+                        ) : null}
                       </div>
                       <div className="rev-rsub">{h.sub}</div>
                     </div>
@@ -756,7 +840,8 @@ export function Review() {
               rule={activeRule!}
               d={d}
               demo={demo}
-              status={statusOf(activeHit)}
+              status={evalHit(activeHit).status}
+              change={evalHit(activeHit).change}
               onEdit={setEditing}
               choice={choice}
               setChoice={setChoice}
@@ -787,6 +872,7 @@ function HitDetail({
   d,
   demo,
   status,
+  change,
   onEdit,
   choice,
   setChoice,
@@ -800,6 +886,7 @@ function HitDetail({
   d: Data;
   demo: boolean;
   status: "open" | "cleared" | "deferred";
+  change: FindingChange;
   onEdit: (item: ReviewItem) => void;
   choice: string | null;
   setChoice: (v: string | null) => void;
@@ -823,6 +910,13 @@ function HitDetail({
 
       {/* Plain prose without boxes around it */}
       <p className="rev-lead">{rule.desc}</p>
+      {change !== "none" && (
+        <p className="sec-note rev-reopen-note">
+          {change === "input_changed"
+            ? t("Reopened because the underlying data changed since your last decision.")
+            : t("Reopened because the review rule was updated; earlier clearance is not directly comparable.")}
+        </p>
+      )}
 
       {hit.kind === "review" && (
         <>

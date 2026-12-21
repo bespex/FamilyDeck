@@ -431,7 +431,7 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
             out.families[f].events.push(event);
         }
     }
-    out.fixes = crate::fixes::list_fixes(conn, true)?;
+    out.fixes = crate::fixes::list_fixes(conn, false)?.into_iter().filter(|f| f.status != "reverted").collect();
     out.review_states = crate::fixes::list_review_states(conn)?;
     Ok(out)
 }

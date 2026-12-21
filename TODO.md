@@ -128,21 +128,13 @@
   - Siehe: docs/ungewoehnliche-daten.md Abschnitt 6
 
 ### Prüfen und Korrigieren
-<!-- Reihenfolge nach D56: P1–P3 (T113, T99, T71, T114) erledigt · offen: T70 (parallel) → P4 (T115) → P5 (T72, T73, T104) → P6 (T105) -->
+<!-- Reihenfolge nach D56: P1–P4 (T113, T99, T71, T114, T115) erledigt · offen: T70 (parallel) → P5 (T72, T73, T104) → P6 (T105) -->
 
 - [ ] T70 Konsolidieren: zählen, wie weit die Verzeichnisse die Zugehörigkeit zur Zeit tragen
-  - Warum: Die Vorgabe der Ortsregel (D31, T73) hängt daran; Kreise haben in den mitgelieferten Daten lückenhafte Jahre. Kann parallel zu P4 laufen.
+  - Warum: Die Vorgabe der Ortsregel (D31, T73) hängt daran; Kreise haben in den mitgelieferten Daten lückenhafte Jahre. Kann parallel zu P5 laufen.
   - [ ] kleines Messbeispiel in `crates/familydeck-core/examples/` gegen die beiden Beispieldateien laufen lassen (nur Zahlen, keine Ortsnamen)
   - [ ] Anteil zeitgerecht bestimmbarer Ereignisse je Ebene (Staat, Provinz, Kreis) ohne Netz und Abgleich mit vollem GOV dokumentieren
   - Fertig, wenn: die Zahlen in `docs/konsolidierung.md` Abschnitt 7 stehen.
-
-- [ ] T115 Bewertungsstatus und Fortschritt der Datenpflege (P4)
-  - Voraussetzung: T71 und T114.
-  - Warum: Nutzer sollen ehrlichen Fortschritt sehen, ohne dass weiche Hinweise oder Lücken das Bild verzerren.
-  - [ ] Berechnung je Bereich aus gespeicherten `usr_fix`/`usr_review_state` (rein, getestet): harte/wahrscheinliche Fälle + offene Ortslagen im Nenner; „Später“ bleibt im Nenner; „Verbindung ohne Beleg“, „Älter als 100“ und „Lücken“ getrennt
-  - [ ] Ruhiges Fortschrittsband in „Prüfen“ mit Gesamtquote (`X von Y geklärt`), expliziter Zahl harter Widersprüche und Fortschrittsbalken je entscheidbarem Bereich
-  - [ ] Veränderung seit letztem Import / Regelstand kennzeichnen („neu seit Import“ / Widerspruch); bei unvergleichbaren Ständen keinen Trend behaupten
-  - Fertig, wenn: Entscheiden eines Befunds das Fortschrittsband ehrlich und nachvollziehbar aktualisiert und zurückgestellte Fälle den Wert nicht künstlich schönen.
 
 - [ ] T72 Konsolidieren: Tabellen-Werkbank (Weg A), Ortsblatt und Protokoll (P5a)
   - Voraussetzung: T71 (und T114 für gemeinsamen Editor).

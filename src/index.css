@@ -1204,24 +1204,38 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .rev-shell { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--sx-bg) }
 .rev-band { flex: none; display: flex; align-items: stretch; border-bottom: 1px solid var(--kd-line); background: var(--sx-panel) }
 /* Read-only summary block on the left: plain chrome readout, separated by divider + gap from the folder tabs */
-.rev-summary { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 9px 18px 9px 16px; border-right: 1px solid var(--kd-sep, var(--kd-line)); min-width: 145px }
+.rev-summary { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 9px 18px 9px 16px; border-right: 1px solid var(--kd-sep, var(--kd-line)); min-width: 190px }
+.rev-sum-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px }
 .rev-sum-lbl { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sx-ink-3) }
-.rev-sum-val { font-size: 18px; font-weight: 700; line-height: 1.15; color: var(--sx-ink); font-variant-numeric: tabular-nums }
+.rev-tier { font-size: 11px; font-weight: 600; color: var(--sx-ink-3) }
+.rev-tier.t-good, .rev-tier.t-mostly { color: var(--sx-ok, var(--sx-series-4)) }
+.rev-tier.t-working { color: var(--sx-accent-ink) }
+.rev-sum-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px }
+.rev-sum-val { font-size: 14px; font-weight: 700; line-height: 1.2; color: var(--sx-ink); font-variant-numeric: tabular-nums; white-space: nowrap }
+.rev-sum-pct { font-size: 12px; font-weight: 600; color: var(--sx-ink-2); font-variant-numeric: tabular-nums }
+.rev-bar, .rev-tbar { display: flex; width: 100%; border-radius: 999px; overflow: hidden; background: var(--kd-band) }
+.rev-bar { height: 4px }
+.rev-tbar { height: 3px; margin-top: 4px }
+.rev-bar-ok { display: block; height: 100%; background: var(--sx-ok, var(--sx-series-4)) }
+.rev-bar-def { display: block; height: 100%; background: var(--sx-line-strong) }
 .rev-sum-sub { font-size: 11px; color: var(--sx-ink-3); white-space: nowrap }
 .rev-sum-sub .hard { color: var(--sx-danger); font-weight: 600 }
 /* Clickable folder-style category tabs: active tab merges into the stage below with top accent bar */
 .rev-tabs { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(5, minmax(96px, 1fr)); gap: 5px; padding: 8px 12px 0 14px; align-items: stretch }
-.rev-tab { position: relative; text-align: left; border: 1px solid var(--kd-line); border-bottom: 0; border-radius: 7px 7px 0 0; background: var(--sx-raised); padding: 8px 11px 9px; display: flex; flex-direction: column; gap: 2px; min-width: 0; transition: background .12s, border-color .12s }
+.rev-tab { position: relative; text-align: left; border: 1px solid var(--kd-line); border-bottom: 0; border-radius: 7px 7px 0 0; background: var(--sx-raised); padding: 8px 11px 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; transition: background .12s, border-color .12s }
 .rev-tab:hover:not(:disabled):not(.on) { background: var(--sx-hover); border-color: var(--sx-line-strong) }
-.rev-tab.on { background: var(--sx-bg); border-color: var(--kd-line); margin-bottom: -1px; padding-bottom: 10px; z-index: 1 }
+.rev-tab.on { background: var(--sx-bg); border-color: var(--kd-line); margin-bottom: -1px; padding-bottom: 9px; z-index: 1 }
 .rev-tab.on::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 3px; border-radius: 7px 7px 0 0; background: var(--sx-accent) }
 .rev-tab:disabled, .rev-tab.empty { background: transparent; border-color: color-mix(in srgb, var(--kd-line) 55%, transparent); opacity: .45; cursor: default }
 .rev-tab:disabled .rev-name, .rev-tab:disabled .rev-cnt, .rev-tab:disabled .rev-meta { color: var(--sx-ink-3); font-weight: 400 }
 .rev-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px }
 .rev-name { font-size: 13px; font-weight: 600; color: var(--sx-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .rev-tab.on .rev-name { color: var(--sx-accent-ink); font-weight: 700 }
-.rev-cnt { font-size: 12px; color: var(--sx-ink-3); font-variant-numeric: tabular-nums; flex: none }
-.rev-tab.on .rev-cnt { color: var(--sx-accent-ink); font-weight: 600 }
+.rev-cnt { font-size: 12px; color: var(--sx-ink-3); font-variant-numeric: tabular-nums; flex: none; display: inline-flex; align-items: center }
+.rev-cnt.ok { color: var(--sx-ok, var(--sx-series-4)) }
+.rev-tab.on .rev-cnt:not(.ok) { color: var(--sx-accent-ink); font-weight: 600 }
+.rev-chg { color: var(--sx-warn) !important; font-weight: 600 }
+.rev-reopen-note { margin: -8px 0 16px; color: var(--sx-warn) }
 .rev-meta { font-size: 11.5px; color: var(--sx-ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .rev-meta b { color: var(--sx-ink-2); font-weight: 600 }
 .rev-meta .hard { color: var(--sx-danger); font-weight: 600 }
@@ -1284,4 +1298,4 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .rev-do { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
 .rev-foot { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--kd-line); font-size: 11.5px; color: var(--sx-ink-3) }
 .fixdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--kd-own); margin-left: 5px; vertical-align: middle }
-@media (max-width: 1180px) { .rev-band { flex-direction: column } .rev-summary { flex-direction: row; align-items: baseline; gap: 10px; padding: 7px 14px; border-right: 0; border-bottom: 1px solid var(--kd-line) } .rev-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 7px 10px 0 } }
+@media (max-width: 1180px) { .rev-band { flex-direction: column } .rev-summary { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 7px 14px; border-right: 0; border-bottom: 1px solid var(--kd-line) } .rev-summary .rev-bar { flex: 1; min-width: 72px; max-width: 160px } .rev-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 7px 10px 0 } }
