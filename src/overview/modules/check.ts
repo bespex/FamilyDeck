@@ -2,7 +2,7 @@
 // clearance progress (usr_review_state / usr_fix), alongside the three core record shares.
 
 import { MAX_AGE } from "../../age";
-import { reviewOf, reviewProgress, REVIEW_KINDS } from "../../review";
+import { placeFindingCounts, reviewOf, reviewProgress, REVIEW_KINDS } from "../../review";
 import type { Build, Sentence, Target } from "../model";
 import { counted } from "../model";
 
@@ -35,22 +35,12 @@ export const check: Build<CheckPic> = (d, s, c) => {
   const items = last.items.filter((i) => s.ids.has(i.p));
   const kinds = REVIEW_KINDS.map((k) => [k, items.filter((i) => i.kind === k).length] as [string, number]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
 
-  // Count places referenced by the selected people that still need a decision
-  const selPlaces = new Set<string>();
-  s.people.forEach((p) => p.places.forEach((pid) => selPlaces.add(pid)));
-  let unsure = 0, approx = 0, whyHard = 0;
-  for (const pid of selPlaces) {
-    const pl = d.PLACES[pid];
-    if (!pl) continue;
-    if (pl.unsure) unsure++;
-    else if (pl.approx) approx++;
-    else if (pl.why === "contradicted" || pl.why === "far") whyHard++;
-  }
-  const placeIssues = unsure + approx + whyHard;
+  const placeCounts = placeFindingCounts(d, s.people);
+  const placeIssues = placeCounts.actionable;
 
   const prog = reviewProgress({
     items,
-    placeCounts: { actionable: placeIssues, hard: whyHard, soft: 0 },
+    placeCounts,
     reviewStates: d.reviewStates ?? [],
     fixes: d.fixes ?? [],
   });

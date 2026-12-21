@@ -473,6 +473,12 @@ export function useApp(): AppState {
   return useSyncExternalStore(subscribe, get, get);
 }
 
+/** Subscribes to a single derived slice of `AppState`, re-rendering only when the selected value
+ *  changes (`Object.is`). Prefer this over `useApp()` in leaf components to avoid unnecessary renders. */
+export function useAppSelect<T>(select: (s: AppState) => T): T {
+  return useSyncExternalStore(subscribe, () => select(state), () => select(state));
+}
+
 let toastN = 0;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 

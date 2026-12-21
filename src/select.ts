@@ -11,7 +11,6 @@ import { shownTwice } from "./tree/model";
 import { PLACE_FACTS } from "./map/facts";
 import { areaName, endsOf } from "./map/bundle";
 import { km, lonLat } from "./map/project";
-import { age, marriageAge } from "./age";
 import { criterion, holds, kinOf } from "./criteria/model";
 import { farMove, relocation } from "./moves";
 import { lineOf, lines } from "./lines";
@@ -645,60 +644,6 @@ export function tally<T>(items: T[], key: (x: T) => string | string[] | Iterable
   });
   return Object.entries(m).sort((a, b) => b[1] - a[1]);
 }
-
-export interface Metrics {
-  n: number;
-  fam: number;
-  life: number | null;
-  infant: number | null;
-  marrM: number | null;
-  marrF: number | null;
-  kids: number | null;
-  moved: number | null;
-  emig: number | null;
-  names: string;
-  occ: string;
-}
-
-/** A partner's age at the marriage, where it can be true (`src/age.ts`). */
-const marriedAt = (f: Family, id: string | null) => marriageAge(id != null ? data().PI[id] : undefined, f.y);
-const known = <T,>(x: T | null): x is T => x != null;
-
-export function metrics(ps: Person[]): Metrics {
-  const { F } = data();
-  const set = new Set(ps.map((p) => p.id));
-  const fs = F.filter((f) => has(set, f.h) || has(set, f.w));
-  const ages = ps.map(age).filter(known);
-  // Whose end is known: died at a known age, or alive
-  const fates = ps.filter((p) => p.by != null && p.bq !== "none" && (age(p) != null || p.living));
-  return {
-    n: ps.length,
-    fam: fs.length,
-    // Life span only of those who reached five: child mortality is a figure of its own (P6)
-    life: avg(ages.filter((a) => a >= 5)),
-    infant: fates.length ? fates.filter((p) => (age(p) ?? 5) < 5).length / fates.length : null,
-    marrM: avg(fs.filter((f) => has(set, f.h)).map((f) => marriedAt(f, f.h)).filter(known)),
-    marrF: avg(fs.filter((f) => has(set, f.w)).map((f) => marriedAt(f, f.w)).filter(known)),
-    kids: avg(fs.map((f) => f.ch.length)),
-    moved: ps.length ? ps.filter((p) => p.places.size > 1).length / ps.length : null,
-    emig: ps.length ? ps.filter((p) => p.emig).length / ps.length : null,
-    names: tally(ps, (p) => p.given).slice(0, 3).map((x) => x[0]).join(", "),
-    occ: tally(ps, (p) => p.occ).slice(0, 3).map((x) => x[0]).join(", "),
-  };
-}
-
-/** People by year of birth in steps of `step` years; steps with fewer than four people say too little. */
-export function byBucket(ps: Person[], step: number, fn: (group: Person[]) => number | null) {
-  const m: Record<number, Person[]> = {};
-  ps.forEach((p) => {
-    if (p.bq === "none" || p.by == null) return;
-    const b = Math.floor(p.by / step) * step;
-    (m[b] ??= []).push(p);
-  });
-  return Object.keys(m).map(Number).sort((a, b) => a - b).filter((b) => m[b].length >= 4).map((b) => ({ b, v: fn(m[b]), n: m[b].length }));
-}
-
-export const lifeSpan = (group: Person[]) => avg(group.map(age).filter(known).filter((a) => a >= 5));
 
 export const fmtN = fmt;
 

@@ -2,24 +2,22 @@
 // palette and the toast. Floating panels use the kit's overlay roles (`--sx-overlay`).
 
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { CalendarClock, Check, ChevronRight, LoaderCircle, Database, FolderInput, History, Info, Keyboard, Layers, MapPin, FolderOpen, FolderPlus, Globe, Monitor, Palette as Swatch, Settings as Gear, Trash2, X } from "lucide-react";
-import { Ways } from "../views/Start";
+import { CalendarClock, Check, ChevronRight, LoaderCircle, Database, History, Info, Keyboard, Layers, MapPin, FolderOpen, FolderPlus, Globe, Monitor, Palette as Swatch, Settings as Gear, X } from "lucide-react";
 import "@bespex/themes/appearance";
 import type { Appearance } from "@bespex/themes";
-import { addMediaRoot, defaultProjectsRoot, deleteMediaRoot, mediaRoots, pickFolder, recentProjects, setSetting, type MediaItem, type MediaRoot, type Recent } from "../backend";
-import { closeProject, go, importFile, openDemo, openFolder, openRecent, recomputeRooms, rootsChanged, takeIn } from "../actions";
+import { defaultProjectsRoot, pickFolder, recentProjects, setSetting, type Recent } from "../backend";
+import { closeProject, go, importFile, openDemo, openFolder, openRecent, recomputeRooms } from "../actions";
 import { data } from "../data";
 import { addFilter, life, nm, openPerson, openPlace, setSel as setSelection, setStart, startPerson } from "../select";
-import { exportText } from "../views/demo/Notes";
-import { assessed, QualityList } from "../views/FileCards";
-import { choice, fmt, keyLabel, lang, LOCALE, plural, setLang, t, tError, type LangChoice } from "../i18n";
+import { choice, fmt, keyLabel, lang, setLang, t, tError, type LangChoice } from "../i18n";
 import { AXES_USED, setAppearance, useAppearance } from "../theme";
 import { update, useApp, VIEWS } from "../store";
-import { Mark, VIEW_NAME } from "./Frame";
-import { size } from "./Viewer";
+import { VIEW_NAME } from "./Frame";
 import { GovSetup } from "./GovSetup";
 import { PlaceSheet } from "./PlaceSheet";
-import { DecideDlg, WindowDlg } from "./TimeWindow";
+import { WindowDlg } from "./TimeWindow";
+import { GovDlg, MediaRootsDlg, TakeInDlg } from "./dialogs/MediaDialogs";
+import { AboutDlg, ExportDlg, KeysDlg, NewDlg, QualityDlg } from "./dialogs/InfoDialogs";
 
 export function Dlg({ title, wide, className, head, children, foot, onClose }: { title: string; wide?: boolean; className?: string; head?: React.ReactNode; children: React.ReactNode; foot?: React.ReactNode; onClose?: () => void }) {
   const close = onClose ?? (() => update({ dialog: null, ask: null }));
@@ -221,186 +219,6 @@ function Toggles() {
 
 /** Asks before media from outside are moved into the project (D9). */
 /** What the written paths of the media not found have in common at their start: the folder that moved. */
-function commonStart(items: MediaItem[]): string {
-  const paths = items
-    .filter((i) => (i.status === "missing" || i.status === "ambiguous") && (i.refKind === "absolute-windows" || i.refKind === "absolute-unix"))
-    .map((i) => i.originals[0] ?? "");
-  if (!paths.length) return "";
-  const sep = paths[0].includes("\\") ? "\\" : "/";
-  let parts = paths[0].split(sep).slice(0, -1);
-  for (const p of paths) {
-    const q = p.split(sep);
-    let n = 0;
-    while (n < parts.length && n < q.length - 1 && parts[n].toLowerCase() === q[n].toLowerCase()) n++;
-    parts = parts.slice(0, n);
-  }
-  // A drive or the root alone says nothing
-  return parts.filter(Boolean).length > 1 ? parts.join(sep) : "";
-}
-
-/** Where else the media of the project lie (docs/gedcom.md, section 6): folders that are searched, and
- *  replacements for paths written on another computer. Kept with the project's own data. */
-/** Once at the first start: the Mini-GOV, before the first project's places are computed. */
-function GovDlg() {
-  const [done, setDone] = useState(false);
-  const close = () => {
-    void setSetting("govAsked", true);
-    update({ dialog: null });
-  };
-  return (
-    <Dlg title={t("Set up the place directory")} onClose={close} foot={
-        <button className={`btn ${done ? "pri" : ""}`} onClick={close}>
-          {done ? t("Done") : t("Later")}
-        </button>
-      }
-    >
-      <GovSetup onChange={setDone} />
-      <div className="foot">{t("You can do this later at any time in the settings.")}</div>
-    </Dlg>
-  );
-}
-
-function MediaRootsDlg() {
-  const s = useApp();
-  const [roots, setRoots] = useState<MediaRoot[] | null>(null);
-  const [from, setFrom] = useState(() => commonStart(s.media?.items ?? []));
-  const [busy, setBusy] = useState(false);
-  const read = () => mediaRoots().then(setRoots, () => setRoots([]));
-  useEffect(() => void read(), []);
-  const m = s.project?.media;
-  const open = m ? m.missing + m.ambiguous : 0;
-  const change = async (what: () => ReturnType<typeof addMediaRoot>) => {
-    setBusy(true);
-    await rootsChanged(what());
-    await read();
-    setBusy(false);
-  };
-  const add = async (kind: MediaRoot["kind"]) => {
-    const dir = await pickFolder(kind === "folder" ? t("Folder with media") : t("Folder that stands for the written path"));
-    if (dir) await change(() => addMediaRoot(kind, kind === "replace" ? from.trim() : null, dir));
-  };
-  return (
-    <Dlg
-      title={t("Media folders")}
-      wide
-      foot={
-        <button className="btn pri" onClick={() => update({ dialog: null })}>
-          {t("Close")}
-        </button>
-      }
-    >
-      <p style={{ marginTop: 0 }}>
-        {t("FamilyDeck looks for media in the project folder and in the folder the GEDCOM file came from: as written, without regard to case, by the end of the path, by name. Name further places here. Nothing is moved or copied.")}
-      </p>
-      <p className={open ? "warn" : "mute"}>{open ? t("Not found at the moment: {n}", { n: plural(open, "medium", "media") }) : t("All media that name a file are found.")}</p>
-      <div className="card" style={{ padding: "4px 10px", maxHeight: "30vh", overflow: "auto" }}>
-        {roots === null ? (
-          <div className="mute" style={{ padding: "8px 0" }}>{t("Reading …")}</div>
-        ) : roots.length ? (
-          roots.map((r) => (
-            <div key={r.id} className="mrow" style={{ gridTemplateColumns: "110px minmax(0,1fr) 28px" }}>
-              <span className="mute">{r.kind === "folder" ? t("Folder") : t("Replacement")}</span>
-              <span className="mono">{r.kind === "replace" ? `${r.from ?? ""} → ${r.to}` : r.to}</span>
-              <button className="ib" title={t("Remove")} disabled={busy} onClick={() => void change(() => deleteMediaRoot(r.id))}>
-                <Trash2 size={14} />
-              </button>
-            </div>
-          ))
-        ) : (
-          <div className="mute" style={{ padding: "8px 0" }}>{t("No further folders yet.")}</div>
-        )}
-      </div>
-      <h3 style={{ margin: "16px 0 6px", fontSize: 13 }}>{t("Add a folder")}</h3>
-      <p className="mute" style={{ marginTop: 0 }}>
-        {t("The folder is searched with its subfolders, like the folder of the GEDCOM file.")}
-      </p>
-      <button className="btn" disabled={busy} onClick={() => void add("folder")}>
-        <FolderPlus size={14} />
-        {t("Choose folder …")}
-      </button>
-      <h3 style={{ margin: "16px 0 6px", fontSize: 13 }}>{t("Replace the start of a path")}</h3>
-      <p className="mute" style={{ marginTop: 0 }}>
-        {t("For paths written on another computer: what they begin with there, and the folder that is here. Use it when files of the same name lie in several folders.")}
-      </p>
-      <div className="line">
-        <input className="field mono" style={{ flex: 1 }} value={from} onChange={(e) => setFrom(e.target.value)} placeholder="C:\\Ahnen\\Medien" spellCheck={false} />
-        <button className="btn" disabled={busy || !from.trim()} onClick={() => void add("replace")}>
-          <FolderPlus size={14} />
-          {t("lies in …")}
-        </button>
-      </div>
-    </Dlg>
-  );
-}
-
-function TakeInDlg() {
-  const s = useApp();
-  const outside = s.media?.items.filter((i) => i.status === "outside") ?? [];
-  const [copy, setCopy] = useState(false);
-  const [chosen, setChosen] = useState<Set<number>>(() => new Set(outside.map((i) => i.id)));
-  const [busy, setBusy] = useState(false);
-  const total = outside.filter((i) => chosen.has(i.id)).reduce((a, i) => a + (i.size ?? 0), 0);
-  return (
-    <Dlg
-      title={t("Take media into the project")}
-      wide
-      foot={
-        <>
-          <label className="chk" style={{ marginRight: "auto" }}>
-            <input type="checkbox" checked={copy} onChange={(e) => setCopy(e.target.checked)} />
-            {t("Copy instead of move")}
-          </label>
-          <button className="btn" onClick={() => update({ dialog: null })}>
-            {t("Cancel")}
-          </button>
-          <button
-            className="btn pri"
-            disabled={!chosen.size || busy}
-            onClick={async () => {
-              setBusy(true);
-              await takeIn([...chosen], copy ? "copy" : "move");
-            }}
-          >
-            <FolderInput size={14} />
-            {copy ? t("Copy {n}", { n: chosen.size }) : t("Move {n}", { n: chosen.size })}
-          </button>
-        </>
-      }
-    >
-      <p style={{ marginTop: 0 }}>
-        {t("These files lie outside the project folder. FamilyDeck moves them to media/ in the project. The GEDCOM file stays unchanged; FamilyDeck remembers where each reference leads now.")}
-      </p>
-      <p className="mute">
-        {t("Another program that points to the old place will not find them after a move. Copy keeps the originals.")}
-      </p>
-      <div className="card" style={{ padding: "4px 10px", maxHeight: "40vh", overflow: "auto" }}>
-        {outside.map((i) => (
-          <label key={i.id} className="mrow" style={{ gridTemplateColumns: "22px minmax(0,1fr) minmax(0,1.6fr) 70px" }}>
-            <input
-              type="checkbox"
-              checked={chosen.has(i.id)}
-              onChange={(e) => {
-                const next = new Set(chosen);
-                if (e.target.checked) next.add(i.id);
-                else next.delete(i.id);
-                setChosen(next);
-              }}
-            />
-            <span>{i.name}</span>
-            <span className="mono mute">{i.path}</span>
-            <span className="mute" style={{ textAlign: "right" }}>
-              {size(i.size)}
-            </span>
-          </label>
-        ))}
-      </div>
-      <div className="foot">
-        {t("{n} files, {size} · to: {dir}/media/", { n: chosen.size, size: size(total), dir: s.project?.dir ?? "" })}
-      </div>
-    </Dlg>
-  );
-}
-
 function AskDlg() {
   const s = useApp();
   const a = s.ask!;
@@ -460,105 +278,6 @@ function AskDlg() {
           </div>
         )}
       </div>
-    </Dlg>
-  );
-}
-
-function KeysDlg() {
-  const keys: [string, string][] = [
-    ["Ctrl+K", "Search and commands"],
-    ["Alt+1 … 0", "Switch view"],
-    ["Ctrl+,", "Settings"],
-    ["F1", "Keyboard shortcuts"],
-    ["Ctrl+Z", "Narrow down: take back the last step"],
-    ["← →", "Previous and next medium in the viewer"],
-    ["Enter", "Show the medium large"],
-    ["Esc", "Close"],
-    ["Click", "set a filter"],
-    ["Shift+click", "narrow down and show the people"],
-    ["Right click", "more: map, compare, annotate"],
-    ["Double click on the time bar", "all years"],
-    ["Tree: + − 0 1", "larger, smaller, the whole tree, size to read"],
-    ["Tree: Z · Shift+drag", "draw a rectangle and zoom into it"],
-    ["Tree: ← ↑ ↓ →", "move; with Ctrl from the chosen person to parents, child, neighbours"],
-    ["Tree: Backspace", "previous view"],
-    ["Tree: H · L · G", "fill the height, lines, men above and women below"],
-  ];
-  return (
-    <Dlg title={t("Keyboard shortcuts")}>
-      <div className="kv">
-        {keys.map(([k, v]) => (
-          <span key={k} className="kvp">
-            <span>
-              <kbd>{keyLabel(t(k))}</kbd>
-            </span>
-            <span>{t(v)}</span>
-          </span>
-        ))}
-      </div>
-    </Dlg>
-  );
-}
-
-function AboutDlg() {
-  // The rooms are kept (docs/raeume.md): computed anew here, on the user's word
-  const rooms = data().rooms;
-  const p = useApp().project;
-  return (
-    <Dlg
-      title={p ? p.name : t("About FamilyDeck")}
-      foot={
-        <>
-          {/* Closing the project sits apart on the left, the plain "Close" on the right where the eye
-              looks to dismiss: the two were too easy to mix up when "Close project" stood alone. */}
-          {p && (
-            <button className="btn" style={{ marginRight: "auto" }} onClick={() => { update({ dialog: null }); void closeProject(); }}>
-              <X size={14} />
-              {t("Close project")}
-            </button>
-          )}
-          <button className="btn pri" autoFocus onClick={() => update({ dialog: null })}>
-            {t("Close")}
-          </button>
-        </>
-      }
-    >
-      <div className="line" style={{ gap: 12 }}>
-        <span className="tile" style={{ width: 40, height: 40, borderRadius: 9 }}>
-          <Mark size={24} />
-        </span>
-        <div>
-          <b style={{ fontSize: 16 }}>FamilyDeck</b>
-          <div className="unc">{t("Version {v} · part of be spex", { v: "0.1.0" })}</div>
-        </div>
-      </div>
-      <p>{t("An analytical viewer for genealogy data from GEDCOM files: dashboard, statistics, map and time instead of a family tree.")}</p>
-      <p className="unc" style={{ fontSize: 12 }}>
-        {t("Places: coordinates and place names from GeoNames (geonames.org), licensed under CC BY 4.0; levels of places from Wikidata, CC0.")}{" "}
-        {t("With the Mini-GOV: GOV, the Geschichtliches Ortsverzeichnis of the Verein für Computergenealogie (gov.genealogy.net), CC BY-ND 4.0.")}
-      </p>
-      {p && (
-        <div className="kv">
-          <span>{t("Project folder")}</span>
-          <span className="mono">{p.dir}</span>
-          <span>{t("GEDCOM file")}</span>
-          <span className="mono">{p.gedcom}</span>
-          <span>{t("Project id")}</span>
-          <span className="mono">{p.id}</span>
-          {rooms?.computed && (
-            <>
-              <span>{t("Areas of places")}</span>
-              <span>
-                {rooms.at ? t("computed {date}", { date: new Date(rooms.at * 1000).toLocaleDateString(LOCALE) }) : t("computed")}
-                {rooms.stale && <span className="warn-t"> · {t("the places changed since")}</span>}{" "}
-                <button className="lnk" onClick={() => void recomputeRooms()} title={t("Areas are computed once and kept; compute them anew when places got coordinates.")}>
-                  {t("Compute anew")}
-                </button>
-              </span>
-            </>
-          )}
-        </div>
-      )}
     </Dlg>
   );
 }
@@ -895,61 +614,6 @@ function LoadingVeil({ name, step, fun, n, of, tally }: { name: string; step: st
 }
 
 /** After the import of a new file: what was read and how good it is for the views (`quality.ts`). */
-function QualityDlg() {
-  const { project: p, windowAsk } = useApp();
-  const a = assessed();
-  if (!p || !a) return null;
-  const c = p.import!.counts;
-  const title = t("{name} is read", { name: p.name });
-  const summary = (
-    <>
-      <p className="unc" style={{ marginTop: 0 }}>
-        {t("{people} people, {families} families, {places} place names, {media} media references.", {
-          people: fmt(c.people),
-          families: fmt(c.families),
-          places: fmt(c.places),
-          media: fmt(c.media),
-        })}
-      </p>
-      <QualityList a={a} onGo={() => update({ dialog: null })} />
-      <p className="unc" style={{ marginBottom: 0 }}>
-        {t("The file stays as it is. The summary stays in the profile under “Quality”.")}
-      </p>
-    </>
-  );
-  if (windowAsk)
-    return (
-      <DecideDlg Dlg={Dlg} title={title}>
-        {summary}
-      </DecideDlg>
-    );
-  return (
-    <Dlg
-      title={title}
-      foot={
-        <button className="btn pri" autoFocus onClick={() => update({ dialog: null })}>
-          {t("Close")}
-        </button>
-      }
-    >
-      {summary}
-    </Dlg>
-  );
-}
-
-function NewDlg() {
-  return (
-    <Dlg title={t("New project")} wide>
-      <p className="unc" style={{ marginTop: 0 }}>
-        {t("FamilyDeck reads GEDCOM files and never changes them. A project is a folder: the file, its media and what FamilyDeck adds.")}
-      </p>
-      <Ways inDialog />
-    </Dlg>
-  );
-}
-
-/** The menu of the right mouse button (P3, T8): what can be done with the thing under the pointer.
- *  Entries that are not built yet are faded and say their stage. */
 function ContextMenu() {
   const ctx = useApp().ctx;
   const ref = useRef<HTMLDivElement>(null);
@@ -998,30 +662,6 @@ function ContextMenu() {
         ),
       )}
     </div>
-  );
-}
-
-function ExportDlg({ forAi }: { forAi: boolean }) {
-  const text = useMemo(() => exportText(forAi), [forAi]);
-  return (
-    <Dlg
-      title={forAi ? t("Export for an AI") : t("Export as Markdown")}
-      wide
-      foot={
-        <button
-          className="btn pri"
-          onClick={() => {
-            void navigator.clipboard?.writeText(text);
-            update({ dialog: null });
-          }}
-        >
-          {t("Copy and close")}
-        </button>
-      }
-    >
-      <pre className="exp">{text}</pre>
-      <div className="foot">{forAi ? t("Nothing is sent anywhere: the text only goes to the clipboard, and you decide where it goes from there.") : t("Saving as a file follows with E6.")}</div>
-    </Dlg>
   );
 }
 

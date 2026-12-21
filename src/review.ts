@@ -478,6 +478,24 @@ export interface PlaceFindingCounts {
   soft: number;
 }
 
+/** Shared place-finding summary for a set of people (used by Overview and Review). */
+export function placeFindingCounts(d: Pick<Data, "PLACES">, people: Person[]): PlaceFindingCounts {
+  const seen = new Set<string>();
+  for (const p of people) p.places.forEach((pid) => seen.add(pid));
+  let actionable = 0, hard = 0, soft = 0;
+  for (const pid of seen) {
+    const pl = d.PLACES[pid];
+    if (!pl) continue;
+    if (pl.unsure) actionable++;
+    else if (pl.why === "contradicted") {
+      actionable++;
+      hard++;
+    } else if (pl.why === "far") actionable++;
+    else if (pl.approx || pl.why === "bare" || pl.why === "beside" || pl.why === "district") soft++;
+  }
+  return { actionable, hard, soft };
+}
+
 export interface AreaProgress {
   area: ReviewAreaId;
   /** Only `places`, `dates`, `family` participate in the actionable clearance denominator. */

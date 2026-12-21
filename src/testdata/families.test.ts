@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import { defaultStart, fromCore, setData, stations, type Person, type Place } from "../data";
 import type { Dataset } from "../backend";
-import { chips, match, metrics } from "../select";
+import { chips, match } from "../select";
 import { grown, researched, tiny } from "./families";
 import { update } from "../store";
 // The test families name their districts: ask regions there
@@ -20,17 +20,6 @@ test("the grown family has two regions and people who moved between them", () =>
   expect(d.P.length).toBeGreaterThan(200);
   expect(d.regions.sort()).toEqual(["Altland", "Neuland"]);
   expect(d.MOVES.length).toBeGreaterThan(5);
-});
-
-test("figures of a group: life span without those who died as children", () => {
-  const d = tiny();
-  setData(d);
-  const m = metrics(d.P);
-  expect(m.n).toBe(11);
-  expect(m.fam).toBe(2);
-  // Dora died at one: she counts for child mortality, not for the life span
-  expect(m.life).toBeGreaterThan(60);
-  expect(m.infant).toBeCloseTo(1 / 10);
 });
 
 test("the start is the centre of the tree: both sides of ancestors wide, descendants recorded", () => {

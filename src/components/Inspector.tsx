@@ -10,7 +10,7 @@ import { nm, openPerson, person, startPerson } from "../select";
 import { keyLabel, t } from "../i18n";
 import { CANVAS_VIEWS, inspectBack, update, useApp, type Inspect } from "../store";
 import { FOUND_LABEL, KIND_ICON, STATUS_LABEL, Thumb } from "../views/Media";
-import { NoteEditor, PersonDetails, PlaceDetails } from "./DemoInspector";
+import { NoteEditor, PersonDetails, PlaceDetails } from "./PersonDetails";
 import { size } from "./Viewer";
 
 

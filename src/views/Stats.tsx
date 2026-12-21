@@ -2,18 +2,18 @@
 // geometry, survival bias and right-censoring. Under every chart stands what is counted (P6).
 
 import { useState } from "react";
-import { Completeness } from "../../components/Complete";
-import { BarChart, Card, carries, Few, HBars, Legend, type BarGroup } from "../../components/Charts";
-import { data, NO_REGION, THIS_YEAR } from "../../data";
-import { MIN_GROUP, MIN_MOVE, MIN_THIN } from "../../overview/model";
-import { leap } from "../../overview/Say";
-import { completeness } from "../../stats/complete";
-import { LevelSwitch, PlaceModeSwitch } from "../../components/Selection";
-import { atLevel, filter, fmtN, nm, selected, setSel, startPerson } from "../../select";
-import { ancestorCoverage, birthIntervals, marriageAges, marriagesOff, parentAges, seasonality, spread, STEP } from "../../stats/model";
-import { decadeText, fmt, t, yearSpan, yearText } from "../../i18n";
-import { go } from "../../actions";
-import { update } from "../../store";
+import { Completeness } from "../components/Complete";
+import { BarChart, Card, carries, Few, HBars, Legend, type BarGroup } from "../components/Charts";
+import { data, NO_REGION, THIS_YEAR } from "../data";
+import { MIN_GROUP, MIN_MOVE, MIN_THIN } from "../overview/model";
+import { leap } from "../overview/Say";
+import { completeness } from "../stats/complete";
+import { LevelSwitch, PlaceModeSwitch } from "../components/Selection";
+import { atLevel, filter, fmtN, nm, selected, setSel, startPerson } from "../select";
+import { ancestorCoverage, birthIntervals, marriageAges, marriagesOff, parentAges, seasonality, spread, STEP } from "../stats/model";
+import { decadeText, fmt, t, yearSpan, yearText } from "../i18n";
+import { go } from "../actions";
+import { update } from "../store";
 
 export function StatsTools() {
   return (

@@ -1,10 +1,10 @@
 // Who belongs to the selection: a table, sortable by every column, with a search inside the selection.
 // Uncertain dates are grey (P6); a click shows the person in the side bar.
 
-import { data, type Person } from "../../data";
-import { dateLabel, fmtN, nm, person, selected, STATUS } from "../../select";
-import { t } from "../../i18n";
-import { update, useApp } from "../../store";
+import { data, type Person } from "../data";
+import { dateLabel, fmtN, nm, person, selected, STATUS } from "../select";
+import { t } from "../i18n";
+import { update, useApp } from "../store";
 
 /** More rows than this are not drawn until the list scrolls without a limit (T19 does it for media). */
 const SHOWN = 400;

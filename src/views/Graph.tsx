@@ -5,8 +5,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, Columns2, Download, History, LocateFixed, Minus, Network, Plus, Search, Users } from "lucide-react";
-import { CompareDialog } from "../../components/CompareDialog";
-import { data, THIS_YEAR } from "../../data";
+import { CompareDialog } from "../components/CompareDialog";
+import { PersonSearch } from "../components/PersonSearch";
+import { data, THIS_YEAR } from "../data";
 import {
   buildAncestors,
   buildBloodConnectionGraph,
@@ -21,11 +22,11 @@ import {
   type GEdge,
   type GraphLayout,
   type GraphMode,
-} from "../../graph/model";
-import { fmt, t } from "../../i18n";
-import { contextMenu, life, nm, openPerson, selected, showAncestors, startPerson } from "../../select";
-import { graphBack, setGraphFocus, update, useApp } from "../../store";
-import { go } from "../../actions";
+} from "../graph/model";
+import { fmt, t } from "../i18n";
+import { contextMenu, life, nm, openPerson, selected, showAncestors, startPerson } from "../select";
+import { graphBack, setGraphFocus, update, useApp } from "../store";
+import { go } from "../actions";
 
 const IMPLEX_COLORS = ["var(--sx-series-3)", "var(--sx-series-4)", "var(--sx-series-5)", "var(--sx-series-6)", "var(--sx-warn)"];
 
@@ -124,15 +125,13 @@ function edgePath(e: GEdge): string {
 export function Graph() {
   const s = useApp();
   const d = data();
-  const { P, PI, PLACES } = d;
+  const { PI, PLACES } = d;
   const start = startPerson();
   const root = (s.focus ? PI[s.focus] : null) ?? (start ? PI[start.id] : null);
   const fromStart = root != null && root.id === start?.id;
 
   const [trailOpen, setTrailOpen] = useState(false);
   const [markDead, setMarkDead] = useState(false);
-  const [targetQ, setTargetQ] = useState("");
-  const [targetOpen, setTargetOpen] = useState(false);
   const [allPathsMode, setAllPathsMode] = useState(false);
   const [compareIds, setCompareIds] = useState<[string, string] | null>(null);
 
@@ -188,12 +187,6 @@ export function Graph() {
     fitView();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [root?.id, s.graphMode, s.depth, s.graphDownDepth, targetPerson?.id, layout.width, layout.height]);
-
-  const targetMatches = useMemo(() => {
-    const q = targetQ.trim().toLowerCase();
-    if (!q) return [];
-    return P.filter((p) => p.id !== root?.id && (`${p.given} ${p.sur}`.toLowerCase().includes(q) || String(p.by ?? "").includes(q))).slice(0, 12);
-  }, [P, root?.id, targetQ]);
 
   const exportSvg = () => {
     const svg = svgRef.current;
@@ -318,35 +311,11 @@ export function Graph() {
       {s.graphMode === "path" && (
         <div className="graph-path-bar">
           <b>{t("Second person")}:</b>
-          <div className="graph-path-search">
-            <input
-              type="text"
-              value={targetQ}
-              onFocus={() => setTargetOpen(true)}
-              onChange={(e) => {
-                setTargetQ(e.target.value);
-                setTargetOpen(true);
-              }}
-              placeholder={targetPerson ? nm(targetPerson) : t("Search second person …")}
-            />
-            {targetOpen && targetMatches.length > 0 && (
-              <div className="graph-path-drop">
-                {targetMatches.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => {
-                      update({ graphTarget: p.id });
-                      setTargetQ("");
-                      setTargetOpen(false);
-                    }}
-                  >
-                    <span>{nm(p)}</span>
-                    <span className="unc">{life(p)}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <PersonSearch
+            excludeId={root.id}
+            placeholder={targetPerson ? nm(targetPerson) : t("Search second person …")}
+            onPick={(p) => update({ graphTarget: p.id })}
+          />
 
           {start && start.id !== root.id && PI[start.id] && targetPerson?.id !== start.id && (
             <button className="btn" onClick={() => update({ graphTarget: start.id })}>
