@@ -6,9 +6,10 @@ import { DEFAULT_PLACE_RULE, type PlaceRule } from "./placeRule";
 import type { RoomFine } from "./backend";
 import { useSyncExternalStore } from "react";
 import type { MediaList, ProjectInfo } from "./backend";
+import type { GraphMode } from "./graph/model";
 import type { MediaSort } from "./views/mediaGroups";
 
-export type View = "dash" | "trend" | "people" | "media" | "stats" | "map" | "compare" | "graph" | "tree" | "review" | "consolidate" | "notes";
+export type View = "dash" | "trend" | "people" | "media" | "stats" | "map" | "graph" | "tree" | "review" | "consolidate" | "notes";
 export type ConsolidateTab = "places" | "names" | "dates" | "duplicates" | "rules" | "log" | "out-worklist" | "out-gedcom" | "out-protocol";
 export interface NavStep {
   view: View;
@@ -17,7 +18,7 @@ export interface NavStep {
 }
 // Map and tree stand next to each other: both fill the window as a canvas with floating controls
 // Over time stands next to the overview: what changed is the first thing worth seeing (T77)
-export const VIEWS: View[] = ["dash", "trend", "people", "media", "stats", "compare", "graph", "map", "tree", "review", "consolidate", "notes"];
+export const VIEWS: View[] = ["dash", "trend", "people", "media", "stats", "graph", "map", "tree", "review", "consolidate", "notes"];
 /** The views that are canvases (D25, D29). */
 export const CANVAS_VIEWS: View[] = ["map", "tree"];
 /** What the tree canvas shows about the people: a criterion of the register (`src/criteria/`), and
@@ -232,6 +233,13 @@ export interface AppState {
   notes: Note[];
   /** The person the graph is drawn for; without one it starts from the project's start person. */
   focus: string | null;
+  /** History of previous focus people in the Graph view, for its own Back button & trail menu. */
+  graphHist: string[];
+  graphMode: GraphMode;
+  graphTarget: string | null;
+  graphDownDepth: number;
+  graphOverlap: boolean;
+  graphKekule: boolean;
   /** The person the user named as the start of the project; `null`: the centre of the tree (`startPerson`). */
   start: string | null;
   /** The chapter the profile is to show next ("read on", the import report); it clears it once shown. */
@@ -286,8 +294,6 @@ export interface AppState {
   /** Search within the people list. */
   pq: string;
   sort: { k: string; d: 1 | -1 };
-  /** The second group of the comparison. */
-  cmpB: Sel;
   map: MapState;
   ctx: Ctx | null;
   /** Counts changes inside the demo data (a research status), so views draw anew. */
@@ -332,6 +338,12 @@ let state: AppState = {
   groups: [],
   notes: [],
   focus: null,
+  graphHist: [],
+  graphMode: "ancestors",
+  graphTarget: null,
+  graphDownDepth: 3,
+  graphOverlap: true,
+  graphKekule: false,
   start: null,
   overviewLayout: "compact",
   overviewAnchor: null,
@@ -362,7 +374,6 @@ let state: AppState = {
   placeRule: DEFAULT_PLACE_RULE,
   pq: "",
   sort: { k: "by", d: 1 },
-  cmpB: {},
   map: { whole: true, y: 1850, span: 25, arcs: 3, arcsLast: 3, bundle: "room", places: true, kind: "all", playing: false },
   ctx: null,
   rev: 0,
@@ -434,6 +445,23 @@ export function inspectBack() {
   } finally {
     steppingBack = false;
   }
+}
+
+/** Switches the Graph view's focus person and pushes the previous focus onto `graphHist`. */
+export function setGraphFocus(id: string, currentId?: string | null) {
+  const prev = currentId ?? state.focus;
+  if (prev === id) return;
+  const hist = prev ? [...state.graphHist.slice(-29), prev] : state.graphHist;
+  update({ focus: id, graphHist: hist, inspect: { type: "person", id }, inspOpen: true });
+}
+
+/** Steps back in the Graph focus history (one step by default, or directly to an earlier entry). */
+export function graphBack(index?: number) {
+  const { graphHist } = state;
+  if (!graphHist.length) return;
+  const i = index != null ? Math.max(0, Math.min(graphHist.length - 1, index)) : graphHist.length - 1;
+  const target = graphHist[i];
+  update({ focus: target, graphHist: graphHist.slice(0, i), inspect: { type: "person", id: target }, inspOpen: true });
 }
 
 function subscribe(l: () => void) {

@@ -7,7 +7,6 @@ import {
   Trees,
   Bookmark,
   ChartColumn,
-  Columns2,
   FolderOpen,
   Images,
   ChartSpline, LayoutDashboard,
@@ -40,7 +39,6 @@ export const VIEW_ICON: Record<View, LucideIcon> = {
   media: Images,
   stats: ChartColumn,
   map: Map,
-  compare: Columns2,
   graph: Network,
   tree: Trees,
   review: TriangleAlert,
@@ -58,7 +56,6 @@ export const VIEW_QUESTION: Record<View, string> = {
   media: "Which pictures and documents are there?",
   stats: "How did lives and families change?",
   map: "Where did they live, and where did they move?",
-  compare: "How do two groups differ?",
   graph: "How are these people connected?",
   tree: "What does the whole tree show?",
   review: "What needs clarifying after the import?",
@@ -94,7 +91,7 @@ function initials(name: string) {
 
 /** The views in the groups of the navigation: the overview, looking at the people, the canvases,
  *  working on the data. Each group has a colour of its own for its signs, open and folded. */
-const NAV_GROUPS: View[][] = [["dash", "trend"], ["people", "media", "stats", "compare", "graph"], CANVAS_VIEWS, ["review", "consolidate", "notes"]];
+const NAV_GROUPS: View[][] = [["dash", "trend"], ["people", "media", "stats", "graph"], CANVAS_VIEWS, ["review", "consolidate", "notes"]];
 // Alt+1 … Alt+0 reach the first ten views; consolidating and the annotations (demo only) have no key
 const keyOf = (v: View) => {
   const i = VIEWS.indexOf(v);
@@ -262,7 +259,7 @@ export function Side() {
                 key={g.id ?? i}
                 className={`row ${sameSel(g.sel, s.sel) ? "on" : ""}`}
                 onClick={() => from("group", () => setSel({ ...g.sel }))}
-                onContextMenu={(e) => contextMenu(e, [{ head: g.name }, { label: t("Use as filter"), run: () => from("group", () => setSel({ ...g.sel })) }, { label: t("Compare with the filtered people"), run: () => update({ cmpB: g.sel, view: "compare" }) }, { hr: true }, { label: t("Delete group"), run: () => deleteGroup(i) }])}
+                onContextMenu={(e) => contextMenu(e, [{ head: g.name }, { label: t("Use as filter"), run: () => from("group", () => setSel({ ...g.sel })) }, { hr: true }, { label: t("Delete group"), run: () => deleteGroup(i) }])}
                 title={g.name}
               >
                 <Bookmark size={16} />

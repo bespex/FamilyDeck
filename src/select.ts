@@ -409,14 +409,13 @@ function changeOf(prev: Sel, next: Sel, o: SelOrigin): SelFx | null {
 /** How a view follows the filter (docs/filter-rueckmeldung.md, B4): it counts only the filtered
  *  people, shows them as a list, greys the others, takes them as group A, suggests from them, or
  *  shows everybody whatever the filter. A new view brings its line here. */
-export type FilterUse = "only" | "list" | "grey" | "a" | "suggest" | "none";
+export type FilterUse = "only" | "list" | "grey" | "suggest" | "none";
 export const VIEW_FILTER: Record<View, [FilterUse, string]> = {
   dash: ["only", "only with the filtered people"],
   trend: ["only", "only with the filtered people"],
   people: ["list", "as a list"],
   media: ["only", "only their media"],
   stats: ["only", "only with the filtered people"],
-  compare: ["a", "they are group A"],
   graph: ["suggest", "suggests them, shows everybody"],
   map: ["only", "only their events and moves"],
   tree: ["grey", "everybody, the others grey"],
@@ -504,7 +503,9 @@ export const openPerson = (id: string) => update({ inspect: { type: "person", id
 export const openPlace = (id: string) => update({ inspect: { type: "place", id }, inspOpen: true, canvasInsp: true });
 export const annotate = (draft: NoteDraft) => update({ inspect: { type: "note", draft }, inspOpen: true, canvasInsp: true });
 export function showAncestors(id: string) {
-  update({ focus: id, view: "graph", viewer: null, inspect: { type: "person", id }, inspOpen: true });
+  const prev = get().focus;
+  const graphHist = prev && prev !== id ? [...get().graphHist.slice(-29), prev] : get().graphHist;
+  update({ focus: id, graphHist, view: "graph", viewer: null, inspect: { type: "person", id }, inspOpen: true });
 }
 
 
@@ -554,7 +555,6 @@ export function filter<K extends SelKey>(k: K, v: NonNullable<Sel[K]>) {
         { label: t("Narrow down and show the people"), hint: t("Shift+click"), run: () => addFilter(k, v, "people") },
         { label: t("Narrow down and show on the map"), run: () => addFilter(k, v, "map") },
         { label: t("Everyone but these"), run: () => excludeFilter(k, v) },
-        { label: t("Compare with the filtered people"), run: () => update({ cmpB: { [k]: v }, view: "compare" }) },
         { hr: true },
         { label: t("Annotate …"), plan: later("E3"), run: () => annotate({ kind: "Figure", label }) },
       ]),
@@ -562,7 +562,7 @@ export function filter<K extends SelKey>(k: K, v: NonNullable<Sel[K]>) {
 }
 
 /** The names of the views, as the side bar shows them. */
-export const VIEW_NAME: Record<View, string> = { dash: "Overview", trend: "Over time", people: "People", media: "Media", stats: "Statistics", map: "Map & time", compare: "Compare", graph: "Graph", tree: "Tree", review: "Review", consolidate: "Consolidate", notes: "Annotations" };
+export const VIEW_NAME: Record<View, string> = { dash: "Overview", trend: "Over time", people: "People", media: "Media", stats: "Statistics", map: "Map & time", graph: "Graph", tree: "Tree", review: "Review", consolidate: "Consolidate", notes: "Annotations" };
 
 /** What makes an element of the overview a jump: a click narrows the selection and opens the view
  *  the element belongs to, Back returns in one step. Several conditions narrow together. */
@@ -595,7 +595,6 @@ export function jump(view: View, cond: Sel) {
         { label: t("Narrow down and show the people"), hint: t("Shift+click"), run: () => narrow("people") },
         { label: t("Only narrow down"), run: () => narrow() },
         { label: t("Narrow down and show on the map"), run: () => narrow("map") },
-        { label: t("Compare with the filtered people"), run: () => update({ cmpB: cond, view: "compare" }) },
         { hr: true },
         { label: t("Annotate …"), plan: later("E3"), run: () => annotate({ kind: "Figure", label }) },
       ]),

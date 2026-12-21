@@ -7,7 +7,7 @@ test("trend: one axis of decades, every series as long as it", () => {
   const tr = trend(d, d.P);
   expect(tr.decades.length).toBeGreaterThan(3);
   expect(tr.decades.every((x, i) => i === 0 || x - tr.decades[i - 1] === STEP)).toBe(true);
-  for (const series of [tr.births.n, tr.moves.n, tr.moves.abroad, tr.life.v, tr.marriage.v, tr.kids.v, tr.regions.rows, tr.jobs.rows]) expect(series.length).toBe(tr.decades.length);
+  for (const series of [tr.births.n, tr.moves.n, tr.moves.abroad, tr.marriage.v, tr.parentAge.v, tr.regions.rows, tr.jobs.rows]) expect(series.length).toBe(tr.decades.length);
   // Every birth inside the axis is counted once
   const inside = d.P.filter((p) => p.by != null && p.bq !== "none" && p.by >= tr.decades[0] && p.by < tr.decades.at(-1)! + STEP).length;
   expect(tr.births.n.reduce((a, b) => a + b, 0)).toBe(inside);

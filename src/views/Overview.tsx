@@ -41,13 +41,13 @@ export function Overview() {
   const rev = dataRev();
   const contents = useMemo(() => {
     // A real project has a map once its places carry coordinates (from the bundled gazetteer)
-    const context: Context = { thisYear: THIS_YEAR, coords: s.demo || data().places.some((p) => p.lat != null), start, cmpB: Object.keys(s.cmpB).length ? s.cmpB : null, sel: s.sel, project: s.project, media: s.media, demo: s.demo };
+    const context: Context = { thisYear: THIS_YEAR, coords: s.demo || data().places.some((p) => p.lat != null), start, sel: s.sel, project: s.project, media: s.media, demo: s.demo };
     const out: Partial<Record<ModuleId, Content>> = {};
     (Object.keys(REGISTRY) as ModuleId[]).forEach((id) => (out[id] = REGISTRY[id].build(data(), sel, context)));
     return { modules: out, hero: hero(data(), sel, context) };
     // `sel` is a new object whenever the selection, the people or their own data changed
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sel, rev, start?.id, start?.chosen, s.cmpB, s.media, s.project, s.demo]);
+  }, [sel, rev, start?.id, start?.chosen, s.media, s.project, s.demo]);
 
   return (
     <>

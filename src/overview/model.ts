@@ -18,7 +18,7 @@ export const MIN_MOVE = 5;
 /** Below this change a figure "stayed the same". */
 export const SAME = 0.05;
 
-export type ModuleId = "who" | "when" | "where" | "kin" | "check" | "life" | "cmp" | "media";
+export type ModuleId = "who" | "when" | "where" | "kin" | "check" | "life" | "media";
 
 /** Where a click on an element leads: into a view, narrowed by a condition, or to one thing. */
 export type Target =
@@ -33,8 +33,6 @@ export type Target =
   | { viewer: number }
   /** The review, narrowed to one kind of item. */
   | { review: string }
-  /** The comparison of these two groups. */
-  | { compare: [Sel, Sel] }
   /** The import report: the chapter "The file" of the profile. */
   | { report: true }
   /** The dialog of the time window (T111). */
@@ -85,8 +83,6 @@ export interface Context {
   /** Places have coordinates (the demo project; a real one from E5 on). */
   coords: boolean;
   start: { id: string; chosen: boolean } | null;
-  /** The second group of the comparison, if the user chose one. */
-  cmpB: Sel | null;
   sel: Sel;
   project: ProjectInfo | null;
   media: MediaList | null;
@@ -104,7 +100,6 @@ export const MODULES: { id: ModuleId; view: View; label: string; question: strin
   { id: "life", view: "stats", label: "How they lived", question: "How did lives change?" },
   { id: "kin", view: "graph", label: "Kinship", question: "How far does the line reach?" },
   { id: "check", view: "review", label: "Open", question: "What is to be cleared up?" },
-  { id: "cmp", view: "compare", label: "Comparison", question: "In what do lines differ?" },
   { id: "media", view: "media", label: "Handed down", question: "Which pictures and documents are there?" },
 ];
 

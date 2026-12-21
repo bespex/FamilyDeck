@@ -5,7 +5,7 @@ import { createElement, Fragment, type MouseEvent, type ReactNode } from "react"
 import { go } from "../actions";
 import { data } from "../data";
 import { REVIEW_HELP } from "../review";
-import { jump, nm, tip, tipWith, one, openPlace, person, selText, setSel, showAncestors, VIEW_NAME } from "../select";
+import { jump, nm, tip, tipWith, one, openPlace, person, selText, showAncestors, VIEW_NAME } from "../select";
 import { fmt, plural, t, T } from "../i18n";
 import { update, type MediaTab } from "../store";
 import type { Part, Sentence, Target } from "./model";
@@ -43,14 +43,6 @@ export function leap(to: Target): Gestures {
       onClick: () => {
         update({ reviewKind: to.review });
         go("review");
-      },
-    };
-  if ("compare" in to)
-    return {
-      title: opens("compare"),
-      onClick: () => {
-        update({ cmpB: to.compare[1] });
-        setSel(to.compare[0], "compare");
       },
     };
   if ("window" in to) return { title: t("Click: change the time window"), onClick: () => update({ dialog: "window" }) };

@@ -16,7 +16,6 @@ import { Overview, OverviewTools } from "./views/Overview";
 import { Planned } from "./views/Planned";
 import { Start } from "./views/Start";
 import { Tree, TreeTooLarge } from "./views/Tree";
-import { Compare, CompareTools } from "./views/demo/Compare";
 import { Graph, GraphTools } from "./views/demo/Graph";
 import { MapCanvas } from "./views/Map";
 import { Notes, NotesTools } from "./views/demo/Notes";
@@ -78,7 +77,6 @@ export default function App() {
     trend: [<Trend />, <TrendTools />],
     people: [<People />, <PeopleTools />],
     stats: [<Stats />, <StatsTools />],
-    compare: [<Compare />, <CompareTools />],
     graph: [<Graph />, <GraphTools />],
     tree: s.people && treeTooLarge(data()) ? [<TreeTooLarge />, null] : [<Tree />, null],
     review: [<Review />, <ReviewTools />],

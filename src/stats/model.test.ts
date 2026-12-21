@@ -1,51 +1,103 @@
 import { expect, test } from "vitest";
 import type { Family, Person } from "../data";
-import { MAX_AGE, tooLong } from "../age";
 import "../criteria/list";
 import { grown } from "../testdata/families";
 import { match } from "../select";
 import { setData } from "../data";
 import { completeness, lacking, MARKS } from "./complete";
-import { familySizes, lifeSpans, marriageAges, spread } from "./model";
+import { ancestorCoverage, birthIntervals, marriageAges, parentAges, seasonality, spread } from "./model";
 
-const person = (id: string, by: number | null, dy: number | null): Person => ({ id, by, dy, bq: by == null ? "none" : "exact", dq: dy == null ? "none" : "exact" }) as unknown as Person;
-const family = (id: string, h: string, w: string, y: number, ch: number): Family => ({ id, h, w, y, ch: Array.from({ length: ch }, (_, i) => `${id}c${i}`) }) as unknown as Family;
+const person = (id: string, by: number | null, dy: number | null, sex: "M" | "F" = "M", bd?: [number, number], dd?: [number, number]): Person =>
+  ({ id, by, dy, sex, bq: by == null ? "none" : "exact", dq: dy == null ? "none" : "exact", bd, dd, famc: null, fams: [], ev: [] }) as unknown as Person;
+const family = (id: string, h: string | null, w: string | null, y: number | null, ch: string[]): Family => ({ id, h, w, y, ch }) as unknown as Family;
 
-test("the median and the middle half, not a mean pulled by one long life", () => {
+test("the median and the middle half, not a mean pulled by one outlier", () => {
   expect(spread([60, 62, 64, 66, 99])).toEqual({ mid: 64, lo: 62, hi: 66 });
   expect(spread([])).toBeNull();
 });
 
-test("life spans count who reached five, by year of birth, and can leave out ancestors", () => {
-  const ps = [person("a", 1801, 1860), person("b", 1810, 1812), person("c", 1820, 1890), person("d", 1860, 1930)];
-  const spans = lifeSpans(ps);
-  expect(spans.map((s) => [s.b, s.people.length])).toEqual([[1800, 2], [1850, 1]]);
-  expect(spans[0].mid).toBe(64.5);
-  expect(lifeSpans(ps, new Set(["c"]))[0].people).toEqual(["a"]);
-});
-
-test("ages at marriage per partner and families only when the wife reached 45", () => {
-  const PI = Object.fromEntries([person("h", 1800, 1870), person("w", 1805, 1880), person("v", 1900, 1920)].map((p) => [p.id, p]));
-  const F = [family("f1", "h", "w", 1828, 7), family("f2", "h", "v", 1919, 1)];
+test("ages at marriage per partner", () => {
+  const PI = Object.fromEntries([person("h", 1800, 1870, "M"), person("w", 1805, 1880, "F")].map((p) => [p.id, p]));
+  const F = [family("f1", "h", "w", 1828, [])];
   const ids = new Set(Object.keys(PI));
   const m = marriageAges({ F, PI }, ids);
   expect(m[0].men.ages).toEqual([28]);
   expect(m[0].women.ages).toEqual([23]);
-  // The second wife died at 20: her family had no time to grow and is not counted
-  const sizes = familySizes({ F, PI }, ids, 2026);
-  expect(sizes).toEqual([{ b: 1800, n: [0, 0, 0, 1], wives: ["w"] }]);
 });
 
-test("a life over the limit, or one that ends before it began, counts in no figure", () => {
-  const ps = [person("a", 1800, 1860), person("b", 1800, 1800 + MAX_AGE), person("c", 1800, 1801 + MAX_AGE), person("d", -800, 700), person("e", 1800, 1750)];
-  expect(lifeSpans(ps).flatMap((s) => s.people)).toEqual(["a", "b"]);
-  expect(tooLong(ps)).toBe(2);
+test("parents' age at birth (generation gap) per sex", () => {
+  const PI = Object.fromEntries([
+    person("h", 1800, 1870, "M"),
+    person("w", 1804, 1875, "F"),
+    person("c1", 1830, 1895, "M"),
+    person("c2", 1834, 1900, "F"),
+  ].map((p) => [p.id, p]));
+  const F = [family("f1", "h", "w", 1828, ["c1", "c2"])];
+  const pa = parentAges({ F, PI }, new Set(Object.keys(PI)));
+  expect(pa).toHaveLength(1);
+  expect(pa[0].b).toBe(1800);
+  expect(pa[0].fathers.ages).toEqual([30, 34]);
+  expect(pa[0].mothers.ages).toEqual([26, 30]);
+});
+
+test("ancestor coverage counts filled slots, pedigree collapse (implex) and brick walls", () => {
+  // Root r -> parents f1 (p1, p2); both p1 and p2 share the same father gp1 (implex!)
+  const r = person("r", 1900, null); r.famc = "f0";
+  const p1 = person("p1", 1870, null, "M"); p1.famc = "f1";
+  const p2 = person("p2", 1872, null, "F"); p2.famc = "f2";
+  const gp1 = person("gp1", 1840, null, "M");
+  const gp2 = person("gp2", 1842, null, "F");
+  const PI = Object.fromEntries([r, p1, p2, gp1, gp2].map((p) => [p.id, p]));
+  const FI = {
+    f0: family("f0", "p1", "p2", 1895, ["r"]),
+    f1: family("f1", "gp1", "gp2", 1868, ["p1"]),
+    f2: family("f2", "gp1", null, 1870, ["p2"]),
+  };
+  const cov = ancestorCoverage({ PI, FI }, "r", 5);
+  expect(cov.gens).toHaveLength(2);
+  expect(cov.gens[0]).toMatchObject({ gen: 1, possible: 2, filled: 2, unique: 2, implex: 0 });
+  // p2 misses a mother -> brick wall in gen 1
+  expect(cov.gens[0].brickWalls).toEqual(["p2"]);
+  // Gen 2: 3 filled slots (gp1 twice, gp2 once), 2 unique, 1 implex
+  expect(cov.gens[1]).toMatchObject({ gen: 2, possible: 4, filled: 3, unique: 2, implex: 1 });
+  expect(cov.totalImplex).toBe(1);
+});
+
+test("seasonality counts exact-month births, marriages and deaths across 12 months", () => {
+  const h = person("h", 1800, 1870, "M", [3, 15], [12, 2]);
+  h.ev = [{ t: "MARR", y: 1825, q: "exact", d: [5, 10], f: "f1" }];
+  const w = person("w", 1803, 1880, "F", [3, 20], [1, 8]);
+  w.ev = [{ t: "MARR", y: 1825, q: "exact", d: [5, 10], f: "f1" }];
+  const PI = { h, w };
+  const F = [family("f1", "h", "w", 1825, [])];
+  const s = seasonality({ F, PI }, [h, w], new Set(["h", "w"]));
+  expect(s.births[2]).toBe(2); // March
+  expect(s.marriages[4]).toBe(1); // May (counted once for the couple)
+  expect(s.deaths[0]).toBe(1); // January
+  expect(s.deaths[11]).toBe(1); // December
+  expect(s.totals).toEqual({ births: 2, marriages: 1, deaths: 2 });
+});
+
+test("birth intervals skip twins and bucket gaps in months", () => {
+  const h = person("h", 1800, 1870, "M");
+  const w = person("w", 1805, 1880, "F");
+  const c1 = person("c1", 1830, null, "M", [1, 10]);
+  const c2 = person("c2", 1830, null, "F", [1, 10]); // twin -> skipped
+  const c3 = person("c3", 1832, null, "M", [3, 5]); // 26 months -> 2–3 yr
+  const c4 = person("c4", 1838, null, "F", [3, 5]); // 72 months -> 5+ yr
+  const PI = Object.fromEntries([h, w, c1, c2, c3, c4].map((p) => [p.id, p]));
+  const F = [family("f1", "h", "w", 1828, ["c1", "c2", "c3", "c4"])];
+  const bi = birthIntervals({ F, PI }, new Set(Object.keys(PI)));
+  expect(bi.twinsSkipped).toBe(1);
+  expect(bi.total).toBe(2);
+  expect(bi.bands.find((b) => b.id === "24-35")!.n).toBe(1);
+  expect(bi.bands.find((b) => b.id === "60+")!.n).toBe(1);
+  expect(bi.medianMonths).toBe(49);
 });
 
 test("the completeness counts whom a click on the missing part finds", () => {
   const d = grown();
   setData(d);
-  // One without birth but with a death, one without any year
   const gone = d.P.find((p) => p.by != null && p.dy != null)!;
   const none = d.P.find((p) => p !== gone && p.by != null)!;
   gone.ev = gone.ev.filter((e) => e.t !== "BIRT");

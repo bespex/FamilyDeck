@@ -2,7 +2,6 @@
 
 import type { FC } from "react";
 import { CheckFigure } from "./figures/Check";
-import { CmpFigure } from "./figures/Cmp";
 import { KinFigure } from "./figures/Kin";
 import { LifeFigure } from "./figures/Life";
 import { MediaFigure } from "./figures/Media";
@@ -11,7 +10,6 @@ import { WhereFigure } from "./figures/Where";
 import { WhoFigure } from "./figures/Who";
 import type { Build, ModuleId } from "./model";
 import { check } from "./modules/check";
-import { cmp } from "./modules/cmp";
 import { kin } from "./modules/kin";
 import { life } from "./modules/life";
 import { media } from "./modules/media";
@@ -30,7 +28,6 @@ export const REGISTRY: Record<ModuleId, Entry<unknown>> = {
   who: entry(who, WhoFigure),
   life: entry(life, LifeFigure),
   check: entry(check, CheckFigure),
-  cmp: entry(cmp, CmpFigure),
   where: entry(where, WhereFigure),
   kin: entry(kin, KinFigure),
   media: entry(media, MediaFigure),

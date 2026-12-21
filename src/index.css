@@ -552,16 +552,42 @@ button.lnk { background: none; border: 0; font: inherit; padding: 0 }
 .st-documented { color: var(--sx-ok) } .st-open { color: var(--sx-ink-3) } .st-unclear { color: var(--sx-warn) }
 
 /* Graph of ancestors (demo project) */
-svg.ped .box rect { fill: var(--kd-card); stroke: var(--sx-line-strong); rx: 7 }
+svg.ped .box rect { fill: var(--kd-card); stroke: var(--sx-line-strong); rx: 8 }
 svg.ped .box.m rect { stroke: var(--sx-series-1) }
 svg.ped .box.f rect { stroke: var(--sx-series-2) }
-svg.ped .box.root rect { fill: var(--sx-accent-soft); stroke: var(--sx-accent); stroke-width: 2 }
+svg.ped .box.root rect { fill: var(--sx-accent-soft); stroke: var(--sx-accent); stroke-width: 2.2 }
+svg.ped .box.target rect { fill: color-mix(in oklab, var(--sx-series-2) 14%, var(--kd-card)); stroke: var(--sx-series-2); stroke-width: 2.2 }
+svg.ped .box.common rect { fill: color-mix(in oklab, var(--sx-series-3) 14%, var(--kd-card)); stroke: var(--sx-series-3); stroke-width: 2 }
+svg.ped .box.dead rect { stroke: var(--sx-warn); stroke-width: 2 }
 svg.ped .box { cursor: pointer }
 svg.ped .box:hover rect { fill: var(--sx-hover) }
 svg.ped .box.unk rect { fill: transparent; stroke-dasharray: 4 3; stroke: var(--sx-line-strong) }
-svg.ped text { fill: var(--sx-ink); font-size: 12.5px }
-svg.ped text.d { fill: var(--sx-ink-3); font-size: 11.5px }
-svg.ped path { stroke: var(--sx-line-strong); fill: none }
+svg.ped text { fill: var(--sx-ink); font-size: 12px }
+svg.ped text.nm { font-weight: 600 }
+svg.ped text.d { fill: var(--sx-ink-3); font-size: 11px }
+svg.ped text.role { fill: var(--sx-accent-ink); font-size: 10.5px; font-weight: 600 }
+svg.ped text.ov { fill: var(--sx-ink-2); font-size: 10px }
+svg.ped text.elbl { fill: var(--sx-ink-3); font-size: 10px; text-anchor: middle }
+svg.ped path { stroke: var(--sx-line-strong); fill: none; stroke-width: 1.3 }
+svg.ped path.dashed { stroke-dasharray: 4 3; opacity: .7 }
+svg.ped path.accent { stroke: var(--sx-accent); stroke-width: 2.2 }
+.graph-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; padding: 8px 12px; background: var(--kd-card); border: 1px solid var(--kd-line); border-radius: 10px }
+.graph-bar .sep { width: 1px; height: 20px; background: var(--kd-line) }
+.graph-bar .focus-name { font-weight: 650; color: var(--sx-ink); font-size: 14px }
+.graph-bar .stats { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--sx-ink-2) }
+.graph-bar .trail-wrap { position: relative }
+.graph-bar .trail-pop { position: absolute; left: 0; top: calc(100% + 4px); z-index: 30; min-width: 240px; max-height: 280px; overflow: auto; background: var(--kd-card); border: 1px solid var(--sx-line-strong); border-radius: 8px; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 2px }
+.graph-bar .trail-pop button { text-align: left; padding: 6px 8px; border-radius: 6px; border: 0; background: transparent; color: var(--sx-ink); cursor: pointer; font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px }
+.graph-bar .trail-pop button:hover { background: var(--sx-hover) }
+.graph-path-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; padding: 10px 12px; background: color-mix(in oklab, var(--sx-accent) 7%, var(--kd-card)); border: 1px solid color-mix(in oklab, var(--sx-accent) 30%, var(--kd-line)); border-radius: 10px }
+.graph-path-search { position: relative; min-width: 240px; flex: 0 1 300px }
+.graph-path-search input { width: 100%; padding: 6px 10px; border-radius: 7px; border: 1px solid var(--sx-line-strong); background: var(--sx-bg); color: var(--sx-ink); font-size: 13px }
+.graph-path-drop { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; max-height: 240px; overflow: auto; background: var(--kd-card); border: 1px solid var(--sx-line-strong); border-radius: 8px; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 2px }
+.graph-path-drop button { text-align: left; padding: 6px 8px; border-radius: 6px; border: 0; background: transparent; color: var(--sx-ink); cursor: pointer; font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px }
+.graph-path-drop button:hover { background: var(--sx-hover) }
+.graph-stage { position: relative; overflow: hidden; padding: 0; height: calc(100vh - 260px); min-height: 420px; cursor: grab; user-select: none }
+.graph-stage.panning { cursor: grabbing }
+.graph-stage .zoom-ctrl { position: absolute; right: 12px; bottom: 12px; z-index: 10; display: flex; gap: 4px; background: var(--kd-card); border: 1px solid var(--kd-line); border-radius: 8px; padding: 4px; box-shadow: 0 4px 12px rgba(0,0,0,.12) }
 .thumbs { display: flex; gap: 6px; flex-wrap: wrap }
 /* A real medium: the picture fills the tile, and the tile is a button */
 .thumbs button.th { padding: 0; overflow: hidden; cursor: pointer }
@@ -575,14 +601,14 @@ svg.ped path { stroke: var(--sx-line-strong); fill: none }
   grid-template-areas:
     "who who who who when when when when when when when when"
     "where where where where where kin kin kin kin check check check"
-    "where where where where where life life life life cmp cmp cmp"
+    "where where where where where life life life life life life life"
     "media media media media media media media media media media media media" }
 /* Narrow (side bars open on a small screen): two columns that scroll, as three would squeeze the
    figures into each other */
 *:has(> .comp) { container-type: inline-size }
 @container (max-width: 860px) {
   .comp { height: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 190px 380px 230px 230px 84px;
-    grid-template-areas: "who when" "where where" "kin check" "life cmp" "media media" }
+    grid-template-areas: "who when" "where where" "kin check" "life life" "media media" }
 }
 .m { background: var(--kd-card); border: 1px solid color-mix(in srgb, var(--kd-line) 75%, transparent); border-radius: var(--sx-radius-l, 10px); padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 5px; min-width: 0; min-height: 0; overflow: hidden; container-type: inline-size }
 /* A narrow module: the arrow alone leads into the view, the heading keeps the room */

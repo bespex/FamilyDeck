@@ -202,7 +202,7 @@ export function FilterBand() {
         {t("Shows all people; the filter does not hold here.")}
       </div>
     );
-  const thin = (use === "only" || use === "a") && s.view !== "map" && s.view !== "media" && n < MIN_GROUP;
+  const thin = use === "only" && s.view !== "map" && s.view !== "media" && n < MIN_GROUP;
   return (
     <div className="fband">
       <button className="lnk" onClick={openFilter} title={t("Open the filter: its conditions and where it acts")}>

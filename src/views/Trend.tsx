@@ -98,14 +98,13 @@ export function Trend() {
         )}
         <Card title={t("The decade {a}–{b}", { a: yearText(d), b: yearText(d + STEP - 1) })} span="s4" fixed>
           <dl className="decade">
-            <Row k={t("Born")} v={tr.births.n[at]} />
+            <Row k={t("Recorded births")} v={tr.births.n[at]} />
             {/* The line below always stands, so the card does not change its height between decades */}
             <Row k={t("Moves")} v={tr.moves.n[at]} sub={t("{n} abroad", { n: tr.moves.abroad[at] })} />
             <Row k={t("Most frequent region")} v={<span title={top(tr.regions, at) ?? undefined}>{top(tr.regions, at) ?? "–"}</span>} />
             <Row k={t("Most frequent occupation")} v={<span title={top(tr.jobs, at) ?? undefined}>{top(tr.jobs, at) ?? "–"}</span>} />
-            <Row k={t("Life span")} v={meanAt(tr.life, t("years"))} pale={tr.life.n[at] < MIN_MEAN} sub={t("born {a}–{b}", { a: d + STEP / 2 - WINDOW / 2, b: d + STEP / 2 + WINDOW / 2 - 1 })} />
             <Row k={t("Age at marriage")} v={meanAt(tr.marriage, t("years"))} pale={tr.marriage.n[at] < MIN_MEAN} />
-            <Row k={t("Children per family")} v={tr.kids.v[at] == null ? "–" : one(tr.kids.v[at])} pale={tr.kids.n[at] < MIN_MEAN} />
+            <Row k={t("Parents' age at birth")} v={meanAt(tr.parentAge, t("years"))} pale={tr.parentAge.n[at] < MIN_MEAN} />
           </dl>
         </Card>
       </div>
@@ -127,10 +126,10 @@ export function Trend() {
         </div>
       )}
       <div className="grid">
-        <Card title={t("Born")} span="s4" note={t("Born")} foot={t("People born in each decade.")} fixed>
+        <Card title={t("Recorded births")} span="s6" note={t("Recorded births")} foot={t("Recorded births per decade: reflects tree coverage and research depth, not a birth rate.")} fixed>
           <Bars c={tr.births} {...axis} />
         </Card>
-        <Card title={t("Moves")} span="s4" note={t("Moves")} foot={t("Born or baptised in one region, died, buried or last living in another; by the year of arrival.")} fixed>
+        <Card title={t("Moves")} span="s6" note={t("Moves")} foot={t("Born or baptised in one region, died, buried or last living in another; by the year of arrival.")} fixed>
           <Bars c={tr.moves} dark={tr.moves.abroad} {...axis} />
           <div className="tlegend">
             <span title={t("Moves within the country")}>
@@ -145,16 +144,13 @@ export function Trend() {
             </span>
           </div>
         </Card>
-        <Card title={t("Life span")} span="s4" note={t("Life span")} foot={t("Age at death of those who reached five, by the year of birth, over {w} years. Pale: fewer than {n}.", { w: WINDOW, n: MIN_MEAN })} fixed>
-          <Line m={tr.life} {...axis} unit={t("years")} />
-        </Card>
       </div>
       <div className="grid">
-        <Card title={t("Age at marriage")} span="s6" note={t("Age at marriage")} foot={<>{t("Age of both partners at the marriage, by its year, over {w} years. Pale: fewer than {n}.", { w: WINDOW, n: MIN_MEAN })}{marrOff > 0 && <>{" "}<button className="lnk" {...leap({ review: "Age at marriage" })}>{t("{n} ages at marriage left out", { n: fmt(marrOff) })}</button></>}</>} fixed>
+        <Card title={t("Age at marriage")} span="s6" note={t("Age at marriage")} foot={<>{t("Median age of both partners at the marriage, by its year, over {w} years. Pale: fewer than {n}.", { w: WINDOW, n: MIN_MEAN })}{marrOff > 0 && <>{" "}<button className="lnk" {...leap({ review: "Age at marriage" })}>{t("{n} ages at marriage left out", { n: fmt(marrOff) })}</button></>}</>} fixed>
           <Line m={tr.marriage} {...axis} unit={t("years")} />
         </Card>
-        <Card title={t("Children per family")} span="s6" note={t("Children per family")} foot={t("Children of families with at least one on record, by the year of the marriage, over {w} years. Pale: fewer than {n} families.", { w: WINDOW, n: MIN_MEAN })} fixed>
-          <Line m={tr.kids} {...axis} />
+        <Card title={t("Parents' age at birth")} span="s6" note={t("Parents' age at birth")} foot={t("Median age of mothers and fathers at a child's birth (generation gap), over {w} years. Pale: fewer than {n}.", { w: WINDOW, n: MIN_MEAN })} fixed>
+          <Line m={tr.parentAge} {...axis} unit={t("years")} />
         </Card>
       </div>
     </div>

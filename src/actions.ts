@@ -11,7 +11,7 @@ import type { Sel } from "./store";
 import { get, toast, update, type AppState, type View } from "./store";
 
 /** What belongs to one project and must not carry over into the next. */
-const FRESH: Partial<AppState> = { demo: false, people: false, cmpB: {}, sel: {}, hist: [], navHist: [], inspectHist: [], groups: [], notes: [], focus: null, start: null, overviewLayout: "compact", overviewAnchor: null, pq: "", reviewKind: null, reviewArea: "places", reviewRuleId: null, reviewHitId: null, reviewScopeSel: false, consolidateTab: "places", consolidatePlace: null, placeRule: DEFAULT_PLACE_RULE, inspect: null, viewer: null, ctx: null, media: null };
+const FRESH: Partial<AppState> = { demo: false, people: false, sel: {}, hist: [], navHist: [], inspectHist: [], groups: [], notes: [], focus: null, graphHist: [], graphMode: "ancestors", graphTarget: null, start: null, overviewLayout: "compact", overviewAnchor: null, pq: "", reviewKind: null, reviewArea: "places", reviewRuleId: null, reviewHitId: null, reviewScopeSel: false, consolidateTab: "places", consolidatePlace: null, placeRule: DEFAULT_PLACE_RULE, inspect: null, viewer: null, ctx: null, media: null };
 
 /** The start page shows the error in place; with a project open nothing would, so it comes as a toast. */
 function failed(e: unknown) {
@@ -61,11 +61,10 @@ async function loadPeople(fresh = false): Promise<Partial<AppState>> {
     const d = fromCore(raw, get().regionLevel);
     setData(d);
     const groups = (await be.groups()).filter((g) => g.sel && typeof g.sel === "object").map((g) => ({ id: g.id, name: g.name, sel: readSel(g.sel as Sel) }));
-    // The comparison starts against the region most people lived in
     // The person looked at last is open again, so the work goes on where it stopped
     const last = values.lastPerson && d.PI[values.lastPerson] ? values.lastPerson : null;
     const placeRule = parsePlaceRule(values.placeRule);
-    return { people: true, groups, placeRule, windowAsk, ...(windowAsk && !fresh ? { dialog: "window" as const } : {}), ...(last ? { inspect: { type: "person" as const, id: last } } : {}), start: values.start ?? null, overviewLayout: values.overviewLayout === "profile" ? "profile" : "compact", cmpB: d.regions[0] ? { region: ["region", d.regions[0]] } : {} };
+    return { people: true, groups, placeRule, windowAsk, ...(windowAsk && !fresh ? { dialog: "window" as const } : {}), ...(last ? { inspect: { type: "person" as const, id: last } } : {}), start: values.start ?? null, overviewLayout: values.overviewLayout === "profile" ? "profile" : "compact" };
   } catch (e) {
     setData(null);
     toast(tError(String(e)));
@@ -471,7 +470,6 @@ export async function openDemo() {
     ...FRESH,
     demo: true,
     people: true,
-    cmpB: { region: ["region", "Ostpreußen"] },
     project: { ...info, name: "Familie Schulte", gedcom: "Familie_Schulte_2026-12-01.ged", people: P.length, families: F.length, header: { ...info.header, source: "Ancestry.com Family Trees", sourceName: "Ancestry", sourceVersion: null }, dialect: "ancestry" },
     busy: false,
     error: null,

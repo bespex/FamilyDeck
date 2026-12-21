@@ -1,98 +1,84 @@
-// How lives and families changed: figures over the years of birth, in steps of 50 years. Under every
-// chart stands what is not counted (P6).
+// Honest statistics (docs/statistik.md): only figures that are largely free from ancestor-tree
+// geometry, survival bias and right-censoring. Under every chart stands what is counted (P6).
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
-import { MAX_AGE, tooLong } from "../../age";
 import { Completeness } from "../../components/Complete";
 import { BarChart, Card, carries, Few, HBars, Legend, type BarGroup } from "../../components/Charts";
 import { data, NO_REGION, THIS_YEAR } from "../../data";
-import { centuryColor, deathAges } from "../../overview/modules/life";
 import { MIN_GROUP, MIN_MOVE, MIN_THIN } from "../../overview/model";
 import { leap } from "../../overview/Say";
-import { TOO_LONG } from "../../review";
 import { completeness } from "../../stats/complete";
 import { LevelSwitch, PlaceModeSwitch } from "../../components/Selection";
-import { addCrit, atLevel, filter, fmtN, nm, selected, startPerson } from "../../select";
-import { familySizes, lifeSpans, marriageAges, marriagesOff, SIZES, spread, STEP } from "../../stats/model";
+import { atLevel, filter, fmtN, nm, selected, setSel, startPerson } from "../../select";
+import { ancestorCoverage, birthIntervals, marriageAges, marriagesOff, parentAges, seasonality, spread, STEP } from "../../stats/model";
 import { decadeText, fmt, t, yearSpan, yearText } from "../../i18n";
+import { go } from "../../actions";
+import { update } from "../../store";
 
 export function StatsTools() {
   return (
     <>
-    <PlaceModeSwitch />
-    <LevelSwitch />
-    <span className="seg">
-      <button className="on">{t("per 50 years")}</button>
-      <button data-plan={t("Steps of 25 years or per generation (later)")}>{t("per generation")}</button>
-    </span>
+      <PlaceModeSwitch />
+      <LevelSwitch />
     </>
   );
 }
 
 const ERAS: [number, number][] = [[1650, 1799], [1800, 1869], [1870, 1918], [1919, 1960], [1961, 2026]];
-
-/** The direct ancestors of a person, the person left out. */
-function ancestorsOf(id: string | undefined): Set<string> {
-  const { PI, FI } = data();
-  const out = new Set<string>();
-  const todo = id ? [id] : [];
-  while (todo.length) {
-    const f = FI[PI[todo.pop()!]?.famc ?? ""];
-    for (const q of [f?.h, f?.w]) if (q && PI[q] && !out.has(q)) (out.add(q), todo.push(q));
-  }
-  return out;
-}
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export function Stats() {
   const d = data();
   const { PI, MOVES, PLACES } = d;
   const { people: ps, ids } = selected();
-  const [noAncestors, setNoAncestors] = useState(false);
+  const start = startPerson();
+  const [seasonKind, setSeasonKind] = useState<"births" | "marriages" | "deaths">("births");
+  const [nameSex, setNameSex] = useState<"all" | "F" | "M">("all");
+
   const range = (b: number): ["range", [number, number]] => ["range", [b, b + STEP - 1]];
   const span = (b: number) => yearSpan(b, b + STEP - 1);
   const cases = (n: number) => t("{n} cases", { n: fmtN(n) });
   const yearOf = (id: string) => PI[id]?.by ?? 0;
-  const dots = (people: string[], tip: (id: string) => string) => people.map((id) => ({ x: yearOf(id), id, tip: `${PI[id] ? nm(PI[id]) : id} · ${tip(id)}` }));
+  const dots = (people: string[], tip: (id: string) => string) =>
+    people.map((id) => ({ x: yearOf(id), id, tip: `${PI[id] ? nm(PI[id]) : id} · ${tip(id)}` }));
 
-  // Life span: median and middle half of who reached 5, by year of birth
-  const anc = noAncestors ? ancestorsOf(startPerson()?.id) : undefined;
-  const spans = lifeSpans(ps, anc);
-  const spanBars: BarGroup[] = spans.map((x) => ({
-    label: yearText(x.b),
-    vals: [x.mid],
-    range: [x.range],
-    ns: [x.people.length],
-    f: range(x.b),
-    tip: `${span(x.b)}: ${t("median {m} years, middle half {a}–{b}", { m: Math.round(x.mid ?? 0), a: Math.round(x.range?.[0] ?? 0), b: Math.round(x.range?.[1] ?? 0) })} · ${cases(x.people.length)}`,
-  }));
-  // Lives too long to be true: no figure counts them, the review names them
-  const long = tooLong(ps);
-  const longNote = long > 0 && (
-    <>
-      {" · "}
-      <button className="lnk" {...leap({ review: TOO_LONG })}>{t("{n} lives over {max} years left out", { n: fmtN(long), max: MAX_AGE })}</button>
-    </>
-  );
+  // 1. Completeness of the record
   const comp = completeness(d, ps, THIS_YEAR);
-  const lifeAge = (id: string) => t("{n} years", { n: (PI[id]?.dy ?? 0) - (PI[id]?.by ?? 0) });
 
-  // Ages at death as recorded: no rate of child mortality, the files seldom hold all children
-  const deaths = deathAges(selected());
-  const centuries = deaths.centuries.map((c, i) => ({ name: t("born {c}–{d}", { c: yearText(c), d: yearText(c + 99) }), color: centuryColor(i, deaths.centuries.length) }));
+  // 2. Ancestor coverage & brick walls (from start person)
+  const cov = ancestorCoverage(d, start?.id, 8);
+  const covBars: BarGroup[] = cov.gens.map((g) => {
+    const pct = Math.round((g.filled / g.possible) * 100);
+    return {
+      label: `G${g.gen}`,
+      vals: [pct],
+      ns: [g.unique],
+      on: start
+        ? {
+            onClick: () =>
+              setSel(
+                { anc: start.id, ...(g.brickWalls.length ? { crit: { "no-parents": { v: true } } } : {}) },
+                "people",
+              ),
+          }
+        : undefined,
+      tip: `${t("Generation {n}", { n: g.gen })}: ${g.filled} / ${fmtN(g.possible)} (${pct} %) · ${t("{n} distinct", { n: fmtN(g.unique) })}${g.implex ? ` · ${t("{n} implex", { n: fmtN(g.implex) })}` : ""}${g.brickWalls.length ? ` · ${t("{n} dead ends", { n: fmtN(g.brickWalls.length) })}` : ""}`,
+    };
+  });
 
-  // Age at marriage: median and middle half per sex, by year of the marriage
+  // 3. Age at marriage: median and middle half per sex, by year of marriage
   const sexes = [
     { name: t("Men"), color: "var(--sx-series-1)" },
     { name: t("Women"), color: "var(--sx-series-2)" },
   ];
   const marr = marriageAges(d, ids);
-  // Marriages at an age that cannot be true: no figure counts them, the review names them
   const off = marriagesOff(d, ids);
   const marrNote = off > 0 && (
     <>
       {" · "}
-      <button className="lnk" {...leap({ review: "Age at marriage" })}>{t("{n} ages at marriage left out", { n: fmtN(off) })}</button>
+      <button className="lnk" {...leap({ review: "Age at marriage" })}>
+        {t("{n} ages at marriage left out", { n: fmtN(off) })}
+      </button>
     </>
   );
   const marrBars: BarGroup[] = marr.map((x) => {
@@ -108,33 +94,63 @@ export function Stats() {
   });
   const marrPeople = marr.flatMap((x) => [...x.men.people, ...x.women.people]);
 
-  // Children per family as shares of four sizes, of families whose wife reached 45
-  const sizes = familySizes(d, ids, new Date().getFullYear());
-  const sizeSeries = SIZES.map(([a, z], i) => ({ name: z === 0 ? t("none") : z >= 99 ? `${a}+` : `${a}–${z}`, color: `var(--sx-series-${i + 1})` }));
-  const sizeBars: BarGroup[] = sizes.map((x) => {
-    const all = x.n.reduce((a, b) => a + b, 0);
+  // 4. Parents' age at birth (generation gap): mothers & fathers separately
+  const parentSeries = [
+    { name: t("Fathers"), color: "var(--sx-series-1)" },
+    { name: t("Mothers"), color: "var(--sx-series-2)" },
+  ];
+  const par = parentAges(d, ids);
+  const parBars: BarGroup[] = par.map((x) => {
+    const [fa, mo] = [spread(x.fathers.ages), spread(x.mothers.ages)];
     return {
       label: yearText(x.b),
-      vals: x.n.map((k) => (100 * k) / all),
-      ns: [all],
+      vals: [fa?.mid ?? null, mo?.mid ?? null],
+      range: [fa ? [fa.lo, fa.hi] : null, mo ? [mo.lo, mo.hi] : null],
+      ns: [x.fathers.ages.length, x.mothers.ages.length],
       f: range(x.b),
-      tip: `${span(x.b)}: ${sizeSeries.map((sz, i) => `${sz.name} ${Math.round((100 * x.n[i]) / all)} %`).join(", ")} · ${t("{n} families", { n: fmtN(all) })}`,
+      tip: `${span(x.b)}: ${t("Fathers")} ${fa ? Math.round(fa.mid) : "–"} (${cases(x.fathers.ages.length)}), ${t("Mothers")} ${mo ? Math.round(mo.mid) : "–"} (${cases(x.mothers.ages.length)})`,
     };
   });
-  const famWives = sizes.flatMap((x) => x.wives);
+  const parPeople = par.flatMap((x) => [...x.fathers.people, ...x.mothers.people]);
 
+  // 5. Seasonality (months Jan..Dec)
+  const seas = seasonality(d, ps, ids);
+  const seasCounts = seas[seasonKind];
+  const seasTotal = seas.totals[seasonKind];
+  const seasBars: BarGroup[] = MONTHS.map((m, i) => ({
+    label: t(m),
+    vals: [seasCounts[i]],
+    tip: `${t(m)}: ${fmtN(seasCounts[i])}${seasTotal ? ` (${Math.round((seasCounts[i] / seasTotal) * 100)} %)` : ""}`,
+  }));
+
+  // 6. Birth intervals between siblings
+  const bi = birthIntervals(d, ids);
+  const biBars: BarGroup[] = bi.bands.map((b) => ({
+    label: t(b.label),
+    vals: [b.n],
+    on: b.people.length
+      ? {
+          onClick: () => {
+            update({ inspect: { type: "person", id: b.people[0] } });
+          },
+        }
+      : undefined,
+    tip: `${t(b.label)}: ${fmtN(b.n)}${bi.total ? ` (${Math.round((b.n / bi.total) * 100)} %)` : ""}${b.id === "60+" ? ` · ${t("Large gap — possible unrecorded child")}` : ""}`,
+  }));
+
+  // 7. Moves between regions
   const moves: Record<string, number> = {};
   MOVES.forEach((m) => {
     if (!ids.has(m.p)) return;
     const [a, b] = [PLACES[m.from]?.region, PLACES[m.to]?.region];
-    // A move between regions needs both to be known on this level (docs/orte.md section 5)
     if (a && b && a !== NO_REGION && b !== NO_REGION && a !== b) moves[`${a} → ${b}`] = (moves[`${a} → ${b}`] ?? 0) + 1;
   });
-
-  const bigMoves = Object.entries(moves).filter(([, n]) => n >= MIN_MOVE).sort((a, b) => b[1] - a[1]);
+  const bigMoves = Object.entries(moves)
+    .filter(([, n]) => n >= MIN_MOVE)
+    .sort((a, b) => b[1] - a[1]);
   const fewMoves = Object.values(moves).filter((n) => n < MIN_MOVE).length;
 
-  // Occupations by the era in which a person was about 25
+  // 8. Occupations by era
   const occ: Record<string, number[]> = {};
   ps.forEach((p) => {
     if (!p.occ || p.by == null) return;
@@ -142,73 +158,170 @@ export function Stats() {
     if (i >= 0) (occ[p.occ] ??= [0, 0, 0, 0, 0])[i]++;
   });
   const sum = (v: number[]) => v.reduce((x, y) => x + y, 0);
-  const top = Object.entries(occ).sort((a, b) => sum(b[1]) - sum(a[1])).slice(0, 9);
-  // A share within its era: eras hold very different numbers of people with an occupation
+  const top = Object.entries(occ)
+    .sort((a, b) => sum(b[1]) - sum(a[1]))
+    .slice(0, 9);
   const perEra = ERAS.map((_, i) => Object.values(occ).reduce((n, v) => n + v[i], 0));
   const share = (n: number, i: number) => (perEra[i] ? n / perEra[i] : 0);
   const maxShare = Math.max(0.01, ...top.flatMap(([, v]) => v.map(share)));
 
+  // 9. Fashions in first names (by sex, clickable to People)
   const names: Record<number, Record<string, number>> = {};
   ps.forEach((p) => {
     if (p.by == null || !p.given) return;
+    if (nameSex !== "all" && p.sex !== nameSex) return;
     const c = Math.floor(p.by / 100) * 100;
     (names[c] ??= {})[p.given] = (names[c][p.given] ?? 0) + 1;
   });
   const namesIn = (c: string) => Object.values(names[Number(c)]).reduce((a, b) => a + b, 0);
+  const openName = (given: string, century: number) => {
+    setSel({ born: [century, century + 99], ...(nameSex !== "all" ? { sex: nameSex } : {}) }, "people");
+    update({ pq: given });
+    go("people");
+  };
   const plain = { cursor: "default", background: "none" } as const;
 
   return (
     <div className="grid">
-      <Card title={t("Life span (who reached the age of 5)")} span="s6" note={t("Life span")} foot={
-          <>
-            {t("median and middle half, by year of birth · without uncertain dates of death · direct ancestors all lived to have children and lift the figures")}{longNote}{" "}
-            <span className="seg mini">
-              <button className={noAncestors ? undefined : "on"} onClick={() => setNoAncestors(false)}>{t("all")}</button>
-              <button className={noAncestors ? "on" : undefined} onClick={() => setNoAncestors(true)}>{t("without direct ancestors")}</button>
-            </span>
-          </>
-        }>
-        {carries(spanBars) ? (
-          <BarChart groups={spanBars} series={[{ color: "var(--sx-accent)" }]} h={140} labelEvery={1} format={(v) => String(Math.round(v))} />
+      <Card
+        title={t("How complete the record is")}
+        span="s6"
+        note={t("How complete the record is")}
+        foot={`${t("share of the people of each {n} years, by the first year on record · without death only who can no longer live · pale: fewer than {min} people · a click shows who lacks it", { n: comp.step, min: MIN_THIN })}${comp.outside ? ` · ${t("{n} people without a year", { n: fmtN(comp.outside) })}` : ""}`}
+      >
+        <Completeness c={comp} />
+      </Card>
+
+      <Card
+        title={t("Ancestor coverage & dead ends")}
+        span="s6"
+        note={t("Ancestor coverage & dead ends")}
+        foot={
+          start && cov.gens.length
+            ? t("from {name}: {filled} of {slots} slots filled · {implex} implex · {dead} dead ends · click shows ancestors without parents", {
+                name: nm(PI[start.id]),
+                filled: fmtN(cov.totalFilled),
+                slots: fmtN(cov.totalSlots),
+                implex: fmtN(cov.totalImplex),
+                dead: fmtN(cov.totalBrickWalls),
+              })
+            : t("Choose a home person to measure ancestor coverage per generation.")
+        }
+      >
+        {covBars.length ? (
+          <BarChart groups={covBars} series={[{ color: "var(--sx-accent)" }]} h={140} labelEvery={1} format={(v) => `${Math.round(v)} %`} />
         ) : (
-          <Few text={t("Too few cases for a statement: {n} lives with both years. The cases one by one:", { n: fmtN(spans.reduce((n, x) => n + x.people.length, 0)) })} points={dots(spans.flatMap((x) => x.people), lifeAge)} />
+          <p className="unc">{t("No ancestors recorded for the current home person.")}</p>
         )}
       </Card>
-      <Card title={t("Age at death")} span="s6" note={t("Age at death")} foot={<>{t("everyone whose years of birth and death are known")}{longNote}</>}>
-        {centuries.length > 1 && <Legend series={centuries} />}
-        <BarChart groups={deaths.bars.map((x) => { const range = x.hi >= MAX_AGE ? `${x.lo}+` : `${x.lo}–${x.hi}`; return { label: range, vals: x.by, on: { onClick: () => addCrit("age", [x.lo, x.hi]) }, tip: t("Died at {range} years: {n}", { range, n: x.n }) }; })} series={centuries} h={124} labelEvery={1} />
-      </Card>
-      <Card title={t("Age at marriage")} span="s6" note={t("Age at marriage")} foot={<>{t("median and middle half per sex, by year of the marriage · cases under each bar")}{marrNote}</>}>
+
+      <Card
+        title={t("Age at marriage")}
+        span="s6"
+        note={t("Age at marriage")}
+        foot={
+          <>
+            {t("median and middle half per sex, by year of the marriage · cases under each bar")}
+            {marrNote}
+          </>
+        }
+      >
         {carries(marrBars) ? (
           <>
             <Legend series={sexes} />
             <BarChart groups={marrBars} series={sexes} h={130} grouped labelEvery={1} format={(v) => String(Math.round(v))} />
           </>
         ) : (
-          <Few text={t("Too few cases for a statement: {n} marriages with the age of a partner. The cases one by one:", { n: fmtN(marrPeople.length) })} points={dots(marrPeople, (id) => t("born {y}", { y: yearOf(id) }))} />
+          <Few
+            text={t("Too few cases for a statement: {n} marriages with the age of a partner. The cases one by one:", { n: fmtN(marrPeople.length) })}
+            points={dots(marrPeople, (id) => t("born {y}", { y: yearOf(id) }))}
+          />
         )}
       </Card>
-      <Card title={t("Children per family")} span="s6" note={t("Children per family")} foot={t("share of the families of each size, by year of the marriage · only families whose wife reached 45 · only children who are in the tree")}>
-        {carries(sizeBars) ? (
+
+      <Card
+        title={t("Parents' age at birth")}
+        span="s6"
+        note={t("Parents' age at birth")}
+        foot={t("median and middle half of mothers and fathers at a child's birth (generation gap), by the child's birth year")}
+      >
+        {carries(parBars) ? (
           <>
-            <Legend series={sizeSeries} />
-            <BarChart groups={sizeBars} series={sizeSeries} h={130} labelEvery={1} format={(v) => `${Math.round(v)} %`} />
+            <Legend series={parentSeries} />
+            <BarChart groups={parBars} series={parentSeries} h={130} grouped labelEvery={1} format={(v) => String(Math.round(v))} />
           </>
         ) : (
-          <Few text={t("Too few cases for a statement: {n} families whose wife reached 45. The cases one by one:", { n: fmtN(famWives.length) })} points={dots(famWives, (id) => t("born {y}", { y: yearOf(id) }))} />
+          <Few
+            text={t("Too few cases for a statement: {n} dated parent-child ages. The cases one by one:", { n: fmtN(parPeople.length) })}
+            points={dots(parPeople, (id) => t("born {y}", { y: yearOf(id) }))}
+          />
         )}
       </Card>
-      <Card title={t("How complete the record is")} span="s6" note={t("How complete the record is")} foot={`${t("share of the people of each {n} years, by the first year on record · without death only who can no longer live · pale: fewer than {min} people · a click shows who lacks it", { n: comp.step, min: MIN_THIN })}${comp.outside ? ` · ${t("{n} people without a year", { n: fmtN(comp.outside) })}` : ""}`}>
-        <Completeness c={comp} />
+
+      <Card
+        title={t("Seasonality by month")}
+        span="s6"
+        note={t("Seasonality by month")}
+        foot={
+          <>
+            {t("exact dates with month ({n} events) · largely free of tree-geometry bias", { n: fmtN(seasTotal) })}{" "}
+            <span className="seg mini">
+              <button className={seasonKind === "births" ? "on" : undefined} onClick={() => setSeasonKind("births")}>
+                {t("Births")}
+              </button>
+              <button className={seasonKind === "marriages" ? "on" : undefined} onClick={() => setSeasonKind("marriages")}>
+                {t("Marriages")}
+              </button>
+              <button className={seasonKind === "deaths" ? "on" : undefined} onClick={() => setSeasonKind("deaths")}>
+                {t("Deaths")}
+              </button>
+            </span>
+          </>
+        }
+      >
+        {seasTotal >= MIN_THIN ? (
+          <BarChart groups={seasBars} series={[{ color: "var(--sx-series-3)" }]} h={136} labelEvery={1} />
+        ) : (
+          <p className="unc">{t("Too few exact dates with a month for this event type.")}</p>
+        )}
       </Card>
-      <Card title={t("Moves between regions")} span="s6" note={t("Moves between regions")} foot={`${t("from the parents' centre of life to the person's own, at most one move each")} · ${t("only moves of at least {n} people", { n: MIN_MOVE })}${fewMoves ? ` · ${t("{n} more ways with fewer", { n: fmtN(fewMoves) })}` : ""}`}>
+
+      <Card
+        title={t("Birth intervals between siblings")}
+        span="s6"
+        note={t("Birth intervals between siblings")}
+        foot={
+          bi.total
+            ? `${t("{n} intervals, median {m} months · twins skipped ({tw})", { n: fmtN(bi.total), m: fmtN(bi.medianMonths ?? 0), tw: fmtN(bi.twinsSkipped) })} · ${t("gaps of 5+ years often hint at an unrecorded child")}`
+            : t("Needs families with at least two dated children.")
+        }
+      >
+        {bi.total >= MIN_THIN ? (
+          <BarChart groups={biBars} series={[{ color: "var(--sx-series-4)" }]} h={136} labelEvery={1} />
+        ) : (
+          <p className="unc">{t("Too few sibling birth intervals with dates.")}</p>
+        )}
+      </Card>
+
+      <Card
+        title={t("Moves between regions")}
+        span="s6"
+        note={t("Moves between regions")}
+        foot={`${t("from the parents' centre of life to the person's own, at most one move each")} · ${t("only moves of at least {n} people", { n: MIN_MOVE })}${fewMoves ? ` · ${t("{n} more ways with fewer", { n: fmtN(fewMoves) })}` : ""}`}
+      >
         {bigMoves.length ? (
           <HBars items={bigMoves.slice(0, 10).map(([k, n]) => ({ label: k, n, f: ["region", atLevel(k.split(" → ")[1])], tip: t("Click: the region of arrival as filter") }))} />
         ) : (
           <p className="unc">{t("No way between two regions was taken by {n} people or more.", { n: MIN_MOVE })}</p>
         )}
       </Card>
-      <Card title={t("Occupations by era")} span="s6" note={t("Occupations by era")} foot={t("share of the people with an occupation in the era, by the title; eras under {n} cases stay pale", { n: MIN_GROUP })}>
+
+      <Card
+        title={t("Occupations by era")}
+        span="s6"
+        note={t("Occupations by era")}
+        foot={t("share of the people with an occupation in the era, by the title; eras under {n} cases stay pale", { n: MIN_GROUP })}
+      >
         <table>
           <thead>
             <tr>
@@ -226,7 +339,14 @@ export function Stats() {
               <tr key={o} {...filter("occ", o)}>
                 <td>{o}</td>
                 {v.map((n, i) => (
-                  <td key={i} title={`${o}: ${n} / ${perEra[i]}`} style={{ background: perEra[i] >= MIN_GROUP ? `color-mix(in oklab, var(--sx-accent) ${Math.round((share(n, i) / maxShare) * 55)}%, transparent)` : undefined }}>
+                  <td
+                    key={i}
+                    title={`${o}: ${n} / ${perEra[i]}`}
+                    style={{
+                      background:
+                        perEra[i] >= MIN_GROUP ? `color-mix(in oklab, var(--sx-accent) ${Math.round((share(n, i) / maxShare) * 55)}%, transparent)` : undefined,
+                    }}
+                  >
                     {n ? `${Math.round(share(n, i) * 100)} %` : ""}
                   </td>
                 ))}
@@ -235,27 +355,55 @@ export function Stats() {
           </tbody>
         </table>
       </Card>
-      <Card title={t("Fashions in first names")} span="s6" note={t("Fashions in first names")}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, fontSize: 13 }}>
-          {Object.keys(names).sort().map((c) => (
-            <div key={c}>
-              <div className="cap" style={{ marginBottom: 4 }} title={cases(namesIn(c))}>
-                {decadeText(Number(c), 100)} <span className={`cases ${namesIn(c) < MIN_GROUP ? "thin" : ""}`}>n={fmt(namesIn(c))}{namesIn(c) < MIN_GROUP ? ` · ${t("thin")}` : ""}</span>
-              </div>
-              {Object.entries(names[Number(c)]).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([g, n]) => (
-                <div key={g}>
-                  {g} <span className="unc">{n}</span>
+
+      <Card
+        title={t("Fashions in first names")}
+        span="s12"
+        note={t("Fashions in first names")}
+        foot={
+          <>
+            {t("click a name to open the people of that century")}{" "}
+            <span className="seg mini">
+              <button className={nameSex === "all" ? "on" : undefined} onClick={() => setNameSex("all")}>
+                {t("All")}
+              </button>
+              <button className={nameSex === "F" ? "on" : undefined} onClick={() => setNameSex("F")}>
+                {t("Women")}
+              </button>
+              <button className={nameSex === "M" ? "on" : undefined} onClick={() => setNameSex("M")}>
+                {t("Men")}
+              </button>
+            </span>
+          </>
+        }
+      >
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, fontSize: 13 }}>
+          {Object.keys(names)
+            .sort()
+            .map((c) => (
+              <div key={c}>
+                <div className="cap" style={{ marginBottom: 4 }} title={cases(namesIn(c))}>
+                  {decadeText(Number(c), 100)}{" "}
+                  <span className={`cases ${namesIn(c) < MIN_GROUP ? "thin" : ""}`}>
+                    n={fmt(namesIn(c))}
+                    {namesIn(c) < MIN_GROUP ? ` · ${t("thin")}` : ""}
+                  </span>
                 </div>
-              ))}
-            </div>
-          ))}
+                {Object.entries(names[Number(c)])
+                  .sort((a, b) => b[1] - a[1])
+                  .slice(0, 6)
+                  .map(([g, n]) => (
+                    <div key={g}>
+                      <span className="lnk" onClick={() => openName(g, Number(c))} title={t("Show people with this first name")}>
+                        {g}
+                      </span>{" "}
+                      <span className="unc">{n}</span>
+                    </div>
+                  ))}
+              </div>
+            ))}
         </div>
       </Card>
-      <section className="card add s6" data-plan={t("More figures: seasons of baptisms and weddings, generation gap, age gap of partners, remarriage, own query (later)")}>
-        <span>
-          <Plus size={14} /> {t("More figures")} <span className="pb">{t("later")}</span>
-        </span>
-      </section>
     </div>
   );
 }

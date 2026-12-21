@@ -2,12 +2,11 @@ import { beforeEach, expect, test } from "vitest";
 import type { MediaItem } from "../backend";
 import { defaultStart, setData, type Data } from "../data";
 import { selected } from "../select";
-import { update, type Sel } from "../store";
+import { update } from "../store";
 import { grown, tiny } from "../testdata/families";
 import type { Context, ModuleId, Part } from "./model";
 import { check } from "./modules/check";
 import { hero } from "./modules/hero";
-import { cmp } from "./modules/cmp";
 import { kin } from "./modules/kin";
 import { life } from "./modules/life";
 import { media } from "./modules/media";
@@ -20,7 +19,7 @@ import { REGISTRY } from "./registry";
 // The test families name their districts: ask regions there
 update({ regionLevel: "region" });
 
-const context: Context = { thisYear: 2026, coords: false, start: null, cmpB: null, sel: {}, project: null, media: null, demo: false };
+const context: Context = { thisYear: 2026, coords: false, start: null, sel: {}, project: null, media: null, demo: false };
 const [small, large] = [tiny(), grown()];
 /** A module's content for one of the invented families, narrowed or not. */
 function ask<T>(build: (d: Data, s: ReturnType<typeof selected>, c: Context) => T, d: Data, sel = {}): T {
@@ -74,57 +73,18 @@ test("who: follows the selection", () => {
 
 // ---- life ----
 
-test("life: the first firm step against the last; steps whose people may still live are left out", () => {
+test("life: median age at marriage and parents' age at birth per 50 years", () => {
   const c = ask(life, large);
-  // Early generations die at about 57, later ones at about 72
-  expect(c.head.key).toBe("Life span from five rose from {a} to {b} years (born {from}–{to})");
-  expect(value(c.head.values!.a)).toBeLessThan(value(c.head.values!.b) as number);
-  expect(c.pic.steps.every((x) => x.open === x.b + 50 > 1926)).toBe(true);
-  expect((c.head.values!.a as Part).to).toEqual({ view: "stats", sel: { born: [c.pic.steps[1].b, c.pic.steps[1].b + 49] } });
-});
-
-test("life: child mortality before and after the largest jump", () => {
-  const c = ask(life, large);
-  expect(c.say.map((s) => s.key)).toEqual(["Child mortality: {c0} % before {year}, {c1} % after."]);
-  const v = c.say[0].values!;
-  // One child in four died in the early families, none later
-  expect(v.c0).toBeGreaterThan(10);
-  expect(v.c1).toBe(0);
-  expect(value(v.year)).toBe("1800");
-});
-
-test("life: child mortality only for steps whose families look complete", () => {
-  const steps = ask(life, large).pic.steps;
-  const at = (b: number) => steps.find((x) => x.b === b)!;
-  // Two families with a first child before 1750 are too few to judge
-  expect(at(1700).full).toBe(false);
-  // Twelve families of four children each look complete
-  expect(at(1750).kids).toBe(4);
-  expect(at(1750).full).toBe(true);
-  // Every person counts once: died young, reached five or end unknown
-  steps.forEach((x) => expect(x.young + x.grown).toBe(x.infantN));
-});
-
-test("life: every dated life lands in one bar of the ages at death; children who died young in the first", () => {
-  const c = ask(life, large);
-  const dated = large.P.filter((p) => p.by != null && p.dy != null).length;
-  const { bars, centuries } = c.pic.deaths;
-  expect(bars.reduce((n, x) => n + x.n, 0)).toBe(dated);
-  // Each bar splits into its centuries of birth without remainder
-  bars.forEach((x) => expect(x.by.reduce((n, k) => n + k, 0)).toBe(x.n));
-  expect(centuries).toEqual([1700, 1800]);
-  // The early families each lose their fourth child in its second year
-  expect(bars[0]).toMatchObject({ lo: 0, hi: 4 });
-  expect(bars[0].by[0]).toBeGreaterThan(0);
+  expect(c.pic.steps.length).toBeGreaterThan(1);
+  expect(c.pic.steps.some((x) => x.marriageN >= 20 && x.marriage != null)).toBe(true);
+  expect(c.pic.steps.some((x) => x.parentN >= 20 && x.parent != null)).toBe(true);
+  expect(c.say.map((s) => s.key)).toContain("Generation gap (parents' age at birth): around {v} years.");
 });
 
 test("life: a few people give no sentence that sounds firm", () => {
   const c = ask(life, small);
-  expect(c.head.key).toBe("Too few dates for a life span");
+  expect(c.head.key).toBe("Too few dates for age at marriage");
   expect(c.say).toEqual([]);
-  // Enough people overall, but in one step only: an average, no course
-  const one = ask(life, large, { born: [1750, 1799] });
-  expect(one.head.key).toBe("Life span Ø {v} years");
 });
 
 // ---- check ----
@@ -152,39 +112,6 @@ test("check: an implausible date is an item, and leads into the review of its ki
   expect(c.pic.kinds).toEqual([["Born before the mother", 1], ["Born before the father", 1]]);
 });
 
-// ---- cmp ----
-
-test("cmp: without a comparison of the user, the two regions most people lived in", () => {
-  const c = ask(cmp, large);
-  // Altland lived about 57 years, Neuland about 72: the head names the longer one and the difference
-  expect(c.head.key).toBe("{a}: life span {d} years longer");
-  expect(value(c.head.values!.a)).toBe("Neuland");
-  const regions = c.pic.sides!.map((s) => s.sel.region?.[1]).sort();
-  expect(regions).toEqual(["Altland", "Neuland"]);
-  // Two regions of one level: named by the region alone, the level said once
-  expect(c.pic.sides!.map((s) => s.name).sort()).toEqual(["Altland", "Neuland"]);
-  expect(c.pic.by).toBe("District");
-  expect(c.say[0].key).toBe("Compared by {by}, born {from}–{to}.");
-  expect(c.basis.map((s) => s.key)).toContain("No comparison chosen: the two regions most people lived in.");
-});
-
-test("cmp: a narrowed selection against the group the user chose", () => {
-  setData(large);
-  const sel = { surname: "Adler" };
-  update({ sel });
-  const c = cmp(large, selected(sel), { ...context, sel, cmpB: { surname: "Bauer" } });
-  expect(c.pic.sides!.map((s) => s.sel)).toEqual([{ surname: "Adler" }, { surname: "Bauer" }]);
-  expect((c.head.values!.a as Part).to).toEqual({ compare: [{ surname: "Adler" }, { surname: "Bauer" }] });
-});
-
-test("cmp: a selection compared with itself, or one that is a region already, gives the hint", () => {
-  setData(large);
-  const sel: Sel = { region: ["region", "Altland"] };
-  update({ sel });
-  expect(cmp(large, selected(sel), { ...context, sel, cmpB: { region: ["region", "Altland"] } }).head.key).toBe("Comparison: choose a group");
-  expect(cmp(large, selected(sel), { ...context, sel, cmpB: { region: ["region", "Neuland"] } }).pic.sides!.map((s) => s.sel.region?.[1])).toEqual(["Altland", "Neuland"]);
-});
-
 test("regions: one generation elsewhere between two of the same region is no move", () => {
   const b = grown();
   // Those born 1800–1829 are born back in Altland: Altland, Neuland, Altland, Neuland without the rule
@@ -192,11 +119,6 @@ test("regions: one generation elsewhere between two of the same region is no mov
   const epochs = regionSequence(b.P, b);
   expect(epochs.map((e) => e.region)).toEqual(["Altland", "Neuland"]);
   expect(epochs[0].to).toBe(1829);
-});
-
-test("cmp: one region or too few people: the hint, not a sentence", () => {
-  expect(ask(cmp, small).head.key).toBe("Comparison: choose a group");
-  expect(ask(cmp, small).pic.sides).toBeNull();
 });
 
 // ---- where ----
@@ -330,7 +252,6 @@ test("a file with few people gives no sentence that needs a minimum", () => {
   });
   // What eleven people can carry: counts, the most frequent, and that the rest is too thin
   expect(said.sort()).toEqual([
-    "Comparison: choose a group",
     "Most births in the {decade}s",
     "Most frequent name: {name}",
     "Most frequent place: {place}",
@@ -338,7 +259,7 @@ test("a file with few people gives no sentence that needs a minimum", () => {
     "Home person: {person}, the centre of the tree; none is chosen.",
     "The file names no media",
     "The gaps lie on the father's side.",
-    "Too few dates for a life span",
+    "Too few dates for age at marriage",
     "{births} at the peak.",
     "{events} name it.",
     "{p} % of generation {g} known",

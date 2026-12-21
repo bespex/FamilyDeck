@@ -69,7 +69,7 @@ test("lines: the overview tells the way of a line, the detour in brackets, emigr
   const { where } = await import("./overview/modules/where");
   const d = family().data();
   setData(d);
-  const c = where(d, selected(), { coords: false, sel: {}, cmpB: null } as never);
+  const c = where(d, selected(), { coords: false, sel: {} } as never);
   const told = c.say.filter((x) => x.key === "Line {line}: {way}.");
   expect(told).toHaveLength(1);
   // In the language of the test machine: the pieces come through t()

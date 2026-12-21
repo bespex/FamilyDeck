@@ -2,10 +2,11 @@
 // means over a sliding 30 years, so that thin decades do not jump, pale under a minimum (P6). Pure:
 // gets the data and the filtered people, gives numbers.
 
-import { age, marriageAge } from "../age";
+import { marriageAge, parentAge } from "../age";
 import type { Data, Person } from "../data";
 import { NO_REGION, THIS_YEAR, jobTitles } from "../data";
 import { relocation } from "../moves";
+import { spread } from "../stats/model";
 
 /** The step of the axis and the width of the window a mean is taken over. */
 export const STEP = 10;
@@ -54,7 +55,7 @@ function counts(decs: number[], years: number[]): Counts {
   return { n };
 }
 
-/** A mean per decade over a sliding window around its middle; `n` values went in. */
+/** A median per decade over a sliding window around its middle; `n` values went in. */
 export interface Means {
   v: (number | null)[];
   n: number[];
@@ -63,10 +64,10 @@ export function means(decs: number[], points: [number, number][]): Means {
   const v: (number | null)[] = [], n: number[] = [];
   decs.forEach((d) => {
     const mid = d + STEP / 2, lo = mid - WINDOW / 2, hi = mid + WINDOW / 2;
-    let s = 0, k = 0;
-    for (const [y, x] of points) if (y >= lo && y < hi) (s += x), k++;
-    v.push(k ? s / k : null);
-    n.push(k);
+    const xs: number[] = [];
+    for (const [y, x] of points) if (y >= lo && y < hi) xs.push(x);
+    v.push(xs.length ? spread(xs)!.mid : null);
+    n.push(xs.length);
   });
   return { v, n };
 }
@@ -104,16 +105,14 @@ export interface Trend {
   decades: number[];
   /** Events per region (on the level the views ask) in each decade. */
   regions: Shares;
-  /** People born in each decade. */
+  /** Recorded births in each decade (reflects tree coverage, not birth rate). */
   births: Counts;
   /** Moves (src/moves.ts) by the year of arrival; `abroad` those into another country. */
   moves: Counts & { abroad: number[] };
-  /** Age at death of those who reached five, by the year of birth. */
-  life: Means;
-  /** Age at marriage, by the year of the marriage, both partners. */
+  /** Median age at marriage, by the year of the marriage, both partners. */
   marriage: Means;
-  /** Children of a family with at least one on record, by the year of the marriage or else the first birth. */
-  kids: Means;
+  /** Median age of parents at a child's birth (generation gap), by the child's birth year. */
+  parentAge: Means;
   /** Occupations named in the decade. */
   jobs: Shares;
 }
@@ -139,14 +138,8 @@ export function trend(d: Data, people: Person[]): Trend {
   const moves = people.map((p) => relocation(p, d)).filter((r) => r?.y != null);
   const abroad = counts(decs, moves.filter((r) => r!.states[0] && r!.states[1] && r!.states[0] !== r!.states[1]).map((r) => r!.y!)).n;
 
-  const life: [number, number][] = [];
-  people.forEach((p) => {
-    const b = born(p), a = age(p);
-    if (b != null && a != null && a >= 5) life.push([b, a]);
-  });
-
   const marriage: [number, number][] = [];
-  const kids: [number, number][] = [];
+  const parentAges: [number, number][] = [];
   d.F.forEach((f) => {
     const mine = [f.h, f.w].filter((x): x is string => x != null && ids.has(x));
     if (!mine.length) return;
@@ -155,10 +148,14 @@ export function trend(d: Data, people: Person[]): Trend {
         const a = marriageAge(d.PI[id], f.y);
         if (a != null) marriage.push([f.y!, a]);
       });
-    if (f.ch.length) {
-      const first = f.ch.map((c) => (d.PI[c] ? born(d.PI[c]) : null)).filter((y): y is number => y != null);
-      const y = f.y ?? (first.length ? Math.min(...first) : null);
-      if (y != null) kids.push([y, f.ch.length]);
+    for (const cid of f.ch) {
+      const cy = d.PI[cid] ? born(d.PI[cid]) : null;
+      if (cy == null) continue;
+      for (const pid of mine) {
+        const p = d.PI[pid];
+        const a = p ? parentAge(p, cy) : null;
+        if (a != null) parentAges.push([cy, a]);
+      }
     }
   });
 
@@ -167,9 +164,8 @@ export function trend(d: Data, people: Person[]): Trend {
     regions: shares(decs, places),
     births: counts(decs, people.map(born).filter((y): y is number => y != null)),
     moves: { ...counts(decs, moves.map((r) => r!.y!)), abroad },
-    life: means(decs, life),
     marriage: means(decs, marriage),
-    kids: means(decs, kids),
+    parentAge: means(decs, parentAges),
     jobs: shares(decs, jobs),
   };
 }
