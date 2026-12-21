@@ -2138,4 +2138,8 @@ export const de: Record<string, string> = {
   "Gen. -{n}": "Gen. −{n}",
   "Time & coverage": "Zeit & Erfassung",
   "How well is each era recorded?": "Wie gut ist jede Zeit erfasst?",
+  Period: "Zeitraum",
+  "Main places": "Schwerpunkt",
+  "Connected via": "Verbunden über",
+  "{n} of {all} in filter": "{n} von {all} im Filter",
 };

@@ -604,8 +604,9 @@ svg.ped path.accent { stroke: var(--sx-accent); stroke-width: 2.2 }
 .graph-stage .graph-zoom { right: 12px; bottom: 12px; z-index: 10; display: flex; align-items: center; gap: 2px; padding: 4px }
 .graph-stage .graph-zoom > i { width: 1px; height: 18px; background: var(--kd-line); margin: 0 5px }
 .graph-stage .graph-zoom .zoom { min-width: 44px; text-align: center; color: var(--sx-ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums }
-.graph-tip, .ttip-card { pointer-events: none; z-index: 25; width: 280px; overflow: hidden }
-.ptip-fixed { position: fixed; pointer-events: none; z-index: 60; width: 280px; overflow: hidden }
+.graph-tip { pointer-events: none; z-index: 25; width: max-content; min-width: 260px; max-width: 380px; overflow: hidden }
+.ttip-card { position: fixed; pointer-events: none; z-index: 60; width: max-content; min-width: 260px; max-width: 380px; overflow: hidden; background: var(--sx-overlay, var(--sx-raised)); border: 1px solid var(--sx-overlay-line, var(--kd-line)); border-radius: var(--sx-radius-l, 10px); box-shadow: var(--kd-shadow) }
+.ptip-fixed { position: fixed; pointer-events: none; z-index: 60; width: max-content; min-width: 260px; max-width: 380px; overflow: hidden }
 .ptip-body { padding: 10px 12px; border-left: 3.5px solid var(--sx-accent); display: flex; flex-direction: column; gap: 5px }
 .ptip-body .gt-name { font-size: 13.5px; font-weight: 650; color: var(--sx-ink); line-height: 1.25 }
 .ptip-body .gt-role { font-size: 12px; font-weight: 600; color: var(--sx-accent-ink) }

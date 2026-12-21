@@ -44,6 +44,7 @@ import { fmt, t } from "../i18n";
 import { contextMenu, life, nm, openPerson, selected, showAncestors, startPerson } from "../select";
 import { graphBack, setGraphFocus, update, useApp } from "../store";
 import { go } from "../actions";
+import { stripNicknames } from "../tree/name";
 
 const IMPLEX_COLORS = ["var(--sx-series-3)", "var(--sx-series-4)", "var(--sx-series-5)", "var(--sx-series-6)", "var(--sx-warn)"];
 
@@ -147,16 +148,20 @@ function edgePath(e: GEdge): string {
   return `M${e.x1} ${e.y1} H${mx - sx * r} Q${mx} ${e.y1} ${mx} ${e.y1 + sy * r} V${e.y2 - sy * r} Q${mx} ${e.y2} ${mx + sx * r} ${e.y2} H${e.x2}`;
 }
 
-/** Shortens middle given names when space is tight while keeping first given name & surname intact. */
+/** Shortens middle given names when space is tight: drops parenthetical/quoted nicknames first
+ *  and only ever turns real letters into initials (never "(" or quotes). */
 function shortGiven(given: string, maxChars: number): string {
   if (given.length <= maxChars) return given;
-  const parts = given.split(/\s+/).filter(Boolean);
+  const clean = stripNicknames(given);
+  if (clean && clean.length <= maxChars) return clean;
+  const parts = (clean || given).split(/\s+/).filter((w) => /\p{L}/u.test(w));
   if (parts.length > 1) {
-    const abbrev = [parts[0], ...parts.slice(1).map((w) => `${w[0]}.`)].join(" ");
+    const abbrev = [parts[0], ...parts.slice(1).map((w) => `${w.match(/\p{L}/u)![0]}.`)].join(" ");
     if (abbrev.length <= maxChars) return abbrev;
     if (parts[0].length <= maxChars) return parts[0];
   }
-  return `${given.slice(0, Math.max(2, maxChars - 1))}…`;
+  const base = parts.join(" ") || given;
+  return `${base.slice(0, Math.max(2, maxChars - 1))}…`;
 }
 
 function shortFullName(p: Person, maxChars: number): string {

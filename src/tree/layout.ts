@@ -920,6 +920,75 @@ export function layout(d: TreeInput, start?: string | null, { twice = true }: Tr
     }
   }
 
+  // 4b. Uncross couples with both pairs of parents in the tree: if a couple sits further left than
+  //     its left partner's parents while free space is available to its right (without pushing any
+  //     neighbour), slide it toward the middle between both parent couples — and slide its direct
+  //     children row along into free space so they stay centred underneath.
+  for (let r = 0; r < R; r++) {
+    const list = rowUnits[r];
+    for (let j = 0; j < list.length; j++) {
+      const u = list[j];
+      const both = unitM[u].filter(inTree);
+      if (both.length !== 2) continue;
+      const [a, b] = off[both[0]] <= off[both[1]] ? [both[0], both[1]] : [both[1], both[0]];
+      const fa = famc[a], fb = famc[b];
+      const paX = ux[famUnit[fa]] + pcOff(main, fa);
+      const pbX = ux[famUnit[fb]] + pcOff(main, fb);
+      if (paX >= pbX) continue;
+      // Only act when the left partner stands left of its own parents (causing a line crossing)
+      const curA = ux[u] + off[a] + W / 2;
+      if (curA >= paX - 0.5) continue;
+      // Ideal: centred between both parent couples, at least aligned under the left parents
+      const target = Math.max(paX - off[a] - W / 2, (paX + pbX) / 2 - uw[u] / 2);
+      const maxX = j + 1 < list.length ? ux[list[j + 1]] - uw[u] - GAP : Infinity;
+      const nextX = Math.min(target, maxX);
+      const dx = nextX - ux[u];
+      if (dx <= 0.5) continue;
+      ux[u] = nextX;
+
+      // Slide direct children in row r + 1 along into free space so they stay centred under the couple
+      if (r + 1 < R) {
+        const nextRow = rowUnits[r + 1];
+        const childUnits = new Set<number>();
+        for (const p of unitM[u]) {
+          if (p < n) for (const g of fams[p]) if (famUnit[g] === u) for (const c of fch[g]) if (gen[c] === r + 1) childUnits.add(unit[c]);
+        }
+        if (childUnits.size) {
+          const idxs = [...childUnits].map((cu) => idx[cu]).sort((x, y) => x - y);
+          // Only shift if the children form a contiguous run in row r + 1 with free room to the right
+          const contiguous = idxs[idxs.length - 1] - idxs[0] + 1 === idxs.length;
+          if (contiguous) {
+            const lastCu = nextRow[idxs[idxs.length - 1]];
+            const after = idxs[idxs.length - 1] + 1 < nextRow.length ? nextRow[idxs[idxs.length - 1] + 1] : -1;
+            const room = after >= 0 ? ux[after] - (ux[lastCu] + uw[lastCu] + GAP) : Infinity;
+            const shift = Math.min(dx, Math.max(0, room));
+            if (shift > 0.5) for (const ci of idxs) ux[nextRow[ci]] += shift;
+          }
+        }
+      }
+    }
+  }
+
+  // 4c. Pull leaf children of multi-family parent units right into free space under their own parent
+  //     anchor (right-to-left so the rightmost child clears room for the one beside it).
+  for (let r = 1; r < R; r++) {
+    const list = rowUnits[r];
+    for (let j = list.length - 1; j >= 0; j--) {
+      const u = list[j];
+      const from = unitM[u].filter(inTree);
+      if (from.length !== 1) continue;
+      const p = from[0], f = famc[p];
+      if (lines[famUnit[f]] <= 1 || firstChild[f] !== p || lastChild[f] !== p) continue;
+      // Only move units without children of their own below, so nothing underneath loses alignment
+      const hasKids = unitM[u].some((q) => q < n && fams[q].some((g) => fch[g].length > 0));
+      if (hasKids) continue;
+      const target = ux[famUnit[f]] + pcOff(main, f) - off[p] - W / 2;
+      if (target <= ux[u] + 0.5) continue;
+      const maxX = j + 1 < list.length ? ux[list[j + 1]] - uw[u] - GAP : Infinity;
+      if (maxX > ux[u] + 0.5) ux[u] = Math.min(target, maxX);
+    }
+  }
+
   // 5. The model the renderer reads: flat arrays, each row sorted by x.
   let minX = Infinity, maxX = -Infinity;
   const X = new Float32Array(N);

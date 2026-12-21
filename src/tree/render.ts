@@ -123,6 +123,8 @@ export class TreeRenderer {
   private areaOrder: number[] = [];
   /** Room at the right of the lower edge that something floating takes (the small map). */
   stripRight = 0;
+  /** The person whose twin badge is directly under the pointer, or -1. */
+  hoverTwin = -1;
   /** The area under the pointer, where no person is. */
   hoverArea = -1;
   /** The part whose title in the strip the pointer is on: it alone is shown in colour. */
@@ -231,6 +233,23 @@ export class TreeRenderer {
   // ---- Moving ----
   pick(px: number, py: number) {
     return this.m ? pick(this.m, this.view.geo(), px, py) : -1;
+  }
+  /** Returns the place `p` if `(sx, sy)` hits its twin-place badge (the two small boxes in the top
+   *  right corner), else -1. Uses a generous 5 px hit padding so clicking the icon feels effortless. */
+  twinMarkAt(sx: number, sy: number): number {
+    const m = this.m;
+    if (!m) return -1;
+    const p = this.pick(sx, sy);
+    if (p < 0 || m.twin[p] < 0) return -1;
+    const { s, ox, oy, pitch, yIn, bx, bw, bh } = this.view.geo();
+    const mk = clamp(bh * 0.17, 0, 9);
+    if (mk < 3) return -1;
+    const left = m.X[p] * s + ox + bx;
+    const top = m.row[p] * pitch + oy + yIn;
+    const x = left + bw - mk * 2.1;
+    const y = top + mk * 0.6;
+    const pad = 5;
+    return sx >= x - pad && sx <= x + mk * 1.4 + pad && sy >= y - pad && sy <= y + mk * 1.4 + pad ? p : -1;
   }
   /** The wheel: zoom towards a target, so that the steps of a mouse wheel become one movement. */
   wheelZoom(px: number, py: number, factor: number) {
@@ -751,6 +770,17 @@ export class TreeRenderer {
       ctx.globalAlpha = act ? 0.6 : 0.85;
       ctx.stroke();
       ctx.globalAlpha = 1;
+      // Highlight the twin badge in accent colour while the pointer hovers it
+      if (this.hoverTwin >= 0 && this.hoverTwin < m.n && twin[this.hoverTwin] >= 0) {
+        const p = this.hoverTwin;
+        const x = X[p] * s + ox + bx + bw - mk * 2.1, y = row[p] * pitch + oy + yIn + mk * 0.6;
+        ctx.strokeStyle = css(C.accent);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.rect(x, y + mk * 0.4, mk, mk);
+        ctx.rect(x + mk * 0.4, y, mk, mk);
+        ctx.stroke();
+      }
     }
 
     // ---- Text: each line from the size at which it can be seen at all ----

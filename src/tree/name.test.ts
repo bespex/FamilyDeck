@@ -12,3 +12,15 @@ test("a name without surname or without given name stays as it is", () => {
   expect(nameForms("", "Beispiel")).toEqual(["Beispiel"]);
   expect(nameForms("", "")).toEqual([""]);
 });
+
+test("parenthetical or quoted nicknames are dropped when shortening", () => {
+  expect(nameForms("Anna Friederike (Anni)", "Muster")).toEqual([
+    "Anna Friederike (Anni) Muster",
+    "Anna Friederike Muster",
+    "Anna F. Muster",
+    "A. F. Muster",
+    "A. Muster",
+    "Muster",
+  ]);
+  expect(nameForms('Johann "Hannes" Karl', "Muster")).toContain("Johann K. Muster");
+});

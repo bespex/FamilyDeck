@@ -328,6 +328,11 @@ export function Tree() {
       r.requestRender();
       setHover(p);
     }
+    const tw = p >= 0 && e && !drag.current ? r.twinMarkAt(...local(e)) : -1;
+    if (tw !== r.hoverTwin) {
+      r.hoverTwin = tw;
+      r.requestRender();
+    }
     // Beside the people the pointer is on the area of a family tree: its outline answers, the tooltip names it
     const area = strip >= 0 ? strip : p < 0 && e && !drag.current ? r.areaAt(...local(e)) : -1;
     if (area !== r.hoverArea) {
@@ -377,7 +382,20 @@ export function Tree() {
     band.current!.hidden = true;
     if (!g || e.type === "pointercancel") return;
     if (!g.moved) {
-      const p = r.pick(...local(e));
+      const [lx, ly] = local(e);
+      const tw = r.twinMarkAt(lx, ly);
+      if (tw >= 0 && model.twin[tw] >= 0) {
+        // Clicking the twin-place badge flies straight to the person's counterpart
+        const q = model.twin[tw];
+        lastPlace.current = q;
+        r.sel = q;
+        openPerson(d.P[model.who[q]].id);
+        const [cx, cy] = r.center(q);
+        r.remember();
+        r.flyTo({ cx, cy, s: r.view.cam.s }, 380);
+        return;
+      }
+      const p = r.pick(lx, ly);
       lastPlace.current = p;
       if (p >= 0) openPerson(d.P[model.who[p]].id);
       else if (s.inspect?.type === "person") update({ inspect: null });
@@ -533,7 +551,59 @@ export function Tree() {
   const hp = hover >= 0 && hover < model.n ? d.P[model.who[hover]] : null;
   const hk = hp ? model.kind[hover] : 0;
   const ownTree = hp && s.treeParts !== "off" && model.part[hover] >= 0 ? partTitle[model.part[hover]] : "";
-  const areaTip = hoverPart >= 0 && hoverPart < model.parts.n && partTitle[hoverPart] ? { name: partTitle[hoverPart].split(" · ")[0], n: model.parts.size[hoverPart] } : null;
+  const areaTip = useMemo(() => {
+    if (hoverPart < 0 || hoverPart >= model.parts.n || !partTitle[hoverPart]) return null;
+    const seen = new Set<number>();
+    let minY = Infinity, maxY = -Infinity, minG = Infinity, maxG = -Infinity, inFilter = 0;
+    const placeCounts = new Map<string, number>();
+    const surCounts = new Map<string, number>();
+    const bridges: string[] = [];
+    const bridgeSeen = new Set<number>();
+
+    for (let i = 0; i < model.n; i++) {
+      if (model.part[i] !== hoverPart) continue;
+      const wi = model.who[i];
+      const p = d.P[wi];
+      if (!p) continue;
+      if (model.row[i] < minG) minG = model.row[i];
+      if (model.row[i] > maxG) maxG = model.row[i];
+
+      // Bridge person joining this family tree to another part
+      const tw = model.twin[i];
+      if (tw >= 0 && model.part[tw] !== hoverPart && !bridgeSeen.has(wi)) {
+        bridgeSeen.add(wi);
+        if (bridges.length < 2) bridges.push(nm(p));
+      }
+
+      if (seen.has(wi)) continue;
+      seen.add(wi);
+      if (within && within[wi]) inFilter++;
+      if (p.by != null && p.bq !== "none") {
+        if (p.by < minY) minY = p.by;
+        if (p.by > maxY) maxY = p.by;
+      }
+      if (p.dy != null && p.dq !== "none" && p.dy > maxY) maxY = p.dy;
+      if (p.bp && d.PLACES[p.bp]) {
+        const pn = d.PLACES[p.bp].name;
+        placeCounts.set(pn, (placeCounts.get(pn) ?? 0) + 1);
+      }
+      if (p.sur) surCounts.set(p.sur, (surCounts.get(p.sur) ?? 0) + 1);
+    }
+
+    const topPlaces = [...placeCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[0]);
+    const topSurs = [...surCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map((x) => x[0]);
+    const gens = minG <= maxG ? maxG - minG + 1 : 0;
+    return {
+      name: partTitle[hoverPart].split(" · ")[0],
+      n: model.parts.size[hoverPart],
+      span: minY <= maxY ? `${minY} – ${maxY}` : null,
+      gens,
+      places: topPlaces.join(", "),
+      surnames: topSurs.length > 1 ? topSurs.join(", ") : "",
+      bridges: bridges.join(", "),
+      inFilter: within ? inFilter : null,
+    };
+  }, [hoverPart, model, partTitle, d, within]);
   // Somebody with two places joins two family trees: the other one by name
   let otherTree = "";
   if (hp && s.treeParts !== "off")
@@ -636,13 +706,45 @@ export function Tree() {
         </span>
         <span ref={hud} className="lnk" onClick={() => void act.measure()} title={`${t("Measure: a flight through the tree, every frame timed")} (Shift+M)`} />
       </div>
-      <div ref={tip} className="tfloat ttip-card" hidden={!hp && !areaTip}>
+      <div ref={tip} className="ttip-card" hidden={!hp && !areaTip}>
         {!hp && areaTip && (
           <div className="ptip-body" style={{ borderLeftColor: "var(--sx-accent)" }}>
-            <div className="gt-name">{areaTip.name}</div>
-            <div className="gt-ov" style={{ borderTop: 0, paddingTop: 0 }}>
-              {t("Family tree")} · {plural(areaTip.n, "person", "people")}
+            <div className="gt-name">{t("Family tree {name}", { name: areaTip.name })}</div>
+            <div className="gt-role">
+              {plural(areaTip.n, "person", "people")}
+              {areaTip.gens > 1 ? ` · ${plural(areaTip.gens, "generation")}` : ""}
             </div>
+            <dl className="gt-kv">
+              {areaTip.span && (
+                <>
+                  <dt>{t("Period")}</dt>
+                  <dd>{areaTip.span}</dd>
+                </>
+              )}
+              {areaTip.places && (
+                <>
+                  <dt>{t("Main places")}</dt>
+                  <dd>{areaTip.places}</dd>
+                </>
+              )}
+              {areaTip.surnames && (
+                <>
+                  <dt>{t("Surnames")}</dt>
+                  <dd>{areaTip.surnames}</dd>
+                </>
+              )}
+              {areaTip.bridges && (
+                <>
+                  <dt>{t("Connected via")}</dt>
+                  <dd>{areaTip.bridges}</dd>
+                </>
+              )}
+            </dl>
+            {areaTip.inFilter != null && (
+              <div className="gt-ov">
+                {t("{n} of {all} in filter", { n: fmt(areaTip.inFilter), all: fmt(areaTip.n) })}
+              </div>
+            )}
           </div>
         )}
         {hp && (

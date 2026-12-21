@@ -1115,12 +1115,17 @@ export function buildPathGraph(d: Pick<Data, "PI" | "FI">, fromId: string, toId:
     const cols = rawCols.map((c) => c - minCol);
     globalMaxCol = Math.max(globalMaxCol, ...cols);
 
-    const usedInCol = new Map<number, number>();
-    const coords = path.steps.map((_, i) => {
+    // Keep horizontal steps (parent/child) on the same row as their predecessor whenever that cell
+    // is free, so a parent always sits directly beside its child instead of floating a row higher.
+    const usedCells = new Set<string>();
+    let prevRow = baseRow;
+    const coords = path.steps.map((step, i) => {
       const col = cols[i];
-      const slot = usedInCol.get(col) ?? 0;
-      usedInCol.set(col, slot + 1);
-      return { col, row: baseRow + slot };
+      let row = i === 0 ? baseRow : step.via === "partner" ? prevRow + 1 : prevRow;
+      while (usedCells.has(`${col}:${row}`)) row++;
+      usedCells.add(`${col}:${row}`);
+      prevRow = row;
+      return { col, row };
     });
     const maxRowUsed = Math.max(...coords.map((c) => c.row));
 
