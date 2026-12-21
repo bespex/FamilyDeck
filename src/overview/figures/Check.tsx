@@ -41,10 +41,19 @@ export function CheckFigure({ pic, large }: { pic: CheckPic; large: boolean }) {
         })}
       </div>
       <div className="orows">
+        {pic.placeIssues > 0 && <Row label={t("Places to clarify")} n={pic.placeIssues} to={{ view: "review" }} warn />}
         {kinds.map(([k, n]) => (
           <Row key={k} label={t(k)} n={n} to={{ review: k }} warn />
         ))}
-        {!kinds.length && <div className="unc">{t("Nothing implausible found.")}</div>}
+        {!kinds.length && !pic.placeIssues && <div className="unc">{t("Nothing implausible found.")}</div>}
+        {pic.cleared > 0 && pic.totalActionable > 0 && (
+          <div className="orow go" {...leap({ view: "review" })}>
+            <span>{t("Already cleared")}</span>
+            <span className="num">
+              {fmt(pic.cleared)} / {fmt(pic.totalActionable)}
+            </span>
+          </div>
+        )}
         {large && pic.gaps.nobirth > 0 && <Row label={t("without date of birth")} n={pic.gaps.nobirth} to={{ view: "people", sel: { quality: "nobirth" } }} />}
         {large && pic.gaps.noplace > 0 && <Row label={t("without place of birth")} n={pic.gaps.noplace} to={{ view: "people", sel: { quality: "noplace" } }} />}
         {pic.problems > 0 && (

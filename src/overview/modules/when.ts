@@ -41,7 +41,7 @@ export const when: Build<WhenPic> = (d, s, c) => {
 
   if (!peak || !peak.births) return { id: "when", head: { key: "No birth with a year" }, say: hidden ? [hidden] : [], basis, pic: { decades: [], peak: null, complete } };
 
-  const say: Sentence[] = [{ key: "{births} at the peak.", values: { births: counted(peak.births, "birth", "births", lived(peak.d)) } }];
+  const say: Sentence[] = [{ key: "Most recorded births fall in the {decade}s ({births}).", values: { decade: year(peak.d, lived(peak.d)), births: counted(peak.births, "birth", "births", lived(peak.d)) } }];
   // The early tenth of the span with under 3 % of the people: the file thins out there
   const span = decades[decades.length - 1].d + 10 - decades[0].d;
   const cut = decades[0].d + Math.max(10, Math.ceil(span / 100) * 10);
@@ -50,5 +50,16 @@ export const when: Build<WhenPic> = (d, s, c) => {
     say.push({ key: "Before {year} the file knows only {people}.", values: { year: year(cut), people: counted(early, "person", "people", { view: "people", sel: { born: [decades[0].d, cut - 1] } }) } });
   if (hidden) say.push(hidden);
 
-  return { id: "when", head: { key: "Most births in the {decade}s", values: { decade: year(peak.d, lived(peak.d)) } }, say, basis, pic: { decades, peak: peak.d, complete } };
+  // Honest headline: time span covered and how completely dates of birth are recorded (instead of
+  // claiming the ancestor-tree bell peak as a demographic finding)
+  const birthShare = s.people.length ? Math.round(((s.people.length - undated) / s.people.length) * 100) : 0;
+  const fromY = decades[0].d;
+  const toY = Math.min(c.thisYear, decades[decades.length - 1].d + 9);
+  return {
+    id: "when",
+    head: { key: "Records {from}–{to}: {q} % with birth date", values: { from: year(fromY), to: year(toY), q: birthShare } },
+    say,
+    basis,
+    pic: { decades, peak: peak.d, complete },
+  };
 };

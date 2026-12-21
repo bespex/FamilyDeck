@@ -59,15 +59,64 @@ function ancestorDepths(d: Pick<Data, "PI" | "FI">, id: string): Map<string, num
 }
 
 /** Shared ancestors of `a` and `b`, closest first by combined generational distance. */
-export function commonAncestors(d: Pick<Data, "PI" | "FI">, a: string, b: string): { id: string; upA: number; upB: number }[] {
+export function commonAncestors(d: Pick<Data, "PI" | "FI">, a: string, b: string, maxGen = 10): { id: string; upA: number; upB: number }[] {
   const da = ancestorDepths(d, a);
   const db = ancestorDepths(d, b);
   const out: { id: string; upA: number; upB: number }[] = [];
   for (const [id, upA] of da) {
     const upB = db.get(id);
-    if (upB != null) out.push({ id, upA, upB });
+    if (upB != null && upA <= maxGen && upB <= maxGen) out.push({ id, upA, upB });
   }
   return out.sort((x, y) => x.upA + x.upB - (y.upA + y.upB) || Math.abs(x.upA - x.upB) - Math.abs(y.upA - y.upB));
+}
+
+/** Shortest upward lineage from `startId` to an ancestor `ancId` (`[startId, ..., ancId]`). */
+function lineageTo(d: Pick<Data, "PI" | "FI">, startId: string, ancId: string, maxGen = 10): string[] | null {
+  if (startId === ancId) return [startId];
+  const queue: string[][] = [[startId]];
+  const seen = new Set<string>([startId]);
+  while (queue.length) {
+    const path = queue.shift()!;
+    if (path.length - 1 >= maxGen) continue;
+    const cur = path[path.length - 1];
+    const famc = d.PI[cur]?.famc;
+    const f = famc ? d.FI[famc] : undefined;
+    if (!f) continue;
+    for (const par of [f.h, f.w]) {
+      if (!par || !d.PI[par] || seen.has(par)) continue;
+      const next = [...path, par];
+      if (par === ancId) return next;
+      seen.add(par);
+      queue.push(next);
+    }
+  }
+  return null;
+}
+
+export interface CommonAncestorInfo {
+  id: string;
+  upA: number;
+  upB: number;
+  /** How this ancestor is related to person A (e.g. "Great-grandfather"). */
+  roleA: string;
+  /** How this ancestor is related to person B. */
+  roleB: string;
+}
+
+/** The closest common ancestor(s) of A and B (1 person, or both parents of a shared ancestral
+ *  couple at the same minimal distance), together with their relation label to each person. */
+export function commonAncestorInfo(d: Pick<Data, "PI" | "FI">, a: string, b: string, maxGen = 10): CommonAncestorInfo[] {
+  const all = commonAncestors(d, a, b, maxGen);
+  if (!all.length) return [];
+  const bestDist = all[0].upA + all[0].upB;
+  return all
+    .filter((c) => c.upA + c.upB === bestDist)
+    .slice(0, 2)
+    .map((c) => ({
+      ...c,
+      roleA: relationLabel(d, a, c.id),
+      roleB: relationLabel(d, b, c.id),
+    }));
 }
 
 function directAncestorLabel(gen: number, sex: Sex): string {
@@ -131,11 +180,13 @@ export function relationLabel(d: Pick<Data, "PI" | "FI">, fromId: string, toId: 
     if (upA === upB) {
       const deg = upA - 1;
       if (deg === 1) return sex === "M" ? t("Cousin (m)") : sex === "F" ? t("Cousin (f)") : t("Cousin");
-      return t("Cousin ({n}th degree)", { n: deg });
+      if (deg <= 5) return t("Cousin ({n}th degree)", { n: deg });
+      return t("Distant blood relative (+{a}/+{b} gen.)", { a: upA, b: upB });
     }
     const deg = Math.min(upA, upB) - 1;
     const rem = Math.abs(upA - upB);
-    if (deg >= 1) return t("Cousin ({deg}. deg., {rem} removed)", { deg, rem });
+    if (deg >= 1 && deg <= 5) return t("Cousin ({deg}. deg., {rem} removed)", { deg, rem });
+    if (deg > 5) return t("Distant blood relative (+{a}/+{b} gen.)", { a: upA, b: upB });
     return upA > upB ? t("Collateral ancestor (+{n})", { n: upA - upB }) : t("Collateral descendant (-{n})", { n: upB - upA });
   }
 
@@ -659,22 +710,222 @@ export function buildEgo(d: Pick<Data, "PI" | "FI">, rootId: string): GraphLayou
   return { nodes, edges, width, height };
 }
 
-/** Visualizes one or more connection paths between `fromId` and `toId`. */
+/** Horizontal blood-lineage layout between `fromId` and `toId` where parents ALWAYS stand to the
+ *  right and children to the left, aligned by generation column.
+ *  - Direct ancestor/descendant: one clean horizontal chain (younger left -> ancestor right).
+ *  - Collateral relatives (siblings, cousins, great-cousins, ...): lineage A on top, lineage B
+ *    below, both converging into the shared ancestor (or ancestral couple) on the right. */
+export function buildBloodConnectionGraph(d: Pick<Data, "PI" | "FI">, fromId: string, toId: string, maxGen = 10): GraphLayout | null {
+  const ca = commonAncestorInfo(d, fromId, toId, maxGen);
+  if (!ca.length) return null;
+  const primary = ca[0];
+  const lineA = lineageTo(d, fromId, primary.id, maxGen);
+  const lineB = lineageTo(d, toId, primary.id, maxGen);
+  if (!lineA || !lineB) return null;
+
+  const colW = CARD_W + GAP_X;
+  const rowGap = 44;
+  const nodes: GNode[] = [];
+  const edges: GEdge[] = [];
+
+  // Case 1: direct line (one is ancestor of the other)
+  if (primary.upA === 0 || primary.upB === 0) {
+    const chain = primary.upA === 0 ? lineB : lineA; // younger at index 0 (left) -> ancestor at end (right)
+    const y = 32;
+    chain.forEach((pid, i) => {
+      const x = 16 + i * colW;
+      nodes.push({
+        key: `bc-d-${i}-${pid}`,
+        pid,
+        x,
+        y,
+        w: CARD_W,
+        h: CARD_H,
+        kind: pid === fromId ? "focus" : pid === toId ? "target" : undefined,
+        role: relationLabel(d, fromId, pid),
+      });
+      if (i > 0) {
+        edges.push({
+          key: `bce-d-${i}`,
+          x1: x - GAP_X,
+          y1: y + CARD_H / 2,
+          x2: x,
+          y2: y + CARD_H / 2,
+          accent: true,
+        });
+      }
+    });
+    return {
+      nodes,
+      edges,
+      width: Math.max(32 + chain.length * colW - GAP_X, 420),
+      height: CARD_H + 72,
+    };
+  }
+
+  // Case 2: two lineages converging into the common ancestor(s) on the right
+  // Generation column `col = maxDepth - distFromCommon`, so parents always stand right of children
+  const maxDepth = Math.max(primary.upA, primary.upB);
+  const yTop = 28;
+  const yBot = yTop + CARD_H + rowGap;
+  const yMid = (yTop + yBot) / 2;
+
+  const colX = (distFromCommon: number) => 16 + (maxDepth - distFromCommon) * colW;
+  const commonX = colX(0);
+
+  // Place common ancestor(s) on the right (1 card centred, or couple stacked vertically)
+  const commonPos: { id: string; x: number; y: number }[] =
+    ca.length === 2
+      ? [
+          { id: ca[0].id, x: commonX, y: yTop },
+          { id: ca[1].id, x: commonX, y: yBot },
+        ]
+      : [{ id: ca[0].id, x: commonX, y: yMid }];
+
+  for (const cp of commonPos) {
+    nodes.push({
+      key: `bc-ca-${cp.id}`,
+      pid: cp.id,
+      x: cp.x,
+      y: cp.y,
+      w: CARD_W,
+      h: CARD_H,
+      kind: "common",
+      role: relationLabel(d, fromId, cp.id),
+    });
+  }
+
+  // Place lineage A (excluding the common ancestor at the end) along yTop
+  const branchA = lineA.slice(0, -1);
+  branchA.forEach((pid, i) => {
+    const dist = primary.upA - i;
+    const x = colX(dist);
+    nodes.push({
+      key: `bc-a-${i}-${pid}`,
+      pid,
+      x,
+      y: yTop,
+      w: CARD_W,
+      h: CARD_H,
+      kind: pid === fromId ? "focus" : undefined,
+      role: relationLabel(d, fromId, pid),
+    });
+    if (i > 0) {
+      edges.push({
+        key: `bce-a-${i}`,
+        x1: colX(primary.upA - (i - 1)) + CARD_W,
+        y1: yTop + CARD_H / 2,
+        x2: x,
+        y2: yTop + CARD_H / 2,
+        accent: true,
+      });
+    }
+  });
+  // Connect last node of branch A to each common ancestor on the right
+  if (branchA.length) {
+    const lastAX = colX(1) + CARD_W;
+    for (const cp of commonPos) {
+      edges.push({
+        key: `bce-a-ca-${cp.id}`,
+        x1: lastAX,
+        y1: yTop + CARD_H / 2,
+        x2: cp.x,
+        y2: cp.y + CARD_H / 2,
+        accent: cp.id === ca[0].id,
+      });
+    }
+  }
+
+  // Place lineage B (excluding the common ancestor at the end) along yBot
+  const branchB = lineB.slice(0, -1);
+  branchB.forEach((pid, i) => {
+    const dist = primary.upB - i;
+    const x = colX(dist);
+    nodes.push({
+      key: `bc-b-${i}-${pid}`,
+      pid,
+      x,
+      y: yBot,
+      w: CARD_W,
+      h: CARD_H,
+      kind: pid === toId ? "target" : undefined,
+      role: relationLabel(d, fromId, pid),
+    });
+    if (i > 0) {
+      edges.push({
+        key: `bce-b-${i}`,
+        x1: colX(primary.upB - (i - 1)) + CARD_W,
+        y1: yBot + CARD_H / 2,
+        x2: x,
+        y2: yBot + CARD_H / 2,
+        accent: true,
+      });
+    }
+  });
+  if (branchB.length) {
+    const lastBX = colX(1) + CARD_W;
+    for (const cp of commonPos) {
+      edges.push({
+        key: `bce-b-ca-${cp.id}`,
+        x1: lastBX,
+        y1: yBot + CARD_H / 2,
+        x2: cp.x,
+        y2: cp.y + CARD_H / 2,
+        accent: cp.id === ca[0].id,
+      });
+    }
+  }
+
+  return {
+    nodes,
+    edges,
+    width: Math.max(32 + (maxDepth + 1) * colW - GAP_X, 420),
+    height: yBot + CARD_H + 32,
+  };
+}
+
+/** Generation-aligned horizontal layout for general (including in-law) paths between A and B:
+ *  parent steps move right (+1 col), child steps move left (-1 col), partner steps stay in the
+ *  same column and step down a row so generations remain visually readable. */
 export function buildPathGraph(d: Pick<Data, "PI" | "FI">, fromId: string, toId: string, paths: RelPath[]): GraphLayout {
   if (!paths.length) return { nodes: [], edges: [], width: 400, height: 160 };
   const common = new Set(commonAncestors(d, fromId, toId).slice(0, 2).map((c) => c.id));
-  const colW = CARD_W + 52;
-  const rowH = CARD_H + 30;
+  const colW = CARD_W + GAP_X;
+  const rowH = CARD_H + 28;
   const nodes: GNode[] = [];
   const edges: GEdge[] = [];
 
   const viaLabel = (v?: EdgeKind) =>
     v === "parent" ? t("Parent") : v === "child" ? t("Child") : v === "partner" ? t("Partner") : "";
 
+  let baseRow = 0;
+  let globalMaxCol = 0;
+
   paths.forEach((path, pi) => {
-    const y = 24 + pi * rowH;
+    // Assign generation columns: parent -> +1 (right), child -> -1 (left), partner -> 0
+    const rawCols: number[] = [0];
+    for (let i = 1; i < path.steps.length; i++) {
+      const v = path.steps[i].via;
+      rawCols.push(rawCols[i - 1] + (v === "parent" ? 1 : v === "child" ? -1 : 0));
+    }
+    const minCol = Math.min(...rawCols);
+    const cols = rawCols.map((c) => c - minCol);
+    globalMaxCol = Math.max(globalMaxCol, ...cols);
+
+    // Avoid overlapping cards in the same column by bumping row on column revisit
+    const usedInCol = new Map<number, number>();
+    const coords = path.steps.map((_, i) => {
+      const col = cols[i];
+      const slot = usedInCol.get(col) ?? 0;
+      usedInCol.set(col, slot + 1);
+      return { col, row: baseRow + slot };
+    });
+    const maxRowUsed = Math.max(...coords.map((c) => c.row));
+
     path.steps.forEach((step, si) => {
-      const x = 16 + si * colW;
+      const { col, row } = coords[si];
+      const x = 16 + col * colW;
+      const y = 24 + row * rowH;
       nodes.push({
         key: `p-${pi}-${si}-${step.id}`,
         pid: step.id,
@@ -686,24 +937,29 @@ export function buildPathGraph(d: Pick<Data, "PI" | "FI">, fromId: string, toId:
         role: relationLabel(d, fromId, step.id),
       });
       if (si > 0) {
+        const prev = coords[si - 1];
+        const px = 16 + prev.col * colW;
+        const py = 24 + prev.row * rowH;
+        const goRight = col > prev.col;
+        const goLeft = col < prev.col;
         edges.push({
           key: `pe-${pi}-${si}`,
-          x1: x - 52,
-          y1: y + CARD_H / 2,
-          x2: x,
-          y2: y + CARD_H / 2,
+          x1: goRight ? px + CARD_W : goLeft ? px : px + CARD_W / 2,
+          y1: goRight || goLeft ? py + CARD_H / 2 : py + CARD_H,
+          x2: goRight ? x : goLeft ? x + CARD_W : x + CARD_W / 2,
+          y2: goRight || goLeft ? y + CARD_H / 2 : y,
           accent: pi === 0,
           label: viaLabel(step.via),
         });
       }
     });
+    baseRow = maxRowUsed + 1.4;
   });
 
-  const maxSteps = Math.max(...paths.map((p) => p.steps.length));
   return {
     nodes,
     edges,
-    width: Math.max(32 + maxSteps * colW - 52, 420),
-    height: Math.max(48 + paths.length * rowH - 30, 140),
+    width: Math.max(32 + (globalMaxCol + 1) * colW - GAP_X, 420),
+    height: Math.max(48 + Math.ceil(baseRow) * rowH, 160),
   };
 }

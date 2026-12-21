@@ -46,6 +46,16 @@ export const kin: Build<KinPic> = (d, _s, c) => {
   if (gaps.length >= 3 && father >= (gaps.length * 2) / 3) say.push({ key: "The gaps lie on the father's side." });
   else if (gaps.length >= 3 && gaps.length - father >= (gaps.length * 2) / 3) say.push({ key: "The gaps lie on the mother's side." });
 
+  // Count pedigree collapse (implex) and dead ends across the fan
+  const filledAll = gens.flat().filter((x): x is string => !!x);
+  const implex = filledAll.length - new Set(filledAll).size;
+  const deadEnds = new Set(Object.values(gapOf)).size;
+  if (known[0] && deadEnds > 0 && implex > 0) {
+    say.push({ key: "{dead} dead ends and {implex} implex across {n} generations.", values: { dead: deadEnds, implex, n: FAN_GENERATIONS } });
+  } else if (known[0] && deadEnds > 0) {
+    say.push({ key: "{dead} dead ends across {n} generations.", values: { dead: deadEnds, n: FAN_GENERATIONS } });
+  }
+
   // The deepest generation of which at least half is known
   let deep = -1;
   known.forEach((k, i) => k >= 0.5 && (deep = i));

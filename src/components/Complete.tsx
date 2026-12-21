@@ -10,11 +10,12 @@ import { get } from "../store";
 import { t, yearSpan, yearText } from "../i18n";
 import { useSize } from "./Charts";
 
-const BAND = 30, GAP = 8, AXIS = 16;
-
 const pct = (s: Share) => (s.of ? Math.round((100 * (s.of - s.lack)) / s.of) : 0);
 
-export function Completeness({ c }: { c: Complete }) {
+export function Completeness({ c, compact = false }: { c: Complete; compact?: boolean }) {
+  const BAND = compact ? 16 : 30;
+  const GAP = compact ? 4 : 8;
+  const AXIS = 15;
   const [ref, { w }] = useSize<HTMLDivElement>();
   // A mark nobody can be asked for (all may still live) has no band
   const marks = MARKS.filter((m) => c.all[m.id].of > 0);
@@ -27,13 +28,13 @@ export function Completeness({ c }: { c: Complete }) {
   const every = [20, 50, 100, 200, 250, 500, 1000, 2000].find((y) => y % c.step === 0 && (y / c.step) * bw >= room) ?? 5000;
   const go = (crit: ReturnType<typeof lacking>) => leap({ view: "people", sel: { crit: { ...get().sel.crit, ...crit } } });
   return (
-    <div className="complete">
+    <div className={`complete ${compact ? "compact" : ""}`}>
       <div className="names">
         {marks.map((m) => {
           const s = c.all[m.id];
           const { title, ...on } = go(lacking(m.id));
           return (
-            <button key={m.id} className="lnk" style={{ height: BAND, marginBottom: GAP }} disabled={!s.lack} {...(s.lack ? on : {})} title={[t("{n} of {of} people", { n: fmtN(s.of - s.lack), of: fmtN(s.of) }), s.lack ? t("{n} without: {go}", { n: fmtN(s.lack), go: title ?? "" }) : ""].filter(Boolean).join(" · ")}>
+            <button key={m.id} className="lnk" style={{ height: BAND, marginBottom: GAP, fontSize: compact ? 11.5 : undefined }} disabled={!s.lack} {...(s.lack ? on : {})} title={[t("{n} of {of} people", { n: fmtN(s.of - s.lack), of: fmtN(s.of) }), s.lack ? t("{n} without: {go}", { n: fmtN(s.lack), go: title ?? "" }) : ""].filter(Boolean).join(" · ")}>
               {t(m.name)} <b>{pct(s)} %</b>
             </button>
           );

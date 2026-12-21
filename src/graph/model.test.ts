@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { Family, Person } from "../data";
 import { t } from "../i18n";
-import { buildAncestors, buildDescendants, buildEgo, buildHourglass, commonAncestors, findPaths, lifeOverlap, relationLabel } from "./model";
+import { buildAncestors, buildBloodConnectionGraph, buildDescendants, buildEgo, buildHourglass, commonAncestorInfo, commonAncestors, findPaths, lifeOverlap, relationLabel } from "./model";
 
 const mkP = (id: string, sex: "M" | "F", by: number | null, dy: number | null, famc: string | null = null, fams: string[] = []): Person =>
   ({ id, xref: id, sex, given: id, sur: "Test", famc, fams, tags: [], by, bq: by == null ? "none" : "exact", dy: dy ?? undefined, dq: dy == null ? "none" : "exact", occ: "", ev: [], places: new Set(), regions: new Set(), media: 0, cites: 0 }) as unknown as Person;
@@ -84,4 +84,19 @@ test("layouts build ancestors, descendants, hourglass and ego cleanly", () => {
 
   const ego = buildEgo(d, "e");
   expect(ego.nodes.map((n) => n.pid).sort()).toEqual(["e", "f", "k", "m", "s", "wife"]);
+});
+
+test("blood connection graph puts parents to the right, children to the left, and names common ancestors", () => {
+  const d = sampleFamily();
+  const ca = commonAncestorInfo(d, "e", "c", 10);
+  expect(ca.map((x) => x.id).sort()).toEqual(["gp1", "gp2"]);
+  expect(ca[0].roleA).toBe(ca[0].roleB);
+
+  const g = buildBloodConnectionGraph(d, "e", "c", 10)!;
+  expect(g).not.toBeNull();
+  const nodeOf = (id: string) => g.nodes.find((n) => n.pid === id)!;
+  // Ego (e) and cousin (c) are in the same leftmost column; father/uncle in the middle; grandparents on the right
+  expect(nodeOf("e").x).toBe(nodeOf("c").x);
+  expect(nodeOf("f").x).toBeGreaterThan(nodeOf("e").x);
+  expect(nodeOf("gp1").x).toBeGreaterThan(nodeOf("f").x);
 });

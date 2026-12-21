@@ -587,7 +587,9 @@ svg.ped path.accent { stroke: var(--sx-accent); stroke-width: 2.2 }
 .graph-path-drop button:hover { background: var(--sx-hover) }
 .graph-stage { position: relative; overflow: hidden; padding: 0; height: calc(100vh - 260px); min-height: 420px; cursor: grab; user-select: none }
 .graph-stage.panning { cursor: grabbing }
-.graph-stage .zoom-ctrl { position: absolute; right: 12px; bottom: 12px; z-index: 10; display: flex; gap: 4px; background: var(--kd-card); border: 1px solid var(--kd-line); border-radius: 8px; padding: 4px; box-shadow: 0 4px 12px rgba(0,0,0,.12) }
+.graph-stage .graph-zoom { right: 12px; bottom: 12px; z-index: 10; display: flex; align-items: center; gap: 2px; padding: 4px }
+.graph-stage .graph-zoom > i { width: 1px; height: 18px; background: var(--kd-line); margin: 0 5px }
+.graph-stage .graph-zoom .zoom { min-width: 44px; text-align: center; color: var(--sx-ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums }
 .thumbs { display: flex; gap: 6px; flex-wrap: wrap }
 /* A real medium: the picture fills the tile, and the tile is a button */
 .thumbs button.th { padding: 0; overflow: hidden; cursor: pointer }

@@ -5,7 +5,7 @@ import type { Data } from "../../data";
 import type { Selected } from "../../select";
 import type { Context, Sentence } from "../model";
 import { bornIn, counted, year } from "../model";
-import { GENERATION, regionSequence } from "../regions";
+import { regionSequence } from "../regions";
 
 export interface Hero {
   intro: Sentence[];
@@ -35,8 +35,12 @@ export function hero(d: Data, s: Selected, c: Context): Hero {
   const people = counted(ps.length, "person", "people", { view: "people" });
   if (!births.length) out.intro.push({ key: "{people}, none with a year of birth.", values: { people } });
   else {
-    const generations = counted(Math.max(1, Math.round((y1 - y0) / GENERATION)), "generation");
-    out.intro.push(living ? { key: "{people} in {generations}, {y0} until today.", values: { people, generations, y0: year(y0) } } : { key: "{people} in {generations}, {y0} to {y1}.", values: { people, generations, y0: year(y0), y1: year(y1) } });
+    const spanYears = Math.max(1, y1 - y0);
+    out.intro.push(
+      living
+        ? { key: "{people} spanning {years} years, {y0} until today.", values: { people, years: spanYears, y0: year(y0) } }
+        : { key: "{people} spanning {years} years, {y0} to {y1}.", values: { people, years: spanYears, y0: year(y0), y1: year(y1) } },
+    );
   }
   const path = regionSequence(ps, d).map((e) => e.region);
   if (path.length >= 2) out.intro.push({ key: "Homes one after the other: {path}.", values: { path: path.join(" → ") } });

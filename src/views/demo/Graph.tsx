@@ -9,11 +9,12 @@ import { CompareDialog } from "../../components/CompareDialog";
 import { data, THIS_YEAR } from "../../data";
 import {
   buildAncestors,
+  buildBloodConnectionGraph,
   buildDescendants,
   buildEgo,
   buildHourglass,
   buildPathGraph,
-  commonAncestors,
+  commonAncestorInfo,
   findPaths,
   lifeOverlap,
   relationLabel,
@@ -132,6 +133,7 @@ export function Graph() {
   const [markDead, setMarkDead] = useState(false);
   const [targetQ, setTargetQ] = useState("");
   const [targetOpen, setTargetOpen] = useState(false);
+  const [allPathsMode, setAllPathsMode] = useState(false);
   const [compareIds, setCompareIds] = useState<[string, string] | null>(null);
 
   // Zoom & pan state
@@ -142,15 +144,22 @@ export function Graph() {
 
   const targetPerson = s.graphTarget && PI[s.graphTarget] ? PI[s.graphTarget] : null;
 
-  const paths = useMemo(() => {
-    if (!root || s.graphMode !== "path" || !targetPerson) return [];
-    return findPaths(d, root.id, targetPerson.id, 4);
-  }, [d, root, s.graphMode, targetPerson]);
-
   const common = useMemo(() => {
     if (!root || s.graphMode !== "path" || !targetPerson) return [];
-    return commonAncestors(d, root.id, targetPerson.id).slice(0, 3);
+    return commonAncestorInfo(d, root.id, targetPerson.id, 10);
   }, [d, root, s.graphMode, targetPerson]);
+
+  const bloodGraph = useMemo(() => {
+    if (!root || s.graphMode !== "path" || !targetPerson) return null;
+    return buildBloodConnectionGraph(d, root.id, targetPerson.id, 10);
+  }, [d, root, s.graphMode, targetPerson]);
+
+  const paths = useMemo(() => {
+    if (!root || s.graphMode !== "path" || !targetPerson) return [];
+    // Compute general paths (including marriage links) when requested or when no blood lineage exists
+    if (!allPathsMode && bloodGraph) return [];
+    return findPaths(d, root.id, targetPerson.id, 4, 16);
+  }, [d, root, s.graphMode, targetPerson, allPathsMode, bloodGraph]);
 
   const layout: GraphLayout = useMemo(() => {
     if (!root) return { nodes: [], edges: [], width: 400, height: 200 };
@@ -158,8 +167,10 @@ export function Graph() {
     if (s.graphMode === "descendants") return buildDescendants(d, root.id, s.depth);
     if (s.graphMode === "hourglass") return buildHourglass(d, root.id, s.depth, s.graphDownDepth);
     if (s.graphMode === "ego") return buildEgo(d, root.id);
-    return targetPerson ? buildPathGraph(d, root.id, targetPerson.id, paths) : { nodes: [], edges: [], width: 400, height: 200 };
-  }, [d, root, s.graphMode, s.depth, s.graphDownDepth, targetPerson, paths]);
+    if (!targetPerson) return { nodes: [], edges: [], width: 400, height: 200 };
+    if (!allPathsMode && bloodGraph) return bloodGraph;
+    return buildPathGraph(d, root.id, targetPerson.id, paths);
+  }, [d, root, s.graphMode, s.depth, s.graphDownDepth, targetPerson, allPathsMode, bloodGraph, paths]);
 
   const fitView = () => {
     const el = stageRef.current;
@@ -352,24 +363,38 @@ export function Graph() {
             <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <span>
                 <b>{relationLabel(d, root.id, targetPerson.id)}</b>
-                {paths.length > 0 && (
+                {common.length > 0 && (
+                  <span className="unc">
+                    {" "}
+                    · {common.length > 1 ? t("Common ancestors") : t("Common ancestor")}:{" "}
+                    <b>
+                      {common.map((c) => nm(PI[c.id])).join(" & ")}
+                    </b>{" "}
+                    (
+                    {common[0].roleA === common[0].roleB
+                      ? t("{role} of both", { role: common[0].roleA })
+                      : t("{roleA} of {a}, {roleB} of {b}", { roleA: common[0].roleA, a: root.given || nm(root), roleB: common[0].roleB, b: targetPerson.given || nm(targetPerson) })}
+                    )
+                  </span>
+                )}
+                {allPathsMode && paths.length > 0 && (
                   <span className="unc">
                     {" "}
                     · {t("{n} steps", { n: paths[0].steps.length - 1 })}
                     {paths.length > 1 ? ` · ${t("{n} paths", { n: paths.length })}` : ""}
                   </span>
                 )}
-                {common.length > 0 && (
-                  <span className="unc">
-                    {" "}
-                    · {t("Common ancestor")}:{" "}
-                    {common
-                      .slice(0, 2)
-                      .map((c) => nm(PI[c.id]))
-                      .join(", ")}
-                  </span>
-                )}
               </span>
+              {bloodGraph && (
+                <span className="seg mini">
+                  <button className={!allPathsMode ? "on" : undefined} onClick={() => setAllPathsMode(false)}>
+                    {t("Blood lineage")}
+                  </button>
+                  <button className={allPathsMode ? "on" : undefined} onClick={() => setAllPathsMode(true)}>
+                    {t("All paths")}
+                  </button>
+                </span>
+              )}
               <button className="btn" onClick={() => setCompareIds([root.id, targetPerson.id])}>
                 <Columns2 size={14} /> {t("Compare both")}
               </button>
@@ -395,7 +420,7 @@ export function Graph() {
           });
         }}
         onMouseDown={(e) => {
-          if (e.button !== 0 || (e.target as HTMLElement).closest(".zoom-ctrl")) return;
+          if (e.button !== 0 || (e.target as HTMLElement).closest(".graph-zoom")) return;
           setPan({ sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y });
         }}
         onMouseMove={(e) => {
@@ -410,7 +435,7 @@ export function Graph() {
             <Search />
             <div>{t("Search for a second person above to trace how they are connected to {name}.", { name: nm(root) })}</div>
           </div>
-        ) : s.graphMode === "path" && !paths.length ? (
+        ) : s.graphMode === "path" && !layout.nodes.length ? (
           <div className="empty" style={{ height: "100%" }}>
             <Network />
             <div>{t("No connection found between {a} and {b} in this file.", { a: nm(root), b: nm(targetPerson!) })}</div>
@@ -509,13 +534,15 @@ export function Graph() {
           </svg>
         )}
 
-        <div className="zoom-ctrl">
-          <button className="ib" onClick={() => setCam((c) => ({ ...c, z: Math.min(2.2, c.z * 1.2) }))} title={t("Zoom in")}>
-            <Plus size={14} />
-          </button>
+        <div className="tfloat graph-zoom">
           <button className="ib" onClick={() => setCam((c) => ({ ...c, z: Math.max(0.2, c.z / 1.2) }))} title={t("Zoom out")}>
             <Minus size={14} />
           </button>
+          <span className="zoom">{Math.round(cam.z * 100)} %</span>
+          <button className="ib" onClick={() => setCam((c) => ({ ...c, z: Math.min(2.2, c.z * 1.2) }))} title={t("Zoom in")}>
+            <Plus size={14} />
+          </button>
+          <i />
           <button className="ib" onClick={fitView} title={t("Fit to view")}>
             <LocateFixed size={14} />
           </button>

@@ -31,12 +31,12 @@ const value = (p: unknown) => (p as Part).v;
 
 beforeEach(() => update({ sel: {}, hist: [] }));
 
-test("when: the decade with the most births, and each decade leads into the statistics", () => {
+test("when: honest time span and birth-date coverage, peak noted in say", () => {
   const c = ask(when, large);
-  expect(c.head.key).toBe("Most births in the {decade}s");
+  expect(c.head.key).toBe("Records {from}–{to}: {q} % with birth date");
   const peak = c.pic.decades.reduce((a, x) => (x.births > a.births ? x : a));
-  expect(value(c.head.values!.decade)).toBe(String(peak.d));
-  expect((c.head.values!.decade as Part).to).toEqual({ view: "stats", sel: { range: [peak.d, peak.d + 9] } });
+  expect(value(c.say[0].values!.decade)).toBe(String(peak.d));
+  expect((c.say[0].values!.decade as Part).to).toEqual({ view: "stats", sel: { range: [peak.d, peak.d + 9] } });
   expect(value(c.say[0].values!.births)).toBe(peak.births);
   // Every decade between the first and the last is there, also one without a birth
   expect(c.pic.decades.every((x, i, all) => i === 0 || x.d === all[i - 1].d + 10)).toBe(true);
@@ -46,7 +46,7 @@ test("when: the early tenth is named only where it is nearly empty", () => {
   // Two founding couples around 1700, hundreds of people later
   const c = ask(when, large);
   expect(c.say.map((s) => s.key)).toContain("Before {year} the file knows only {people}.");
-  expect(ask(when, small).say.map((s) => s.key)).toEqual(["{births} at the peak."]);
+  expect(ask(when, small).say.map((s) => s.key)).toEqual(["Most recorded births fall in the {decade}s ({births})."]);
 });
 
 test("when: without a dated birth there is a sentence that says so, and no picture", () => {
@@ -229,16 +229,16 @@ test("media: a file without media says so and is not hidden", () => {
 
 // ---- the head of the profile, and all of it together ----
 
-test("hero: people, generations and years; the regions only where there are two", () => {
+test("hero: people, years spanned; the regions only where there are two", () => {
   setData(large);
   const h = hero(large, selected({}), context);
   // The last of them died around 1930: nobody is taken for living
-  expect(h.intro.map((s) => s.key)).toEqual(["{people} in {generations}, {y0} to {y1}.", "Homes one after the other: {path}."]);
+  expect(h.intro.map((s) => s.key)).toEqual(["{people} spanning {years} years, {y0} to {y1}.", "Homes one after the other: {path}."]);
   expect(h.intro[1].values!.path).toBe("Altland → Neuland");
   expect([h.places, h.regions]).toEqual([4, 2]);
   setData(small);
   const few = hero(small, selected({}), context);
-  expect(few.intro.map((s) => s.key)).toEqual(["{people} in {generations}, {y0} to {y1}."]);
+  expect(few.intro.map((s) => s.key)).toEqual(["{people} spanning {years} years, {y0} to {y1}."]);
   expect(few.years).toEqual([1800, 1934]);
 });
 
@@ -252,15 +252,16 @@ test("a file with few people gives no sentence that needs a minimum", () => {
   });
   // What eleven people can carry: counts, the most frequent, and that the rest is too thin
   expect(said.sort()).toEqual([
-    "Most births in the {decade}s",
+    "Home person: {person}, the centre of the tree; none is chosen.",
     "Most frequent name: {name}",
     "Most frequent place: {place}",
+    "Most recorded births fall in the {decade}s ({births}).",
     "Nothing open",
-    "Home person: {person}, the centre of the tree; none is chosen.",
+    "Records {from}–{to}: {q} % with birth date",
     "The file names no media",
     "The gaps lie on the father's side.",
     "Too few dates for age at marriage",
-    "{births} at the peak.",
+    "{dead} dead ends across {n} generations.",
     "{events} name it.",
     "{p} % of generation {g} known",
     "{q} % of the people have date and place of birth.",
