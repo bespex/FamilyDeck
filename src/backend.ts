@@ -89,7 +89,10 @@ export interface Dataset {
     near?: string | null;
     why?: string | null;
     /** The room it lies in, by size: the id of the room's main place. */
-    rooms?: Partial<Record<RoomFine, string>> }[];
+    rooms?: Partial<Record<RoomFine, string>>;
+    /** Existence years `[from, to]` of written levels from `place-levels.tsv` (T73). */
+    levelYears?: Partial<Record<"region" | "land" | "state", [number | null, number | null]>>;
+  }[];
   /** Place texts that fit several places: they wait for the user in "Prüfen". */
   placeDoubts?: { place: string; candidates: string[] }[];
   /** The place texts as written, each its own place, with the curated place each belongs to. */
@@ -402,6 +405,8 @@ export interface ProjectValues {
   fromYear?: number;
   /** The window was offered once; it is not set again by itself. */
   windowAsked?: boolean;
+  /** Project place rule for standard form & historical belonging (T73, D31). */
+  placeRule?: unknown;
 }
 
 export function projectValues(): Promise<ProjectValues> {

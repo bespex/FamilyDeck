@@ -13,6 +13,7 @@ import { PlaceModeSwitch } from "../components/Selection";
 import { data, dataRev, fullData, timeWindow, type Data, type Place, type PlaceWhy } from "../data";
 import { fmt, t, yearText } from "../i18n";
 import { lonLat } from "../map/project";
+import { placeAnachronisms, type PlaceAnachronism } from "../placeRule";
 import {
   findingStatusOf,
   fixOptionsFor,
@@ -96,6 +97,7 @@ type Hit =
   | { kind: "approx"; id: string; title: string; sub: string; sev: "odd"; place: Place }
   | { kind: "why"; id: string; title: string; sub: string; sev: Severity; why: PlaceWhy; place: Place; people: number }
   | { kind: "unplaced"; id: string; title: string; sub: string; sev: "odd"; placeId: string; name: string; events: number }
+  | { kind: "anachronism"; id: string; title: string; sub: string; sev: "odd"; place: Place; anachronisms: PlaceAnachronism[] }
   | { kind: "before"; id: string; title: string; sub: string; sev: Severity; item: ReviewItem; personName: string; personLife: string }
   | { kind: "gap"; id: string; title: string; sub: string; sev: "odd"; count: number; total: number; filterKey?: "nobirth" | "noplace" }
   | { kind: "reimport"; id: string; title: string; sub: string; sev: "likely"; personId: string; score: number; variant: string; missing?: boolean };
@@ -246,6 +248,48 @@ function buildRules(d: Data, demo: boolean, filterIds: Set<string> | null, w: { 
           name: x.name,
           events: x.n,
         })),
+      });
+    }
+
+    // Temporal place findings (T73): units that did not yet exist at the time of dated events
+    const yearsByPlace = new Map<string, number[]>();
+    P.forEach((p) => {
+      if (filterIds && !filterIds.has(p.id)) return;
+      p.ev.forEach((e) => {
+        if (!e.pl || e.y == null) return;
+        let arr = yearsByPlace.get(e.pl);
+        if (!arr) yearsByPlace.set(e.pl, (arr = []));
+        arr.push(e.y);
+      });
+    });
+    const anachHits: Hit[] = [];
+    for (const pl of places) {
+      if (!touchesPlace(pl.id)) continue;
+      const ys = yearsByPlace.get(pl.id);
+      if (!ys?.length) continue;
+      const bad = placeAnachronisms(pl, ys);
+      if (!bad.length) continue;
+      const top = bad[0];
+      anachHits.push({
+        kind: "anachronism",
+        id: `anach:${pl.id}`,
+        title: pl.name,
+        sub: `${top.unit} (${top.from ?? "?"}–${top.to ?? ""}): ${t("{n} events", { n: top.count })} (${top.minEventYear}–${top.maxEventYear})`,
+        sev: "odd",
+        place: pl,
+        anachronisms: bad,
+      });
+    }
+    if (anachHits.length) {
+      anachHits.sort((a, b) => (b.kind === "anachronism" ? b.anachronisms[0].count : 0) - (a.kind === "anachronism" ? a.anachronisms[0].count : 0));
+      groups.push({
+        id: "place-anachronism",
+        area: "places",
+        title: t("Unit did not exist at the time"),
+        desc: t("The place text names an administrative unit (such as a modern state or district) that did not exist in the year of the event."),
+        sev: "odd",
+        softOnly: true,
+        hits: anachHits,
       });
     }
   }
@@ -1213,6 +1257,42 @@ function HitDetail({
               </div>
             </div>
           )}
+        </>
+      )}
+
+      {hit.kind === "anachronism" && (
+        <>
+          <div className="sec">
+            <h4 className="cap">{t("Affected data")}</h4>
+            <div className="kv">
+              <span>{t("Place")}</span>
+              <span>
+                <button className="lnk" onClick={() => openPlace(hit.place.id)}>
+                  {hit.place.full ?? hit.place.name}
+                </button>
+              </span>
+              {hit.anachronisms.map((a) => (
+                <span key={`${a.level}:${a.unit}`} className="kvp">
+                  <span>{a.unit}</span>
+                  <span>
+                    {a.from ?? "?"}–{a.to ?? ""} · {t("{n} events lie outside this span ({from}–{to})", { n: fmt(a.count), from: a.minEventYear, to: a.maxEventYear })}
+                  </span>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="sec">
+            <h4 className="cap">{t("What you can do")}</h4>
+            <div className="rev-do">
+              <button className="btn pri" onClick={() => update({ dialog: "place", sheetPlace: hit.place.id })}>
+                {t("All about this place …")}
+              </button>
+              <button className="btn" onClick={() => update({ view: "consolidate", consolidateTab: "places", consolidatePlace: hit.place.id })}>
+                {t("Edit in Consolidate")}
+              </button>
+            </div>
+          </div>
         </>
       )}
 

@@ -20,13 +20,15 @@ import {
   Undo2,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { reopenFinding, revertUserBatch, revertUserFix } from "../actions";
+import { reopenFinding, revertUserBatch, revertUserFix, savePlaceRule } from "../actions";
 import { exportPlan, exportWrite, listFixes, listReviewStates, pickSaveGedcom, reveal, type ExportPlan, type Fix, type ReviewState } from "../backend";
 import { fmt } from "../components/Frame";
+import { Dlg } from "../components/Overlays";
 import { PlaceModeSwitch } from "../components/Selection";
 import { data, dataRev, type Place } from "../data";
 import { t, tError } from "../i18n";
 import { lonLat } from "../map/project";
+import { formatPlace, type PlaceBelonging, type PlaceLanguage, type PlaceLevelKey, type PlacePrefixMode, type PlaceRule } from "../placeRule";
 import { paginate, REVIEW_PAGE_SIZE } from "../review";
 import { narrows, nm, openPerson, openPlace, selected } from "../select";
 import { toast, update, useApp, type ConsolidateTab } from "../store";
@@ -78,6 +80,7 @@ interface PlaceRow {
   inFile: string;
   spellings: number;
   preview: string;
+  modernFallback: boolean;
   sub: string;
   events: number;
   people: number;
@@ -90,7 +93,7 @@ interface PlaceRow {
 type PlaceFilter = "all" | "open" | "multi" | "fixed" | "texts";
 
 export function Consolidate() {
-  const { consolidateTab: tab, consolidatePlace, demo, rev: appRev, project, reviewScopeSel, sel } = useApp();
+  const { consolidateTab: tab, consolidatePlace, demo, rev: appRev, project, reviewScopeSel, sel, placeRule } = useApp();
   const d = data();
   const rev = dataRev();
   const filterIds = reviewScopeSel && narrows(sel) ? selected().ids : null;
@@ -123,12 +126,18 @@ export function Consolidate() {
 
   const placeRows = useMemo<PlaceRow[]>(() => {
     const evCount = new Map<string, number>();
+    const evYears = new Map<string, number[]>();
     const pplMap = new Map<string, Set<string>>();
     for (const p of d.P) {
       if (filterIds && !filterIds.has(p.id)) continue;
       for (const e of p.ev) {
         if (!e.pl) continue;
         evCount.set(e.pl, (evCount.get(e.pl) ?? 0) + 1);
+        if (e.y != null) {
+          let ys = evYears.get(e.pl);
+          if (!ys) evYears.set(e.pl, (ys = []));
+          ys.push(e.y);
+        }
         let set = pplMap.get(e.pl);
         if (!set) pplMap.set(e.pl, (set = new Set()));
         set.add(p.id);
@@ -146,6 +155,7 @@ export function Consolidate() {
       const at = lonLat(d.PLACES, pl.id);
       const spellings = pl.texts?.length ?? 1;
       const inFile = pl.texts?.[0] ?? pl.full ?? pl.name;
+      const formatted = formatPlace(pl, placeRule, evYears.get(pl.id) ?? []);
       const sub = [pl.levels?.region, pl.levels?.land ?? pl.levels?.country].filter(Boolean).join(", ");
       let certainty: PlaceRow["certainty"] = "sure";
       let certaintyLabel = "Sure";
@@ -168,7 +178,8 @@ export function Consolidate() {
         place: pl,
         inFile,
         spellings,
-        preview: pl.name,
+        preview: formatted.text,
+        modernFallback: formatted.modernFallback,
         sub,
         events,
         people,
@@ -181,7 +192,7 @@ export function Consolidate() {
     // Needs review first, then by event frequency
     const rank = { wrong: 0, unsure: 1, unplaced: 2, approx: 3, sure: 4 };
     return out.sort((a, b) => rank[a.certainty] - rank[b.certainty] || b.events - a.events || a.preview.localeCompare(b.preview));
-  }, [d, rev, filterIds, allFixes]);
+  }, [d, rev, filterIds, allFixes, placeRule]);
 
   const openPlaces = useMemo(() => placeRows.filter((r) => r.needsReview).length, [placeRows]);
   const activeDecisions = useMemo(() => allFixes.filter((f) => f.status !== "reverted").length + allStates.length, [allFixes, allStates]);
@@ -244,10 +255,12 @@ export function Consolidate() {
 }
 
 function PlacesPane({ rows, openPlaces }: { rows: PlaceRow[]; openPlaces: number }) {
+  const { placeRule } = useApp();
   const d = data();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<PlaceFilter>("all");
   const [page, setPage] = useState(0);
+  const [ruleOpen, setRuleOpen] = useState(false);
 
   const texts = d.placeTexts ?? [];
 
@@ -306,6 +319,10 @@ function PlacesPane({ rows, openPlaces }: { rows: PlaceRow[]; openPlaces: number
             </button>
           )}
         </span>
+        <button className="btn" style={{ marginLeft: "auto" }} onClick={() => setRuleOpen(true)}>
+          <SlidersHorizontal size={13} />
+          {t("Place rule …")}
+        </button>
       </div>
 
       <div className="cns-scroll">
@@ -379,8 +396,13 @@ function PlacesPane({ rows, openPlaces }: { rows: PlaceRow[]; openPlaces: number
                     <td>
                       <div className="cns-cell-main">
                         <b>{r.preview}</b>
+                        {r.modernFallback && (
+                          <span className="ps-tag" title={t("No historical unit covering all events is known offline; showing modern unit.")}>
+                            {t("today")}
+                          </span>
+                        )}
                       </div>
-                      {r.sub && <div className="cns-cell-sub">{r.sub}</div>}
+                      {r.sub && r.preview === r.place.name && <div className="cns-cell-sub">{r.sub}</div>}
                     </td>
                     <td className="num">
                       <div className="cns-cell-main">{t("{n} events", { n: fmt(r.events) })}</div>
@@ -431,7 +453,90 @@ function PlacesPane({ rows, openPlaces }: { rows: PlaceRow[]; openPlaces: number
         )}
         <span className="mute">{t("Click a row to open the place sheet")}</span>
       </div>
+      {ruleOpen && <PlaceRuleDialog rule={placeRule} onClose={() => setRuleOpen(false)} />}
     </div>
+  );
+}
+
+/** Dialog for configuring the project's place rule (T73, D31, docs/konsolidierung.md §4.3). */
+function PlaceRuleDialog({ rule, onClose }: { rule: PlaceRule; onClose: () => void }) {
+  const [draft, setDraft] = useState<PlaceRule>(rule);
+  const toggleLevel = (lv: PlaceLevelKey) => {
+    if (lv === "place") return;
+    const has = draft.levels.includes(lv);
+    const order: PlaceLevelKey[] = ["place", "region", "land", "state"];
+    const next = order.filter((x) => (x === lv ? !has : draft.levels.includes(x)));
+    setDraft({ ...draft, levels: next });
+  };
+  return (
+    <Dlg
+      title={t("Place rule of this project")}
+      onClose={onClose}
+      foot={
+        <>
+          <span className="info">{t("Where historical years are missing offline, units are honestly marked as “today”.")}</span>
+          <button className="btn" onClick={onClose}>
+            {t("Cancel")}
+          </button>
+          <button
+            className="btn pri"
+            onClick={() => {
+              void savePlaceRule(draft);
+              onClose();
+            }}
+          >
+            {t("Save rule")}
+          </button>
+        </>
+      }
+    >
+      <div className="fix-form">
+        <div className="fix-group">
+          <label>{t("Belonging")}</label>
+          <select className="field" value={draft.belonging} onChange={(e) => setDraft({ ...draft, belonging: e.target.value as PlaceBelonging })}>
+            <option value="historical">{t("At the time of the event where known (default)")}</option>
+            <option value="modern">{t("Today's units only")}</option>
+            <option value="both">{t("Historical and today's units")}</option>
+          </select>
+        </div>
+
+        <div className="fix-group">
+          <label>{t("Levels in the standard form")}</label>
+          <div className="rev-do">
+            {(["place", "region", "land", "state"] as PlaceLevelKey[]).map((lv) => (
+              <label key={lv} className="cns-chk">
+                <input type="checkbox" checked={draft.levels.includes(lv)} disabled={lv === "place"} onChange={() => toggleLevel(lv)} />
+                <span>{t(lv === "place" ? "Place" : lv === "region" ? "District" : lv === "land" ? "Province / Land" : "State")}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div className="fix-row2">
+          <div className="fix-group">
+            <label>{t("District prefix")}</label>
+            <select className="field" value={draft.prefix} onChange={(e) => setDraft({ ...draft, prefix: e.target.value as PlacePrefixMode })}>
+              <option value="keep">{t("Write out (Landkreis / Kreis)")}</option>
+              <option value="short">{t("Abbreviate (Lkr. / Kr.)")}</option>
+              <option value="drop">{t("Omit prefix")}</option>
+            </select>
+          </div>
+          <div className="fix-group">
+            <label>{t("Language of names")}</label>
+            <select className="field" value={draft.language} onChange={(e) => setDraft({ ...draft, language: e.target.value as PlaceLanguage })}>
+              <option value="de">{t("German")}</option>
+              <option value="local">{t("Local language")}</option>
+              <option value="period">{t("As at the time")}</option>
+            </select>
+          </div>
+        </div>
+
+        <label className="cns-chk">
+          <input type="checkbox" checked={draft.emptySlots} onChange={(e) => setDraft({ ...draft, emptySlots: e.target.checked })} />
+          <span>{t("Keep empty levels as empty comma slots")}</span>
+        </label>
+      </div>
+    </Dlg>
   );
 }
 

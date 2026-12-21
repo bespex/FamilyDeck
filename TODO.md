@@ -128,14 +128,7 @@
   - Siehe: docs/ungewoehnliche-daten.md Abschnitt 6
 
 ### Prüfen und Korrigieren
-<!-- Reihenfolge nach D56: P1–P4, P5a & T70 erledigt · offen: P5b/c (T73, T104) → P6 (T105) -->
-
-- [ ] T73 Konsolidieren: Ortsregel, Standardform und Zeitstrahl der Zugehörigkeit (P5b)
-  - Voraussetzung: T70 und T72.
-  - [ ] Ortsregel je Projekt (`usr_setting`): historische Zugehörigkeit wo bekannt (Vorgabe D31), Ebenenfolge, Sprache, Zusätze
-  - [ ] Standardform-Vorschau in der Ortstabelle und im Ortsblatt; fehlende historische Jahre ehrlich als „heutig“ kennzeichnen
-  - [ ] Zeitstrahl der Zugehörigkeit im Ortsblatt mit den Ereignissen der Datei + zeitliche Ortsbefunde für „Prüfen“
-  - Fertig, wenn: die Ortsregel eine nachvollziehbare Standardform je Ort liefert und der Zeitstrahl unpassende Einheiten (z. B. „Niedersachsen“ für 1850) sofort sichtbar macht.
+<!-- Reihenfolge nach D56: P1–P4, P5a–b & T70 erledigt · offen: P5c (T104) → P6 (T105) -->
 
 - [ ] T81 Räume korrigieren (R4)
   - Voraussetzung: T71 (gemeinsame Datenhaltung `usr_*` und Protokoll nach D56).

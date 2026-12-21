@@ -152,6 +152,10 @@ pub struct Place {
     pub why: Option<String>,
     /// The room it lies in, by size (tight, mid, wide): the id of the room's main place
     pub rooms: HashMap<String, String>,
+    /// Existence years `(from, to)` of each written administrative level (`region`, `land`, `state`)
+    /// from the shipped directory (`place-levels.tsv`), for standard form & anachronism checks (T73).
+    #[serde(skip_serializing_if = "HashMap::is_empty")]
+    pub level_years: HashMap<String, (Option<i32>, Option<i32>)>,
 }
 
 /// Year, quality, day and month, the words where they say more, and what a word in place of the
@@ -244,15 +248,26 @@ pub fn dataset(conn: &Connection) -> Result<Dataset> {
             near,
             why,
             rooms: HashMap::new(),
+            level_years: HashMap::new(),
         });
     }
     let dir = crate::places::Directory::shipped();
-    for p in &out.places {
+    for p in &mut out.places {
         for (word, level) in [("province", crate::places::Level::Land), ("country", crate::places::Level::State)] {
             if let Some(n) = p.levels.get(word)
                 && let Some(at) = dir.centre(n, level)
             {
                 out.centres.insert(format!("{word}:{n}"), at);
+            }
+        }
+        for (key, level) in [("region", crate::places::Level::Region), ("land", crate::places::Level::Land), ("state", crate::places::Level::State)] {
+            if let Some(name) = p.levels.get(key)
+                && let Some(&idx) = dir.lookup(name).iter().find(|&&e| dir.entries[e].levels.contains(&level) && !dir.entries[e].landscape)
+            {
+                let e = &dir.entries[idx];
+                if e.from.is_some() || e.to.is_some() {
+                    p.level_years.insert(key.to_owned(), (e.from, e.to));
+                }
             }
         }
     }

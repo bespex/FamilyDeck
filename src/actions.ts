@@ -5,12 +5,13 @@ import * as be from "./backend";
 import { t, tError, plural } from "./i18n";
 import { data, fromCore, setData, setPlaceMode, setRooms, setWindow, type RegionLevel } from "./data";
 import { fingerprintOf, REVIEW_RULE_VERSION, type ReviewItem } from "./review";
+import { DEFAULT_PLACE_RULE, parsePlaceRule, type PlaceRule } from "./placeRule";
 import { offer } from "./window";
 import type { Sel } from "./store";
 import { get, toast, update, type AppState, type View } from "./store";
 
 /** What belongs to one project and must not carry over into the next. */
-const FRESH: Partial<AppState> = { demo: false, people: false, cmpB: {}, sel: {}, hist: [], groups: [], notes: [], focus: null, start: null, overviewLayout: "compact", overviewAnchor: null, pq: "", reviewKind: null, reviewScopeSel: false, consolidateTab: "places", consolidatePlace: null, inspect: null, viewer: null, ctx: null, media: null };
+const FRESH: Partial<AppState> = { demo: false, people: false, cmpB: {}, sel: {}, hist: [], groups: [], notes: [], focus: null, start: null, overviewLayout: "compact", overviewAnchor: null, pq: "", reviewKind: null, reviewScopeSel: false, consolidateTab: "places", consolidatePlace: null, placeRule: DEFAULT_PLACE_RULE, inspect: null, viewer: null, ctx: null, media: null };
 
 /** The start page shows the error in place; with a project open nothing would, so it comes as a toast. */
 function failed(e: unknown) {
@@ -63,7 +64,8 @@ async function loadPeople(fresh = false): Promise<Partial<AppState>> {
     // The comparison starts against the region most people lived in
     // The person looked at last is open again, so the work goes on where it stopped
     const last = values.lastPerson && d.PI[values.lastPerson] ? values.lastPerson : null;
-    return { people: true, groups, windowAsk, ...(windowAsk && !fresh ? { dialog: "window" as const } : {}), ...(last ? { inspect: { type: "person" as const, id: last } } : {}), start: values.start ?? null, overviewLayout: values.overviewLayout === "profile" ? "profile" : "compact", cmpB: d.regions[0] ? { region: ["region", d.regions[0]] } : {} };
+    const placeRule = parsePlaceRule(values.placeRule);
+    return { people: true, groups, placeRule, windowAsk, ...(windowAsk && !fresh ? { dialog: "window" as const } : {}), ...(last ? { inspect: { type: "person" as const, id: last } } : {}), start: values.start ?? null, overviewLayout: values.overviewLayout === "profile" ? "profile" : "compact", cmpB: d.regions[0] ? { region: ["region", d.regions[0]] } : {} };
   } catch (e) {
     setData(null);
     toast(tError(String(e)));
@@ -188,6 +190,19 @@ export async function markFinding(item: ReviewItem, state: "cleared" | "deferred
   } catch (e) {
     toast(tError(String(e)));
   }
+}
+
+/** Saves the project's place rule (`usr_setting` via `set_project_value`, T73, D31). */
+export async function savePlaceRule(rule: PlaceRule) {
+  update({ placeRule: rule });
+  if (!get().demo) {
+    try {
+      await be.setProjectValue("placeRule", rule);
+    } catch (e) {
+      toast(tError(String(e)));
+    }
+  }
+  toast(t("Place rule saved"));
 }
 
 /** Reopens a previously cleared or deferred finding (`usr_review_state`, T114). */

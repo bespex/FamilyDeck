@@ -52,6 +52,8 @@ export interface Place {
   why?: PlaceWhy;
   /** The main place of the room it lies in, at the size asked now (docs/raeume.md). */
   room?: string;
+  /** Existence years `[from, to]` of written levels (`region`, `land`, `state`) from `place-levels.tsv` (T73). */
+  levelYears?: Partial<Record<"region" | "land" | "state", [number | null, number | null]>>;
 }
 
 export interface Ev {
@@ -499,6 +501,7 @@ export function fromCore(raw: Dataset, level: RegionLevel = get().regionLevel, m
       options: p.options ?? undefined,
       near: p.near ?? undefined,
       why: (p.why ?? undefined) as PlaceWhy | undefined,
+      levelYears: p.levelYears,
     };
   });
 

@@ -2,6 +2,7 @@
 // changes it with `update`. Small enough not to need a library.
 
 import type { PlaceMode, RegionLevel } from "./data";
+import { DEFAULT_PLACE_RULE, type PlaceRule } from "./placeRule";
 import type { RoomFine } from "./backend";
 import { useSyncExternalStore } from "react";
 import type { MediaList, ProjectInfo } from "./backend";
@@ -267,6 +268,8 @@ export interface AppState {
   consolidateTab: ConsolidateTab;
   /** Target place id when jumping from Review into Consolidate (cleared once handled). */
   consolidatePlace: string | null;
+  /** Project place rule for standard form & historical belonging (T73, D31). */
+  placeRule: PlaceRule;
   /** Search within the people list. */
   pq: string;
   sort: { k: string; d: 1 | -1 };
@@ -338,6 +341,7 @@ let state: AppState = {
   reviewScopeSel: false,
   consolidateTab: "places",
   consolidatePlace: null,
+  placeRule: DEFAULT_PLACE_RULE,
   pq: "",
   sort: { k: "by", d: 1 },
   cmpB: {},

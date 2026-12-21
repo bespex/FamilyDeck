@@ -9,6 +9,7 @@ import { openPlaceLink, placeInfo, type PlaceInfo, type PlaceLink, type PlaceSou
 import { data } from "../data";
 import { fmt, lang, t } from "../i18n";
 import { lonLat } from "../map/project";
+import { formatPlace } from "../placeRule";
 import { reviewItems } from "../review";
 import { addFilter, filter, mapServiceItems, nm } from "../select";
 import { toast, update, useApp } from "../store";
@@ -35,6 +36,82 @@ function Unit({ u }: { u: PlaceUnit }) {
   );
 }
 
+/** Compact timeline comparing the place's dated events against the existence spans of its units (T73). */
+function BelongingTimeline({
+  levels,
+  eventYears,
+}: {
+  levels: { level: string; written: string; unit: PlaceUnit | null; landscape: boolean; within: PlaceUnit[] }[];
+  eventYears: number[];
+}) {
+  const nowYear = new Date().getFullYear();
+  const rows: { label: string; from: number | null; to: number | null; mismatch: boolean }[] = [];
+  const seen = new Set<string>();
+  for (const l of levels) {
+    if (l.landscape) continue;
+    const u = l.unit;
+    if (u && (u.from != null || u.to != null)) {
+      const key = `${u.name}:${u.from}:${u.to}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        const mismatch = eventYears.some((y) => (u.from != null && y < u.from) || (u.to != null && y > u.to));
+        rows.push({ label: u.name, from: u.from, to: u.to, mismatch });
+      }
+    }
+    for (const w of l.within) {
+      if (w.from == null && w.to == null) continue;
+      const key = `${w.name}:${w.from}:${w.to}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        rows.push({ label: w.name, from: w.from, to: w.to, mismatch: false });
+      }
+    }
+  }
+  if (!rows.length || !eventYears.length) return null;
+
+  const allPoints = [...eventYears, ...rows.flatMap((r) => [r.from, r.to]).filter((x): x is number => x != null)];
+  const minY = Math.min(...allPoints, 1800);
+  const maxY = Math.max(...allPoints, nowYear);
+  const span = Math.max(10, maxY - minY);
+  const pct = (y: number) => Math.max(0, Math.min(100, ((y - minY) / span) * 100));
+
+  return (
+    <div className="ps-tl" aria-label={t("Timeline of belonging")}>
+      <div className="ps-tl-row">
+        <span className="ps-tl-lbl">{t("Events")}</span>
+        <div className="ps-tl-track">
+          {eventYears.map((y, i) => (
+            <i key={i} className="ps-tl-ev" style={{ left: `${pct(y)}%` }} title={String(y)} />
+          ))}
+        </div>
+      </div>
+      {rows.map((r, i) => {
+        const left = pct(r.from ?? minY);
+        const right = pct(r.to ?? maxY);
+        return (
+          <div key={i} className="ps-tl-row">
+            <span className={`ps-tl-lbl ${r.mismatch ? "warn" : ""}`} title={r.label}>
+              {r.label}
+            </span>
+            <div className="ps-tl-track">
+              <span
+                className={`ps-tl-bar ${r.mismatch ? "warn" : ""}`}
+                style={{ left: `${left}%`, width: `${Math.max(1.5, right - left)}%` }}
+                title={`${r.label}: ${r.from ?? "?"}–${r.to ?? ""}`}
+              />
+            </div>
+          </div>
+        );
+      })}
+      <div className="ps-tl-axis">
+        <span>{minY}</span>
+        <span>{Math.round((minY + maxY) / 2)}</span>
+        <span>{maxY}</span>
+      </div>
+    </div>
+  );
+}
+
 function SourceRows({ title, src, link }: { title: string; src: PlaceSource; link: PlaceLink }) {
   return (
     <>
@@ -55,7 +132,7 @@ function SourceRows({ title, src, link }: { title: string; src: PlaceSource; lin
 }
 
 export function PlaceSheet({ id }: { id: string }) {
-  const { demo } = useApp();
+  const { demo, placeRule } = useApp();
   const d = data(), pl = d.PLACES[id];
   const [info, setInfo] = useState<PlaceInfo | null | "wait">("wait");
   useEffect(() => {
@@ -80,6 +157,7 @@ export function PlaceSheet({ id }: { id: string }) {
   const first = here.filter((x) => x.e.y != null).sort((a, b) => a.e.y! - b.e.y!)[0];
   const texts: [string, number | null][] = known?.texts ?? (pl.texts ?? [pl.full ?? pl.name]).map((x) => [x, null]);
   const levels = known?.levels ?? Object.entries(pl.levels ?? (pl.region ? { region: pl.region } : {})).map(([level, written]) => ({ level, written: written as string, unit: null, landscape: false, within: [] }));
+  const stdForm = formatPlace(pl, placeRule, ys);
   const close = () => update({ dialog: null });
 
   // Direct place editing handles (T72, D56): candidate assignment, location choice, manual coordinates,
@@ -173,33 +251,63 @@ export function PlaceSheet({ id }: { id: string }) {
           </div>
         </div>
         <div className="sec">
-          <h4 className="cap">{t("What it belongs to")}</h4>
-          <p className="sec-note">{t("These are the units the file names, with the years they existed. What the place belonged to at the time of an event is planned (consolidation).")}</p>
-          {levels.length ? (
-            <div className="kv">
-              {levels.map((l) => (
-                <span key={l.level} className="kvp">
-                  <span>{t(l.landscape ? "Landscape" : (LEVELS[l.level] ?? l.level))}</span>
-                  <span>
-                    {l.unit ? <Unit u={l.unit} /> : l.written}
-                    {l.unit && l.unit.name !== l.written && <span className="unc"> · {t("written “{x}”", { x: l.written })}</span>}
-                    {l.within.length > 0 && (
-                      <span className="unc">
-                        {" "}
-                        · {t("lay in")}{" "}
-                        {l.within.map((w, i) => (
-                          <span key={i}>
-                            {i > 0 && ", "}
-                            <Unit u={w} />
-                          </span>
-                        ))}
-                      </span>
-                    )}{" "}
-                    {l.unit?.item && <Out service="wikipedia" out={l.unit.item} label="Wikipedia" />}
-                  </span>
+          <h4 className="cap">{t("Standard form (place rule)")}</h4>
+          <div className="kv">
+            <span>{t("Preview")}</span>
+            <span>
+              <b>{stdForm.text}</b>
+              {stdForm.modernFallback && (
+                <span className="ps-tag" title={t("No historical unit covering all events is known offline; showing modern unit.")}>
+                  {t("today")}
                 </span>
-              ))}
-            </div>
+              )}
+            </span>
+          </div>
+        </div>
+        <div className="sec">
+          <h4 className="cap">{t("What it belongs to")}</h4>
+          <p className="sec-note">{t("Units named by the file with their years of existence compared to the events at this place.")}</p>
+          {levels.length ? (
+            <>
+              <div className="kv">
+                {levels.map((l) => (
+                  <span key={l.level} className="kvp">
+                    <span>{t(l.landscape ? "Landscape" : (LEVELS[l.level] ?? l.level))}</span>
+                    <span>
+                      {l.unit ? <Unit u={l.unit} /> : l.written}
+                      {l.unit && l.unit.name !== l.written && <span className="unc"> · {t("written “{x}”", { x: l.written })}</span>}
+                      {l.within.length > 0 && (
+                        <span className="unc">
+                          {" "}
+                          · {t("lay in")}{" "}
+                          {l.within.map((w, i) => (
+                            <span key={i}>
+                              {i > 0 && ", "}
+                              <Unit u={w} />
+                            </span>
+                          ))}
+                        </span>
+                      )}{" "}
+                      {l.unit?.item && <Out service="wikipedia" out={l.unit.item} label="Wikipedia" />}
+                    </span>
+                  </span>
+                ))}
+              </div>
+              <BelongingTimeline levels={levels} eventYears={ys} />
+              {stdForm.anachronisms.length > 0 && (
+                <div className="ps-anach">
+                  {stdForm.anachronisms.map((a) => (
+                    <div key={`${a.level}:${a.unit}`} className="ps-anach-row">
+                      <TriangleAlert size={13} />
+                      <span>
+                        <b>{a.unit}</b> ({a.from ?? "?"}–{a.to ?? ""}):{" "}
+                        {t("{n} events lie outside this span ({from}–{to})", { n: fmt(a.count), from: a.minEventYear, to: a.maxEventYear })}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
           ) : (
             <span className="unc">{t("The file names nothing this place lies in.")}</span>
           )}
