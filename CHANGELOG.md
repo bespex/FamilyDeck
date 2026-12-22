@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.3 (2026-12-22)
+
+- **Windows-Installer in der Release:** `FamilyDeck_<Version>_x64-setup.exe` für Windows 10 und 11,
+  je Nutzer, ohne Administratorrechte, unsigniert (SmartScreen warnt beim ersten Start, D57). Die
+  Prüfsummen umfassen ihn mit; der Release-Text erklärt die Installation unter Windows.
+
 ## 0.5.0 (2026-12-20)
 
 - **Karte und Baum: kürzere Listen, deutlichere Farben.** Die Färbe-Tafel bietet nur noch an, was auf
