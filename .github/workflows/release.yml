@@ -1,12 +1,14 @@
 name: Release
 
 # Builds the .deb and the AppImage on Ubuntu 24.04 (glibc 2.39: current Ubuntu, Mint, Debian and
-# their relatives), as CodeDeck and FamilyDeck do. A tag v<version> publishes them as a release;
-# workflow_dispatch only builds (artifacts, no release). FamilyDeck has no updater yet: no signature,
-# no latest.json.
+# their relatives), as CodeDeck and FamilyDeck do, and the Windows installer (NSIS, per user,
+# unsigned: D57). A tag v<version> publishes them as a release; workflow_dispatch builds and
+# writes the release text, but publishes nothing (artifacts only). FamilyDeck has no updater yet:
+# no update signature, no latest.json.
 #
-# The job `windows` builds an unsigned installer and runs the tests on Windows. It is a check, not
-# yet a release: its installer is kept as an artifact and does not go into the release.
+# The jobs `build` (Linux) and `windows` build and test side by side; `release` gathers their packages.
+# A red Windows job never holds up Linux: the release then goes out without the installer (and the
+# run shows red, so it is noticed).
 on:
   push:
     tags: ["v*"]
@@ -79,25 +81,94 @@ jobs:
           dpkg-deb --root-owner-group -b "$work" "dist-release/${pkg}_${version}_amd64.deb"
           dpkg-deb -f "dist-release/${pkg}_${version}_amd64.deb" Package Version
           cp $bundle/appimage/*.AppImage "dist-release/${name}_${version}_amd64.AppImage"
-          cd dist-release
-          sha256sum *.deb *.AppImage > SHA256SUMS
-          ls -l
+          ls -l dist-release
 
       - uses: actions/upload-artifact@v7
         with:
           name: packages
           path: dist-release/*
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: npm ci
+
+      # The installer first: it is worth having as an artifact even while a test is still red on
+      # Windows (it then stays out of the release, see the job `release`)
+      - name: Build the installer (NSIS, unsigned)
+        run: npm run tauri -- build --bundles nsis
+
+      # A fixed name, like the Linux packages: FamilyDeck_<version>_x64-setup.exe
+      - name: Collect the installer
+        shell: bash
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          name=$(node -p "require('./src-tauri/tauri.conf.json').productName")
+          mkdir -p dist-release
+          cp target/release/bundle/nsis/*.exe "dist-release/${name}_${version}_x64-setup.exe"
+          ls -l dist-release
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: dist-release/*.exe
+          if-no-files-found: error
+
+      - name: Test
+        if: always()
+        # All of them: one red test must not hide the others
+        run: cargo test --workspace --locked --no-fail-fast
+
+      - name: Test the interface
+        if: always()
+        run: npx vitest run
+
+  release:
+    needs: [build, windows]
+    # Linux alone is enough for a release; Windows joins when its job (build and tests) is green
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist-release
+
+      - uses: actions/download-artifact@v8
+        if: ${{ needs.windows.result == 'success' }}
+        with:
+          name: windows-installer
+          path: dist-release
+
+      - name: Checksums
+        run: |
+          cd dist-release
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
 
       # The text of the release: release-notes/<version>.md (if there is one), then how to install;
       # the list of commits follows (generate_release_notes)
       - name: Release text
-        if: startsWith(github.ref, 'refs/tags/')
         run: |
           version=$(jq -r .version src-tauri/tauri.conf.json)
           {
             if [ -f "release-notes/$version.md" ]; then cat "release-notes/$version.md"; echo; fi
             cat <<'TEXT'
-          ## Install (Ubuntu 24.04+, Linux Mint 22+, Debian 13+)
+          ## Install on Linux (Ubuntu 24.04+, Linux Mint 22+, Debian 13+)
 
           With the be spex APT repository (setup on https://bespex.run/apt/), updates come with `apt`:
 
@@ -108,7 +179,27 @@ jobs:
           Or install the downloaded package with `sudo apt install ./familydeck_*_amd64.deb`, or run the
           AppImage directly (`chmod +x FamilyDeck_*_amd64.AppImage`).
           Then start **FamilyDeck** from the application menu or with `familydeck`.
-          Verify the downloads with `sha256sum -c SHA256SUMS`.
+          TEXT
+            if ls dist-release/*.exe >/dev/null 2>&1; then
+              cat <<'TEXT'
+
+          ## Install on Windows (10 and 11)
+
+          Download `FamilyDeck_*_x64-setup.exe` and run it. It installs for your user only, without
+          administrator rights; FamilyDeck then appears in the start menu.
+
+          The installer is not signed. On the first start Windows SmartScreen therefore shows
+          "Windows protected your PC": click **More info**, then **Run anyway**. FamilyDeck needs
+          Microsoft WebView2, which Windows 11 has; on Windows 10 the installer fetches it if it is
+          missing.
+          TEXT
+            fi
+            cat <<'TEXT'
+
+          ## Verify the downloads
+
+          Linux: `sha256sum -c SHA256SUMS --ignore-missing`. Windows (PowerShell):
+          `Get-FileHash FamilyDeck_*_x64-setup.exe` and compare with the line in `SHA256SUMS`.
           TEXT
           } > release-body.md
           cat release-body.md
@@ -135,40 +226,3 @@ jobs:
             exit 0
           fi
           gh workflow run publish.yml -R bespex/apt
-
-  windows:
-    runs-on: windows-latest
-    # Never holds up or fails the Linux release
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - uses: Swatinem/rust-cache@v2
-
-      - run: npm ci
-
-      # The installer first: it is worth having even while a test is still red on Windows
-      - name: Build the installer (NSIS, unsigned)
-        run: npm run tauri -- build --bundles nsis
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: windows-installer
-          path: target/release/bundle/nsis/*.exe
-          if-no-files-found: error
-
-      - name: Test
-        if: always()
-        # All of them: one red test must not hide the others
-        run: cargo test --workspace --locked --no-fail-fast
-
-      - name: Test the interface
-        if: always()
-        run: npx vitest run

@@ -7,10 +7,6 @@
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
 
-### Windows
-- [ ] T69 Windows-Installer signieren?
-  - Ohne Signatur warnt SmartScreen bei der Installation. Ein Zertifikat kostet Geld; für Testnutzer geht es ohne. Entscheidung vor T68.
-
 ### Große Datenmengen
 - [~] T103 Leistung bei sehr großen Dateien (Befund 13)
   - Beobachtet mit rund 200.000 Personen, 90.000 Familien, 79.000 Ortsnamen: Karte & Zeit gut benutzbar;
@@ -104,8 +100,7 @@
   - [ ] Kacheln und Kartenlinks in der App ansehen (aus T46)
 - [ ] T68 Windows-Installer veröffentlichen
   - Warum: Die meisten Genealogie-Nutzer arbeiten unter Windows.
-  - Fertig, wenn: ein Tag legt den Installer mit Prüfsumme in die Release; die Release-Seite nennt die Installation unter Windows.
-  - Siehe: T69 (Signatur)
+  - Fertig, wenn: ein Tag legt den Installer mit Prüfsumme in die Release; die Release-Seite nennt die Installation unter Windows, mit dem Klick durch die SmartScreen-Warnung (unsigniert, D57).
 
 ### Große Datenmengen
 - [~] T53 Baum-Leinwand: Messung in der App mit den Beispieldateien

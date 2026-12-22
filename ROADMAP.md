@@ -118,7 +118,7 @@ Status: in Arbeit
 
 Ziel: FamilyDeck lässt sich unter Windows installieren und läuft dort wie unter Linux.
 
-Voraussetzung: T67 braucht einen Rechner mit Windows; T68 die Entscheidung zur Signatur (T69)
+Voraussetzung: T67 braucht einen Rechner mit Windows; zur Signatur: vorerst keine (D57)
 
 - [x] T65 Ordner für Einstellungen, Zustand, Cache und Daten unter Windows
 - [x] T66 Windows-Build in GitHub Actions: Installer und Tests

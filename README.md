@@ -9,7 +9,11 @@ unverändert, FamilyDeck liest sie nur.
 
 Unter [Releases](https://github.com/bespex/FamilyDeck/releases) liegen ein Debian-Paket (`.deb`, für Debian,
 Ubuntu und Mint) und ein AppImage. Das AppImage läuft ohne Installation auf den meisten Linux-Systemen:
-herunterladen, ausführbar machen, starten. Windows folgt.
+herunterladen, ausführbar machen, starten.
+
+Für Windows 10 und 11 liegt dort `FamilyDeck_<Version>_x64-setup.exe`. Der Installer braucht keine
+Administratorrechte. Er ist nicht signiert, deshalb warnt Windows beim ersten Start („Der Computer wurde
+durch Windows geschützt“): „Weitere Informationen“, dann „Trotzdem ausführen“.
 
 Aus dem Quelltext (Rust, Node.js mit npm, die Tauri-Abhängigkeiten für Linux mit WebKitGTK 4.1):
 

@@ -16,8 +16,8 @@ Stand 2026-12-11. Entwurf; Stack und Datenmodell werden in E1 und E2 bestätigt.
 | Tabellen | TanStack Table und Virtual | zehntausende Zeilen |
 
 **Windows:** Tauri nutzt dort WebView2 (in Windows 10/11 vorhanden). Gebaut wird über GitHub Actions.
-Zu beachten: Pfade nie selbst zusammensetzen, Dateizuordnung für `.familydeck`, Installer (NSIS/MSI), ohne
-Code-Signatur warnt SmartScreen. **macOS** ließe sich bauen, wird aber nicht geprüft und nicht
+Zu beachten: Pfade nie selbst zusammensetzen, Dateizuordnung für `.familydeck`, Installer NSIS je
+Nutzer, unsigniert (D57: SmartScreen warnt beim ersten Start), mit Prüfsumme in jeder Release. **macOS** ließe sich bauen, wird aber nicht geprüft und nicht
 ausgeliefert. **iPad** läuft damit nicht; denkbar wäre später ein Web-Betrachter für exportierte Projekte
 (Idee in `TODO.md`).
 
