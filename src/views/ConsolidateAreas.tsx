@@ -42,6 +42,7 @@ export function NamesPane({ filterIds }: { filterIds: Set<string> | null }) {
     };
   }, [s.project?.dir]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `rev` counts every change of the data
   const people = useMemo(() => (filterIds ? d.P.filter((p) => filterIds.has(p.id)) : d.P), [d, rev, filterIds]);
   const groups = useMemo(() => surnameGroups(people, leads), [people, leads]);
 
@@ -296,6 +297,7 @@ export function DatesPane({ filterIds }: { filterIds: Set<string> | null }) {
     return reviewItems()
       .filter((it) => DATE_RULES.has(it.ruleId) && !it.softOnly && (!filterIds || filterIds.has(it.p)))
       .filter((it) => sev === "all" || it.sev === sev);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `rev` counts every change of the data
   }, [rev, filterIds, sev]);
 
   const filtered = useMemo(() => {
@@ -434,6 +436,7 @@ export function DuplicatesPane({ filterIds }: { filterIds: Set<string> | null })
   const candidates = useMemo(() => {
     const all = findDuplicates(d);
     return filterIds ? all.filter((c) => filterIds.has(c.a) || filterIds.has(c.b)) : all;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `rev` counts every change of the data
   }, [d, rev, filterIds]);
 
   const filtered = useMemo(() => {

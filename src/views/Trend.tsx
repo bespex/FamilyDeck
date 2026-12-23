@@ -37,6 +37,7 @@ export function Trend() {
   const sel = selected();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const tr = useMemo(() => trend(data(), sel.people), [sel, rev, s.regionLevel]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const marrOff = useMemo(() => marriagesOff(data(), sel.ids), [tr]);
   const decs = tr.decades;
   useAnchor();

@@ -133,13 +133,15 @@ export function TakeInDlg() {
     <Dlg
       title={t("Take media into the project")}
       wide
+      // Once files are on their way the dialog stays until they have arrived
+      onClose={() => busy || update({ dialog: null })}
       foot={
         <>
           <label className="chk" style={{ marginRight: "auto" }}>
             <input type="checkbox" checked={copy} onChange={(e) => setCopy(e.target.checked)} />
             {t("Copy instead of move")}
           </label>
-          <button className="btn" onClick={() => update({ dialog: null })}>
+          <button className="btn" disabled={busy} onClick={() => update({ dialog: null })}>
             {t("Cancel")}
           </button>
           <button

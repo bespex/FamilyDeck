@@ -166,6 +166,7 @@ export function Consolidate() {
     // Needs review first, then by event frequency
     const rank = { wrong: 0, unsure: 1, unplaced: 2, approx: 3, sure: 4 };
     return out.sort((a, b) => rank[a.certainty] - rank[b.certainty] || b.events - a.events || a.preview.localeCompare(b.preview));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `rev` counts every change of the data
   }, [d, rev, filterIds, allFixes, placeRule]);
 
   const openPlaces = useMemo(() => placeRows.filter((r) => r.needsReview).length, [placeRows]);
@@ -267,6 +268,7 @@ function PlacesPane({ rows, openPlaces }: { rows: PlaceRow[]; openPlaces: number
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [batchOpen, setBatchOpen] = useState(false);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const texts = d.placeTexts ?? [];
 
   const filtered = useMemo(() => {

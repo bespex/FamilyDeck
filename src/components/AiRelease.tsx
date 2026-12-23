@@ -79,6 +79,7 @@ export function ReleaseDlg({ ai, onClose }: { ai: AiInfo; onClose: () => void })
     const life = livesOf(d);
     const of = (s: Life["state"]) => d.P.filter((p) => life.get(p.id)?.state === s);
     return { life, example: exampleOf(d, life), unsure: of("unclear"), dead: of("dead").length };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `rev` counts every change of the data
   }, [d, rev]);
   const rest = d.P.length - dead;
   const done = async (r: Release | null) => {

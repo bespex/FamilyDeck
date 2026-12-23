@@ -50,6 +50,7 @@ function All() {
   const asker = useAsk();
   const living = !!ai && aiRelease?.destination === ai.destination && aiRelease.living;
   const chosen = template === "filter" ? null : who && d.PI[who] ? who : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `rev` counts every change of the data
   const picked = useMemo(() => (template === "filter" ? selected().people.map((p) => p.id) : chosen ? peopleFor(template, chosen, d) : []), [template, chosen, d, sel, rev]);
   const wish = own ?? t(WISH[template], { name: chosen ? nm(d.PI[chosen]) : "…" });
   const out = picked.filter((id) => !living && !surelyDead(life, id)), held = !!chosen && out.includes(chosen);

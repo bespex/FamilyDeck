@@ -62,6 +62,7 @@ export function RulesPane({ rules, rows }: { rules: ProjectRule[]; rows: PlaceRo
     return { proven, uncertain };
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const draftMatch = useMemo(() => matchRows(pattern, replacement), [pattern, replacement, rows]);
 
   const create = async () => {
@@ -79,6 +80,7 @@ export function RulesPane({ rules, rows }: { rules: ProjectRule[]; rows: PlaceRo
     }
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const activePreview = useMemo(() => (previewRule ? matchRows(previewRule.pattern, previewRule.replacement) : null), [previewRule, rows]);
 
   return (
@@ -291,6 +293,7 @@ export function LogPane({ fixes, states }: { fixes: Fix[]; states: ReviewState[]
       }
       return true;
     });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entries, filter, query, d]);
 
   const formatTime = (sec: number) => (sec ? new Date(sec * 1000).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) : "—");

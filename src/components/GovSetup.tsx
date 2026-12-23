@@ -20,6 +20,7 @@ export function GovSetup({ onChange }: { onChange?: (installed: boolean) => void
     setInfoState(i);
     onChange?.(!!i);
   };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => void govInfo().then(setInfo, () => setInfo(null)), []);
   const choose = async () => {
     setError(null);

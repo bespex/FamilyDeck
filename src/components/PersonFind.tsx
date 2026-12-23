@@ -12,7 +12,6 @@ export function PersonFind({ onPick, box }: { onPick: (p: number) => void; box: 
   const [find, setFind] = useState("");
   const [at0, setAt] = useState(0);
   const [open, setOpen] = useState(false);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const found = useMemo(() => {
     // Every word must be found in the name or the years: "anna 1871" finds the right Anna
     const words = find.toLowerCase().split(/\s+/).filter(Boolean);
@@ -23,6 +22,7 @@ export function PersonFind({ onPick, box }: { onPick: (p: number) => void; box: 
       if (words.every((w) => hay.includes(w))) out.push(p);
     }
     return out;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [find, rev]);
   const at = Math.min(at0, Math.max(0, found.length - 1));
   const pick = (p: number) => (onPick(p), setOpen(false), box.current?.blur());

@@ -78,10 +78,10 @@ export function Tree() {
   const model = useMemo<TreeModel>(() => treeModel(d, rev, start, s.treeTwice), [rev, start, s.treeTwice]);
   // Somebody may stand in the tree twice: what is known per person is spread over the places
   const perPlace = <T,>(of: ArrayLike<T>): T[] => Array.from(model.who, (p) => of[p]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const text = useMemo((): TreeText => {
     const x = textOf(d);
     return { name: perPlace(x.name), life: perPlace(x.life), more: perPlace(x.more), stats: perPlace(x.stats) };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rev, model]);
   // Family trees in colour are a look at the whole, not a view to work in: while it is on, the
   // people carry one colour, or two meanings of colour would lie on each other. What they were
@@ -93,11 +93,11 @@ export function Tree() {
   // The family trees the tree falls into: each named after the surname most of its people carry
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const partTitle = useMemo(() => partNames(d, model, t("Family tree")).map((x, k) => (x ? `${x} · ${fmt(model.parts.size[k])}` : "")), [rev, model]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const hits = useMemo(() => {
     const c = live && criterion(live.id);
     if (!within && !c) return null;
     return Uint8Array.from(model.who, (p) => ((!within || within[p]) && (!c || holds(c, live!, d, p)) ? 1 : 0));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rev, within, live, model]);
   const hitCount = useMemo(() => (hits ? hits.subarray(0, model.people).reduce((n, x) => n + x, 0) : 0), [hits, model]);
   /** The place last clicked or walked to: of somebody with two places, that one is the chosen one. */
@@ -154,7 +154,6 @@ export function Tree() {
   // Whose lines stand out: those of a relation that is shown (ancestors, a way between two), else
   // the kin of the chosen person as far as asked for
   const chosenId = s.inspect?.type === "person" ? s.inspect.id : null;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const trace = useMemo(() => {
     const c = shown.crit;
     let on: (p: number) => boolean;
@@ -166,6 +165,7 @@ export function Tree() {
       on = (p) => near.has(d.P[p].id);
     } else return null;
     return Uint8Array.from(model.who, (p) => (on(p) ? 1 : 0));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rev, shown, chosenId, s.treeKin, model, index]);
   // While something is narrowed, the strip says how many of each family tree are among the hits
   const stripTitle = useMemo(() => {

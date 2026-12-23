@@ -131,10 +131,14 @@ testdata/              nur erfundene GEDCOM-Dateien und Medien
   und „Im Ordner zeigen“ prüfen dieselbe Grenze. PDF zeigt pdf.js, weil WebKitGTK keinen eigenen
   PDF-Betrachter hat. HTML wird als Text gelesen und in einem `iframe` ohne Skripte gezeigt (`sandbox`,
   `srcdoc`), mit einer eigenen Inhaltsrichtlinie: Bilder und Stile nur aus dem Projekt, nichts aus dem Netz.
-- **Prüfen:** `cargo test --workspace` (Rundreise-Test braucht `gramps`, sonst übersprungen), `cargo clippy --workspace --all-targets`, `npx tsc --noEmit`, `npm test`
+- **Prüfen:** `cargo test --workspace` (Rundreise-Test braucht `gramps`, sonst übersprungen), `cargo clippy --workspace --all-targets`, `npx tsc --noEmit`, `npm run lint`, `npm test`
   (Vitest; rechnet auf den erfundenen Familien in `src/testdata/families.ts`: `tiny` unter jeder Mindestzahl
   der Übersicht, `grown` darüber). `cargo run -p familydeck-core --example dataset -- <datei.ged> <aus.json>`
   schreibt den Datensatz der Ansichten in eine Datei (für echte Dateien nach `.scratch/`, nie ins Terminal).
+  `npm run views` geht im Browser (Chromium oder Chrome) in zwei Breiten durch alle Ansichten der Demo und
+  scheitert bei Fehlern in der Konsole, fehlenden Übersetzungen, abgeschnittenen Knöpfen und Bedienelementen
+  ohne Namen; `npm run views -- <ordner>` legt Bilder ab. Der Linter (`eslint.config.js`) hat wenige Regeln,
+  alle gegen Fehler, keine zum Stil. `.github/workflows/check.yml` prüft das bei jedem Push (ohne Clippy).
   Die Oberfläche ohne App: `npx vite`, dann `http://localhost:1460/?demo` (Demo-Projekt).
   `cargo run -p familydeck-core --example survey -- <datei.ged>` gibt für echte Dateien nur Zahlen und Tags
   aus: Kodierung, Arten von Datensätzen, Abweichungen je Art, Datumsformen (Ziffern und Wörter

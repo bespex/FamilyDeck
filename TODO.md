@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T146, I26. -->
+<!-- Nächste Kennungen: T146, I27. -->
 <!-- Cluster: Windows (E9), Große Datenmengen (E13), Unplausible Daten (E14), Prüfen und Korrigieren
      (E10, E15), Erprobung mit Nutzern (E16), Familienbuch (E17), KI (E18–E23), Weitere. -->
 
@@ -295,6 +295,10 @@
   - Hat ein Projekt keine Orte (oder keine mit Lage), zeigt die Navigation „Karte & Zeit“ ausgegraut mit
     Begründung im Tooltip, statt eine leere Karte zu öffnen. Ausgegraut statt versteckt, damit sichtbar
     bleibt, was die App kann; dasselbe Muster für andere Ansichten ohne Daten (Medien, Baum ab T98).
+
+- I26 Ansichten nur bei dem neu zeichnen, was sie zeigen
+  - `useApp()` zeichnet jede Ansicht bei jeder Änderung im Store neu. In der Demo kostet das höchstens
+    etwa 13 ms und stört nicht; bei großen Projekten messen und dann auf `useAppSelect` umstellen (mit T103).
 
 ### Prüfen und Korrigieren
 - I22 Personen und Bäume von Hand bearbeiten

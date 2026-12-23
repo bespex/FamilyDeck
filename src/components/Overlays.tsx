@@ -305,6 +305,7 @@ function Palette() {
     // The last line hands the words on; they go out only from the window it opens (T135)
     if (s.ai && s.people && query.length >= 3) found.push({ kind: t("AI"), label: t("Filter in your own words"), sub: q.trim(), ai: true, run: () => openAi(q.trim(), "filter") }, { kind: t("AI"), label: t("Ask about the family tree"), sub: q.trim(), ai: true, run: () => openAi(q.trim(), "ask") });
     return found;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, s.project, s.media, s.people, s.ai]);
   const cur = Math.min(sel, Math.max(0, items.length - 1));
   return (

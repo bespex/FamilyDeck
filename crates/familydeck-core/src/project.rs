@@ -32,6 +32,7 @@ pub struct Meta {
     pub created: u64,
 }
 
+#[derive(Clone)]
 pub struct Project {
     pub dir: PathBuf,
     pub meta: Meta,

@@ -173,7 +173,33 @@ fn create_project(app: State<'_, App>, file: PathBuf, dir: PathBuf) -> Result<Pr
     load(&app, p)
 }
 
-fn load(app: &App, mut p: Project) -> Result<ProjectInfo, String> {
+fn load(app: &App, p: Project) -> Result<ProjectInfo, String> {
+    let loaded = read(app, p)?;
+    let info = info(&loaded);
+    *app.open.lock().unwrap_or_else(|e| e.into_inner()) = Some(loaded);
+    Ok(info)
+}
+
+/// Reads the project anew that is open already. It stays open meanwhile, so the views go on; if the
+/// user opened another one in the time this took, that one stays.
+fn load_again(app: &App, p: Project) -> Result<ProjectInfo, String> {
+    let loaded = read(app, p)?;
+    let info = info(&loaded);
+    let mut open = app.open.lock().unwrap_or_else(|e| e.into_inner());
+    if open.as_ref().is_none_or(|l| l.project.dir != loaded.project.dir) {
+        return Err("Another project is open".into());
+    }
+    *open = Some(loaded);
+    Ok(info)
+}
+
+/// The open project, to work with while the lock is free.
+fn open_now(app: &App) -> Result<Project, String> {
+    let open = app.open.lock().unwrap_or_else(|e| e.into_inner());
+    open.as_ref().map(|l| l.project.clone()).ok_or_else(|| "No project open".into())
+}
+
+fn read(app: &App, mut p: Project) -> Result<Loaded, String> {
     let scan = p.scan().map_err(err)?;
     // The user's media folders and path replacements; without a database there are none
     p.roots = db::open(&p.dir).and_then(|c| query::media_roots(&c)).unwrap_or_default();
@@ -184,10 +210,7 @@ fn load(app: &App, mut p: Project) -> Result<ProjectInfo, String> {
     remember(app, &p);
     let changed = p.changed();
     let generation = app.generation.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-    let loaded = Loaded { project: p, scan, items, summary, import, changed, generation };
-    let info = info(&loaded);
-    *app.open.lock().unwrap_or_else(|e| e.into_inner()) = Some(loaded);
-    Ok(info)
+    Ok(Loaded { project: p, scan, items, summary, import, changed, generation })
 }
 
 /// Most recent first, at most ten.
@@ -340,12 +363,12 @@ fn revert_fix(app: State<'_, App>, id: String) -> Result<bool, String> {
     fixes::revert_fix(&database(&app)?, &id).map_err(err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn apply_fix_batch(app: State<'_, App>, items: Vec<fixes::FixInput>) -> Result<fixes::BatchResult, String> {
     fixes::apply_fix_batch(&database(&app)?, &items).map_err(err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn revert_fix_batch(app: State<'_, App>, batch_id: String) -> Result<usize, String> {
     fixes::revert_batch(&database(&app)?, &batch_id).map_err(err)
 }
@@ -494,11 +517,10 @@ fn media_roots(app: State<'_, App>) -> Result<Vec<media::Root>, String> {
 
 /// Reads the open project again, so the media are looked for with the folders as they are now.
 fn reload(app: &State<'_, App>) -> Result<ProjectInfo, String> {
-    let taken = app.open.lock().unwrap_or_else(|e| e.into_inner()).take().ok_or("No project open")?;
-    load(app, taken.project)
+    load_again(app, open_now(app)?)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn add_media_root(app: State<'_, App>, kind: media::RootKind, from: Option<String>, to: PathBuf) -> Result<ProjectInfo, String> {
     if !to.is_dir() {
         return Err("Not a folder".into());
@@ -507,13 +529,13 @@ fn add_media_root(app: State<'_, App>, kind: media::RootKind, from: Option<Strin
     reload(&app)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn delete_media_root(app: State<'_, App>, id: i64) -> Result<ProjectInfo, String> {
     query::delete_media_root(&database(&app)?, id).map_err(err)?;
     reload(&app)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn media_list(app: State<'_, App>) -> Result<MediaList, String> {
     let open = app.open.lock().unwrap_or_else(|e| e.into_inner());
     let l = open.as_ref().ok_or("No project open")?;
@@ -542,13 +564,12 @@ fn media_list(app: State<'_, App>) -> Result<MediaList, String> {
 }
 
 /// Moves or copies outside media into the project after the user confirmed (D9).
-#[tauri::command]
+#[tauri::command(async)]
 fn take_in_media(app: State<'_, App>, ids: Vec<usize>, mode: media::Mode) -> Result<Vec<media::Outcome>, String> {
-    let taken = app.open.lock().unwrap_or_else(|e| e.into_inner()).take().ok_or("No project open")?;
-    let mut p = taken.project;
+    let mut p = open_now(&app)?;
     let out = p.take_in(&ids, mode).map_err(err);
     // Read the project again either way, so the window sees what is on disk now
-    load(&app, p)?;
+    load_again(&app, p)?;
     out
 }
 

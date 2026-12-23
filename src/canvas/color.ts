@@ -60,6 +60,5 @@ function readRoles(): Roles {
 /** The roles of the theme as numbers, read anew when the appearance changes. */
 export function useRoles(): Roles {
   const appearance = useAppearance();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the roles change with the theme
   return useMemo(readRoles, [appearance]);
 }

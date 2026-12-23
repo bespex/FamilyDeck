@@ -43,7 +43,6 @@ export function MiniMap({ md, mark, frameOf, maxN, onOpen, title }: { md: MapDat
       r.destroy();
       R.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     const r = R.current!;
@@ -56,9 +55,9 @@ export function MiniMap({ md, mark, frameOf, maxN, onOpen, title }: { md: MapDat
     if (maxN) r.max = maxN;
     r.path = mark ?? null;
     r.requestRender();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [md, mark, maxN]);
   // The frame follows the places it is fitted to, not each change of the data drawn
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(fit, [frameOf ?? md, mark]);
   return <canvas ref={cv} className="minimap go" onClick={onOpen} title={title} />;
 }

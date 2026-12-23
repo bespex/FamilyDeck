@@ -31,7 +31,6 @@ export function AiFinding({ id }: { id: string }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const item = useMemo(() => reviewItems().find((x) => x.findingKey === id), [id, rev]);
   const d = data();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const c = useMemo(() => (item ? caseOf(item, d, livesOf(fullData()), aiRelease?.destination === ai?.destination && !!aiRelease?.living) : null), [item, d, aiRelease, ai]);
   if (!id) return <p className="unc">{t("The AI cannot explain this kind of finding yet.")}</p>;
   if (!item || !c) return <p className="unc">{t("This finding is gone: it was corrected, or the data changed.")}</p>;

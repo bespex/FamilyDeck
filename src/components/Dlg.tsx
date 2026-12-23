@@ -10,6 +10,7 @@ import { update } from "../store";
 const open: object[] = [];
 
 export function Dlg({ title, tabs, wide, className, head, children, foot, onClose, over }: { title: string; /** Stand in the place of the title, which is then only read out. */ tabs?: ReactNode; wide?: boolean; className?: string; head?: ReactNode; children: ReactNode; foot?: ReactNode; onClose?: () => void; /** Opened from another dialog, which stays behind it. */ over?: boolean }) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const close = onClose ?? (() => update({ dialog: null, ask: null }));
   const me = useRef({});
   useEffect(() => {

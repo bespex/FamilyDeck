@@ -1,15 +1,14 @@
 // Asking the AI from a view (T138): one request at a time, held back until the release is there and
 // until whoever in it may be alive was named; waiting, cancelling and errors look the same everywhere.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Cloud, LoaderCircle, Monitor } from "lucide-react";
-import { aiStop, type AiError } from "../backend";
 import { ReleaseDlg, RequestNote } from "../components/AiRelease";
 import { t } from "../i18n";
 import { useApp } from "../store";
-import { aiErrorText } from "./access";
-import type { Draft, Verdict } from "./release";
-import { Held, prepare, send, type Prepared } from "./send";
+import type { Draft } from "./release";
+import { prepare, send, type Prepared } from "./send";
+import { useRequest } from "./useRequest";
 
 interface Wish {
   /** Where the state shows: beside what was asked for. */
@@ -31,43 +30,26 @@ export interface Asker {
 export function useAsk(): Asker {
   const { ai } = useApp();
   const [wish, setWish] = useState<Wish | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [held, setHeld] = useState<{ p: Prepared; verdict: Verdict } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { busy, held, error, hold, reset, run } = useRequest();
+  /** What was asked last, to send it once it may go. */
+  const [p, setP] = useState<Prepared | null>(null);
   const [release, setRelease] = useState(false);
-  const turn = useRef(0), running = useRef(false);
-  const end = () => {
-    turn.current++;
-    if (running.current) void aiStop();
-    running.current = false;
-  };
-  useEffect(() => end, []);
   const clear = () => {
-    end();
-    setBusy(false), setHeld(null), setError(null), setWish(null);
+    reset();
+    setWish(null);
   };
-  const go = async (w: Wish, p: Prepared, seen: string[]) => {
-    const mine = ++turn.current;
-    running.current = true;
-    setBusy(true), setHeld(null), setError(null);
-    try {
+  const go = (w: Wish, p: Prepared, seen: string[]) =>
+    run(async (live) => {
       const answer = await send<never>(p, seen);
-      if (mine !== turn.current) return;
+      if (!live()) return;
       setWish(null);
       w.then(answer);
-    } catch (e) {
-      if (mine !== turn.current) return;
-      if (e instanceof Held) setHeld({ p, verdict: e.verdict });
-      else setError(aiErrorText(e && typeof e === "object" && "code" in e ? (e as AiError) : { code: "offline", message: String(e) }));
-    }
-    running.current = false;
-    setBusy(false);
-  };
+    });
   const start = (w: Wish) => {
-    end();
-    setBusy(false), setError(null), setWish(w);
+    reset();
     const p = prepare(w.make()), v = p.verdict;
-    if (!v.ok || v.living.length) setHeld({ p, verdict: v });
+    setWish(w), setP(p);
+    if (!v.ok || v.living.length) hold(v);
     else void go(w, p, []);
   };
   return {
@@ -85,10 +67,10 @@ export function useAsk(): Asker {
               </button>
             </div>
           )}
-          {held && <RequestNote verdict={held.verdict} ai={ai} onSend={(seen) => void go(wish, held.p, seen)} />}
+          {held && p && <RequestNote verdict={held} ai={ai} onSend={(seen) => void go(wish, p, seen)} />}
           {held && (
             <div className="line">
-              {!held.verdict.ok && held.verdict.why !== "access" && (
+              {!held.ok && held.why !== "access" && (
                 <button className="btn pri" onClick={() => setRelease(true)}>
                   {t("Release …")}
                 </button>

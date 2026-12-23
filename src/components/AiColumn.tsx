@@ -5,10 +5,9 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronDown, ChevronUp, Cloud, Funnel, Glasses, LoaderCircle, MessageCircleQuestion, Monitor, ShieldAlert, TriangleAlert, X } from "lucide-react";
-import { aiErrorText } from "../ai/access";
-import { Held, prepare, send, type Prepared } from "../ai/send";
+import { prepare, send, type Prepared } from "../ai/send";
 import { TASKS, type Beside, type Task, type TaskId } from "../ai/tasks";
-import { aiStop, type AiError } from "../backend";
+import { useRequest } from "../ai/useRequest";
 import { data, fullData } from "../data";
 import { plural, t } from "../i18n";
 import { narrows, nm, selected } from "../select";
@@ -51,27 +50,18 @@ export function AiColumn() {
   const [on, setOn] = useState<Way | null>(null);
   /** Who may be alive and was named for this question already (D61). */
   const seen = useRef(new Set<string>());
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [held, setHeld] = useState<Prepared["verdict"] | null>(null);
+  const { busy, error, held, running, reset, run } = useRequest();
   const [done, setDone] = useState<Done | null>(null);
+  const answers = useRef(0);
   const [release, setRelease] = useState(false);
-  // An answer to words that were changed, or for a closed window, is of no use any more
-  const turn = useRef(0);
-  const busyNow = useRef(false);
-  useEffect(
-    () => () => {
-      turn.current++;
-      if (busyNow.current) void aiStop();
-    },
-    [],
-  );
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `rev` counts every change of the data
   const near = useMemo(() => (task.beside ? besides(sel, inspect, living) : []), [task, sel, inspect, living, rev]);
   const beside = useMemo(() => near.filter((b) => !off.includes(b.id)), [near, off]);
   const first = useMemo<Way | null>(() => {
     if (!words.trim()) return null;
     const { draft, keep } = task.prepare(words, living, picks, beside);
     return { p: prepare(draft), keep };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `rev` counts every change of the data
   }, [words, task, picks, beside, living, ai, aiRelease, rev]);
   const way = on ?? first;
   // Opened anew from the head or the palette: the words that came with it, and the keyboard
@@ -89,53 +79,32 @@ export function AiColumn() {
   // Said before the first word is typed, not only once a question cannot go out
   const locked = aiTask === "ask" && !released;
 
-  const working = (on: boolean) => {
-    busyNow.current = on;
-    setBusy(on);
-  };
   const type = (w: string, p: Record<string, string> = {}) => {
-    turn.current++;
+    reset();
     seen.current = new Set();
     setOn(null);
     setPicks(p);
-    if (busyNow.current) void aiStop();
-    working(false);
     setWords(w);
     setDone(null);
-    setError(null);
-    setHeld(null);
   };
   /** Sends `from` and every round after it, until the answer is there or somebody has to be named. */
   const go = async (named: string[] = [], from = way) => {
-    if (!from || busyNow.current) return;
-    const mine = ++turn.current;
+    if (!from || running()) return;
     for (const id of named) seen.current.add(id);
-    working(true);
-    setError(null);
-    setHeld(null);
     setDone(null);
-    let now: Way = from;
-    try {
-      for (;;) {
+    await run(async (live) => {
+      for (let now: Way = from; ; ) {
         const answer = await send(now.p, [...seen.current]);
-        if (mine !== turn.current) return;
+        if (!live()) return;
         const next = task.next?.(answer, now.keep);
-        if (!next?.draft) {
-          setDone({ answer, keep: next ? next.keep : now.keep, turn: mine });
-          break;
-        }
+        if (!next?.draft) return setDone({ answer, keep: next ? next.keep : now.keep, turn: ++answers.current });
         now = { p: prepare(next.draft), keep: next.keep };
         setOn(now);
         // The rest waits for a click where it needs a word first
         const v = now.p.verdict;
-        if (!v.ok || v.living.some((id) => !seen.current.has(id))) break;
+        if (!v.ok || v.living.some((id) => !seen.current.has(id))) return;
       }
-    } catch (e) {
-      if (mine !== turn.current) return;
-      if (e instanceof Held) setHeld(e.verdict);
-      else setError(aiErrorText(e && typeof e === "object" && "code" in e ? (e as AiError) : { code: "offline", message: String(e) }));
-    }
-    if (mine === turn.current) working(false);
+    });
   };
   /** The question from its beginning. */
   const start = () => {
@@ -144,10 +113,8 @@ export function AiColumn() {
     void go([], first);
   };
   const stop = () => {
-    turn.current++;
-    working(false);
+    reset();
     setOn(null);
-    void aiStop();
   };
   const turnTo = (id: Tab) => {
     if (id === aiTask) return;
@@ -178,7 +145,7 @@ export function AiColumn() {
   const submit = () => {
     if (locked) return setRelease(true);
     // With people who may be alive in it, only the button that names them sends
-    if (way && (!asks || on) && !busyNow.current) start();
+    if (way && (!asks || on) && !running()) start();
   };
 
   return (
