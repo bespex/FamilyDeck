@@ -21,6 +21,12 @@ export function PersonSearch({
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
 
+  const pick = (p: Person) => {
+    onPick(p);
+    setQ("");
+    setOpen(false);
+  };
+
   const matches = useMemo(() => {
     const term = q.trim().toLowerCase();
     if (!term) return [];
@@ -44,6 +50,8 @@ export function PersonSearch({
           setQ(e.target.value);
           setOpen(true);
         }}
+        onKeyDown={(e) => e.key === "Enter" && open && matches[0] && pick(matches[0])}
+        aria-label={placeholder}
         placeholder={placeholder}
       />
       {open && q.trim().length > 0 && (
@@ -53,11 +61,7 @@ export function PersonSearch({
               <button
                 key={p.id}
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  onPick(p);
-                  setQ("");
-                  setOpen(false);
-                }}
+                onClick={() => pick(p)}
               >
                 <span>{nm(p)}</span>
                 <span className="unc">{life(p)}</span>

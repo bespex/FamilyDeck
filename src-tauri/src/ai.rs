@@ -103,6 +103,8 @@ pub struct Info {
     place: Place,
     /// What a release is given for.
     destination: String,
+    /// The model that writes reports.
+    strong: String,
     /// Transcripts of Antigravity that could not be deleted yet (D60).
     left: usize,
 }
@@ -110,7 +112,7 @@ pub struct Info {
 impl From<Access> for Info {
     fn from(access: Access) -> Self {
         let left = if matches!(access.provider, Provider::Agy { .. }) { provider::agy_left() } else { 0 };
-        Self { left, to: access.to(), place: access.place(), destination: access.destination(), access }
+        Self { left, to: access.to(), place: access.place(), destination: access.destination(), strong: access.strong().to_string(), access }
     }
 }
 
@@ -225,6 +227,11 @@ pub async fn ai_connect(app: State<'_, App>, running: State<'_, Test>, access: A
         access.provider.check().map_err(|e| AskError::new(Code::BadRequest, e))?;
         let used = key_for(&access.provider, key.as_deref(), kept.as_ref())?;
         ask(&Real { access: &access, key: used.as_deref() }, &test(), &cancel)?;
+        let strong = access.for_reports();
+        if strong.provider != access.provider {
+            strong.provider.check().map_err(|e| AskError::new(Code::BadRequest, e))?;
+            ask(&Real { access: &strong, key: used.as_deref() }, &test(), &cancel)?;
+        }
         if let (Some(url), Some(key)) = (url_of(&access.provider), &key) {
             secret::set(url, key).map_err(|e| AskError::new(Code::NoAccess, format!("keyring: {e}")))?;
         }
@@ -266,8 +273,11 @@ pub async fn ai_ask(
     destination: String,
     purpose: String,
     request: Ask,
+    strong: Option<bool>,
 ) -> Result<Value, AskError> {
+    // The release names both models; which one is asked depends on the helper
     let access = released(stored(&app.config), &destination)?;
+    let access = if strong == Some(true) { access.for_reports() } else { access };
     let (cancel, log) = (running.0.begin(), log.inner().clone());
     away(move || {
         let key = key_for(&access.provider, None, Some(&access))?;
@@ -315,6 +325,7 @@ mod tests {
             name: "Server".into(),
             provider: Provider::Openai { url: url.into(), model: "m".into(), insecure: false },
             runs_here: true,
+            strong: None,
         }
     }
 

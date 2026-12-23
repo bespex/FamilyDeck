@@ -4,6 +4,7 @@
 import type { PlaceMode, RegionLevel } from "./data";
 import type { AiInfo } from "./backend";
 import type { Release } from "./ai/release";
+import type { Report } from "./ai/report";
 import { DEFAULT_PLACE_RULE, type PlaceRule } from "./placeRule";
 import type { RoomFine } from "./backend";
 import { useSyncExternalStore } from "react";
@@ -11,7 +12,7 @@ import type { MediaList, ProjectInfo } from "./backend";
 import type { GraphMode } from "./graph/model";
 import type { MediaSort } from "./views/mediaGroups";
 
-export type View = "dash" | "trend" | "people" | "media" | "stats" | "map" | "graph" | "tree" | "review" | "consolidate" | "notes";
+export type View = "dash" | "trend" | "people" | "media" | "stats" | "map" | "graph" | "tree" | "review" | "consolidate" | "notes" | "reports";
 export type ConsolidateTab = "places" | "names" | "dates" | "duplicates" | "rules" | "log" | "out-worklist" | "out-gedcom" | "out-protocol";
 export interface NavStep {
   view: View;
@@ -20,8 +21,10 @@ export interface NavStep {
 }
 // Map and tree stand next to each other: both fill the window as a canvas with floating controls
 // Over time stands next to the overview: what changed is the first thing worth seeing (T77)
-export const VIEWS: View[] = ["dash", "trend", "people", "media", "stats", "graph", "map", "tree", "review", "consolidate", "notes"];
+export const VIEWS: View[] = ["dash", "trend", "people", "media", "stats", "graph", "map", "tree", "review", "consolidate", "notes", "reports"];
 /** The views that are canvases (D25, D29). */
+/** Those offered now: the annotations are only in the demo yet, the workshop needs an AI. */
+export const offered = (s: Pick<AppState, "demo" | "ai" | "people">): View[] => VIEWS.filter((v) => (v !== "notes" || s.demo) && (v !== "reports" || (!!s.ai && s.people)));
 export const CANVAS_VIEWS: View[] = ["map", "tree"];
 /** What the tree canvas shows about the people: a criterion of the register (`src/criteria/`), and
  *  for a relation the person it is read from (docs/baum-filter.md). */
@@ -305,6 +308,9 @@ export interface AppState {
   aiTask: "filter" | "ask";
   /** What of this project may go to an AI (T133, D59). */
   aiRelease: Release | null;
+  /** Reports written with the AI (T138), newest first, and the one that is open. */
+  reports: Report[];
+  reportId: string | null;
   /** Search within the people list. */
   pq: string;
   sort: { k: string; d: 1 | -1 };
@@ -391,6 +397,8 @@ let state: AppState = {
   aiWords: "",
   aiTask: "filter",
   aiRelease: null,
+  reports: [],
+  reportId: null,
   pq: "",
   sort: { k: "by", d: 1 },
   map: { whole: true, y: 1850, span: 25, arcs: 3, arcsLast: 3, bundle: "room", places: true, kind: "all", playing: false },

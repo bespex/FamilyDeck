@@ -34,13 +34,13 @@ export function AiSetup() {
   if (!ready) return null;
   return (
     <>
-      <p className="dwhat">{t("An AI you choose turns your own words into filters and answers questions about the family tree: with the glasses beside the filter and in the search (Ctrl+K). More helpers are planned. FamilyDeck works completely without it, and does the counting itself.")}</p>
+      <p className="dwhat">{t("An AI you choose turns your own words into filters and answers questions about the family tree: with the glasses beside the filter and in the search (Ctrl+K). In the workshop it writes reports. More helpers are planned. FamilyDeck works completely without it, and does the counting itself.")}</p>
       <section className="dcard ailist">
         <div className="airow">
           {info ? info.place === "device" ? <Monitor size={16} /> : <Cloud size={16} /> : <Glasses size={16} />}
           <span>
             <b>
-              {info ? info.access.name : t("No AI set up")} {info && <span className="unc mono">{info.access.provider.model}</span>}
+              {info ? info.access.name : t("No AI set up")} {info && <span className="unc mono">{info.access.provider.model}{info.strong !== info.access.provider.model && ` · ${t("reports: {model}", { model: info.strong })}`}</span>}
             </b>
             {info && (
               <span className="unc">
@@ -104,6 +104,8 @@ function AiForm({ before, onDone, onClose }: { before: AiInfo | null; onDone: (i
   const [key, setKey] = useState("");
   const [insecure, setInsecure] = useState(!!old?.insecure);
   const [model, setModel] = useState(old?.model ?? "");
+  /** For reports; empty: FamilyDeck chooses. */
+  const [strong, setStrong] = useState(before?.access.strong ?? "");
   const [models, setModels] = useState<string[] | null>(null);
   // Never answered for the user: without a word it counts as a service
   const [here, setHere] = useState<boolean | null>(before ? before.access.runsHere : null);
@@ -154,6 +156,7 @@ function AiForm({ before, onDone, onClose }: { before: AiInfo | null; onDone: (i
     setHere(null);
     const f = typeof at === "number" ? found?.[at] : undefined;
     setModel(f?.provider.model ?? "");
+    setStrong("");
     if (f) void load(f.provider, "");
   };
   const connect = async () => {
@@ -163,7 +166,7 @@ function AiForm({ before, onDone, onClose }: { before: AiInfo | null; onDone: (i
     setError(null);
     try {
       const name = chosen?.name ?? (provider.kind === "openai" ? hostOf(provider.url) : provider.kind);
-      const i = await aiConnect({ name, provider, runsHere: mayRunHere(provider) && here === true }, pick === OTHER ? key : "");
+      const i = await aiConnect({ name, provider, runsHere: mayRunHere(provider) && here === true, ...(strong.trim() ? { strong: strong.trim() } : {}) }, pick === OTHER ? key : "");
       if (mine === turn.current) onDone(i);
     } catch (e) {
       if (mine !== turn.current) return;
@@ -242,6 +245,20 @@ function AiForm({ before, onDone, onClose }: { before: AiInfo | null; onDone: (i
                 </button>
               )}
               {busy === "models" && <span className="unc" role="status">{t("Loading the models …")}</span>}
+            </span>
+            <label htmlFor="ai-strong">{t("For reports")}</label>
+            <span>
+              {models?.length ? (
+                <select id="ai-strong" className="field" value={strong} onChange={(e) => setStrong(e.target.value)}>
+                  <option value="">{provider?.kind === "claude" && model.includes("haiku") ? "sonnet" : t("the same model")}</option>
+                  {models.map((m) => (
+                    <option key={m}>{m}</option>
+                  ))}
+                </select>
+              ) : (
+                <input id="ai-strong" className="field mono" spellCheck={false} placeholder={t("the same model")} value={strong} onChange={(e) => setStrong(e.target.value)} />
+              )}
+              <span className="unc small">{t("Reports need a model that writes well; filters and questions do with a fast one.")}</span>
             </span>
             {models && !models.length && <span className="unc aiwide">{t("The server names no models for text.")}</span>}
             {provider && <ProgramNote provider={provider} wide />}

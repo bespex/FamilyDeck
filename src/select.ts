@@ -427,6 +427,7 @@ export const VIEW_FILTER: Record<View, [FilterUse, string]> = {
   review: ["none", "always everybody, so no mistake hides"],
   consolidate: ["none", "always everybody, so no mistake hides"],
   notes: ["none", "every annotation"],
+  reports: ["none", "the people of each report"],
 };
 export const followsFilter = (v: View) => VIEW_FILTER[v][0] !== "none";
 /** A condition with a new value fits again: a turned-round one with the same key is no longer. */
@@ -567,7 +568,7 @@ export function filter<K extends SelKey>(k: K, v: NonNullable<Sel[K]>) {
 }
 
 /** The names of the views, as the side bar shows them. */
-export const VIEW_NAME: Record<View, string> = { dash: "Overview", trend: "Over time", people: "People", media: "Media", stats: "Statistics", map: "Map & time", graph: "Graph", tree: "Tree", review: "Review", consolidate: "Consolidate", notes: "Annotations" };
+export const VIEW_NAME: Record<View, string> = { dash: "Overview", trend: "Over time", people: "People", media: "Media", stats: "Statistics", map: "Map & time", graph: "Graph", tree: "Tree", review: "Review", consolidate: "Consolidate", notes: "Annotations", reports: "Workshop" };
 
 /** What makes an element of the overview a jump: a click narrows the selection and opens the view
  *  the element belongs to, Back returns in one step. Several conditions narrow together. */

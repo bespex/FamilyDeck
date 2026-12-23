@@ -43,6 +43,8 @@ export interface Draft {
   instruction: string;
   input: Part[];
   schema: object;
+  /** Written by the model for reports. */
+  strong?: boolean;
   /** The facts the request was made from: who is in it, and who was left out. */
   list?: Pick<FactList, "ref" | "living" | "withheld">;
 }

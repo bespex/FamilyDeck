@@ -6,7 +6,7 @@ import { Fragment, useState } from "react";
 import { data, fullData } from "../../data";
 import { fmt, plural, t } from "../../i18n";
 import { evName, from, life, nm, openPerson, setSel } from "../../select";
-import type { Fact } from "../../share/facts";
+import type { Fact, FactList } from "../../share/facts";
 import { livesOf } from "../../share/living";
 import { begin, draftFor, take, type Round, type Talk } from "../explore";
 import type { Task } from "./index";
@@ -14,8 +14,8 @@ import type { Task } from "./index";
 /** A fact in the user's words. */
 const DERIVED: Record<string, string> = { ageAtDeath: "Age at death", ageAtMarriage: "Age at marriage", ageAtParentDeath: "Age when a parent died", children: "Number of children" };
 const ABOUT: Record<string, string> = { abt: "about {y}", bef: "before {y}", aft: "after {y}" };
-function told(f: Fact, k: Talk): string {
-  const d = data(), who = d.PI[k.list.ref[f.who[0]]];
+export function factText(f: Fact, list: Pick<FactList, "ref">): string {
+  const d = data(), who = d.PI[list.ref[f.who[0]]];
   const year = f.year == null ? "" : f.about ? t(ABOUT[f.about], { y: f.year }) : f.day ? `${f.day[0]}.${f.day[1]}.${f.year}` : String(f.year);
   const what = DERIVED[f.kind] ? t(DERIVED[f.kind]) : evName({ t: f.kind });
   return `${who ? nm(who) : ""}: ${[what, f.value, year, f.place, f.n == null ? "" : f.around ? `${f.n - 1}–${f.n}` : fmt(f.n)].filter(Boolean).join(" · ")}`;
@@ -63,7 +63,7 @@ function Answer({ keep: k, close, again }: { answer: Round; keep: Talk; close: (
             {open === i && (
               <ul className="unc">
                 {s.facts.map((f) => (
-                  <li key={f.id}>{told(f, k)}</li>
+                  <li key={f.id}>{factText(f, k.list)}</li>
                 ))}
               </ul>
             )}

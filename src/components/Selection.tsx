@@ -14,7 +14,7 @@ import { recomputeRooms } from "../actions";
 import { ROOM_KM } from "../moves";
 import { addFilter, atLevel, chips, dropCond, flipCond, followsFilter, from, keys, VIEW_FILTER, VIEW_NAME, resting, LEVEL_NAME, life, nm, regionName, saveGroup, selected, setSel, startPerson, STATUS, twice, undo } from "../select";
 import { fmt, keyLabel, t } from "../i18n";
-import { CANVAS_VIEWS, update, useApp, VIEWS, type Sel, type SelKey, type View } from "../store";
+import { CANVAS_VIEWS, offered, update, useApp, type Sel, type SelKey, type View } from "../store";
 import { go } from "../actions";
 
 export const SEL_ICON: Record<SelKey, LucideIcon> = {
@@ -308,7 +308,7 @@ function useCount(n: number): number {
 function FilterReach({ close }: { close: () => void }) {
   const s = useApp();
   const n = selected().people.length;
-  const views = VIEWS.filter((v) => s.demo || v !== "notes");
+  const views = offered(s);
   // Views that act alike share a line, each name a link: one line per way of acting keeps it short
   const lines: [View[], string][] = [];
   for (const v of views.filter(followsFilter)) {

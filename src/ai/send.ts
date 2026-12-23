@@ -41,6 +41,6 @@ export async function send<T>(p: Prepared, seen: readonly string[] = []): Promis
   const known = new Set(seen);
   if (p.project !== here()) throw { code: "bad_request", message: "project" } satisfies AiError;
   if (!now.ok || now.living.some((id) => !known.has(id))) throw new Held(now);
-  const { purpose, instruction, input, schema } = p.draft;
-  return (await aiAsk(get().ai!.destination, purpose, { instruction, input, schema })) as T;
+  const { purpose, instruction, input, schema, strong } = p.draft;
+  return (await aiAsk(get().ai!.destination, purpose, { instruction, input, schema }, !!strong)) as T;
 }

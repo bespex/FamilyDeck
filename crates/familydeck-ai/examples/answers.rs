@@ -15,7 +15,7 @@ fn main() {
     if let (Provider::Claude { model, .. }, Some(wanted)) = (&mut way, args.get(2)) {
         *model = wanted.clone();
     }
-    let access = Access { name: "Claude".into(), provider: way, runs_here: false };
+    let access = Access { name: "Claude".into(), provider: way, runs_here: false, strong: None };
     let (next, answers) = (AtomicUsize::new(0), Mutex::new(vec![Value::Null; asks.len()]));
     std::thread::scope(|s| {
         for _ in 0..6 {

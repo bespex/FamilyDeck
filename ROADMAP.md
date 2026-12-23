@@ -292,15 +292,15 @@ Prüfung: 30 erfundene Fragen mit bekannter Antwort; keine Zahl stammt vom Model
 
 ## E19: KI: Berichts-Werkstatt
 
-Status: offen
+Status: in Arbeit
 
 Ziel: Aus Quellen und einem Wunsch wird ein Bericht, der stimmt und den man gern liest (`docs/ki-werkstatt.md`, K2).
 
 Voraussetzung: E18, T122, T125
 
-- [~] T136 Probe ohne Oberfläche: Haiku und Sonnet im Vergleich; danach entscheiden
+- [x] T136 Probe ohne Oberfläche: Haiku und Sonnet im Vergleich; entschieden: Sonnet für Berichte (D62)
 - [x] T137 Satzprüfung: jeder Satz gegen seine Belege
-- [ ] T138 Werkstatt: Quellen, Wunsch, Gliederung, Abschnitte überarbeiten, HTML und PDF; Lebensbild und erzählte Linie
+- [~] T138 Werkstatt: Quellen, Wunsch, Gliederung, Abschnitte überarbeiten; Lebensbild und erzählte Linie (offen: HTML und PDF mit T125)
 - [ ] T139 Vorlagen Forschungsbericht und Rede
 
 Prüfung: Die Satzprüfung findet alle eingebauten falschen Namen, Jahre, Orte und Zahlen; ein Bericht über die Demo-Familie braucht höchstens zwei Korrekturen je Seite.

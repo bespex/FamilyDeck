@@ -110,9 +110,9 @@ Lange Berichte abschnittsweise anfragen: Das hält Anfragen klein und erlaubt da
 
 | Frage | Empfehlung |
 |---|---|
-| Eigener Eintrag „Werkstatt“ oder Teil des Familienbuch-Dialogs? | eigener Eintrag; gemeinsam ist nur der Unterbau |
+| Eigener Eintrag „Werkstatt“ oder Teil des Familienbuch-Dialogs? | entschieden (D62): eigener Eintrag; gemeinsam ist nur der Unterbau |
 | Darf das Familienbuch KI-Texte enthalten? | nein (D58), nur vom Nutzer übernommene eigene Worte |
-| Welche Vorlagen zuerst? | Lebensbild und erzählte Linie, danach Forschungsbericht und Rede |
+| Welche Vorlagen zuerst? | entschieden (D62): Lebensbild und erzählte Linie, danach Forschungsbericht und Rede |
 
 ## 8. Reihenfolge
 
@@ -162,3 +162,26 @@ des Nutzers nicht verglichen.
 Die Einzelfälle sind Werte, die an anderer Stelle desselben Satzes stimmen. In 314 Sätzen gab es zwei falsche Alarme. Nicht erkannt werden
 falsche Zusammenhänge und falscher Hintergrund. Folgerung für T138: Sätze mit Fakten, aber ohne Personennummer und ohne „er“ oder „sie“,
 zeigt die Werkstatt zum Nachsehen.
+
+## 10. So ist die Werkstatt gebaut (T138, 2026-12-23)
+
+Eigener Eintrag „Werkstatt“ in der Navigation, sichtbar nur mit eingerichteter KI. Logik in `src/ai/report.ts`, Oberfläche in
+`src/views/Reports.tsx`.
+
+1. **Neuer Bericht:** Lebensbild, erzählte Linie oder alle im Filter, höchstens 60 Personen. Der Wunsch ist vorbelegt und frei änderbar.
+   Wer vielleicht lebt, bleibt ohne die zweite Freigabe draußen; ein Bericht über so jemanden fängt gar nicht erst an.
+2. **Gliederung:** Titel und Zeilen ändern, verschieben, ergänzen, entfernen. Erst dann schreibt die KI.
+3. **Text:** Auffällige Sätze sind unterschlängelt, Vermutungen gepunktet, Hintergrund kursiv. Ein Klick zeigt Fakten und Personen dahinter;
+   dort lässt sich der Satz umschreiben, entfernen oder mit „Stimmt so“ abhaken. Eigene Sätze prüft FamilyDeck nicht.
+4. **Abschnitt überarbeiten:** ein Wunsch, nur dieser Abschnitt wird neu geschrieben; die vorige Fassung kommt mit einem Klick zurück.
+5. **Text kopieren:** mit Überschriften für die Textverarbeitung. Nennt der Text jemanden, der vielleicht lebt, fragt FamilyDeck vorher.
+
+**Jede Anfrage** (Gliederung, Text, Abschnitt) läuft durch die Freigabe und nennt Lebende jedes Mal neu.
+
+**Aufbewahrt** wird der Bericht im Projekt (`reports` in `project.db`), mit den Fakten, aus denen er entstand. So bleiben die Belege auch
+nach einem neuen Import nachprüfbar; geänderte Daten merkt der Bericht dafür nicht. In der Demo wird nichts gespeichert.
+
+**Probe:** drei Berichte über die Demo-Familie mit Sonnet, einer davon englisch, vom Wunsch bis zum überarbeiteten Abschnitt: alle Schritte
+zusammen rund 60 Sekunden. Zwei Sätze wurden gemeldet, einer davon zu Unrecht (seitdem behoben).
+
+**Offen:** HTML und PDF (T125), Anmerkungen und Bilder als Quelle, die Übernahme gelungener Texte ins Familienbuch (T127).

@@ -8,13 +8,14 @@ import { nm } from "./select";
 import { DECEASED_RULE, DECEASED_VERSION, deceasedFingerprint, deceasedKey } from "./share/living";
 import { fingerprintOf, REVIEW_RULE_VERSION, type ReviewItem } from "./review";
 import { parseRelease, type Release } from "./ai/release";
+import { parseReports, type Report } from "./ai/report";
 import { DEFAULT_PLACE_RULE, parsePlaceRule, type PlaceRule } from "./placeRule";
 import { offer } from "./window";
 import type { Sel } from "./store";
 import { get, toast, update, type AppState, type View } from "./store";
 
 /** What belongs to one project and must not carry over into the next. */
-const FRESH: Partial<AppState> = { demo: false, people: false, sel: {}, hist: [], navHist: [], inspectHist: [], groups: [], notes: [], focus: null, graphHist: [], graphMode: "ancestors", graphTarget: null, start: null, overviewLayout: "compact", overviewAnchor: null, pq: "", reviewKind: null, reviewArea: "places", reviewRuleId: null, reviewHitId: null, reviewScopeSel: false, consolidateTab: "places", consolidatePlace: null, placeRule: DEFAULT_PLACE_RULE, aiRelease: null, inspect: null, viewer: null, ctx: null, media: null };
+const FRESH: Partial<AppState> = { demo: false, people: false, sel: {}, hist: [], navHist: [], inspectHist: [], groups: [], notes: [], focus: null, graphHist: [], graphMode: "ancestors", graphTarget: null, start: null, overviewLayout: "compact", overviewAnchor: null, pq: "", reviewKind: null, reviewArea: "places", reviewRuleId: null, reviewHitId: null, reviewScopeSel: false, consolidateTab: "places", consolidatePlace: null, placeRule: DEFAULT_PLACE_RULE, aiRelease: null, reports: [], reportId: null, inspect: null, viewer: null, ctx: null, media: null };
 
 /** The start page shows the error in place; with a project open nothing would, so it comes as a toast. */
 function failed(e: unknown) {
@@ -67,7 +68,7 @@ async function loadPeople(fresh = false): Promise<Partial<AppState>> {
     // The person looked at last is open again, so the work goes on where it stopped
     const last = values.lastPerson && d.PI[values.lastPerson] ? values.lastPerson : null;
     const placeRule = parsePlaceRule(values.placeRule);
-    return { people: true, groups, placeRule, aiRelease: parseRelease(values.aiRelease), windowAsk, ...(windowAsk && !fresh ? { dialog: "window" as const } : {}), ...(last ? { inspect: { type: "person" as const, id: last } } : {}), start: values.start ?? null, overviewLayout: values.overviewLayout === "profile" ? "profile" : "compact" };
+    return { people: true, groups, placeRule, aiRelease: parseRelease(values.aiRelease), reports: parseReports(values.reports), windowAsk, ...(windowAsk && !fresh ? { dialog: "window" as const } : {}), ...(last ? { inspect: { type: "person" as const, id: last } } : {}), start: values.start ?? null, overviewLayout: values.overviewLayout === "profile" ? "profile" : "compact" };
   } catch (e) {
     setData(null);
     toast(tError(String(e)));
@@ -251,6 +252,16 @@ export async function setAiRelease(release: Release | null) {
   try {
     if (!get().demo) await be.setProjectValue("aiRelease", release);
     if (release) update({ aiRelease: release });
+  } catch (e) {
+    toast(tError(String(e)));
+  }
+}
+
+/** Keeps the reports of the project; those of the demo last as long as it is open. */
+export async function setReports(reports: Report[], more: Partial<AppState> = {}) {
+  update({ reports, ...more });
+  try {
+    if (!get().demo) await be.setProjectValue("reports", reports.length ? reports : null);
   } catch (e) {
     toast(tError(String(e)));
   }

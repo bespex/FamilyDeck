@@ -30,7 +30,7 @@ function family() {
   return { d, life: livesOf(d), h: h.id, otto: otto.id, ilse: ilse.id, sabine: sabine.id };
 }
 
-const ai: AiInfo = { left: 0, access: { name: "x", provider: { kind: "claude", model: "haiku" }, runsHere: false }, to: "Claude", place: "cloud", destination: "cloud|claude:|haiku" };
+const ai: AiInfo = { left: 0, access: { name: "x", provider: { kind: "claude", model: "haiku" }, runsHere: false }, to: "Claude", place: "cloud", destination: "cloud|claude:|haiku", strong: "haiku" };
 const release = (living = false): Release => ({ destination: ai.destination, to: ai.to, living, at: 1 });
 const wish = (text: string, more: Partial<Draft> = {}): Draft => ({ purpose: "Test", level: 0, instruction: "Turn the question into filters.", input: [{ name: "question", text }], schema: { type: "object" }, ...more });
 
@@ -103,7 +103,12 @@ test("sends what was checked, to the destination it was released for", async () 
   const p = prepare(x);
   x.input[0].text = "Sabine Muster";
   expect(await send(p)).toEqual({ ok: 1 });
-  expect(asked).toHaveBeenCalledExactlyOnceWith(ai.destination, "Test", { instruction: x.instruction, input: [{ name: "question", text: "Was tat Heinrich Muster?" }], schema: x.schema });
+  expect(asked).toHaveBeenCalledExactlyOnceWith(ai.destination, "Test", { instruction: x.instruction, input: [{ name: "question", text: "Was tat Heinrich Muster?" }], schema: x.schema }, false);
+});
+
+test("a report goes to the model for reports", async () => {
+  await send(prepare(wish("Was tat Heinrich Muster?", { level: 2, strong: true })));
+  expect(asked.mock.calls[0][3]).toBe(true);
 });
 
 test("without the word on this very request nobody who may be alive goes out", async () => {

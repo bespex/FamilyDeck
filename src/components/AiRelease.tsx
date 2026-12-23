@@ -111,7 +111,7 @@ export function ReleaseDlg({ ai, onClose }: { ai: AiInfo; onClose: () => void })
       <div className="aigoes">
         {ai.place === "device" ? <Monitor size={15} /> : <Cloud size={15} />}
         <span>
-          {ai.place === "device" ? t("What is sent stays on this computer.") : t("What is sent goes to {to}.", { to: ai.to })} <span className="unc mono">{ai.access.provider.model}</span>
+          {ai.place === "device" ? t("What is sent stays on this computer.") : t("What is sent goes to {to}.", { to: ai.to })} <span className="unc mono">{[...new Set([ai.access.provider.model, ai.strong])].join(", ")}</span>
         </span>
       </div>
       <Remains provider={ai.access.provider} />

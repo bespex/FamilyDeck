@@ -1526,3 +1526,46 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .dlg.cmp-dlg .cmp-col { overflow: auto; max-height: calc(88vh - 145px); padding: 14px 18px 22px; border-left: 0 !important; background: transparent !important }
 .dlg.cmp-dlg .cmp-col + .cmp-col { border-left: 1px solid var(--kd-sep) !important }
 .cmp-foot-acts { display: inline-flex; align-items: center; gap: 8px }
+
+/* ---------------------------------------------------------------- Workshop (views/Reports.tsx) */
+.rep { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; padding-bottom: 60px }
+.rep h2 { margin: 0 0 6px; font-size: 16px; font-weight: 600 }
+.repnew { display: flex; flex-direction: column; align-items: stretch; gap: 10px }
+.repnew > p { margin: 0 }
+.repnew > .seg, .repnew > .btn, .repgo > .btn, .repsec > .btn, .reppage > .act { align-self: flex-start }
+.repnew textarea { min-height: 72px; font: inherit }
+.repwho { gap: 14px }
+.reprow { width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 0; border-top: 1px solid var(--kd-line); background: transparent; text-align: left }
+.reprow:hover { background: var(--sx-hover) }
+.reprow svg { flex: none; margin-top: 2px; color: var(--sx-accent-ink) }
+.reprow > span > span { display: block }
+.repbar { display: flex; align-items: center; gap: 22px }
+.repbar .sp, .sentence .sp { flex: 1 }
+.reppage { display: flex; flex-direction: column; gap: 14px; padding: 26px 34px 22px; background: var(--kd-card); border: 1px solid var(--kd-line); border-radius: var(--sx-radius-l, 10px) }
+.reppage p { margin: 0 }
+.repline { width: 100%; border: 1px solid transparent; border-radius: var(--sx-radius-m, 6px); background: transparent; padding: 2px 7px; margin-left: -8px; font: inherit; color: inherit; text-overflow: ellipsis }
+.repline.unc { color: var(--sx-ink-3) }
+.repline:hover { border-color: var(--kd-line) }
+.repline:focus { background: var(--sx-field); border-color: var(--sx-accent) }
+.reptitle { font-size: 22px; font-weight: 650 }
+.repsub { font-size: 16px; font-weight: 600 }
+.repsec { display: flex; flex-direction: column; gap: 7px }
+.rephead { display: flex; align-items: center; gap: 8px }
+.reptools { flex: none; display: flex; opacity: .35; transition: opacity .15s }
+.repsec:hover .reptools, .reptools:focus-within { opacity: 1 }
+.reptext { font-size: 15px; line-height: 1.7 }
+.sen { display: inline; border: 0; padding: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 3px; user-select: text }
+.sen:hover, .sen.on { background: var(--sx-accent-soft) }
+.sen.background { font-style: italic; color: var(--sx-ink-2) }
+.sen.guess { text-decoration: underline dotted var(--sx-ink-3); text-underline-offset: 3px }
+.sen.look { text-decoration: underline wavy var(--sx-warn); text-underline-offset: 3px }
+.sentence { display: flex; flex-direction: column; gap: 8px; padding: 11px 13px; border: 1px solid var(--kd-line); border-radius: 8px; background: var(--sx-raised); font-size: 13px }
+.sentence ul { margin: 0; padding-left: 18px }
+.sentence textarea { min-height: 58px; font: inherit }
+.sentence .line, .aistate .line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
+.reprework { display: flex; flex-direction: column; gap: 9px }
+.reprework .line { display: flex; gap: 8px }
+.reprework .field { flex: 1; min-width: 0 }
+.repgo, .aistate { display: flex; flex-direction: column; gap: 10px }
+.repfoot { font-size: 12px }
+.rep .lnk { border: 0; background: none; padding: 0; font: inherit; color: var(--sx-accent-ink) }

@@ -42,7 +42,7 @@ const MONTHS = ["januar|january", "februar|february", "märz|march", "april", "m
 /** A person may be called by the kinship, also inside the brackets. */
 const KIN = /^(?:ur|groß|schwieger|stief|halb|zwillings|ehe|grand|great)*-?(?:vaters?|mutter|mütter|eltern|sohn(?:e?s)?|söhnen?|tochter|töchtern?|kind(?:e?s|ern?)?|bruders?|brüdern?|schwestern?|geschwistern?|mann(?:e?s)?|frau(?:en)?|partner(?:in|s)?|braut|bräutigams?|witwe[rn]?|paare?s?|father|mother|parents?|son|daughter|child|children|brother|sister|husband|wife|widow)$/iu;
 /** Stands before a surname or a verb and is no name. */
-const NO_NAME = new Set("er sie es wer man die der das den dem ein eine familie eheleute geschwister herr frau witwe name namen linie beide alle dort dann danach später zuvor damals dabei wohl vermutlich wahrscheinlich vielleicht hier auch so zuletzt zunächst seine ihre sein ihr dies dieser diese dieses mr und von mit he she they who the family mr mrs widow".split(" "));
+const NO_NAME = new Set("er sie es wer man die der das den dem ein eine familie nachname nachnamen familienname familiennamen eheleute geschwister herr frau witwe name namen linie beide alle dort dann danach später zuvor damals dabei wohl vermutlich wahrscheinlich vielleicht hier auch so zuletzt zunächst seine ihre sein ihr dies dieser diese dieses mr und von mit he she they who the family mr mrs widow".split(" "));
 const DOES = new Set("starb heiratete lebte wohnte arbeitete wurde war kam überlebte died was married lived worked".split(" "));
 
 /** What a verb says happened. */

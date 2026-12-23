@@ -241,17 +241,14 @@
 - [ ] T141 Weiterfragen im selben Bezug
   - Voraussetzung: T140.
   - Fertig, wenn: „Und deren Kinder?“ nach einer Antwort weiß, wer gemeint ist, und der Hinweis auf Lebende auch dort gilt.
-- [~] T136 Probe ohne Oberfläche: ein Bericht aus Fakten
-  - Gemacht (2026-12-23): drei Aufgaben mit Haiku und Sonnet; Sonnet taugt für Berichte, Haiku nicht. Vergleich in
-    `docs/ki-werkstatt.md` Abschnitt 9, Texte in `.scratch/ki-berichte/index.html`.
-  - [ ] Der Nutzer entscheidet, ob T138 gebaut wird.
-- [ ] T138 Berichts-Werkstatt mit Lebensbild und erzählter Linie
-  - Voraussetzung: T125, T134, T136, T137.
-  - Fertig, wenn: Quellen, Wunsch, Gliederung und einzelne Abschnitte änderbar sind, ein Klick auf einen Satz den Beleg zeigt und HTML
-    und PDF entstehen; Lebende vor dem Speichern noch einmal genannt werden.
-  - Siehe: docs/ki-werkstatt.md Abschnitt 2.1
+- [~] T138 Berichts-Werkstatt mit Lebensbild und erzählter Linie
+  - Gebaut (2026-12-23, D62): Quellen, Wunsch, Gliederung, Text, Klick vom Satz zum Beleg, Abschnitte überarbeiten, Text kopieren mit
+    Rückfrage bei Lebenden; eigenes Modell für Berichte.
+  - [ ] In der App mit echter KI und eigenem Projekt ausprobieren (macht der Nutzer)
+  - [ ] HTML und PDF ausgeben, Lebende vor dem Speichern noch einmal nennen (nach T125)
+  - Siehe: docs/ki-werkstatt.md Abschnitt 10
 - [ ] T139 Vorlagen Forschungsbericht und Rede
-  - Voraussetzung: T138.
+  - Voraussetzung: T138 (Kern steht).
   - Fertig, wenn: die Rede zu einem lebenden Menschen nur mit der Freigabe für Lebende entsteht und der Hinweis bei jeder Anfrage kommt.
 
 ### Weitere

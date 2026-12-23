@@ -51,11 +51,34 @@ pub struct Access {
     /// The user said that the model runs on this computer. Counts for an address on it only.
     #[serde(default)]
     pub runs_here: bool,
+    /// Another model of the same provider for long texts (docs/ki-werkstatt.md section 9); none: see `strong`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strong: Option<String>,
 }
 
 impl Access {
     pub fn place(&self) -> Place {
-        if self.runs_here && self.provider.may_run_here() { Place::Device } else { Place::Cloud }
+        // Both models count: one of them elsewhere is enough to leave this computer
+        if self.runs_here && self.provider.may_run_here() && self.for_reports().provider.may_run_here() { Place::Device } else { Place::Cloud }
+    }
+
+    /// The model that writes reports: the one chosen, else the usual one. Haiku lists where a report should tell,
+    /// so beside it Sonnet does, as long as the user says nothing else.
+    pub fn strong(&self) -> &str {
+        match (&self.strong, &self.provider) {
+            (Some(model), _) => model,
+            (None, Provider::Claude { model, .. }) if model.contains("haiku") => "sonnet",
+            _ => self.provider.model(),
+        }
+    }
+
+    /// The same access with the model for reports.
+    pub fn for_reports(&self) -> Access {
+        let mut out = self.clone();
+        let strong = self.strong().to_string();
+        let (Provider::Openai { model, .. } | Provider::Agy { model } | Provider::Claude { model, .. }) = &mut out.provider;
+        *model = strong;
+        out
     }
 
     /// Where a text goes, as every dialog says it.
@@ -79,7 +102,9 @@ impl Access {
             Provider::Agy { .. } => "agy".into(),
             Provider::Claude { folder, .. } => format!("claude:{}", folder.as_deref().unwrap_or("".as_ref()).display()),
         };
-        format!("{place}|{at}|{}", self.provider.model())
+        let (model, strong) = (self.provider.model(), self.strong());
+        let both = if model == strong { model.to_string() } else { format!("{model}+{strong}") };
+        format!("{place}|{at}|{both}")
     }
 }
 
@@ -142,7 +167,7 @@ mod tests {
     use super::*;
 
     fn at(url: &str, model: &str, runs_here: bool) -> Access {
-        Access { name: "x".into(), provider: Provider::Openai { url: url.into(), model: model.into(), insecure: false }, runs_here }
+        Access { name: "x".into(), provider: Provider::Openai { url: url.into(), model: model.into(), insecure: false }, runs_here, strong: None }
     }
 
     #[test]
@@ -172,6 +197,26 @@ mod tests {
         ] {
             assert_ne!(one, other.destination());
         }
+    }
+
+    #[test]
+    fn a_release_names_both_models() {
+        let claude = |model: &str, strong: Option<&str>| Access {
+            name: "x".into(),
+            provider: Provider::Claude { model: model.into(), folder: None },
+            runs_here: false,
+            strong: strong.map(Into::into),
+        };
+        assert_eq!(claude("haiku", None).strong(), "sonnet");
+        assert_eq!(claude("opus", None).strong(), "opus");
+        assert_eq!(claude("haiku", Some("haiku")).strong(), "haiku");
+        assert_eq!(claude("haiku", None).for_reports().provider.model(), "sonnet");
+        assert_ne!(claude("haiku", None).destination(), claude("haiku", Some("opus")).destination());
+        assert_eq!(claude("opus", None).destination(), claude("opus", Some("opus")).destination());
+        // One of the two runs elsewhere: nothing stays here for certain
+        let mut both = at("http://localhost:11434/v1", "small", true);
+        both.strong = Some("large:120b-cloud".into());
+        assert_eq!(both.place(), Place::Cloud);
     }
 
     #[test]

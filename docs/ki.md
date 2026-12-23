@@ -274,6 +274,10 @@ Voraussetzung: K0, K1; für HTML und PDF T125
 Prüfung: Die Satzprüfung findet alle eingebauten falschen Namen, Jahre, Orte und Zahlen; ein Bericht über die Demo-Familie braucht
 höchstens zwei Korrekturen je Seite. **Entscheidungspunkt:** Gelingt das nicht, bleibt es bei den Fragen (K3), denn dort ist das Ergebnis nachprüfbar.
 
+**So ist die Werkstatt gebaut (T138, 2026-12-23, D62):** eigener Eintrag, Lebensbild, erzählte Linie oder der Filter; Einzelheiten in
+`ki-werkstatt.md` Abschnitt 10. Der Zugang hat dafür ein zweites Modell („Für Berichte“); die Freigabe nennt beide und wird neu erfragt,
+wenn sich eines ändert. HTML und PDF folgen mit T125, bis dahin lässt sich der Text kopieren.
+
 ### K4: Hilfe an Ort und Stelle
 
 Ziel: In den vorhandenen Ansichten erklärt und ordnet die KI, was man vor sich hat.

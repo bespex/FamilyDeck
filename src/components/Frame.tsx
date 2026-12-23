@@ -12,6 +12,7 @@ import {
   ChartSpline, LayoutDashboard,
   Map,
   Network,
+  FileText,
   NotebookPen,
   Plus,
   Search,
@@ -29,7 +30,7 @@ import { TREE_MAX, treeTooLarge } from "../tree/model";
 import { yearEvery } from "./Charts";
 import { reviewItems } from "../review";
 import { addFilter, contextMenu, followsFilter, from, count as countOf, deleteGroup, removeFilter, sameSel, saveGroup, selected, setSel, VIEW_NAME } from "../select";
-import { CANVAS_VIEWS, navBack, update, useApp, VIEWS, type View } from "../store";
+import { CANVAS_VIEWS, navBack, offered, update, useApp, VIEWS, type View } from "../store";
 import { mediaYearsCount } from "../views/Media";
 
 export const VIEW_ICON: Record<View, LucideIcon> = {
@@ -44,6 +45,7 @@ export const VIEW_ICON: Record<View, LucideIcon> = {
   review: TriangleAlert,
   consolidate: Combine,
   notes: NotebookPen,
+  reports: FileText,
 };
 
 export { VIEW_NAME };
@@ -61,6 +63,7 @@ export const VIEW_QUESTION: Record<View, string> = {
   review: "What needs clarifying after the import?",
   consolidate: "What should be put right, and where does it go?",
   notes: "What have I noted?",
+  reports: "What can be told about them?",
 };
 
 // Lives beside the locale; re-exported because the views take it from here
@@ -91,7 +94,7 @@ function initials(name: string) {
 
 /** The views in the groups of the navigation: the overview, looking at the people, the canvases,
  *  working on the data. Each group has a colour of its own for its signs, open and folded. */
-const NAV_GROUPS: View[][] = [["dash", "trend"], ["people", "media", "stats", "graph"], CANVAS_VIEWS, ["review", "consolidate", "notes"]];
+const NAV_GROUPS: View[][] = [["dash", "trend"], ["people", "media", "stats", "graph"], CANVAS_VIEWS, ["review", "consolidate", "notes", "reports"]];
 // Alt+1 … Alt+0 reach the first ten views; consolidating and the annotations (demo only) have no key
 const keyOf = (v: View) => {
   const i = VIEWS.indexOf(v);
@@ -122,7 +125,7 @@ export function Side() {
     return null;
   };
   // Views that show something now; the others are visible but marked as planned (AGENTS.md)
-  const ready: View[] = s.demo ? VIEWS : s.people ? VIEWS.filter((v) => v !== "notes") : ["dash", "media"];
+  const ready: View[] = s.people ? offered(s) : ["dash", "media"];
   // A view the file is too large for: greyed out with the reason; a click shows the reason in full
   const off = (v: View) => (v === "tree" && s.people && treeTooLarge(data()) ? t("Too many people for the tree: {n}, it is offered up to {max}", { n: fmt(data().P.length), max: fmt(TREE_MAX) }) : null);
   const canvas = CANVAS_VIEWS.includes(s.view);
@@ -244,7 +247,8 @@ export function Side() {
             <>
               {NAV_GROUPS.map((g, i) => [
                 i > 0 && <hr className="navsep" key={i} />,
-                ...g.map((v) => row(v)),
+                // Without an AI there is no word of it (docs/ki.md section 3), not even as planned
+                ...g.filter((v) => v !== "reports" || ready.includes(v)).map((v) => row(v)),
               ])}
             </>
           );

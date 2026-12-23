@@ -11,7 +11,7 @@ import { data } from "../data";
 import { addFilter, life, nm, openPerson, openPlace, setSel as setSelection, setStart, startPerson } from "../select";
 import { choice, fmt, keyLabel, lang, setLang, t, tError, type LangChoice } from "../i18n";
 import { AXES_USED, setAppearance, useAppearance } from "../theme";
-import { update, useApp, VIEWS } from "../store";
+import { offered, update, useApp } from "../store";
 import { VIEW_NAME } from "./Frame";
 import { AiSetup } from "./AiSetup";
 import { AiWindow } from "./AiWindow";
@@ -277,7 +277,7 @@ function Palette() {
       update({ dialog: null });
       f();
     };
-    if (s.project) VIEWS.forEach((v) => (!query || t(VIEW_NAME[v]).toLowerCase().includes(query)) && out.push({ kind: t("View"), label: t(VIEW_NAME[v]), run: close(() => go(v)) }));
+    if (s.project) offered(s).forEach((v) => (!query || t(VIEW_NAME[v]).toLowerCase().includes(query)) && out.push({ kind: t("View"), label: t(VIEW_NAME[v]), run: close(() => go(v)) }));
     const cmds: [string, () => void][] = [
       [t("Open folder"), () => void openFolder()],
       [t("Import GEDCOM"), () => void importFile()],

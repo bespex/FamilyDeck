@@ -11,6 +11,7 @@ import { FilterBand, FilterFx } from "./components/FilterFx";
 import { Viewer } from "./components/Viewer";
 import { Media, MediaTools } from "./views/Media";
 import { FileCards } from "./views/FileCards";
+import { Reports } from "./views/Reports";
 import { Consolidate, ConsolidateTools } from "./views/Consolidate";
 import { Overview, OverviewTools } from "./views/Overview";
 import { Planned } from "./views/Planned";
@@ -82,6 +83,7 @@ export default function App() {
     review: [<Review />, <ReviewTools />],
     consolidate: [<Consolidate />, <ConsolidateTools />],
     map: [<MapCanvas />, null],
+    reports: [<Reports />, null],
     ...(s.demo ? { notes: [<Notes />, <NotesTools />] } : {}),
   };
   const computed = s.people ? views[s.view] : undefined;
@@ -98,7 +100,7 @@ export default function App() {
         <section id="deckcol">
           <div id="deck">
             <DeckHead tools={waiting ? null : tools} />
-            {!canvas && !waiting && s.project && s.view !== "review" && s.view !== "consolidate" && <FilterBand />}
+            {!canvas && !waiting && s.project && s.view !== "review" && s.view !== "consolidate" && s.view !== "reports" && <FilterBand />}
             <main className={canvas || s.view === "review" || s.view === "consolidate" ? "full" : undefined}>{waiting ? null : body}</main>
             <Viewer />
           </div>

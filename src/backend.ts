@@ -438,6 +438,8 @@ export interface ProjectValues {
   surnameLeads?: Record<string, string>;
   /** What may go to an AI, and to which (T133, D59): read with `parseRelease`. */
   aiRelease?: unknown;
+  /** Reports written with an AI (T138): read with `parseReports`. */
+  reports?: unknown;
   /** Saved duplicate-person decisions (`docs/konsolidierung.md` §4.5, D31). */
   duplicateDecisions?: Record<string, { decision: "same" | "different"; mode?: "note" | "worklist" | "merge" }>;
 }
@@ -499,9 +501,11 @@ export interface AiAccess {
   provider: AiProvider;
   /** The user said that the model runs on this computer. */
   runsHere: boolean;
+  /** Another model for reports; left out: the core chooses. */
+  strong?: string;
 }
 /** The access in use: where a text goes, whether it stays here, and what a release is given for. */
-export interface AiInfo { access: AiAccess; to: string; place: "device" | "cloud"; destination: string; /** Transcripts of Antigravity that could not be deleted yet. */ left: number }
+export interface AiInfo { access: AiAccess; to: string; place: "device" | "cloud"; destination: string; /** The model that writes reports. */ strong: string; /** Transcripts of Antigravity that could not be deleted yet. */ left: number }
 export interface AiFound { name: string; detail: string; provider: AiProvider }
 /** What the core throws at these commands, instead of a sentence. */
 export interface AiError { code: string; message: string }
@@ -524,7 +528,8 @@ export async function aiConnect(access: AiAccess, key: string): Promise<AiInfo> 
   if (inTauri) return invoke("ai_connect", { access, key: key || null });
   const url = access.provider.kind === "openai" ? new URL(access.provider.url) : null;
   const place = access.runsHere && url?.hostname === "localhost" && !access.provider.model.endsWith("cloud") ? "device" : "cloud";
-  mockAi = { left: 0, access, to: url?.hostname ?? access.name, place, destination: `${place}|${url?.href}|${access.provider.model}` };
+  const strong = access.strong ?? access.provider.model;
+  mockAi = { left: 0, strong, access, to: url?.hostname ?? access.name, place, destination: `${place}|${url?.href}|${access.provider.model}` };
   return mockLater(mockAi, 1200);
 }
 export function aiCancel(): Promise<void> {
@@ -541,10 +546,15 @@ export interface AiSent { at: number; purpose: string; to: string; text: string 
 const mockSent: AiSent[] = [];
 
 /** Only for `src/ai/send.ts`, which checks the releases first. */
-export function aiAsk(destination: string, purpose: string, request: AiAsk): Promise<unknown> {
-  if (inTauri) return invoke("ai_ask", { destination, purpose, request });
+export function aiAsk(destination: string, purpose: string, request: AiAsk, strong = false): Promise<unknown> {
+  if (inTauri) return invoke("ai_ask", { destination, purpose, request, strong });
   mockSent.unshift({ at: Math.floor(Date.now() / 1000), purpose, to: mockAi?.to ?? "", text: [request.instruction, ...request.input.map((p) => p.text)].join("\n\n") });
   // One answer for every question: enough to look at the window
+  if (purpose === "Report: outline") return mockLater({ title: "Ein Leben zwischen zwei Städten", sections: [{ title: "Herkunft", about: "Geburt und Eltern" }, { title: "Beruf und Familie", about: "Arbeit, Heirat und Kinder" }] }, 1200);
+  if (purpose.startsWith("Report")) {
+    const one = [{ text: "[p1:Diese Person] steht am Anfang.", kind: "fact", facts: ["e1", "p1"] }, { text: "Damals fuhren noch keine Autos.", kind: "background", facts: [] }, { text: "Im Jahr 1111 begann alles.", kind: "fact", facts: ["e1"] }, { text: "Vermutlich blieb die Familie am Ort.", kind: "guess", facts: ["e1"] }];
+    return mockLater(purpose === "Report: text" ? { sections: [{ sentences: one }, { sentences: one.slice(1) }] } : { title: "Beruf und Familie", sentences: one.slice(0, 2) }, 1200);
+  }
   if (purpose === "Ask about the family tree") {
     const log = request.input.some((p) => p.name === "log");
     return mockLater(log ? { sentences: [{ text: "Am ältesten wurde [p1], nämlich 99 Jahre.", facts: ["e1", "e3"] }, { text: "[p2] starb 1812 in Breslau." }], people: ["p1"] } : { steps: /Geschwister|siblings/.test(request.input[0].text) ? [{ op: "relatives", person: "me", relation: "siblings" }] : [{ op: "filter", conditions: [{ field: "ancestors", person: "me" }] }, { op: "most", of: 1, by: "age", n: 3 }] }, 1200);
