@@ -290,6 +290,20 @@ Voraussetzung: E18, T122
 
 Prüfung: 30 erfundene Fragen mit bekannter Antwort; keine Zahl stammt vom Modell; was die Daten nicht hergeben, sagt die Antwort.
 
+## E24: KI in den Ansichten
+
+Status: in Arbeit
+
+Ziel: Die Antwort steht neben der Ansicht und schlägt die Ansichten vor, die sie am besten zeigen (D63, `docs/ki-ansichten.md`).
+
+Voraussetzung: E18, E20 (T140)
+
+- [~] T142 KI-Spalte statt Dialog, mit Bezug auf Filter und gewählte Person
+- [ ] T143 Blicke aus Regeln, Zurück in einem Schritt
+- [ ] T144 KI ordnet die Blicke, Orte als Verweise; mit T141
+
+Prüfung: Antwort, Ansicht und Details sind zugleich zu sehen; zu mindestens 26 von 30 Fragen steht der passende Blick an erster Stelle.
+
 ## E19: KI: Berichts-Werkstatt
 
 Status: in Arbeit
@@ -312,6 +326,8 @@ Status: offen
 Ziel: Prüfen, Konsolidieren, Personen, Verlauf und Statistik erklären und ordnen, was man vor sich hat; das Familienbuch lässt sich übersetzen (`docs/ki.md`, K4).
 
 Voraussetzung: E18, T122; T127 für eigene Worte
+
+- [ ] T145 Befund erklären in Prüfen: das erste und vorerst einzige Werkzeug (D63); Karte, Baum und Konsolidieren folgen danach
 
 Prüfung: Ein Vorschlag lässt sich nur einzeln und über den gewohnten Dialog übernehmen, trägt seine Herkunft und ist rücknehmbar.
 

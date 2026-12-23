@@ -505,13 +505,13 @@ export function deleteGroup(index: number) {
  *  are not offered in a real project until they are kept (E3) or have coordinates (E5). */
 export const later = (stage: string) => (get().demo ? undefined : stage);
 
-export const openPerson = (id: string) => update({ inspect: { type: "person", id }, inspOpen: true, canvasInsp: true });
-export const openPlace = (id: string) => update({ inspect: { type: "place", id }, inspOpen: true, canvasInsp: true });
-export const annotate = (draft: NoteDraft) => update({ inspect: { type: "note", draft }, inspOpen: true, canvasInsp: true });
+export const openPerson = (id: string) => update({ inspect: { type: "person", id }, inspOpen: true, canvasInsp: true, aiFold: true });
+export const openPlace = (id: string) => update({ inspect: { type: "place", id }, inspOpen: true, canvasInsp: true, aiFold: true });
+export const annotate = (draft: NoteDraft) => update({ inspect: { type: "note", draft }, inspOpen: true, canvasInsp: true, aiFold: true });
 export function showAncestors(id: string) {
   const prev = get().focus;
   const graphHist = prev && prev !== id ? [...get().graphHist.slice(-29), prev] : get().graphHist;
-  update({ focus: id, graphHist, view: "graph", viewer: null, inspect: { type: "person", id }, inspOpen: true });
+  update({ focus: id, graphHist, view: "graph", viewer: null, inspect: { type: "person", id }, inspOpen: true, aiFold: true });
 }
 
 

@@ -40,7 +40,7 @@ export interface Show {
 export type MapTiles = "off" | "back" | "clear";
 export type TreeParts = "off" | "soft" | "strong";
 
-export type Dialog = "ai" | "quality" | "window" | "settings" | "new" | "gov" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "pick-start" | "pick-graph" | "pick-branch" | "export-md" | "export-ai" | "place" | null;
+export type Dialog = "quality" | "window" | "settings" | "new" | "gov" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "pick-start" | "pick-graph" | "pick-branch" | "export-md" | "export-ai" | "place" | null;
 export type Menu = { kind: "quick" | "app"; x: number; y: number } | null;
 /** What an annotation hangs on; `value` is the figure as it was, `ref` the person it belongs to. */
 export interface NoteDraft {
@@ -302,9 +302,14 @@ export interface AppState {
   placeRule: PlaceRule;
   /** The AI set up in the settings (T132); without one nothing of it shows. */
   ai: AiInfo | null;
-  /** What the AI window opens with (T134). */
+  /** The AI's part of the right side bar (docs/ki-ansichten.md section 3): there at all, and folded to
+   *  its title while the details of somebody have the room. */
+  aiOpen: boolean;
+  aiFold: boolean;
+  /** What it opens with (T134); `aiCall` counts the openings, so that the same words count anew. */
   aiWords: string;
-  /** The helper the AI window last stood on. */
+  aiCall: number;
+  /** The helper it last stood on. */
   aiTask: "filter" | "ask";
   /** What of this project may go to an AI (T133, D59). */
   aiRelease: Release | null;
@@ -394,7 +399,10 @@ let state: AppState = {
   consolidatePlace: null,
   placeRule: DEFAULT_PLACE_RULE,
   ai: null,
+  aiOpen: false,
+  aiFold: false,
   aiWords: "",
+  aiCall: 0,
   aiTask: "filter",
   aiRelease: null,
   reports: [],
@@ -437,6 +445,11 @@ export function update(patch: Partial<AppState> | ((s: AppState) => Partial<AppS
   }
   state = next;
   listeners.forEach((l) => l());
+}
+
+/** Opens the AI beside the view, with words to start from or as it was left. */
+export function openAi(words = "", task?: AppState["aiTask"]) {
+  update((s) => ({ aiOpen: true, aiFold: false, aiWords: words, aiCall: s.aiCall + 1, ...(task ? { aiTask: task } : {}), dialog: null, inspOpen: true, canvasInsp: true, canvasBare: false }));
 }
 
 /** Navigates back to the previous view (and restores the previous filter if that jump set one). */

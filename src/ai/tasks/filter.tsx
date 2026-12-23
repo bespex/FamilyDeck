@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { data } from "../../data";
 import { fmt, plural, t } from "../../i18n";
-import { chips, count, from, narrows, setSel } from "../../select";
+import { chips, count, narrows, sameSel, setSel } from "../../select";
 import type { Sel } from "../../store";
 import { useApp } from "../../store";
 import { build, draftOf, mask, type FilterAnswer, type Masked } from "../filter";
@@ -21,7 +21,7 @@ export function joined(old: Sel, next: Sel): Sel {
 
 type Keep = Masked & { asked: string };
 
-function Answer({ answer, keep, close }: { answer: FilterAnswer; keep: Keep; close: () => void }) {
+function Answer({ answer, keep }: { answer: FilterAnswer; keep: Keep }) {
   const { sel: now, regionLevel } = useApp();
   const [picks, setPicks] = useState<Record<string, string>>({});
   const [add, setAdd] = useState(false);
@@ -90,10 +90,8 @@ function Answer({ answer, keep, close }: { answer: FilterAnswer; keep: Keep; clo
           <div className="line aiacts">
             <button
               className="btn pri"
-              onClick={() => {
-                close();
-                from("bar", () => setSel(sel));
-              }}
+              disabled={sameSel(now, sel)}
+              onClick={() => setSel(sel)}
             >
               {t("Use as filter")}
             </button>

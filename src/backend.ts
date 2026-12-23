@@ -556,7 +556,7 @@ export function aiAsk(destination: string, purpose: string, request: AiAsk, stro
     return mockLater(purpose === "Report: text" ? { sections: [{ sentences: one }, { sentences: one.slice(1) }] } : { title: "Beruf und Familie", sentences: one.slice(0, 2) }, 1200);
   }
   if (purpose === "Ask about the family tree") {
-    const log = request.input.some((p) => p.name === "log");
+    const log = !request.input.some((p) => p.name === "round" && p.text.startsWith("Round 1 "));
     return mockLater(log ? { sentences: [{ text: "Am ältesten wurde [p1], nämlich 99 Jahre.", facts: ["e1", "e3"] }, { text: "[p2] starb 1812 in Breslau." }], people: ["p1"] } : { steps: /Geschwister|siblings/.test(request.input[0].text) ? [{ op: "relatives", person: "me", relation: "siblings" }] : [{ op: "filter", conditions: [{ field: "ancestors", person: "me" }] }, { op: "most", of: 1, by: "age", n: 3 }] }, 1200);
   }
   return mockLater({ steps: [{ op: "filter", conditions: [{ field: "occupation", text: "Lehrer" }] }, { op: "relatives", of: 1, relation: "children" }, { op: "filter", of: 2, conditions: [{ field: "sex", value: "M" }] }], unmet: [] }, 900);

@@ -95,7 +95,7 @@ export default function App() {
   const tools = !s.project ? null : s.view === "media" ? <MediaTools /> : computed ? computed[1] : null;
   return (
     <>
-      <div id="app" className={[(canvas ? s.canvasInsp : s.inspOpen) ? "" : "insp-closed", (canvas ? s.canvasSide : s.sideOpen) ? "" : "side-closed", canvas ? "canvas" : "", canvas && s.canvasBare ? "bare" : ""].join(" ")}>
+      <div id="app" className={[(canvas ? s.canvasInsp : s.inspOpen) ? "" : "insp-closed", (canvas ? s.canvasSide : s.sideOpen) ? "" : "side-closed", canvas ? "canvas" : "", s.aiOpen ? "aiopen" : "", canvas && s.canvasBare ? "bare" : ""].join(" ")}>
         <Side />
         <section id="deckcol">
           <div id="deck">

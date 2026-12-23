@@ -11,10 +11,9 @@ import { data } from "../data";
 import { addFilter, life, nm, openPerson, openPlace, setSel as setSelection, setStart, startPerson } from "../select";
 import { choice, fmt, keyLabel, lang, setLang, t, tError, type LangChoice } from "../i18n";
 import { AXES_USED, setAppearance, useAppearance } from "../theme";
-import { offered, update, useApp } from "../store";
+import { offered, openAi, update, useApp } from "../store";
 import { VIEW_NAME } from "./Frame";
 import { AiSetup } from "./AiSetup";
-import { AiWindow } from "./AiWindow";
 import { Dlg } from "./Dlg";
 import { GovSetup } from "./GovSetup";
 import { PlaceSheet } from "./PlaceSheet";
@@ -304,7 +303,7 @@ function Palette() {
     }
     const found = out.slice(0, 18);
     // The last line hands the words on; they go out only from the window it opens (T135)
-    if (s.ai && s.people && query.length >= 3) found.push({ kind: t("AI"), label: t("Filter in your own words"), sub: q.trim(), ai: true, run: () => update({ dialog: "ai", aiTask: "filter", aiWords: q.trim() }) }, { kind: t("AI"), label: t("Ask about the family tree"), sub: q.trim(), ai: true, run: () => update({ dialog: "ai", aiTask: "ask", aiWords: q.trim() }) });
+    if (s.ai && s.people && query.length >= 3) found.push({ kind: t("AI"), label: t("Filter in your own words"), sub: q.trim(), ai: true, run: () => openAi(q.trim(), "filter") }, { kind: t("AI"), label: t("Ask about the family tree"), sub: q.trim(), ai: true, run: () => openAi(q.trim(), "ask") });
     return found;
   }, [q, s.project, s.media, s.people, s.ai]);
   const cur = Math.min(sel, Math.max(0, items.length - 1));
@@ -660,7 +659,6 @@ export function Overlays() {
       {s.dialog === "keys" && <KeysDlg />}
       {s.dialog === "about" && <AboutDlg />}
       {s.dialog === "palette" && <Palette />}
-      {s.dialog === "ai" && s.ai && s.people && <AiWindow />}
       {s.dialog === "pick-start" && <PersonPicker purpose="start" />}
       {s.dialog === "pick-graph" && <PersonPicker purpose="graph" />}
       {s.dialog === "pick-branch" && <PersonPicker purpose="branch" />}

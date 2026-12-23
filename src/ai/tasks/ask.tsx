@@ -5,7 +5,8 @@
 import { Fragment, useState } from "react";
 import { data, fullData } from "../../data";
 import { fmt, plural, t } from "../../i18n";
-import { evName, from, life, nm, openPerson, setSel } from "../../select";
+import { evName, life, nm, openPerson, sameSel, setSel } from "../../select";
+import { useApp } from "../../store";
 import type { Fact, FactList } from "../../share/facts";
 import { livesOf } from "../../share/living";
 import { begin, draftFor, take, type Round, type Talk } from "../explore";
@@ -34,9 +35,9 @@ function Way({ keep }: { keep: Talk }) {
   );
 }
 
-function Answer({ keep: k, close, again }: { answer: Round; keep: Talk; close: () => void; again: (picks: Record<string, string>) => void }) {
+function Answer({ keep: k, again }: { answer: Round; keep: Talk; again: (picks: Record<string, string>) => void }) {
   const [open, setOpen] = useState<number | null>(null);
-  const d = data(), r = k.reply!;
+  const d = data(), r = k.reply!, now = useApp().sel, sel = { list: [k.asked, r.people] as [string, string[]] };
   return (
     <div className="aianswer">
       {!r.sentences.length && <p>{t("The AI found no answer. Ask in other words, or ask for less at once.")}</p>}
@@ -48,7 +49,7 @@ function Answer({ keep: k, close, again }: { answer: Round; keep: Talk; close: (
                 typeof x === "string" ? (
                   <Fragment key={j}>{x}</Fragment>
                 ) : (
-                  <button key={j} className="lnk" title={d.PI[x.person] && life(d.PI[x.person])} onClick={() => (openPerson(x.person), close())}>
+                  <button key={j} className="lnk" title={d.PI[x.person] && life(d.PI[x.person])} onClick={() => openPerson(x.person)}>
                     {d.PI[x.person] ? nm(d.PI[x.person]) : "?"}
                   </button>
                 ),
@@ -98,10 +99,8 @@ function Answer({ keep: k, close, again }: { answer: Round; keep: Talk; close: (
         <div className="line aiacts">
           <button
             className="btn pri"
-            onClick={() => {
-              close();
-              from("bar", () => setSel({ list: [k.asked, r.people] }));
-            }}
+            disabled={sameSel(now, sel)}
+            onClick={() => setSel(sel)}
           >
             {t("Use as filter")}
           </button>
@@ -119,8 +118,9 @@ export const askTask: Task<Talk, Round> = {
   title: "Ask about the family tree",
   hint: "What do you want to know?",
   examples: ["Which of my ancestors grew oldest?", "Which occupations did my ancestors have?", "How old did the smiths become on average?", "Who emigrated first?"],
-  prepare: (words, living, picks) => {
-    const keep = begin(words, living, lifeNow(), picks);
+  beside: true,
+  prepare: (words, living, picks, beside) => {
+    const keep = begin(words, living, lifeNow(), picks, data(), beside);
     return { draft: draftFor(keep, lifeNow()), keep };
   },
   next: (answer, old) => {

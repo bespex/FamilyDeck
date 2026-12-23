@@ -1,6 +1,6 @@
 # TODO
 
-<!-- Nächste Kennungen: T140, I26. -->
+<!-- Nächste Kennungen: T146, I26. -->
 <!-- Cluster: Windows (E9), Große Datenmengen (E13), Unplausible Daten (E14), Prüfen und Korrigieren
      (E10, E15), Erprobung mit Nutzern (E16), Familienbuch (E17), KI (E18–E23), Weitere. -->
 
@@ -223,7 +223,7 @@
   - [ ] In der App: freigeben, Neustart, Ziel wechseln, zurücknehmen, jemanden als verstorben vermerken (macht der Nutzer)
   - Siehe: docs/ki.md Abschnitt 5
 - [~] T134 Brille und ihr Fenster, Zeile in Strg+K
-  - Gebaut (2026-12-23): `AiWindow` mit eigenen Worten, vier Vorschlägen, Ziel, Wortlaut, Hinweis auf Lebende und Abbrechen; Brille neben dem
+  - Gebaut (2026-12-23): `AiWindow` (seit T142 `AiColumn`) mit eigenen Worten, vier Vorschlägen, Ziel, Wortlaut, Hinweis auf Lebende und Abbrechen; Brille neben dem
     Filter, letzte Zeile in Strg+K. Geprüft in der Browser-Vorschau mit einer festen Antwort.
   - [ ] In der App mit echter KI ausprobieren, auch Abbrechen und „Zuletzt gesendet“ (macht der Nutzer)
   - Siehe: docs/ki.md Abschnitt 3
@@ -241,6 +241,24 @@
 - [ ] T141 Weiterfragen im selben Bezug
   - Voraussetzung: T140.
   - Fertig, wenn: „Und deren Kinder?“ nach einer Antwort weiß, wer gemeint ist, und der Hinweis auf Lebende auch dort gilt.
+- [~] T142 KI-Spalte statt Dialog (D63, V1)
+  - Gebaut (2026-12-23): `AiColumn` oben in der rechten Leiste, Zusammenklappen, Bezug auf Filter und gewählte Person; geprüft mit Tests,
+    in der Browser-Vorschau und mit echter KI am Demo-Projekt.
+  - [ ] In der App mit echter KI und eigenem Projekt ausprobieren (macht der Nutzer)
+  - Siehe: docs/ki-ansichten.md Abschnitt 3
+- [ ] T143 Blicke aus Regeln (V2)
+  - Voraussetzung: T142.
+  - Fertig, wenn: zu mindestens 26 der 30 aufgezeichneten Fragen der vorher festgelegte Blick an erster Stelle steht, ein Klick ihn fertig
+    eingestellt öffnet und ein Schritt zurück Ansicht, Filter und Einstellungen zurücknimmt.
+  - Siehe: docs/ki-ansichten.md Abschnitt 4
+- [ ] T144 KI ordnet die Blicke, Orte als Verweise (V3, zusammen mit T141)
+  - Voraussetzung: T143.
+  - Fertig, wenn: das Ergebnis mindestens so gut ist wie mit den Regeln allein; sonst bleibt es bei den Regeln.
+- [ ] T145 Befund erklären in Prüfen (V4, erstes Werkzeug)
+  - Voraussetzung: T142.
+  - Fertig, wenn: bei erfundenen Befunden mit bekannter Ursache die richtige unter den genannten ist, kein Beleg falsch ist und „Berichtigen …“
+    den `FixDialog` vorbelegt mit der Sicherheit „Vermutung“ öffnet.
+  - Siehe: docs/ki-ansichten.md Abschnitt 5
 - [~] T138 Berichts-Werkstatt mit Lebensbild und erzählter Linie
   - Gebaut (2026-12-23, D62): Quellen, Wunsch, Gliederung, Text, Klick vom Satz zum Beleg, Abschnitte überarbeiten, Text kopieren mit
     Rückfrage bei Lebenden; eigenes Modell für Berichte.

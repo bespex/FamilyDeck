@@ -184,7 +184,7 @@ main.full { padding: 0; overflow: hidden }
 .ihead { height: var(--kd-head); flex: none; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--kd-line) }
 #insp { flex: 1; overflow: auto; padding: 14px 16px 30px }
 /* Folded, the side bar is a strip: open it again, the start person, the name of what is shown */
-.insp-closed .ihead, .insp-closed #insp, .insp-closed .selp:not(.pop) { display: none }
+.insp-closed .ihead, .insp-closed #insp, .insp-closed #aicol, .insp-closed .selp:not(.pop) { display: none }
 .sstrip { display: none; flex: 1; min-height: 0; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0 12px; box-sizing: border-box; cursor: pointer }
 .insp-closed .sstrip { display: flex }
 .sstrip .name { flex: 1; min-height: 0; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 20px; font-weight: 650; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--sx-ink); padding-top: 6px; display: flex; align-items: center; gap: 8px }
@@ -423,7 +423,12 @@ pre.exp { background: var(--sx-field); border: 1px solid var(--kd-line); border-
 .tip { position: fixed; z-index: 60; pointer-events: none; background: var(--sx-overlay, #222); border: 1px solid var(--sx-overlay-line, transparent); color: var(--sx-ink); padding: 3px 8px; border-radius: 5px; font-size: 12px; white-space: nowrap; box-shadow: var(--kd-shadow) }
 #toast { position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%); background: var(--sx-overlay, #222); border: 1px solid var(--sx-overlay-line, transparent); color: var(--sx-ink); padding: 8px 14px; border-radius: 8px; z-index: 70; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 80vw; box-shadow: var(--kd-shadow) }
 #toast.show { opacity: 1 }
-@media (max-width: 1000px) { #app { --kd-insp: 46px } #app .ihead, #app #insp, #app .selp:not(.pop) { display: none } #app .sstrip { display: flex } }
+@media (max-width: 1000px) { #app { --kd-insp: 46px } #app .ihead, #app #insp, #app .selp:not(.pop) { display: none } #app .sstrip { display: flex }
+  /* With the AI open there is something to read: the side bar lies over the edge, as on a canvas */
+  #app.aiopen:not(.insp-closed) > #iside { position: fixed; z-index: 30; right: 0; top: 0; bottom: 0; width: 350px; box-shadow: var(--kd-shadow) }
+  #app.aiopen:not(.insp-closed) .ihead { display: flex }
+  #app.aiopen:not(.insp-closed) #insp { display: block }
+  #app.aiopen:not(.insp-closed) .sstrip { display: none } }
 .sbody .row.muted { color: var(--sx-ink-3) }
 .sbody .row.muted:hover { color: var(--sx-ink) }
 svg.lucide { flex: none }
@@ -895,14 +900,27 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .dlg.airel details { margin: 10px 0 }
 .dlg.airel .df .left { margin-right: auto }
 .dlg.airel summary, .aisent summary { cursor: pointer }
-.aiwin .db { display: flex; flex-direction: column; align-items: stretch; gap: 11px }
-.aiask { display: flex; align-items: center; gap: 9px }
-.aiask > svg { flex: none; color: var(--sx-accent) }
-.aiask .field { flex: 1; min-width: 0; height: 32px; font-size: 14px }
-.aiask .btn { height: 32px }
+/* The AI beside the view (AiColumn.tsx): above the details, which keep a share of the height */
+#aicol { flex: 0 1 auto; min-height: 0; max-height: 72%; display: flex; flex-direction: column; border-bottom: 1px solid var(--kd-line) }
+#aicol:has(+ #insp:empty) { max-height: 100% }
+#aicol:not(.folded):has(+ #insp:empty) + #insp { display: none }
+#aicol.folded { flex: none }
+.aitop { flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 14px; background: var(--sx-accent-soft) }
+.aititle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 4px 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--sx-accent-ink); text-align: left; cursor: pointer }
+.aititle span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.aititle svg { flex: none }
+.aibody { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: stretch; gap: 11px; padding: 10px 16px 16px }
+.aibody[hidden] { display: none }
+.aibody > * { flex: none }
+.aiask { display: flex; flex-direction: column; gap: 8px }
+.aiask .field { width: 100%; min-height: 0; height: auto; box-sizing: border-box; padding: 7px 9px; font: inherit; font-size: 14px; line-height: 1.4; resize: none }
+.aiask .btn { height: 32px; align-self: flex-end }
+.ainear { padding: 2px 9px; border: 1px solid var(--sx-accent); border-radius: 999px; background: var(--sx-accent-soft); color: var(--sx-ink); font: inherit; font-size: 12px; cursor: pointer }
+.ainear.out { border: 1px dashed var(--kd-line); background: none; color: var(--sx-ink-3); text-decoration: line-through }
+.aiwin .btn:disabled { opacity: .45; cursor: default }
 .aiask .btn:disabled { opacity: .4; cursor: default }
 .aiex { display: flex; flex-wrap: wrap; gap: 7px }
-.aiwin > .db > .btn { align-self: flex-start }
+.aibody > .btn { align-self: flex-start }
 .aianswer { display: flex; flex-direction: column; gap: 10px; padding-top: 11px; border-top: 1px solid var(--kd-sep) }
 .aianswer > * { margin: 0 }
 .aianswer select { flex: 1; min-width: 0 }
@@ -915,9 +933,8 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .aiwin .lnk { display: inline; border: 0; background: none; padding: 0; font: inherit; color: var(--sx-accent-ink) }
 .aiwhy { margin-left: 7px; border: 0; background: none; padding: 0; font: inherit; font-size: 12px; color: var(--sx-ink-3); text-decoration: underline dotted; cursor: pointer }
 .aidoubt { font-size: 12.5px; color: var(--sx-warn-ink, var(--sx-warn)) }
-/* The tabs stand in the head in place of the title, their line on the line of the head */
-.aitabs { display: flex; align-self: stretch; gap: 22px; margin: -13px 0 -14px }
-.aitabs > button { display: flex; align-items: center; gap: 7px; padding: 0 1px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--sx-ink-3); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer }
+.aitabs { display: flex; gap: 18px; border-bottom: 1px solid var(--kd-sep) }
+.aitabs > button { display: flex; align-items: center; gap: 6px; padding: 4px 1px 6px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--sx-ink-3); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer }
 .aitabs > button:hover { color: var(--sx-ink) }
 .aitabs > button.on { color: var(--sx-ink); border-bottom-color: var(--sx-accent) }
 .aitabs > button.on > svg:first-child { color: var(--sx-accent-ink) }
@@ -930,9 +947,9 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .aiunsure li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 4px 6px 4px 0; border-top: 1px solid var(--kd-sep) }
 .aisent { align-self: stretch }
 .aisent pre { max-height: 260px; overflow: auto; margin: 6px 0; padding: 8px 10px; border: 1px solid var(--kd-line); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px }
-.ainote { display: flex; align-items: flex-start; gap: 8px; padding: 9px 11px; border: 1px solid var(--sx-warn); border-radius: 8px; line-height: 1.45 }
+.ainote { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; padding: 9px 11px; border: 1px solid var(--sx-warn); border-radius: 8px; line-height: 1.45 }
 .ainote svg { flex: none; margin-top: 2px; color: var(--sx-warn) }
-.ainote > span { flex: 1 }
+.ainote > span { flex: 1; min-width: 180px }
 /* The FamilyDeck menu: "Recent projects" opens its list beside it */
 .menu > button:disabled { opacity: .45; cursor: default; background: none }
 .menu .sub { position: relative }

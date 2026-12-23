@@ -117,3 +117,25 @@ test("many people: some are shown, all are counted, and all become the filter", 
   expect(draftFor(k, life()).input.reduce((n, p) => n + p.text.length, 0)).toBeLessThan(60_000);
   expect(take({ sentences: [{ text: "Viele." }], people_of_step: 2 }, k, life()).reply!.people.length).toBe(k.sets[1]!.size);
 });
+
+test("a question starts from what stands beside it, without anybody who may be alive", () => {
+  const d = data(), some = d.P.slice(0, 200).map((p) => p.id), dead = some.filter((id) => !alive(id)), me = startPerson()!.id;
+  const beside = [{ text: "the person whose details are open", ids: [me] }, { text: "the people the filter leaves", ids: some }];
+  let k = begin("Wer von ihnen wurde am ältesten?", false, life(), {}, d, beside);
+  // The home person may be alive: only the filter is left, numbered apart from the AI's own steps
+  expect(k.sets.map((s) => s!.size)).toEqual([dead.length]);
+  const draft = draftFor(k, life());
+  expect(check(draft, ai, free(false), d, life())).toEqual({ ok: true, living: [] });
+  expect(draft.input.find((x) => x.name === "log")!.text).toContain(`101 (the people the filter leaves) -> ${dead.length} people`);
+  // Only to read about them
+  expect(step(k, { op: "filter", of: 101 }).sets[1]).toEqual(k.sets[0]);
+  k = step(k, { op: "most", of: 101, by: "age" }, { op: "filter", of: 1, conditions: [{ field: "born", to: 2000 }] });
+  expect(k.log.map((l) => l.slice(0, 2)).slice(-2)).toEqual(["1 ", "2 "]);
+  expect(k.sets[2]).toEqual(k.sets[1]);
+  // A number nothing has is no step, and an answer may name either kind
+  expect(step(k, { op: "relatives", of: 107, relation: "children" }).sets[3]).toBeNull();
+  expect(take({ sentences: [{ text: "Ja." }], people_of_step: 2 }, k, life()).reply!.people).toEqual([...k.sets[2]!]);
+  expect([...k.sets[1]!].every((id) => dead.includes(id))).toBe(true);
+  // Nothing beside it: the request is the one it always was
+  expect(draftFor(begin("Wer?", false, life()), life()).input.some((x) => x.name === "log")).toBe(false);
+});

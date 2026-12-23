@@ -14,7 +14,7 @@ import { recomputeRooms } from "../actions";
 import { ROOM_KM } from "../moves";
 import { addFilter, atLevel, chips, dropCond, flipCond, followsFilter, from, keys, VIEW_FILTER, VIEW_NAME, resting, LEVEL_NAME, life, nm, regionName, saveGroup, selected, setSel, startPerson, STATUS, twice, undo } from "../select";
 import { fmt, keyLabel, t } from "../i18n";
-import { CANVAS_VIEWS, offered, update, useApp, type Sel, type SelKey, type View } from "../store";
+import { CANVAS_VIEWS, offered, openAi, update, useApp, type Sel, type SelKey, type View } from "../store";
 import { go } from "../actions";
 
 export const SEL_ICON: Record<SelKey, LucideIcon> = {
@@ -206,7 +206,7 @@ export function SelBar() {
         </button>
       )}
       {s.ai && (
-        <button className="ib" onClick={() => (setOpen(false), update({ dialog: "ai", aiWords: "" }))} title={t("Filter or ask in your own words, with the AI")} aria-label={t("Filter or ask in your own words, with the AI")}>
+        <button className={`ib ${s.aiOpen ? "on" : ""}`} onClick={() => (setOpen(false), openAi())} title={t("Filter or ask in your own words, with the AI")} aria-label={t("Filter or ask in your own words, with the AI")}>
           <Glasses size={16} />
         </button>
       )}
@@ -504,6 +504,11 @@ export function SideStrip() {
       <button className="ib" title={t("Unfold the side bar")}>
         <PanelRightOpen size={16} />
       </button>
+      {s.aiOpen && s.ai && (
+        <button className="ib on" onClick={(e) => (e.stopPropagation(), openAi())} title={t("Ask the AI")} aria-label={t("Ask the AI")}>
+          <Glasses size={16} />
+        </button>
+      )}
       {start && (
         <span className="flag" title={t("Home person: {name}", { name: nm(PI[start.id]) })}>
           <Flag size={16} />

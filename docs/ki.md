@@ -49,10 +49,10 @@ Hauptbedienung, Meldungen, dass die KI etwas gefunden habe. Die Übersicht bleib
 
 Wie in Spex, damit es in allen be-spex-Apps gleich ist:
 
-- **Ein Zeichen, die Brille.** Sie meint das, woran sie steht: Person, Auswahl, Befund, Ort, Medium. Es öffnet sich ein kleines
-  Fenster mit dem Bezug, einer Zeile für eigene Worte und höchstens vier passenden Vorschlägen.
-- **Zwei Reiter im Fenster:** „Personen filtern“ (keine Freigabe nötig) und „Fragen stellen“ (braucht sie). Sie stehen in der
-  Titelzeile. Fehlt die Freigabe, trägt der Reiter ein Schild, und statt „Fragen“ steht dort „Freigeben …“, bevor jemand tippt.
+- **Ein Zeichen, die Brille.** Sie meint das, woran sie steht: Person, Auswahl, Befund, Ort, Medium. Es öffnet sich ein
+  Bereich oben in der rechten Seitenleiste mit dem Bezug, einem Feld für eigene Worte und höchstens vier Vorschlägen (D63,
+  `ki-ansichten.md`); die Ansicht daneben bleibt bedienbar.
+- **Zwei Reiter darin:** „Personen filtern“ (keine Freigabe nötig) und „Fragen stellen“ (braucht sie). Fehlt die Freigabe, trägt der Reiter ein Schild, und statt „Fragen“ steht dort „Freigeben …“, bevor jemand tippt.
 - **Zwei weitere Eingänge:** die letzten Zeilen in Strg+K und der Eintrag „Werkstatt“. Keine Brille an Listenzeilen.
 - **Vor dem Senden** steht da, wohin es geht („bleibt auf diesem Rechner“ oder der Name des Dienstes) und auf Klick, was genau.
   Sind vielleicht Lebende dabei, steht das jedes Mal da, mit Namen (Abschnitt 5).

@@ -20,6 +20,8 @@ export const ROUNDS = 8;
  *  and for whoever looks at what was sent. */
 const SHOWN = 40;
 const PEOPLE = 160;
+/** The numbers of what stands beside the question start after this. */
+const BESIDE = 100;
 /** Figures of a tally that are told one by one. */
 const VALUES = 15;
 
@@ -59,6 +61,8 @@ export interface Talk {
   /** Those who may be alive are in it: they were released when the question was asked. */
   living: boolean;
   round: number;
+  /** How many of the sets stand beside the question; the AI knows them as 101, 102. */
+  near: number;
   sets: (Set<string> | null)[];
   /** What the AI is told about its steps. */
   log: string[];
@@ -108,9 +112,14 @@ const SCHEMA = () => {
   };
 };
 
-export function begin(words: string, living: boolean, life: Map<string, Life>, picks: Record<string, string> = {}, d: Data = data()): Talk {
+export function begin(words: string, living: boolean, life: Map<string, Life>, picks: Record<string, string> = {}, d: Data = data(), beside: { text: string; ids: string[] }[] = []): Talk {
   const asked = words.trim();
-  return { asked, masked: mask(asked, d), picks, living, round: 0, sets: [], log: [], figures: [], trail: [], seen: [], list: factsOf(d, life, []), misses: [], notes: [], choices: [], reply: null };
+  // What stands beside the question counts as steps taken already, so that a step can start from it;
+  // numbered apart, because the AI counts its own from 1 whatever it is told
+  const may = mayOf({ living }, life), near = beside.map((b) => ({ text: b.text, set: new Set(b.ids.filter(may)) })).filter((b) => b.set.size);
+  const log = near.map((b, i) => `${BESIDE + i + 1} (${b.text}) -> ${plain(b.set.size)}`);
+  if (near.length) log.push('These the user has on the screen. Start from them only where the question means them ("they", "these", "she", "this person"); otherwise ask the whole tree. To read about them, take a "filter" step with only "of". Your own steps count from 1.');
+  return { asked, masked: mask(asked, d), picks, living, round: 0, near: near.length, sets: near.map((b) => b.set), log, figures: near.map((b) => b.set.size), trail: [], seen: [], list: factsOf(d, life, []), misses: [], notes: [], choices: [], reply: null };
 }
 
 /** Without the release nobody may read "none on record" where somebody was only left out. */
@@ -222,8 +231,10 @@ const short = (s: Step) => JSON.stringify(s, (_, v) => (v === null || (Array.isA
 /** What a round said, taken: the steps with their results, or the answer. */
 export function take(a: Round, old: Talk, life: Map<string, Life>, d: Data = data()): Talk {
   const k: Talk = { ...old, round: old.round + 1, sets: [...old.sets], log: [...old.log], figures: [...old.figures], trail: [...old.trail], seen: [...old.seen] };
-  const steps = a.steps ?? [];
-  if (!steps.length || k.round >= ROUNDS) return { ...k, reply: replyOf(a, k, d, d.P.filter((p) => mayOf(k, life)(p.id)).length) };
+  // The AI's numbers and the places in `sets`
+  const inner = (n: number) => (n > BESIDE ? (n - BESIDE <= k.near ? n - BESIDE : 0) : n + k.near), outer = (n: number) => (n > k.near ? n - k.near : BESIDE + n);
+  const steps = (a.steps ?? []).map((s) => ({ ...s, ...(s.of == null ? {} : { of: inner(s.of) }), ...(s.with == null ? {} : { with: inner(s.with) }) }));
+  if (!steps.length || k.round >= ROUNDS) return { ...k, reply: replyOf(a.people_of_step ? { ...a, people_of_step: inner(a.people_of_step) } : a, k, d, d.P.filter((p) => mayOf(k, life)(p.id)).length) };
   const may = mayOf(k, life), me = startPerson()?.id;
   const names = { ...k.masked.names, ...Object.fromEntries(Object.entries(k.list.ref).map(([p, id]) => [p, { typed: nm(d.PI[id]), people: [id] }])) };
   const r = reader(names, k.picks, d, may);
@@ -269,6 +280,11 @@ export function take(a: Round, old: Talk, life: Map<string, Life>, d: Data = dat
       say = c ? `over ${dead.length} people who are certainly dead: ${c.text}` : "not possible: there is nothing to count by, or the step it is about is missing";
       if (c) (set = of), k.figures.push(dead.length, ...c.figures);
       k.trail.push([t("counted: {what}", { what: t(TALLY_NAME[s.by ?? ""] ?? criterion(s.by ?? "")?.name ?? "?") }), c ? dead.length : null]);
+    } else if (s.op === "filter" && s.of != null && !s.conditions?.length && k.sets[s.of - 1]) {
+      // Nothing to narrow by: it only wants to read about them
+      set = k.sets[s.of - 1];
+      say = plain(set!.size);
+      k.figures.push(set!.size);
     } else {
       const w = walk([s], r, d, { all, before: k.sets });
       set = w.sets.at(-1) ?? null;
@@ -286,7 +302,7 @@ export function take(a: Round, old: Talk, life: Map<string, Life>, d: Data = dat
     told.push({ text: say, ranked, people, value });
   }
   // Whom it wants to read about: of the steps just taken or earlier ones
-  const wanted = (a.show?.length ? a.show : [k.sets.length]).filter((n) => k.sets[n - 1] && told[n - first]?.people !== false);
+  const wanted = (a.show?.length ? a.show.map(inner) : [k.sets.length]).filter((n) => k.sets[n - 1] && told[n - first]?.people !== false);
   const shown = new Map<number, string[]>();
   let room = SHOWN;
   for (const n of [...new Set(wanted)]) {
@@ -318,8 +334,8 @@ export function take(a: Round, old: Talk, life: Map<string, Life>, d: Data = dat
     return xs.length ? [`${id} is the name of ${xs.join(", ")}`] : [];
   });
   k.log = k.log.filter((l) => !/^N\d+ is /.test(l));
-  steps.forEach((s, i) => k.log.push(`${first + i} ${short(s)} -> ${told[i].text}${people(first + i)}`));
-  for (const n of shown.keys()) if (n < first) k.log.push(`step ${n} once more${people(n)}`);
+  (a.steps ?? []).forEach((s, i) => k.log.push(`${outer(first + i)} ${short(s)} -> ${told[i].text}${people(first + i)}`));
+  for (const n of shown.keys()) if (n < first) k.log.push(`step ${outer(n)} once more${people(n)}`);
   k.log.push(...named);
   k.misses = [...new Set([...k.misses, ...r.misses])];
   k.notes = [...new Set([...k.notes, ...r.notes])];

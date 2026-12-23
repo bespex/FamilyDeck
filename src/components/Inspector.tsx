@@ -1,6 +1,7 @@
 // The side bar on the right: details of what was clicked, without leaving the view (P5). For now
 // media; people, places and annotations follow with E2 and E3.
 
+import { AiColumn } from "./AiColumn";
 import { SideStrip } from "./Selection";
 import { useEffect } from "react";
 import { ArrowLeft, ExternalLink, Flag, FolderInput, FolderOpen, Maximize2, NotebookPen, Pencil, PanelRight } from "lucide-react";
@@ -213,6 +214,7 @@ export function Inspector() {
           <PanelRight size={16} />
         </button>
       </div>
+      {s.aiOpen && s.ai && s.people && <AiColumn key={s.project?.dir ?? ""} />}
       <div id="insp">
         {s.inspect?.type === "media" ? (
           <MediaDetails id={s.inspect.id} />
@@ -222,7 +224,7 @@ export function Inspector() {
           <PlaceDetails id={s.inspect.id} />
         ) : s.inspect?.type === "note" ? (
           <NoteEditor draft={s.inspect.draft} />
-        ) : (
+        ) : s.aiOpen && !s.aiFold ? null : (
           <div className="empty">
             <PanelRight size={40} strokeWidth={1.2} />
             <div>{t("Details of a person, a place or a medium appear here.")}</div>
