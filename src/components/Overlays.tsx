@@ -14,6 +14,7 @@ import { AXES_USED, setAppearance, useAppearance } from "../theme";
 import { update, useApp, VIEWS } from "../store";
 import { VIEW_NAME } from "./Frame";
 import { AiSetup } from "./AiSetup";
+import { AiWindow } from "./AiWindow";
 import { Dlg } from "./Dlg";
 import { GovSetup } from "./GovSetup";
 import { PlaceSheet } from "./PlaceSheet";
@@ -261,6 +262,8 @@ interface Cmd {
   label: string;
   sub?: string;
   run: () => void;
+  /** Hands the words to the AI. */
+  ai?: true;
 }
 
 function Palette() {
@@ -299,8 +302,11 @@ function Palette() {
       places.filter((p) => p.name.toLowerCase().startsWith(query)).slice(0, 3).forEach((p) => out.push({ kind: t("Place"), label: p.name, sub: p.region, run: close(() => openPlace(p.id)) }));
       P.filter((p) => nm(p).toLowerCase().includes(query)).slice(0, 9).forEach((p) => out.push({ kind: t("Person"), label: nm(p), sub: life(p), run: close(() => openPerson(p.id)) }));
     }
-    return out.slice(0, 18);
-  }, [q, s.project, s.media, s.people]);
+    const found = out.slice(0, 18);
+    // The last line hands the words on; they go out only from the window it opens (T135)
+    if (s.ai && s.people && query.length >= 3) found.push({ kind: t("AI"), label: t("Filter in your own words"), sub: q.trim(), ai: true, run: () => update({ dialog: "ai", aiWords: q.trim() }) });
+    return found;
+  }, [q, s.project, s.media, s.people, s.ai]);
   const cur = Math.min(sel, Math.max(0, items.length - 1));
   return (
     <div className="veil" onClick={() => update({ dialog: null })}>
@@ -324,7 +330,7 @@ function Palette() {
         <div style={{ padding: "5px 0" }}>
           {items.map((it, i) => (
             <div key={i} className={`it ${i === cur ? "on" : ""}`} onClick={it.run} onMouseEnter={() => setSel(i)}>
-              <span className="k">{it.kind}</span>
+              <span className="k">{it.ai ? <Glasses size={14} /> : it.kind}</span>
               {it.label}
               <span className="s">{it.sub}</span>
             </div>
@@ -654,6 +660,7 @@ export function Overlays() {
       {s.dialog === "keys" && <KeysDlg />}
       {s.dialog === "about" && <AboutDlg />}
       {s.dialog === "palette" && <Palette />}
+      {s.dialog === "ai" && s.ai && s.people && <AiWindow />}
       {s.dialog === "pick-start" && <PersonPicker purpose="start" />}
       {s.dialog === "pick-graph" && <PersonPicker purpose="graph" />}
       {s.dialog === "pick-branch" && <PersonPicker purpose="branch" />}

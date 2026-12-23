@@ -159,10 +159,10 @@ export const INSTRUCTION = `Turn the user's question about the people of a famil
 Use only the conditions listed. Give the fewest that say what was asked; add nothing the question does not say.
 - from, to: whole numbers, both included; leave out an open end. "before 1800" is to 1799, "after 1850" is from 1851, "in the 1870s" is 1870 to 1879, "more than 5" is from 6, "18th century" is 1700 to 1799. "around 1850" is 1845 to 1855.
 - not: true turns a condition round ("who did not", "without").
-- text: the word of the question in its basic form (nominative, singular), without prepositions. also: other names the same thing may be written with in the records, such as the German and the English name, the official name of a state, a synonym of an occupation; no other things.
-- box: for a region, landscape, state or country in text, its rough bounds in degrees as [west, south, east, north]; not for towns.
+- text: the word of the question in its basic form (nominative, singular), without prepositions. also: always the other names the same thing may be written with in the records: the German and the English name, for a country its official and its short name (Amerika: USA, Vereinigte Staaten), a synonym of an occupation; no other things. to_also: the same for to_text.
+- box: always for a region, landscape, state or country, also in "moved", its rough bounds in degrees as [west, south, east, north]; not for towns.
 - person: a placeholder such as N1, or "me" for the user ("my ancestors" is ancestors with person "me"). Relatives other than those a condition names cannot be asked.
-- Placeholders such as N1 stand for names; what each is stands below. Use them as text or person, never guess the name.
+- Placeholders such as N1 stand for names; what each is stands below. Use them as text or person, never guess the name. If one may be two things, decide by the question; where it fits both, a plural group ("N1 who died") is the occupation.
 - unmet: for every part of the question no condition can say (also "or" between different conditions, orders, counts, "most", the year of a move), a few words in the language of the question that name this part. Never replace it by a condition that means something else. A question that asks for no people at all: no conditions, and say so in unmet.
 Emigrated alone is the condition "emigrated"; with a destination it is "moved" with to_text. "Moved to X" is "moved" with to_text, "from X to Y" both. "Lived in", "in X" or "from X" is "place", "born in X" is "birthplace". Children, sons or daughters of a person cannot be asked, descendants can.`;
 
@@ -392,7 +392,10 @@ export function build(a: FilterAnswer, names: Record<string, Named>, picks: Reco
         let v: CritCond["v"] | null = true;
         if (k.kind === "num") {
           const all = field(k, d, ref, ref2).num!, [lo, hi] = span([...all]);
-          v = between(c, lo, hi);
+          const years = ["born", "died", "first-year"].includes(k.id);
+          // Dates that contradict each other give ages below zero: no open end reaches down there
+          v = between(c, years ? lo : Math.max(0, lo), hi);
+          if (v && v[0] > hi) note(t("“{name}”: the highest value in this project is {n}.", { name: t(k.name), n: hi }));
         } else if (k.id === "given") {
           const x = named(text || c.value), w = x?.given ?? wordsOf(text || c.value || "", c.also).map((s) => lex.given.get(low(s))).find(Boolean);
           // The criterion reads the first given name

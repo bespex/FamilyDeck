@@ -272,8 +272,8 @@ Voraussetzung: E4
 - [~] T131 Zugang: `crates/familydeck-ai` erkennt Server und Modelle, fragt mit fester Antwortform, bricht ab
 - [~] T132 Einstellungen „KI“: erkennen, wählen, prüfen, Ziel benennen
 - [~] T133 Freigaben: Projektdaten und Lebende getrennt, Hinweis bei jeder Anfrage, Prüfung am Ausgang
-- [ ] T134 Brille und ihr Fenster, Zeile in Strg+K
-- [ ] T135 Filter in eigenen Worten
+- [~] T134 Brille und ihr Fenster, Zeile in Strg+K
+- [~] T135 Filter in eigenen Worten
 
 Prüfung: Ohne Zugang ist nichts von KI zu sehen; ohne Freigabe geht keine Angabe aus dem Projekt hinaus, ohne die zweite keine vielleicht lebende Person; von 40 erfundenen Fragen am Demo-Projekt ergeben mindestens 34 die richtige Auswahl.
 

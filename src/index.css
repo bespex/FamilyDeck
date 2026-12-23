@@ -895,6 +895,21 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .dlg.airel details { margin: 10px 0 }
 .dlg.airel .df .left { margin-right: auto }
 .dlg.airel summary, .aisent summary { cursor: pointer }
+.aiwin .db { display: flex; flex-direction: column; align-items: stretch; gap: 11px }
+.aiask { display: flex; align-items: center; gap: 9px }
+.aiask > svg { flex: none; color: var(--sx-accent) }
+.aiask .field { flex: 1; min-width: 0; height: 32px; font-size: 14px }
+.aiask .btn { height: 32px }
+.aiask .btn:disabled { opacity: .4; cursor: default }
+.aiex { display: flex; flex-wrap: wrap; gap: 7px }
+.aiwin > .db > .btn { align-self: flex-start }
+.aianswer { display: flex; flex-direction: column; gap: 10px; padding-top: 11px; border-top: 1px solid var(--kd-sep) }
+.aianswer > * { margin: 0 }
+.aianswer select { flex: 1; min-width: 0 }
+.aichips { display: flex; flex-wrap: wrap; gap: 7px }
+.aichip { padding: 4px 10px; border: 1px solid var(--sx-accent); border-radius: 999px; background: var(--sx-accent-soft) }
+.aimiss { padding: 9px 11px; border: 1px solid var(--sx-warn); border-radius: 8px }
+.aimiss ul { margin: 4px 0 0; padding-left: 18px }
 .aisent + .aisent { margin-top: 8px }
 .aiunsure { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto }
 .aiunsure li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 4px 6px 4px 0; border-top: 1px solid var(--kd-sep) }

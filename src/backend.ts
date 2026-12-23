@@ -544,7 +544,8 @@ const mockSent: AiSent[] = [];
 export function aiAsk(destination: string, purpose: string, request: AiAsk): Promise<unknown> {
   if (inTauri) return invoke("ai_ask", { destination, purpose, request });
   mockSent.unshift({ at: Math.floor(Date.now() / 1000), purpose, to: mockAi?.to ?? "", text: [request.instruction, ...request.input.map((p) => p.text)].join("\n\n") });
-  return Promise.reject({ code: "offline", message: "preview" } satisfies AiError);
+  // One answer for every question: enough to look at the window
+  return mockLater({ conditions: [{ field: "sex", value: "F" }, { field: "born", to: 1799 }], unmet: ["…"] }, 900);
 }
 export function aiStop(): Promise<void> {
   return inTauri ? invoke("ai_stop") : Promise.resolve();

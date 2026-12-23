@@ -222,15 +222,15 @@
     Namen (`RequestNote`), Unklare als verstorben vermerken, „Zuletzt gesendet“; geprüft mit Tests und in der Browser-Vorschau.
   - [ ] In der App: freigeben, Neustart, Ziel wechseln, zurücknehmen, jemanden als verstorben vermerken (macht der Nutzer)
   - Siehe: docs/ki.md Abschnitt 5
-- [ ] T134 Brille und ihr Fenster, Zeile in Strg+K
-  - Voraussetzung: T133.
-  - Fertig, wenn: ein Baustein Bezug, eigene Worte, höchstens vier Vorschläge, Ziel, Vorschau und Abbrechen trägt; er sendet nur über
-    `src/ai/send.ts` und zeigt davor `RequestNote`; fehlt die Freigabe, fragt er sie an Ort und Stelle (`ReleaseDlg`).
+- [~] T134 Brille und ihr Fenster, Zeile in Strg+K
+  - Gebaut (2026-12-23): `AiWindow` mit eigenen Worten, vier Vorschlägen, Ziel, Wortlaut, Hinweis auf Lebende und Abbrechen; Brille neben dem
+    Filter, letzte Zeile in Strg+K. Geprüft in der Browser-Vorschau mit einer festen Antwort.
+  - [ ] In der App mit echter KI ausprobieren, auch Abbrechen und „Zuletzt gesendet“ (macht der Nutzer)
   - Siehe: docs/ki.md Abschnitt 3
-- [ ] T135 Filter in eigenen Worten
-  - Voraussetzung: T134.
-  - Fertig, wenn: nur die Frage und die Namen der Filter hinausgehen, FamilyDeck Namen und Orte selbst auflöst (erkannte Namen vor dem Senden durch Platzhalter ersetzt), das Ergebnis eine sichtbare
-    Auswahl ist und Unerfüllbares genannt wird; von 40 erfundenen Fragen stimmen mindestens 34.
+- [~] T135 Filter in eigenen Worten
+  - Gebaut (2026-12-23): 40 von 40 erfundenen Fragen richtig mit Claude Haiku (Ziel 34), dazu 15 neue Fragen ohne Nachbessern sinnvoll.
+  - [ ] Mit einem lokalen Modell messen (`crates/familydeck-ai/examples/answers.rs` fragt bisher nur Claude)
+  - [ ] Am eigenen Projekt ausprobieren (macht der Nutzer)
   - Siehe: docs/ki.md Abschnitt 7 (K1)
 - [ ] T136 Probe ohne Oberfläche: ein Bericht aus Fakten
   - Voraussetzung: T131.

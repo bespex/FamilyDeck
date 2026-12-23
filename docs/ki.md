@@ -219,6 +219,15 @@ Voraussetzung: keine, auch **nicht** K0, denn Stufe 0 schickt keine Personen
 Prüfung: Ohne Zugang ist nichts von KI zu sehen. 40 erfundene Fragen am Demo-Projekt, mindestens 34 ergeben die richtige Auswahl, keine
 falsche bleibt ohne sichtbare Bedingung. Kein Name aus der Datei verlässt den Rechner.
 
+**So ist der Filter gebaut (T135, `src/ai/filter.ts`):**
+
+- **Namen bleiben hier.** Vor- und Nachnamen aus dem Projekt werden vor dem Senden zu „N1“, mit der Angabe, was es ist („a surname or an
+  occupation“). Ortsnamen gehen hinaus, wie der Nutzer sie schreibt.
+- **FamilyDeck schlägt nach.** Die KI nennt nur Bedingung und Wort, dazu andere Schreibweisen (Amerika: USA) und bei Landschaften ein
+  Rechteck, das nur gilt, wenn das Projekt den Ort nicht kennt (Ruhrgebiet). Heißen mehrere so, wählt der Nutzer.
+- **Nichts still.** Was kein Filter sagt oder was er weiter fasst, steht dabei. Der Filter gilt erst nach Klick.
+- **Grenzen:** kein „oder“ zwischen Bedingungen, keine Söhne oder Töchter einer Person, kein Jahr eines Umzugs, Sterbeort nur als Ort.
+
 ### K2: Berichte (die Werkstatt)
 
 **Der erste große Schritt.** Ziel: Aus Quellen und einem Wunsch wird ein Bericht, der stimmt und den man gern liest.

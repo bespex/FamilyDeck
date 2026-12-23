@@ -37,7 +37,7 @@ export interface Show {
 export type MapTiles = "off" | "back" | "clear";
 export type TreeParts = "off" | "soft" | "strong";
 
-export type Dialog = "quality" | "window" | "settings" | "new" | "gov" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "pick-start" | "pick-graph" | "pick-branch" | "export-md" | "export-ai" | "place" | null;
+export type Dialog = "ai" | "quality" | "window" | "settings" | "new" | "gov" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "pick-start" | "pick-graph" | "pick-branch" | "export-md" | "export-ai" | "place" | null;
 export type Menu = { kind: "quick" | "app"; x: number; y: number } | null;
 /** What an annotation hangs on; `value` is the figure as it was, `ref` the person it belongs to. */
 export interface NoteDraft {
@@ -296,6 +296,8 @@ export interface AppState {
   placeRule: PlaceRule;
   /** The AI set up in the settings (T132); without one nothing of it shows. */
   ai: AiInfo | null;
+  /** What the AI window opens with (T134). */
+  aiWords: string;
   /** What of this project may go to an AI (T133, D59). */
   aiRelease: Release | null;
   /** Search within the people list. */
@@ -381,6 +383,7 @@ let state: AppState = {
   consolidatePlace: null,
   placeRule: DEFAULT_PLACE_RULE,
   ai: null,
+  aiWords: "",
   aiRelease: null,
   pq: "",
   sort: { k: "by", d: 1 },

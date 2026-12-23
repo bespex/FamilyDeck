@@ -6,7 +6,7 @@
 // and in the menu "+ Condition". All marks share the accent; a turned-round condition
 // ("not") is drawn hollow.
 
-import { Baby, BadgeCheck, Bookmark, Briefcase, CalendarRange, ChevronDown, CircleDashed, Flag, Copy, GitFork, GitMerge, ListFilter, FunnelX, Locate, Map as MapIcon, MapPin, PanelRightOpen, Plus, RefreshCw, Route, SquareDashed, Tag, Type, Undo2, Users, Waypoints, X, type LucideIcon, MapPinned } from "lucide-react";
+import { Baby, BadgeCheck, Bookmark, Briefcase, CalendarRange, ChevronDown, CircleDashed, Flag, Glasses, Copy, GitFork, GitMerge, ListFilter, FunnelX, Locate, Map as MapIcon, MapPin, PanelRightOpen, Plus, RefreshCw, Route, SquareDashed, Tag, Type, Undo2, Users, Waypoints, X, type LucideIcon, MapPinned } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { data, setPlaceMode, setRegionLevel, setRooms, type PlaceMode, type RegionLevel } from "../data";
 import type { RoomFine } from "../backend";
@@ -201,6 +201,11 @@ export function SelBar() {
         <button className={`selsum none ${open ? "on" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} title={t("Narrow down: filter the people by a detail")}>
           <Plus size={14} />
           {t("Filter")}
+        </button>
+      )}
+      {s.ai && (
+        <button className="ib" onClick={() => (setOpen(false), update({ dialog: "ai", aiWords: "" }))} title={t("Filter in your own words, with the AI")} aria-label={t("Filter in your own words, with the AI")}>
+          <Glasses size={16} />
         </button>
       )}
       {open && (
