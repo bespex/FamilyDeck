@@ -96,7 +96,7 @@ testdata/              nur erfundene GEDCOM-Dateien und Medien
 ```
 
 - **Starten:** `./run.sh [Ordner|Datei]` (Entwicklung mit Neuladen), `./run.sh --release`. Ohne Tauri
-  läuft die Oberfläche mit erfundenen Daten im Browser: `npx vite`, Port 1450.
+  läuft die Oberfläche mit erfundenen Daten im Browser: `npx vite`, Port 1460.
 - **Demo-Projekt (D11):** `src/demo/data.ts` erzeugt aus festem Startwert immer dieselbe erfundene Familie
   (rund 1 900 Personen; einige Ehen verbinden Zweige, damit der Baum in fünf Stammbäume zerfällt, D27), `src/select.ts` rechnet darauf Auswahl, Chips, Zurück, Gruppen und
   Kennzahlen, `src/views/demo/` zeichnet die Ansichten. `backend.ts` beantwortet im Demo-Projekt alle
@@ -135,7 +135,7 @@ testdata/              nur erfundene GEDCOM-Dateien und Medien
   (Vitest; rechnet auf den erfundenen Familien in `src/testdata/families.ts`: `tiny` unter jeder Mindestzahl
   der Übersicht, `grown` darüber). `cargo run -p familydeck-core --example dataset -- <datei.ged> <aus.json>`
   schreibt den Datensatz der Ansichten in eine Datei (für echte Dateien nach `.scratch/`, nie ins Terminal).
-  Die Oberfläche ohne App: `npx vite`, dann `http://localhost:1450/?demo` (Demo-Projekt).
+  Die Oberfläche ohne App: `npx vite`, dann `http://localhost:1460/?demo` (Demo-Projekt).
   `cargo run -p familydeck-core --example survey -- <datei.ged>` gibt für echte Dateien nur Zahlen und Tags
   aus: Kodierung, Arten von Datensätzen, Abweichungen je Art, Datumsformen (Ziffern und Wörter
   maskiert), Medien. `--example datewords` zeigt für nicht gelesene Daten den Tag-Pfad und nur Wörter

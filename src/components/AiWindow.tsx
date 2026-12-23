@@ -2,8 +2,8 @@
 // goes out, and the answer. The same for every helper (src/ai/tasks/); nothing goes out before a click
 // or Enter here, and only through src/ai/send.ts.
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Cloud, Glasses, LoaderCircle, Monitor } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Cloud, Funnel, Glasses, LoaderCircle, MessageCircleQuestion, Monitor, ShieldAlert } from "lucide-react";
 import { aiErrorText } from "../ai/access";
 import { Held, prepare, send, type Prepared } from "../ai/send";
 import { TASKS, type Task, type TaskId } from "../ai/tasks";
@@ -18,12 +18,12 @@ type Done = { answer: unknown; keep: unknown; turn: number };
 /** The last answer to a question about the tree, until the app closes or the data change: whoever
  *  looks at a person out of it comes back to it. Nothing of it is written down. */
 let last: { of: string; words: string; done: Done } | null = null;
-const TABS: [TaskId, string][] = [["filter", "Filter"], ["ask", "Ask"]];
+const TABS: [TaskId, string, typeof Funnel][] = [["filter", "Filter people", Funnel], ["ask", "Ask questions", MessageCircleQuestion]];
 
 export function AiWindow() {
   const { ai, aiWords, aiTask, aiRelease, rev, project } = useApp();
   const task: Task = TASKS[aiTask];
-  const living = !!ai && aiRelease?.destination === ai.destination && aiRelease.living;
+  const released = !!ai && aiRelease?.destination === ai.destination, living = released && !!aiRelease?.living;
   const of = `${project?.dir ?? ""}|${rev}|${living}`;
   const back = aiTask === "ask" && !aiWords && last?.of === of ? last : null;
   const [words, setWords] = useState(back?.words ?? aiWords);
@@ -59,6 +59,8 @@ export function AiWindow() {
   // Whoever was named for this question is not named again
   const verdict = all?.ok ? { ...all, living: all.living.filter((id) => !seen.current.has(id)) } : all;
   const asks = !!verdict && (!verdict.ok || verdict.living.length > 0);
+  // Said before the first word is typed, not only once a question cannot go out
+  const locked = aiTask === "ask" && !released;
 
   const working = (on: boolean) => {
     busyNow.current = on;
@@ -127,20 +129,34 @@ export function AiWindow() {
     type(words);
     update({ aiTask: id });
   };
+  const arrows = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const other = TABS.findIndex(([id]) => id !== aiTask);
+    turnTo(TABS[other][0]);
+    (e.currentTarget.children[other] as HTMLElement).focus();
+  };
+  const tabs = (
+    <div className="aitabs" role="tablist" aria-label={t("Ask the AI")} onKeyDown={arrows}>
+      {TABS.map(([id, name, Icon]) => {
+        const open = id === "ask" && !released;
+        return (
+          <button key={id} role="tab" className={id === aiTask ? "on" : ""} aria-selected={id === aiTask} tabIndex={id === aiTask ? 0 : -1} title={open ? t("Needs your release") : t(TASKS[id].title)} onClick={() => turnTo(id)}>
+            <Icon size={15} /> {t(name)}
+            {open && <ShieldAlert size={14} className="need" aria-label={t("Needs your release")} />}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   return (
-    <Dlg title={t(task.title)} className="aiwin" onClose={close}>
-      <span className="seg" role="group">
-        {TABS.map(([id, name]) => (
-          <button key={id} className={id === aiTask ? "on" : ""} aria-pressed={id === aiTask} onClick={() => turnTo(id)}>
-            {t(name)}
-          </button>
-        ))}
-      </span>
+    <Dlg title={t("Ask the AI")} tabs={tabs} className="aiwin" onClose={close}>
       <form
         className="aiask"
         onSubmit={(e) => {
           e.preventDefault();
+          if (locked) return setRelease(true);
           // With people who may be alive in it, only the button that names them sends
           if (!asks || on) start();
         }}
@@ -151,9 +167,11 @@ export function AiWindow() {
           <button type="button" className="btn" onClick={stop}>
             {t("Cancel")}
           </button>
+        ) : locked ? (
+          <button className="btn pri">{t("Release …")}</button>
         ) : (
           <button className="btn pri" disabled={!way || (asks && !on)}>
-            {t("Ask")}
+            {aiTask === "filter" ? t("Search") : t("Ask")}
           </button>
         )}
       </form>
@@ -166,7 +184,15 @@ export function AiWindow() {
           ))}
         </div>
       )}
-      <div className="aigoes unc">
+      {locked ? (
+        <div className="aigoes unc">
+          <ShieldAlert size={15} className="need" />
+          <span>
+            <b>{t("Needs your release")}.</b> {aiRelease && <>{t("The release was given for another server or model.")} </>}
+            {t("To answer, the AI reads people of this project: names, dates, places and occupations.")} {ai.place === "device" ? t("What is sent stays on this computer.") : t("What is sent goes to {to}.", { to: ai.to })}
+          </span>
+        </div>
+      ) : <div className="aigoes unc">
         {ai.place === "device" ? <Monitor size={15} /> : <Cloud size={15} />}
         <span>
           {ai.place === "device" ? t("What is sent stays on this computer.") : t("What is sent goes to {to}.", { to: ai.to })}
@@ -174,14 +200,14 @@ export function AiWindow() {
           {way?.p.draft.level === 2 && <> {living ? t("Your question and, step by step, the people it is about, with names, dates, places and occupations.") : t("Your question and, step by step, the dead it is about, with names, dates, places and occupations.")}</>}
           {way?.p.draft.input.some((x) => x.name === "placeholders") && <> {t("Names from your project are replaced by placeholders.")}</>}
         </span>
-      </div>
+      </div>}
       {way && (
         <details className="aisent">
           <summary>{t("What exactly is sent")}</summary>
           <pre>{[...way.p.draft.input.map((x) => x.text), way.p.draft.instruction].join("\n\n")}</pre>
         </details>
       )}
-      {verdict && asks && !busy && !done && (
+      {verdict && asks && !locked && !busy && !done && (
         <>
           <RequestNote verdict={verdict} ai={ai} onSend={(seen) => void go(seen)} />
           {/* Without the release the question starts anew once it is given */}

@@ -53,8 +53,8 @@ if $release; then
 fi
 
 # The dev server needs its fixed port; a second instance would fail with an unclear error
-if (exec 3<>/dev/tcp/127.0.0.1/1450) 2>/dev/null; then
-  echo "run.sh: port 1450 is in use - is another ./run.sh still running?" >&2
+if (exec 3<>/dev/tcp/127.0.0.1/1460) 2>/dev/null; then
+  echo "run.sh: port 1460 is in use - is another ./run.sh still running?" >&2
   exit 1
 fi
 

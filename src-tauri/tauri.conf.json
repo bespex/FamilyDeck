@@ -6,7 +6,7 @@
   "identifier": "net.spex.familydeck",
   "build": {
     "beforeDevCommand": "npm run dev",
-    "devUrl": "http://localhost:1450",
+    "devUrl": "http://localhost:1460",
     "beforeBuildCommand": "npm run build",
     "frontendDist": "../dist"
   },
@@ -35,7 +35,7 @@
         "object-src": "'none'",
         "frame-src": "'none'"
       },
-      "devCsp": "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: ipc: http://ipc.localhost familydeck-file: http://familydeck-file.localhost http://localhost:1450 ws://localhost:1450 https://tiles.openfreemap.org"
+      "devCsp": "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: ipc: http://ipc.localhost familydeck-file: http://familydeck-file.localhost http://localhost:1460 ws://localhost:1460 https://tiles.openfreemap.org"
     }
   },
   "bundle": {

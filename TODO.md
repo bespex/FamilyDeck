@@ -233,7 +233,7 @@
   - [ ] Am eigenen Projekt ausprobieren (macht der Nutzer)
   - Siehe: docs/ki.md Abschnitt 7 (K1)
 - [~] T140 Fragen an den Stammbaum: Nachschlagen in Runden (D61)
-  - Gebaut (2026-12-23): `src/ai/explore.ts`, Fenster mit „Filter | Fragen“, zweite Zeile in Strg+K; 30 von 30 erfundenen Fragen richtig
+  - Gebaut (2026-12-23): `src/ai/explore.ts`, Fenster mit den Reitern „Personen filtern“ und „Fragen stellen“, mit Schild bei fehlender Freigabe, zweite Zeile in Strg+K; 30 von 30 erfundenen Fragen richtig
     mit Claude Haiku; Halt bei Lebenden mit Tests und in der Browser-Vorschau geprüft.
   - [ ] In der App mit echter KI und eigenem Projekt ausprobieren (macht der Nutzer)
   - [ ] Mit einem lokalen Modell messen

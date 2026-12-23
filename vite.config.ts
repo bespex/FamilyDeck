@@ -8,7 +8,7 @@ export default defineConfig(() => ({
   // A desktop app loads from disk; one bundle is fine
   build: { chunkSizeWarningLimit: 2000 },
   server: {
-    port: 1450,
+    port: 1460,
     strictPort: true,
     watch: { ignored: ["**/src-tauri/**", "**/crates/**", "**/.scratch/**"] },
   },

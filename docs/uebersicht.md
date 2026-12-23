@@ -232,7 +232,7 @@ Diagramme es schon gibt (`when`, `who`, dann `life`, `cmp`, `check`), zuletzt di
   Kapitel des Steckbriefs. Ein Projekt, dessen Import keine Personen ergab, zeigt nur sie.
 - **Schmale Fenster:** Kompakt ist für die Deck-Breite bei 1280 × 760 gebaut; ist ein Modul schmaler als
   190 px (Details offen), bleibt im Kopf nur der Pfeil in die Ansicht stehen.
-- **Ansehen ohne App:** `npx vite` und `http://localhost:1450/?demo` öffnen das Demo-Projekt im Browser;
+- **Ansehen ohne App:** `npx vite` und `http://localhost:1460/?demo` öffnen das Demo-Projekt im Browser;
   `&state={…}` setzt Teile des Zustands (`{"overviewLayout":"profile"}`).
 - **Bilder:** eigene SVG wie bisher (`Charts.tsx`), keine Diagramm-Bibliothek; nur Rollen `var(--sx-…)`.
   Ein Bild bekommt Breite und Höhe vom Layout und zeichnet danach, statt zwei Fassungen zu pflegen.
