@@ -8,7 +8,7 @@ import { Looks } from "../../components/Looks";
 import { looksFor } from "../../looks/model";
 import type { Sel } from "../../store";
 import { get, useApp } from "../../store";
-import { build, draftOf, mask, type FilterAnswer, type Masked } from "../filter";
+import { build, draftOf, mask, maskOn, type Earlier, type FilterAnswer, type Masked } from "../filter";
 import type { Task } from "./index";
 
 /** The conditions of both; a kind both have holds as in the new one. */
@@ -21,7 +21,9 @@ export function joined(old: Sel, next: Sel): Sel {
   return out;
 }
 
-type Keep = Masked & { asked: string };
+/** Earlier questions of a conversation that are told. */
+const EARLIER = 4;
+type Keep = Masked & { asked: string; earlier: Earlier[] };
 
 function Answer({ answer, keep }: { answer: FilterAnswer; keep: Keep }) {
   const { sel: now, regionLevel } = useApp();
@@ -115,8 +117,14 @@ export const filterTask: Task<Keep, FilterAnswer> = {
   hint: "Whom are you looking for?",
   examples: ["Women born before 1800", "My ancestors who emigrated", "Who had more than five children?", "Sons of farmers"],
   prepare: (words) => {
-    const keep = { ...mask(words.trim(), data()), asked: words.trim() };
+    const keep = { ...mask(words.trim(), data()), asked: words.trim(), earlier: [] };
     return { draft: draftOf(keep), keep };
+  },
+  // Only the questions and the steps they became: still nothing out of the project
+  follow: (words, _living, _picks, old) => {
+    const asked = words.trim();
+    const keep = { ...maskOn(old.keep, asked, data()), asked: `${old.keep.asked} · ${asked}`, earlier: [...old.keep.earlier, { text: old.keep.text, steps: old.answer.steps }].slice(-EARLIER) };
+    return { draft: draftOf(keep, keep.earlier), keep };
   },
   Answer,
 };

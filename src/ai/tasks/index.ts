@@ -26,13 +26,15 @@ export interface Task<Keep = unknown, Answer = unknown> {
   /** The request for the user's words, and what the app keeps to read the answer. `living`: those who
    *  may be alive are released; `picks`: the user's choices where a name fits several. */
   prepare: (words: string, living: boolean, picks: Record<string, string>, beside: Beside[]) => { draft: Draft; keep: Keep };
+  /** The request for words that go on from an answer (T141). */
+  follow: (words: string, living: boolean, picks: Record<string, string>, old: { answer: Answer; keep: Keep }, beside: Beside[]) => { draft: Draft; keep: Keep };
   /** Takes what stands beside it into account. */
   beside?: boolean;
   /** For a helper that asks more than once: what to ask next after an answer, `null` when it was the last. */
   next?: (answer: Answer, keep: Keep) => { draft: Draft | null; keep: Keep };
   /** What was done so far, while it still asks. */
   Progress?: ComponentType<{ keep: Keep }>;
-  Answer: ComponentType<{ answer: Answer; keep: Keep; again: (picks: Record<string, string>) => void }>;
+  Answer: ComponentType<{ answer: Answer; keep: Keep; /** Left out for an answer the talk has gone past. */ again?: (picks: Record<string, string>) => void }>;
 }
 
 export const TASKS = { filter: filterTask as Task, ask: askTask as Task } as const;

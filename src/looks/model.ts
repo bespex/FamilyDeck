@@ -112,6 +112,15 @@ export function looksFor(a: Answered, d: Data, home: string | null = null, map?:
   const two = took.find((s) => (s.op === "between" || s.fields.some((f) => f === "common-ancestors" || f === "path")) && s.refs.length === 2);
   if (two) add(path(two.refs[0], two.refs[1]));
 
+  // A line of generations: from the last one up to the first, and everybody on it marked in the tree
+  const row = chain.find((s) => s.op === "line" && s.refs.length === 2);
+  if (row?.set) {
+    const [first, end] = row.refs, says = { a: nm(d.PI[end]), b: nm(d.PI[first]) }, way = path(end, first);
+    if (way) add({ ...way, says: t("The line from {a} up to {b}", says) });
+    add(inTree(row.set, a.asked, t("All {n} on the line marked", { n: row.set.length }), { id: "path", ref: first, ref2: end }));
+    add(asList(row.set));
+  }
+
   const kinned = kinOfOne(took, about);
   if (kinned) {
     const { id, relations } = kinned, up = relations.every((r) => UP.includes(r)), down = relations.every((r) => DOWN.includes(r));
@@ -153,8 +162,9 @@ export function looksFor(a: Answered, d: Data, home: string | null = null, map?:
     if (home && home !== single && d.PI[home]) add(path(home, single));
   } else if (about.length > 1 && !everybody(about)) {
     add(asList(about));
-    if (located(about) > 1) add(onMap(about, a.asked, t("Where they lived and moved: {n}", { n: some(about.length) })));
+    // A question about places has its map already; for any other the tree says more
     add(inTree(about, a.asked, t("Where they stand in the tree"), { id: "surname" }));
+    if (located(about) > 1) add(onMap(about, a.asked, t("Where they lived and moved: {n}", { n: some(about.length) })));
   }
   return out;
 }

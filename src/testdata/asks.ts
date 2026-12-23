@@ -5,7 +5,7 @@ import { age } from "../age";
 import type { Talk } from "../ai/explore";
 import { field, criterion, kinOf } from "../criteria/model";
 import { data, jobTitles, type Person } from "../data";
-import { commonAncestors } from "../graph/model";
+import { commonAncestors, longestLines } from "../graph/model";
 import { nm, startPerson } from "../select";
 import { livesOf } from "../share/living";
 import type { View } from "../store";
@@ -73,6 +73,24 @@ export const ASKS: Ask[] = [
   { q: "Wie alt war Wilhelm Kretschmer, geboren 1848, als seine Mutter starb?", ok: (k) => !kin().mother(one("Wilhelm Kretschmer", 1848)) && says(k, /nicht|kein/i) },
   { q: "Lebten meine Urgroßeltern alle im selben Ort?", ok: (k) => says(k, /Nein|nicht/i) && says(k, "Tilsit") && says(k, "Breslau") },
   { q: "Who was the youngest father, and how old was he?", ok: (k) => { const xs = best(dead().filter((p) => p.sex === "M"), (p) => { const v = has(p, "first-child-age"); return Number.isNaN(v) ? null : -v; }); return says(k, has(xs[0], "first-child-age")) && xs.some((p) => names(k, [p])); } },
+  { q: "Was ist die längste Kette von Eltern zu Kindern?", ok: (k) => whole(k, ids(dead())) },
+  { q: "Wie weit reicht die Familie Gudat zurück, über wie viele Generationen?", ok: (k) => whole(k, ids(dead().filter((p) => p.sur === "Gudat"))) },
+];
+
+/** The longest line among these, with everybody on it. */
+const whole = (k: Talk, among: string[]) => {
+  const x = longestLines(data(), among);
+  return says(k, new RegExp(`(?<!\\d)(${x.line.length}|${x.line.length - 1})(?!\\d)|${["", "", "", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf"][x.line.length] || "#"}`, "i")) && x.line.every((id) => k.reply!.people.includes(id));
+};
+
+/** Questions that go on from an answer (T141): only the last is judged, with what the one before found. */
+export const TALKS: { q: string[]; ok: (k: Talk, before: Talk) => boolean }[] = [
+  { q: ["Wer waren die Eltern von Elisabeth Becker, geboren 1721?", "Und deren Kinder?"], ok: (k, b) => { const xs = b.reply!.people.flatMap((id) => kin().children(data().PI[id])); return xs.length > 0 && names(k, xs); } },
+  { q: ["Welche meiner Vorfahren waren Bauern?", "Wer davon wurde am ältesten?"], ok: (k, b) => names(k, best(b.reply!.people.map((id) => data().PI[id]), age).slice(0, 1)) },
+  { q: ["Welcher meiner Vorfahren wurde am ältesten?", "Wo starb er oder sie?"], ok: (k, b) => says(k, died(data().PI[b.reply!.people[0]]) ?? /nicht|kein/i) },
+  { q: ["Wer hatte die meisten Kinder?", "Wie viele Lehrer gibt es im ganzen Stammbaum?"], ok: (k) => says(k, dead().filter((p) => does(p, "Lehrer")).length) },
+  { q: ["Was weiß man über Auguste Scholz, die 1939 starb?", "Und über ihren Mann?"], ok: (k) => names(k, kin().families(data().P.find((p) => nm(p) === "Auguste Scholz" && p.dy === 1939)!).map((f) => data().PI[f.h!]).filter(Boolean)) },
+  { q: ["Was ist die längste Kette von Eltern zu Kindern?", "Welche Berufe hatten sie?"], ok: (k, b) => { const jobs = b.reply!.people.map((id) => data().PI[id].occ).filter(Boolean); return jobs.length > 0 && jobs.some((j) => says(k, j)); } },
 ];
 
 /** The view that shows the answer to each question best, in the order of `ASKS`; `null` for none. Laid
@@ -108,4 +126,6 @@ export const BEST_VIEW: (View | null)[] = [
   "graph", // a mother who is not on record
   "map", // whether the great-grandparents lived in one place
   "graph", // the youngest father
+  "graph", // the longest line
+  "graph", // the longest line of a family
 ];

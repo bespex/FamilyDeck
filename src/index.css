@@ -950,6 +950,12 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .ainear.out { border: 1px dashed var(--kd-line); background: none; color: var(--kd-quiet); text-decoration: line-through }
 .aiwin .btn:disabled { opacity: .45; cursor: default }
 .aiask .btn:disabled { opacity: .4; cursor: default }
+/* The talk so far (T141): what was asked before, folded; the way to go on below the answer */
+.aipast { display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--kd-sep) }
+.aipast summary { cursor: pointer; font-size: 13px; color: var(--sx-ink-2); overflow-wrap: anywhere }
+.aipast details[open] > summary { color: var(--sx-ink); font-weight: 600 }
+.aipast .aianswer { margin: 8px 0 }
+.aimore { display: flex; gap: 8px } .aimore .field { flex: 1; min-width: 0; height: 32px } .aimore .btn { height: 32px }
 .aiex { display: flex; flex-wrap: wrap; gap: 7px }
 .aiex .btn { white-space: normal; text-align: left }
 .aibody > .btn { align-self: flex-start }

@@ -296,6 +296,40 @@ function neighbors(d: Pick<Data, "PI" | "FI">, id: string): { id: string; via: E
   return out;
 }
 
+/** The longest lines from parent to child among `ids`. */
+export interface Lines {
+  /** One of them, the first ancestor first. */
+  line: string[];
+  /** Everybody on any line of this length: `line`, then the others by generation. */
+  all: string[];
+  /** How many end such a line. */
+  ends: number;
+}
+export function longestLines(d: Pick<Data, "PI" | "FI">, ids: Iterable<string>): Lines {
+  const among = new Set([...ids].filter((id) => d.PI[id]));
+  const children = (id: string) => [...new Set(d.PI[id].fams.flatMap((f) => d.FI[f]?.ch ?? []))].filter((c) => among.has(c));
+  // Parents before children; whoever is their own ancestor by an error of the file never gets there
+  const open = new Map([...among].map((id) => [id, 0]));
+  for (const id of among) for (const c of children(id)) open.set(c, open.get(c)! + 1);
+  const order = [...among].filter((id) => !open.get(id));
+  const up = new Map<string, number>(), down = new Map<string, number>();
+  for (let i = 0; i < order.length; i++) {
+    const id = order[i], n = up.get(id) ?? up.set(id, 1).get(id)!;
+    for (const c of children(id)) {
+      up.set(c, Math.max(up.get(c) ?? 1, n + 1));
+      open.set(c, open.get(c)! - 1);
+      if (!open.get(c)) order.push(c);
+    }
+  }
+  for (const id of [...order].reverse()) down.set(id, 1 + Math.max(0, ...children(id).map((c) => down.get(c) ?? 0)));
+  const long = Math.max(0, ...down.values());
+  const on = order.filter((id) => up.get(id)! + down.get(id)! - 1 === long);
+  const line: string[] = [];
+  for (let at = on.find((id) => up.get(id) === 1); at; at = children(at).find((c) => down.get(c) === long - line.length)) line.push(at);
+  const first = new Set(line);
+  return { line, all: [...line, ...on.filter((id) => !first.has(id)).sort((a, b) => up.get(a)! - up.get(b)!)], ends: on.filter((id) => down.get(id) === 1).length };
+}
+
 /** Finds up to `maxPaths` shortest paths between `fromId` and `toId` using O(V + E) BFS with
  *  multi-predecessor tracking, so even distant in-law chains across large trees resolve in < 2 ms. */
 export function findPaths(d: Pick<Data, "PI" | "FI">, fromId: string, toId: string, maxPaths = 4, maxLen = 30): RelPath[] {

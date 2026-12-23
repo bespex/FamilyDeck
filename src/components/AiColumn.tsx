@@ -3,8 +3,8 @@
 // for every helper (src/ai/tasks/); nothing goes out before a click or Enter here, and only through
 // src/ai/send.ts.
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { ChevronDown, ChevronUp, Cloud, Funnel, Glasses, LoaderCircle, MessageCircleQuestion, Monitor, ShieldAlert, TriangleAlert, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { ChevronDown, ChevronUp, Cloud, CornerDownRight, Funnel, Glasses, LoaderCircle, MessageCircleQuestion, Monitor, ShieldAlert, TriangleAlert, X } from "lucide-react";
 import { prepare, send, type Prepared } from "../ai/send";
 import { TASKS, type Beside, type Task, type TaskId } from "../ai/tasks";
 import { useRequest } from "../ai/useRequest";
@@ -18,6 +18,8 @@ import { ReleaseDlg, RequestNote } from "./AiRelease";
 
 type Way = { p: Prepared; keep: unknown };
 type Done = { answer: unknown; keep: unknown; turn: number };
+/** A question of the conversation with its answer (T141). */
+type Turn = Done & { task: TaskId; words: string };
 type Tab = TaskId | "finding";
 const TABS: [Tab, string, typeof Funnel][] = [["filter", "Filter people", Funnel], ["ask", "Ask questions", MessageCircleQuestion]];
 /** Beside a third tab the names have to be short. */
@@ -37,6 +39,17 @@ function besides(sel: Sel, inspect: Inspect, living: boolean): Beside[] {
   return out;
 }
 
+/** An earlier question; its answer is only drawn once it is opened. */
+function Before({ head, children }: { head: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{head}</summary>
+      {open && children}
+    </details>
+  );
+}
+
 export function AiColumn() {
   const { ai, aiWords, aiCall, aiFold, aiTask, aiFinding, aiRelease, rev, sel, inspect } = useApp();
   const task: Task = TASKS[aiTask === "finding" ? "ask" : aiTask], tabsNow = aiFinding != null ? [...TABS, FINDING] : TABS;
@@ -53,20 +66,27 @@ export function AiColumn() {
   const { busy, error, held, running, reset, run } = useRequest();
   const [done, setDone] = useState<Done | null>(null);
   const answers = useRef(0);
+  /** What was asked and answered before the question that stands in the field. Gone with the column. */
+  const [talk, setTalk] = useState<Turn[]>([]);
+  const past = useMemo(() => talk.filter((x) => x.task === task.id), [talk, task]);
+  const [more, setMore] = useState("");
   const [release, setRelease] = useState(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `rev` counts every change of the data
   const near = useMemo(() => (task.beside ? besides(sel, inspect, living) : []), [task, sel, inspect, living, rev]);
   const beside = useMemo(() => near.filter((b) => !off.includes(b.id)), [near, off]);
-  const first = useMemo<Way | null>(() => {
+  const wayOf = (words: string, picks: Record<string, string>, last: Turn | undefined): Way | null => {
     if (!words.trim()) return null;
-    const { draft, keep } = task.prepare(words, living, picks, beside);
+    const { draft, keep } = last ? task.follow(words, living, picks, last, beside) : task.prepare(words, living, picks, beside);
     return { p: prepare(draft), keep };
+  };
+  const first = useMemo<Way | null>(() => {
+    return wayOf(words, picks, past.at(-1));
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `rev` counts every change of the data
-  }, [words, task, picks, beside, living, ai, aiRelease, rev]);
+  }, [words, task, picks, past, beside, living, ai, aiRelease, rev]);
   const way = on ?? first;
   // Opened anew from the head or the palette: the words that came with it, and the keyboard
   useEffect(() => {
-    if (aiWords && aiWords !== words) type(aiWords);
+    if (aiWords && aiWords !== words) anew(aiWords);
     box.current?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aiCall]);
@@ -112,13 +132,32 @@ export function AiColumn() {
     setOn(null);
     void go([], first);
   };
+  /** A question that has nothing to do with those before. */
+  const anew = (w = "") => {
+    setTalk([]);
+    setMore("");
+    type(w);
+    box.current?.focus();
+  };
+  /** Goes on from the answer: the question and its answer move up, the new one takes the field. */
+  const goOn = () => {
+    const w = more.trim();
+    if (!w || !done || running()) return;
+    const last: Turn = { ...done, task: task.id as TaskId, words };
+    const next = wayOf(w, {}, last), v = next?.p.verdict;
+    setTalk([...past, last]);
+    setMore("");
+    type(w);
+    // Somebody who may be alive is named first, as for any question
+    if (next && v?.ok && !v.living.length) void go([], next);
+  };
   const stop = () => {
     reset();
     setOn(null);
   };
   const turnTo = (id: Tab) => {
     if (id === aiTask) return;
-    type(words);
+    anew(words);
     update({ aiTask: id });
   };
   const arrows = (e: KeyboardEvent<HTMLElement>) => {
@@ -174,6 +213,22 @@ export function AiColumn() {
       <div className="aibody" hidden={aiFold}>
       {tabs}
       {aiTask === "finding" && aiFinding != null ? <AiFinding key={aiFinding} id={aiFinding} /> : <>
+      {past.length > 0 && (
+        <div className="aipast">
+          <div className="line">
+            <h4 className="cap">{t("So far")}</h4>
+            <span className="sp" />
+            <button className="lnk" onClick={() => anew()}>
+              {t("New question")}
+            </button>
+          </div>
+          {past.map((x) => (
+            <Before key={x.turn} head={x.words}>
+              <task.Answer answer={x.answer} keep={x.keep} />
+            </Before>
+          ))}
+        </div>
+      )}
       <form
         className="aiask"
         onSubmit={(e) => {
@@ -233,7 +288,7 @@ export function AiColumn() {
           </button>
         )}
       </form>
-      {!words.trim() && (
+      {!words.trim() && !past.length && (
         <div className="aiex">
           {task.examples.slice(0, 4).map((x) => (
             <button key={x} className="btn" onClick={() => type(t(x))}>
@@ -283,6 +338,20 @@ export function AiColumn() {
         </div>
       )}
       {done && <task.Answer key={done.turn} answer={done.answer} keep={done.keep} again={(p) => type(words, p)} />}
+      {done && (
+        <form
+          className="aimore"
+          onSubmit={(e) => {
+            e.preventDefault();
+            goOn();
+          }}
+        >
+          <input className="field" value={more} maxLength={400} onChange={(e) => setMore(e.target.value)} aria-label={t("Go on asking")} placeholder={t(aiTask === "filter" ? "Go on: “only the men of them”" : "Go on: “and their children?”")} />
+          <button className="btn ai" disabled={!more.trim()} title={t("Go on asking")} aria-label={t("Go on asking")}>
+            <CornerDownRight size={16} />
+          </button>
+        </form>
+      )}
       </>}
       </div>
       {release && (

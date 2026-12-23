@@ -196,6 +196,19 @@ export function askedOf(m: Masked): Part[] {
   return [{ name: "question", text: m.text }, ...(names ? [{ name: "placeholders", text: names }] : [])];
 }
 
+/** The names of a question that goes on from others: the same name keeps its placeholder, a new one
+ *  gets the next number. */
+export function maskOn(old: Masked, question: string, d: Data): Masked {
+  const m = mask(question, d), names = { ...old.names }, to: Record<string, string> = {};
+  let n = Math.max(0, ...Object.keys(names).map((id) => +id.slice(1)));
+  for (const [id, x] of Object.entries(m.names)) {
+    const had = Object.entries(names).find(([, y]) => low(y.typed) === low(x.typed))?.[0];
+    to[id] = had ?? `N${++n}`;
+    names[to[id]] ??= x;
+  }
+  return { text: m.text.replace(/\bN\d+\b/g, (id) => to[id] ?? id), names };
+}
+
 /** The form of the steps; `more` are ops only the asking helper knows. */
 export function stepSchema(more: string[] = []): object {
   const word = { type: ["string", "null"] }, number = { type: ["integer", "null"] }, yes = { type: ["boolean", "null"] };
@@ -230,13 +243,20 @@ export function stepSchema(more: string[] = []): object {
   };
 }
 
+/** A question before this one, without its names, and the steps it became. */
+export interface Earlier {
+  text: string;
+  steps: Step[];
+}
+const GOES_ON = `The question goes on from these earlier ones, the latest last, each with the steps it became. "Of them", "only the men", "their children" mean the people of the latest one. Write all steps for what is asked now, those of the earlier question included where they still hold: nothing is kept from before. A question that means nobody from before stands alone.`;
+
 /** The request for a question whose names are gone already. */
-export function draftOf(m: Masked): Draft {
+export function draftOf(m: Masked, earlier: Earlier[] = []): Draft {
   return {
     purpose: "Filter in your own words",
     level: 0,
     instruction: `${INSTRUCTION}\nThis year is ${THIS_YEAR}.\n\nConditions:\n${conditionList()}`,
-    input: askedOf(m),
+    input: [...askedOf(m), ...(earlier.length ? [{ name: "earlier", text: `${GOES_ON}\n${earlier.map((x) => `${x.text} -> ${JSON.stringify(x.steps, (_, v) => v ?? undefined)}`).join("\n")}` }] : [])],
     schema: {
       type: "object",
       required: ["steps", "unmet"],

@@ -11,7 +11,7 @@ import { looksFor } from "../../looks/model";
 import { get, useApp } from "../../store";
 import type { Fact, FactList } from "../../share/facts";
 import { livesOf } from "../../share/living";
-import { begin, draftFor, take, type Round, type Talk } from "../explore";
+import { begin, draftFor, goOn, take, type Round, type Talk } from "../explore";
 import type { Task } from "./index";
 
 /** A fact in the user's words. */
@@ -37,11 +37,11 @@ function Way({ keep }: { keep: Talk }) {
   );
 }
 
-function Answer({ keep: k, again }: { answer: Round; keep: Talk; again: (picks: Record<string, string>) => void }) {
+function Answer({ keep: k, again }: { answer: Round; keep: Talk; again?: (picks: Record<string, string>) => void }) {
   const [open, setOpen] = useState<number | null>(null);
-  const d = data(), r = k.reply!, now = useApp().sel, sel = { list: [k.asked, r.people] as [string, string[]] };
+  const d = data(), r = k.reply!, now = useApp().sel, sel = { list: [k.label, r.people] as [string, string[]] };
   // The map as it is set now is part of its look; nothing else of the view changes the looks
-  const looks = useMemo(() => looksFor({ asked: k.asked, people: r.people, took: k.took }, d, startPerson()?.id ?? null, get().map), [k, r, d]);
+  const looks = useMemo(() => looksFor({ asked: k.label, people: r.people, took: k.took }, d, startPerson()?.id ?? null, get().map), [k, r, d]);
   return (
     <div className="aianswer">
       {!r.sentences.length && <p>{t("The AI found no answer. Ask in other words, or ask for less at once.")}</p>}
@@ -76,7 +76,7 @@ function Answer({ keep: k, again }: { answer: Round; keep: Talk; again: (picks: 
         ))}
       </div>
       <Looks looks={looks} />
-      {k.choices.map((c) => (
+      {again && k.choices.map((c) => (
         <label key={c.key} className="line">
           <span>{t("“{name}” can be", { name: c.typed })}</span>
           <select className="field" value={c.picked} onChange={(e) => again({ ...k.picks, [c.key]: e.target.value })}>
@@ -126,6 +126,10 @@ export const askTask: Task<Talk, Round> = {
   beside: true,
   prepare: (words, living, picks, beside) => {
     const keep = begin(words, living, lifeNow(), picks, data(), beside);
+    return { draft: draftFor(keep, lifeNow()), keep };
+  },
+  follow: (words, living, picks, old, beside) => {
+    const keep = goOn(words, old.keep, living, lifeNow(), picks, data(), beside);
     return { draft: draftFor(keep, lifeNow()), keep };
   },
   next: (answer, old) => {
