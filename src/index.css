@@ -942,6 +942,10 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .aiask { display: flex; flex-direction: column; gap: 8px }
 .aiask .field { width: 100%; min-height: 0; height: auto; box-sizing: border-box; padding: 7px 9px; font: inherit; font-size: 14px; line-height: 1.4; resize: none }
 .aiask .btn { height: 32px; align-self: flex-end }
+/* While it asks: said beside the button that stops it, where the eye is after the click */
+.aibusy { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.aibusy > span { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--sx-ink) }
+.aibusy .spin { color: var(--ai-1); stroke-width: 2.4; flex: none }
 .ainear { padding: 2px 9px; border: 1px solid var(--sx-accent); border-radius: 999px; background: var(--sx-accent-soft); color: var(--sx-ink); font: inherit; font-size: 12px; cursor: pointer }
 .ainear.out { border: 1px dashed var(--kd-line); background: none; color: var(--kd-quiet); text-decoration: line-through }
 .aiwin .btn:disabled { opacity: .45; cursor: default }

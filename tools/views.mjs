@@ -7,7 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const OUT = process.argv[2] ? path.resolve(process.argv[2]) : null, PORT = 5197, URL_ = `http://localhost:${PORT}/`;
+const OUT = process.argv[2] ? path.resolve(process.argv[2]) : null, PORT = 5197;
 const VIEWS = ["Übersicht", "Verlauf", "Personen", "Medien", "Statistik", "Graph", "Karte & Zeit", "Baum", "Prüfen", "Konsolidieren", "Anmerkungen"];
 const WIDTHS = [1440, 1180];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -28,7 +28,10 @@ const look = () => {
   return out;
 };
 
-const vite = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--port", String(PORT), "--strictPort"], { stdio: "ignore" });
+// Vite runs once per project: with the app open in development (port 1460), its server is used and left alone
+const running = await fetch("http://localhost:1460/").then(async (r) => (await r.text()).includes("<title>FamilyDeck"), () => false);
+const URL_ = `http://localhost:${running ? 1460 : PORT}/`;
+const vite = running ? null : spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--port", String(PORT), "--strictPort"], { stdio: "ignore" });
 const wrong = new Set();
 /** One tab of the browser: `cmd` speaks its protocol, `js` runs in the page. */
 async function connect(url, at) {
@@ -111,14 +114,14 @@ async function through({ cmd, js, until }, width, at) {
 // Nothing here may wait for ever
 setTimeout(() => {
   console.error("Gave up after a minute");
-  vite.kill();
+  vite?.kill();
   process.exit(1);
 }, 60000).unref();
 try {
   await started(() => fetch(URL_), "The preview");
   await Promise.all(WIDTHS.map(walk));
 } finally {
-  vite.kill();
+  vite?.kill();
 }
 console.log(wrong.size ? [...wrong].join("\n") : `${VIEWS.length} views at ${WIDTHS.join(" and ")} px: nothing wrong`);
 process.exitCode = wrong.size ? 1 : 0;

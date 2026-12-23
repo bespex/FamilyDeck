@@ -217,9 +217,14 @@ export function AiColumn() {
           </div>
         )}
         {busy ? (
-          <button type="button" className="btn" onClick={stop}>
-            {t("Cancel")}
-          </button>
+          <div className="aibusy">
+            <span role="status">
+              <LoaderCircle size={17} className="spin" /> {on ? t("Looking things up …") : t("Asking …")}
+            </span>
+            <button type="button" className="btn" onClick={stop}>
+              {t("Cancel")}
+            </button>
+          </div>
         ) : locked ? (
           <button className="btn pri">{t("Release …")}</button>
         ) : (
@@ -272,11 +277,6 @@ export function AiColumn() {
         </>
       )}
       {on && !done && task.Progress && <task.Progress keep={on.keep} />}
-      {busy && (
-        <div className="line" role="status">
-          <LoaderCircle size={15} className="spin" /> {on ? t("Looking things up …") : t("Asking …")}
-        </div>
-      )}
       {error && (
         <div className="err" role="alert">
           {t(error)}
