@@ -1,14 +1,16 @@
 // The access to an AI in the settings (T132, D59, docs/ki.md section 4): what was found on this
 // computer or a server of the user's, the model, whether it really runs here, a test, its state.
-// Kept only after the test. Below it, what of the open project may go there (AiRelease.tsx).
+// Kept only after the test. Below it, in a line each, what of the open project may
+// go there and what was sent (AiRelease.tsx); everything longer opens as a dialog of its own.
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Cloud, Glasses, LoaderCircle, Monitor, RefreshCw, Server, SquareTerminal, Trash2 } from "lucide-react";
+import { Cloud, Glasses, LoaderCircle, Monitor, RefreshCw, Server, SquareTerminal, Trash2 } from "lucide-react";
 import { aiCancel, aiConnect, aiFind, aiInfo, aiModels, aiRemove, type AiError, type AiFound, type AiInfo, type AiProvider } from "../backend";
 import { aiErrorText, hostOf, isLocal, isOpen, mayRunHere, tidyUrl, usable } from "../ai/access";
 import { t } from "../i18n";
 import { update, useApp } from "../store";
-import { ReleaseCard, Remains, SentList } from "./AiRelease";
+import { ReleaseRow, Remains, SentRow } from "./AiRelease";
+import { Dlg } from "./Dlg";
 
 const errorOf = (e: unknown): AiError => (e && typeof e === "object" && "code" in e ? (e as AiError) : { code: "offline", message: String(e) });
 
@@ -34,50 +36,47 @@ export function AiSetup() {
     <>
       <p className="dwhat">{t("An AI you choose can turn your own words into filters, tell what the facts say and explain old terms. FamilyDeck works completely without it, and does the counting itself.")}</p>
       <p className="unc">{t("You can set up the access already. The first helpers that use it are planned.")}</p>
-      {info && (
-        <section className="dcard">
-          <div className="dch">
-            <Glasses size={16} />
-            <b>{info.access.name}</b>
-            <span className="unc mono">{info.access.provider.model}</span>
-            <span className="grow" />
-            <span className="dstate ok">
-              <Check size={13} /> {t("In use")}
-            </span>
-          </div>
-          <div className="aigoes">
-            {info.place === "device" ? <Monitor size={15} /> : <Cloud size={15} />}
-            <span>
-              {info.place === "device" ? t("What is sent stays on this computer.") : t("What is sent goes to {to}.", { to: info.to })}
-              {info.place === "cloud" && mayRunHere(info.access.provider) && <> {t("The server is on this computer but may pass requests on, so it counts as a service.")}</>}
-            </span>
-          </div>
-          <ProgramNote provider={info.access.provider} />
-          <div className="line aiacts">
-            {!change && (
-              <button className="btn" onClick={() => setChange(true)}>
-                {t("Change …")}
-              </button>
+      <section className="dcard ailist">
+        <div className="airow">
+          {info ? info.place === "device" ? <Monitor size={16} /> : <Cloud size={16} /> : <Glasses size={16} />}
+          <span>
+            <b>
+              {info ? info.access.name : t("No AI set up")} {info && <span className="unc mono">{info.access.provider.model}</span>}
+            </b>
+            {info && (
+              <span className="unc">
+                {info.place === "device" ? t("What is sent stays on this computer.") : t("What is sent goes to {to}.", { to: info.to })}
+                {info.place === "cloud" && mayRunHere(info.access.provider) && <> {t("The server is on this computer but may pass requests on, so it counts as a service.")}</>}
+              </span>
             )}
-            <button className="btn" title={t("Remove this access and its key")} onClick={() => void remove()}>
-              <Trash2 size={14} /> {t("Remove")}
+          </span>
+          {info && (
+            <button className="btn" title={t("Remove this access and its key")} aria-label={t("Remove this access and its key")} onClick={() => void remove()}>
+              <Trash2 size={14} />
             </button>
-          </div>
-          {error && <div className="err" role="alert">{t(aiErrorText(error))}</div>}
-        </section>
+          )}
+          <button className={`btn ${info ? "" : "pri"}`} onClick={() => setChange(true)}>
+            {info ? t("Change …") : t("Set up …")}
+          </button>
+        </div>
+        {project && people && <ReleaseRow ai={info} />}
+        {info && <SentRow />}
+      </section>
+      {error && <div className="err" role="alert">{t(aiErrorText(error))}</div>}
+      {info && <ProgramNote provider={info.access.provider} />}
+      {!(project && people) && <div className="foot">{t("Setting it up sends nothing. Data of a project go out only after you release them there; people who may be alive need a release of their own.")}</div>}
+      {change && (
+        <Dlg over title={t("Set up an AI")} onClose={() => setChange(false)}>
+          <AiForm
+            before={info}
+            onDone={(i) => {
+              setInfo(i);
+              setChange(false);
+            }}
+            onClose={() => setChange(false)}
+          />
+        </Dlg>
       )}
-      {(!info || change) && (
-        <AiForm
-          before={info}
-          onDone={(i) => {
-            setInfo(i);
-            setChange(false);
-          }}
-          onClose={info ? () => setChange(false) : undefined}
-        />
-      )}
-      {project && people ? <ReleaseCard ai={info} /> : <div className="foot">{t("Setting it up sends nothing. Data of a project go out only after you release them there; people who may be alive need a release of their own.")}</div>}
-      {info && <SentList />}
     </>
   );
 }
@@ -86,11 +85,11 @@ export function AiSetup() {
 function ProgramNote({ provider, wide }: { provider: AiProvider; wide?: boolean }) {
   if (provider.kind === "openai") return null;
   return (
-    <span className={`unc ${wide ? "aiwide" : ""}`}>
+    <div className={`unc ainotes ${wide ? "aiwide" : ""}`}>
       {t("Unofficial: FamilyDeck starts the program installed on this computer with your own sign-in and uses your quota there. It never sees your password.")}
-{" "}
+
       <Remains provider={provider} />
-    </span>
+    </div>
   );
 }
 
@@ -180,7 +179,7 @@ function AiForm({ before, onDone, onClose }: { before: AiInfo | null; onDone: (i
   const testing = busy === "test";
 
   return (
-    <section className="dcard aiform">
+    <section className="aiform">
       <fieldset disabled={testing}>
         <div className="aihead">
           <b>{t("Found on this computer")}</b>

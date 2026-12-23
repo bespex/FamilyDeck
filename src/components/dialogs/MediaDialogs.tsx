@@ -7,7 +7,7 @@ import { rootsChanged, takeIn } from "../../actions";
 import { plural, t } from "../../i18n";
 import { update, useApp } from "../../store";
 import { GovSetup } from "../GovSetup";
-import { Dlg } from "../Overlays";
+import { Dlg } from "../Dlg";
 import { size } from "../Viewer";
 
 function commonStart(items: MediaItem[]): string {

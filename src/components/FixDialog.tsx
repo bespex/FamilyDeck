@@ -9,7 +9,7 @@ import type { Data } from "../data";
 import { t } from "../i18n";
 import { fixOptionsFor, type ReviewItem } from "../review";
 import { nm } from "../select";
-import { Dlg } from "./Overlays";
+import { Dlg } from "./Dlg";
 
 const REASONS: [string, string][] = [
   ["typo", "Typing error / swapped digits"],

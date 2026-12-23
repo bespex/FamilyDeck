@@ -10,7 +10,7 @@ import { assessed, QualityList } from "../../views/FileCards";
 import { fmt, keyLabel, LOCALE, t } from "../../i18n";
 import { update, useApp } from "../../store";
 import { Mark } from "../Frame";
-import { Dlg } from "../Overlays";
+import { Dlg } from "../Dlg";
 import { DecideDlg } from "../TimeWindow";
 
 export function KeysDlg() {

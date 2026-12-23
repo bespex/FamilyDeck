@@ -4,7 +4,7 @@
 import type { ReactNode } from "react";
 import { t } from "../i18n";
 import { PersonDetails, PlaceDetails } from "./PersonDetails";
-import { Dlg } from "./Overlays";
+import { Dlg } from "./Dlg";
 import { PlaceModeSwitch } from "./Selection";
 
 export function CompareDialog({

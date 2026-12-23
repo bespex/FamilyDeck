@@ -18,7 +18,7 @@ import {
   type ReviewState,
 } from "../backend";
 import { fmt } from "../components/Frame";
-import { Dlg } from "../components/Overlays";
+import { Dlg } from "../components/Dlg";
 import { data } from "../data";
 import { t, tError } from "../i18n";
 import { toast, update, useApp } from "../store";

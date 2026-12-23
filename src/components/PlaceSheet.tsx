@@ -13,7 +13,7 @@ import { formatPlace } from "../placeRule";
 import { reviewItems } from "../review";
 import { addFilter, filter, life, mapServiceItems, nm, openPerson } from "../select";
 import { toast, update, useApp } from "../store";
-import { Dlg } from "./Overlays";
+import { Dlg } from "./Dlg";
 
 const LEVELS: Record<string, string> = { region: "District or landscape", land: "Province", state: "State" };
 const years = (u: { from: number | null; to: number | null }) => (u.from != null || u.to != null ? `${u.from ?? "?"}–${u.to ?? ""}` : "");

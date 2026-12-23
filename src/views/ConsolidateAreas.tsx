@@ -9,7 +9,7 @@ import { projectValues, setProjectValue, type FixInput } from "../backend";
 import { CompareDialog } from "../components/CompareDialog";
 import { FixDialog } from "../components/FixDialog";
 import { fmt } from "../components/Frame";
-import { Dlg } from "../components/Overlays";
+import { Dlg } from "../components/Dlg";
 import { data, dataRev, type Person } from "../data";
 import { findDuplicates, personDifferences } from "../duplicates";
 import { t } from "../i18n";

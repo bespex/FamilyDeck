@@ -14,41 +14,12 @@ import { AXES_USED, setAppearance, useAppearance } from "../theme";
 import { update, useApp, VIEWS } from "../store";
 import { VIEW_NAME } from "./Frame";
 import { AiSetup } from "./AiSetup";
+import { Dlg } from "./Dlg";
 import { GovSetup } from "./GovSetup";
 import { PlaceSheet } from "./PlaceSheet";
 import { WindowDlg } from "./TimeWindow";
 import { GovDlg, MediaRootsDlg, TakeInDlg } from "./dialogs/MediaDialogs";
 import { AboutDlg, ExportDlg, KeysDlg, NewDlg, QualityDlg } from "./dialogs/InfoDialogs";
-
-export function Dlg({ title, wide, className, head, children, foot, onClose }: { title: string; wide?: boolean; className?: string; head?: React.ReactNode; children: React.ReactNode; foot?: React.ReactNode; onClose?: () => void }) {
-  const close = onClose ?? (() => update({ dialog: null, ask: null }));
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      close();
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [close]);
-  return (
-    <div className="veil" onClick={close}>
-      <section className={`dlg ${wide ? "wide" : ""} ${className ?? ""}`} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <div className="dh">
-          <h2>{title}</h2>
-          <span className="sp" />
-          {head}
-          <button className="ib" onClick={close} title={`${t("Close")} (Esc)`}>
-            <X size={16} />
-          </button>
-        </div>
-        <div className="db">{children}</div>
-        {foot && <div className="df">{foot}</div>}
-      </section>
-    </div>
-  );
-}
 
 /** The kit's picker, `<sx-appearance>`: a custom element, so made with createElement. */
 function AppearancePicker() {

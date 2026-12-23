@@ -4,7 +4,7 @@ import { useState } from "react";
 import { applyUserBatch } from "../../actions";
 import type { FixInput } from "../../backend";
 import { fmt } from "../../components/Frame";
-import { Dlg } from "../../components/Overlays";
+import { Dlg } from "../../components/Dlg";
 import { t } from "../../i18n";
 
 export interface BatchCandidate {

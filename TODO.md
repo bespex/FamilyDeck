@@ -225,7 +225,7 @@
 - [ ] T134 Brille und ihr Fenster, Zeile in Strg+K
   - Voraussetzung: T133.
   - Fertig, wenn: ein Baustein Bezug, eigene Worte, höchstens vier Vorschläge, Ziel, Vorschau und Abbrechen trägt; er sendet nur über
-    `src/ai/send.ts` und zeigt davor `RequestNote`; fehlt die Freigabe, fragt er sie an Ort und Stelle (`ReleaseForm`).
+    `src/ai/send.ts` und zeigt davor `RequestNote`; fehlt die Freigabe, fragt er sie an Ort und Stelle (`ReleaseDlg`).
   - Siehe: docs/ki.md Abschnitt 3
 - [ ] T135 Filter in eigenen Worten
   - Voraussetzung: T134.

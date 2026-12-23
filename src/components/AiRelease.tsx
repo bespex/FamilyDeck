@@ -3,9 +3,9 @@
 // names somebody who may be alive.
 
 import { useEffect, useMemo, useState } from "react";
-import { Cloud, Monitor, ShieldAlert, ShieldCheck, ShieldOff } from "lucide-react";
+import { Cloud, Monitor, Send, ShieldAlert, ShieldCheck, ShieldOff } from "lucide-react";
 import { confirmDeceased, setAiRelease } from "../actions";
-import type { Verdict } from "../ai/release";
+import type { Release, Verdict } from "../ai/release";
 import { aiSent, type AiInfo, type AiProvider, type AiSent } from "../backend";
 import { fullData, type Data } from "../data";
 import { fmt, LOCALE, plural, t, T } from "../i18n";
@@ -13,10 +13,11 @@ import { evName, nm } from "../select";
 import { factsOf } from "../share/facts";
 import { livesOf, type Life } from "../share/living";
 import { useApp } from "../store";
+import { Dlg } from "./Dlg";
 
 /** What stays behind at a program beyond the answer: part of what one agrees to. */
 export function Remains({ provider }: { provider: AiProvider }) {
-  return provider.kind === "agy" ? <b>{t("Antigravity keeps a transcript of every request on this computer (~/.gemini/antigravity-cli), even though FamilyDeck clears the conversation there.")}</b> : null;
+  return provider.kind === "agy" ? <p className="ailast">{t("Antigravity keeps a transcript of every request on this computer (~/.gemini/antigravity-cli), even though FamilyDeck clears the conversation there.")}</p> : null;
 }
 
 /** Somebody certainly dead with something to tell, as they would go out. */
@@ -31,55 +32,43 @@ function exampleOf(d: Data, life: Map<string, Life>): string | null {
 
 const UNSURE: Partial<Record<Life["reason"], string>> = { undated: "no death on record", conflict: "the dates contradict each other" };
 
-/** The releases of the open project. */
-export function ReleaseCard({ ai }: { ai: AiInfo | null }) {
+/** The state of the release in one line; the question itself is a dialog. */
+export function ReleaseRow({ ai }: { ai: AiInfo | null }) {
   const { aiRelease: release } = useApp();
   const [open, setOpen] = useState(false);
   const holds = !!ai && release?.destination === ai.destination;
-  // Another destination is another question
-  useEffect(() => setOpen(false), [ai?.destination]);
   if (!ai && !release) return null;
   return (
-    <>
-      <h4 className="cap">{t("Data of this project")}</h4>
-      <section className="dcard airel">
-        <div className="dch">
-          {holds ? <ShieldCheck size={16} /> : <ShieldOff size={16} />}
-          <b>{holds ? t("Released for {to}", { to: ai.to }) : t("Not released")}</b>
-          {holds && <span className="unc">{new Date(release.at).toLocaleDateString(LOCALE, { dateStyle: "medium" })}</span>}
-        </div>
-        <p className="dwhat">
+    <div className="airow">
+      {holds ? <ShieldCheck size={16} className="ok" /> : <ShieldOff size={16} />}
+      <span>
+        <b>{t("Data of this project")}</b>
+        <span className="unc">
           {holds
             ? release.living
-              ? t("Data of the dead and of people who may be alive. Whoever may be alive is named before every request.")
-              : t("Only data of people who are certainly dead. A request with anybody else is held back.")
+              ? t("Released, also people who may be alive")
+              : t("Released, only the dead")
             : release
-              ? t("There is a release for {to}. It does not hold for another server or model.", { to: release.to })
-              : t("Nothing of this project goes to the AI until you release it here.")}
-        </p>
-        {open && ai ? (
-          <ReleaseForm ai={ai} onClose={() => setOpen(false)} />
-        ) : (
-          <div className="line aiacts">
-            {ai && (
-              <button className="btn" onClick={() => setOpen(true)}>
-                {holds ? t("Change …") : t("Release …")}
-              </button>
-            )}
-            {release && (
-              <button className="btn" onClick={() => void setAiRelease(null)}>
-                {t("Take back")}
-              </button>
-            )}
-          </div>
-        )}
-      </section>
-    </>
+              ? t("Released only for {to}, which is no longer in use", { to: release.to })
+              : t("Not released: nothing goes to the AI")}
+        </span>
+      </span>
+      {ai ? (
+        <button className="btn" onClick={() => setOpen(true)}>
+          {holds ? t("Change …") : t("Release …")}
+        </button>
+      ) : (
+        <button className="btn" onClick={() => void setAiRelease(null)}>
+          {t("Take back")}
+        </button>
+      )}
+      {open && ai && <ReleaseDlg ai={ai} onClose={() => setOpen(false)} />}
+    </div>
   );
 }
 
 /** The question itself. Nothing is ticked beforehand, except what already holds for this destination. */
-export function ReleaseForm({ ai, onClose }: { ai: AiInfo; onClose: () => void }) {
+export function ReleaseDlg({ ai, onClose }: { ai: AiInfo; onClose: () => void }) {
   const { aiRelease: release, demo, rev } = useApp();
   const before = release?.destination === ai.destination ? release : null;
   const [data, setData] = useState(!!before);
@@ -92,34 +81,61 @@ export function ReleaseForm({ ai, onClose }: { ai: AiInfo; onClose: () => void }
     return { life, example: exampleOf(d, life), unsure: of("unclear"), dead: of("dead").length };
   }, [d, rev]);
   const rest = d.P.length - dead;
-  const give = async () => {
-    await setAiRelease({ destination: ai.destination, to: ai.to, living, at: Date.now() });
+  const done = async (r: Release | null) => {
+    await setAiRelease(r);
     onClose();
   };
   return (
-    <div className="airelform">
+    <Dlg
+      over
+      className="airel"
+      title={t("Release data of this project")}
+      onClose={onClose}
+      foot={
+        <>
+          {release && (
+            <button className="btn left" onClick={() => void done(null)}>
+              {t("Take back")}
+            </button>
+          )}
+          <button className="btn" onClick={onClose}>
+            {t("Cancel")}
+          </button>
+          <button className="btn pri" disabled={!data} onClick={() => void done({ destination: ai.destination, to: ai.to, living, at: Date.now() })}>
+            {t("Release")}
+          </button>
+        </>
+      }
+    >
+      <h4 className="cap">{t("Where it goes")}</h4>
       <div className="aigoes">
         {ai.place === "device" ? <Monitor size={15} /> : <Cloud size={15} />}
         <span>
-          <b>{ai.place === "device" ? t("What is sent stays on this computer.") : t("What is sent goes to {to}.", { to: ai.to })}</b> <span className="unc mono">{ai.access.provider.model}</span> <Remains provider={ai.access.provider} />
+          {ai.place === "device" ? t("What is sent stays on this computer.") : t("What is sent goes to {to}.", { to: ai.to })} <span className="unc mono">{ai.access.provider.model}</span>
         </span>
       </div>
-      <p>{t("What a request may hold: names, sex, dates, places, occupations and family ties of the people it is about, and counted numbers. Never notes, sources, pictures or the file itself.")}</p>
+      <Remains provider={ai.access.provider} />
+      <p className="unc">{ai.place === "device" ? t("You can take the release back at any time.") : t("You can take the release back at any time. What was sent by then cannot be called back.")}</p>
+      <h4 className="cap">{t("What a request may hold")}</h4>
+      <p>{t("Names, sex, dates, places, occupations and family ties of the people it is about, and counted numbers. Never notes, sources, pictures or the file itself.")}</p>
       {example && (
-        <p>
-          <span className="unc">{t("For example:")}</span> {example}
+        <p className="unc">
+          {t("For example:")} {example}
         </p>
       )}
-      <label className="chk">
+      <h4 className="cap">{t("Whose data")}</h4>
+      <label className={`aipick ${data ? "on" : ""}`}>
         <input type="checkbox" checked={data} onChange={(e) => { setData(e.target.checked); if (!e.target.checked) setLiving(false); }} />
         <span>
-          <b>{t("Release the data of the dead")}</b> <span className="unc">· {t("{n} are certainly dead", { n: plural(dead, "person", "people") })}</span>
+          <b>{t("The dead")}</b>
+          <span className="unc">{t("{n} are certainly dead", { n: plural(dead, "person", "people") })}</span>
         </span>
       </label>
-      <label className="chk">
+      <label className={`aipick ${living ? "on" : ""} ${!data || !rest ? "off" : ""}`}>
         <input type="checkbox" checked={living} disabled={!data || !rest} onChange={(e) => setLiving(e.target.checked)} />
         <span>
-          <b>{t("Also of people who may be alive")}</b> <span className="unc">· {t("{n} are not certainly dead; they are named before every request", { n: plural(rest, "person", "people") })}</span>
+          <b>{t("Also people who may be alive")}</b>
+          <span className="unc">{t("{n} are not certainly dead; they are named before every request", { n: plural(rest, "person", "people") })}</span>
         </span>
       </label>
       {!!unsure.length && (
@@ -143,16 +159,7 @@ export function ReleaseForm({ ai, onClose }: { ai: AiInfo; onClose: () => void }
           </ul>
         </details>
       )}
-      <p className="unc">{ai.place === "device" ? t("You can take the release back at any time.") : t("You can take the release back at any time. What was sent by then cannot be called back.")}</p>
-      <div className="line aiacts">
-        <button className="btn pri" disabled={!data} onClick={() => void give()}>
-          {t("Release")}
-        </button>
-        <button className="btn" onClick={onClose}>
-          {t("Cancel")}
-        </button>
-      </div>
-    </div>
+    </Dlg>
   );
 }
 
@@ -188,22 +195,36 @@ export function RequestNote({ verdict, ai, onSend }: { verdict: Verdict; ai: AiI
   );
 }
 
-/** The last requests word for word. */
-export function SentList() {
+/** How much was sent, in one line; the wording is a dialog. */
+export function SentRow() {
   const [all, setAll] = useState<AiSent[]>([]);
+  const [open, setOpen] = useState(false);
   useEffect(() => void aiSent().then(setAll, () => {}), []);
   return (
-    <>
-      <h4 className="cap">{t("Recently sent")}</h4>
-      <p className="unc">{all.length ? t("The last 20 requests word for word. FamilyDeck forgets them when it closes.") : t("Nothing has been sent since FamilyDeck started.")}</p>
-      {all.map((x, i) => (
-        <details className="aisent" key={`${x.at}|${i}`}>
-          <summary>
-            {new Date(x.at * 1000).toLocaleTimeString(LOCALE, { timeStyle: "short" })} · {t(x.purpose)} <span className="unc">{x.to}</span>
-          </summary>
-          <pre>{x.text}</pre>
-        </details>
-      ))}
-    </>
+    <div className="airow">
+      <Send size={16} />
+      <span>
+        <b>{t("Recently sent")}</b>
+        <span className="unc">{all.length ? plural(all.length, "request") : t("Nothing since FamilyDeck started")}</span>
+      </span>
+      {!!all.length && (
+        <button className="btn" onClick={() => setOpen(true)}>
+          {t("Look at it …")}
+        </button>
+      )}
+      {open && (
+        <Dlg over wide title={t("Recently sent")} onClose={() => setOpen(false)}>
+          <p className="unc">{t("The last 20 requests word for word. FamilyDeck forgets them when it closes.")}</p>
+          {all.map((x, i) => (
+            <details className="aisent" key={`${x.at}|${i}`}>
+              <summary>
+                {new Date(x.at * 1000).toLocaleTimeString(LOCALE, { timeStyle: "short" })} · {t(x.purpose)} <span className="unc">{x.to}</span>
+              </summary>
+              <pre>{x.text}</pre>
+            </details>
+          ))}
+        </Dlg>
+      )}
+    </div>
   );
 }

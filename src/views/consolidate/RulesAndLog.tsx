@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { addProjectRule, removeProjectRule, reopenFinding, revertUserBatch, revertUserFix, savePlaceRule, setProjectRuleActive } from "../../actions";
 import type { Fix, ProjectRule, ReviewState } from "../../backend";
 import { fmt } from "../../components/Frame";
-import { Dlg } from "../../components/Overlays";
+import { Dlg } from "../../components/Dlg";
 import { data, type Place } from "../../data";
 import { t } from "../../i18n";
 import { type PlaceBelonging, type PlaceLanguage, type PlaceLevelKey, type PlacePrefixMode, type PlaceRule } from "../../placeRule";
