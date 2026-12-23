@@ -106,7 +106,7 @@ function All() {
         <textarea id="rep-wish" maxLength={1000} value={wish} onChange={(e) => setOwn(e.target.value)} />
         {ready && <Goes make={() => outlineDraft(fresh())} />}
         {!asker.busy && (
-          <button className="btn pri" disabled={!ready} onClick={start}>
+          <button className="btn pri ai" disabled={!ready} onClick={start}>
             {t("Suggest an outline")}
           </button>
         )}
@@ -212,7 +212,7 @@ function One({ r }: { r: Report }) {
         <div className="repgo">
           <Goes make={() => writeDraft(latest())} />
           {!asker.busy && (
-            <button className="btn pri" disabled={r.sections.some((s) => !s.title.trim())} onClick={writeAll}>
+            <button className="btn pri ai" disabled={r.sections.some((s) => !s.title.trim())} onClick={writeAll}>
               {t("Write the text")}
             </button>
           )}
@@ -266,7 +266,7 @@ function SectionView({ r, s, at, asker, latest, pick, onPick, set, drafted }: Se
         <Line className="repsub" label={t("Title of the section")} placeholder={t("Title of the section")} value={s.title} onChange={(title) => set((x) => ({ ...x, title }))} />
         <span className="reptools">
           {!empty && (
-            <button className="ib" disabled={asker.busy} title={t("Rework this section …")} aria-label={t("Rework this section …")} aria-expanded={words != null} onClick={() => setWords(words == null ? "" : null)}>
+            <button className="ib ai" disabled={asker.busy} title={t("Rework this section …")} aria-label={t("Rework this section …")} aria-expanded={words != null} onClick={() => setWords(words == null ? "" : null)}>
               <Glasses size={15} />
             </button>
           )}
@@ -320,7 +320,7 @@ function SectionView({ r, s, at, asker, latest, pick, onPick, set, drafted }: Se
         <form className="reprework" onSubmit={(e) => (e.preventDefault(), words.trim() && !asker.busy && anew())}>
           <div className="line">
             <input autoFocus className="field" maxLength={400} aria-label={t("What should change?")} placeholder={t("What should change?")} value={words} onChange={(e) => setWords(e.target.value)} />
-            <button className="btn pri" disabled={!words.trim() || asker.busy}>
+            <button className="btn pri ai" disabled={!words.trim() || asker.busy}>
               {t("Rework")}
             </button>
           </div>

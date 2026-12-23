@@ -39,10 +39,13 @@ function spelled(w: string): number | null {
 
 const MONTHS = ["januar|january", "februar|february", "märz|march", "april", "mai|may", "juni|june", "juli|july", "august", "september", "oktober|october", "november", "dezember|december"].map((m) => m.split("|"));
 
+/** After a number: a span of time, which nobody may work out. */
+export const SPAN = "(?:volle[rn]?\\s+|ganze[rn]?\\s+|full\\s+)?(?:jahr|monat|woche|tag|year|month|week|day)";
+
 /** A person may be called by the kinship, also inside the brackets. */
-const KIN = /^(?:ur|groß|schwieger|stief|halb|zwillings|ehe|grand|great)*-?(?:vaters?|mutter|mütter|eltern|sohn(?:e?s)?|söhnen?|tochter|töchtern?|kind(?:e?s|ern?)?|bruders?|brüdern?|schwestern?|geschwistern?|mann(?:e?s)?|frau(?:en)?|partner(?:in|s)?|braut|bräutigams?|witwe[rn]?|paare?s?|father|mother|parents?|son|daughter|child|children|brother|sister|husband|wife|widow)$/iu;
+const KIN = /^(?:ur|groß|schwieger|stief|halb|zwillings|ehe|grand|great)*-?(?:vaters?|mutter|mütter|eltern|sohn(?:e?s)?|söhnen?|tochter|töchtern?|kind(?:e?s|ern?)?|bruders?|brüdern?|schwestern?|geschwistern?|mann(?:e?s)?|frau(?:en)?|partner(?:in|s)?|braut|bräutigams?|witwe[rn]?|paare?s?|person(?:en)?|father|mother|parents?|son|daughter|child|children|brother|sister|husband|wife|widow)$/iu;
 /** Stands before a surname or a verb and is no name. */
-const NO_NAME = new Set("er sie es wer man die der das den dem ein eine familie nachname nachnamen familienname familiennamen eheleute geschwister herr frau witwe name namen linie beide alle dort dann danach später zuvor damals dabei wohl vermutlich wahrscheinlich vielleicht hier auch so zuletzt zunächst seine ihre sein ihr dies dieser diese dieses mr und von mit he she they who the family mr mrs widow".split(" "));
+const NO_NAME = new Set("er sie es wer man die der das den dem ein eine familie nachname nachnamen familienname familiennamen eheleute geschwister herr frau witwe name namen linie beide alle dort dann danach später möglicherweise eventuell denkbar zuvor damals dabei wohl vermutlich wahrscheinlich vielleicht hier auch so zuletzt zunächst seine ihre sein ihr dies dieser diese dieses mr und von mit he she they who the family mr mrs widow".split(" "));
 const DOES = new Set("starb heiratete lebte wohnte arbeitete wurde war kam überlebte died was married lived worked".split(" "));
 
 /** What a verb says happened. */
@@ -51,6 +54,16 @@ const EVENTS: [RegExp, string[]][] = [
   [/(?<!\p{L})(?:starb|starben|gestorben|verstarb|verstorben|tod|died|death)(?!\p{L})/iu, ["DEAT", "burial", "cremation", "funeral", "ageAtDeath", "ageAtParentDeath"]],
   [/(?<!\p{L})(?:heiratete|heirateten|heirat|hochzeit|geheiratet|married|wedding)(?!\p{L})/iu, ["MARR", "ageAtMarriage"]],
 ];
+
+/** Every name of the project, collected once for each state of the data. */
+let names: { d: object; given: Set<string>; sur: Set<string>; places: Set<string> } | null = null;
+function namesOf(d: Pick<Data, "P" | "PLACES">) {
+  if (names?.d === d) return names;
+  const given = new Set<string>(), sur = new Set<string>(), places = new Set<string>();
+  for (const p of d.P) wordsOf(p.given).forEach((w) => given.add(low(w))), sur.add(low(p.sur));
+  for (const p of Object.values(d.PLACES)) for (const n of [p.name, p.region]) if (n) places.add(low(n));
+  return (names = { d, given, sur, places });
+}
 
 /** All that is wrong with a sentence as far as words and figures tell. */
 export function flaws(c: Claim, list: FactList, d: Pick<Data, "P" | "PLACES">): Flaw[] {
@@ -70,9 +83,7 @@ export function flaws(c: Claim, list: FactList, d: Pick<Data, "P" | "PLACES">): 
   const marked = [...c.text.matchAll(MARK)];
   /** The rest: a name in it stands for nobody certain. */
   const text = c.text.replace(MARK, " § ").replace(/\s+/g, " "), words = wordsOf(text);
-  const given = new Set<string>(), sur = new Set<string>(), places = new Set<string>();
-  for (const p of d.P) wordsOf(p.given).forEach((w) => given.add(low(w))), sur.add(low(p.sur));
-  for (const p of Object.values(d.PLACES)) for (const n of [p.name, p.region]) if (n) places.add(low(n));
+  const { given, sur, places } = namesOf(d);
   /** A word in a list, also with the "s" of the genitive. */
   const known = (set: Set<string>, w: string) => (/^\p{Lu}/u.test(w) ? (set.has(low(w)) ? low(w) : set.has(bare(low(w))) ? bare(low(w)) : null) : null);
 
@@ -138,7 +149,8 @@ export function flaws(c: Claim, list: FactList, d: Pick<Data, "P" | "PLACES">): 
   for (const w of text.toLowerCase().match(/[\p{L}\p{M}]+(?:-[\p{L}\p{M}]+)?/gu) ?? []) {
     const n = spelled(w);
     // "The three sisters": as many as are named in the sentence
-    if (n != null && !figures.has(n) && n !== new Set(marked.map((m) => m[1])).size && n !== who.size) add("figure", w);
+    const counts = !new RegExp(`(?<!\\p{L})${w}\\s+${SPAN}`, "iu").test(text) && (n === new Set(marked.map((m) => m[1])).size || n === who.size);
+    if (n != null && !figures.has(n) && !counts) add("figure", w);
   }
   const months = new Set(cited.flatMap((f) => (f.day ? MONTHS[f.day[1] - 1] : [])));
   for (const w of words) if (/^\p{Lu}/u.test(w) && MONTHS.flat().includes(low(w)) && !months.has(low(w)) && !okGiven.has(low(w))) add("figure", w);

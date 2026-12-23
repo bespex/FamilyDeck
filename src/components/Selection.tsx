@@ -206,7 +206,7 @@ export function SelBar() {
         </button>
       )}
       {s.ai && (
-        <button className={`ib ${s.aiOpen ? "on" : ""}`} onClick={() => (setOpen(false), openAi())} title={t("Filter or ask in your own words, with the AI")} aria-label={t("Filter or ask in your own words, with the AI")}>
+        <button className={`ib ai ${s.aiOpen ? "on" : ""}`} onClick={() => (setOpen(false), openAi())} title={t("Filter or ask in your own words, with the AI")} aria-label={t("Filter or ask in your own words, with the AI")}>
           <Glasses size={16} />
         </button>
       )}
@@ -505,7 +505,7 @@ export function SideStrip() {
         <PanelRightOpen size={16} />
       </button>
       {s.aiOpen && s.ai && (
-        <button className="ib on" onClick={(e) => (e.stopPropagation(), openAi())} title={t("Ask the AI")} aria-label={t("Ask the AI")}>
+        <button className="ib ai on" onClick={(e) => (e.stopPropagation(), openAi())} title={t("Ask the AI")} aria-label={t("Ask the AI")}>
           <Glasses size={16} />
         </button>
       )}

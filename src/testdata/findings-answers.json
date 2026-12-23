@@ -1,0 +1,1205 @@
+[
+ {
+  "causes": [
+   {
+    "against": [
+     {
+      "facts": [
+       "v2"
+      ],
+      "text": "Die Lesart 1859 würde den Widerspruch ebenfalls auflösen; die Angaben hier entscheiden nicht sicher zwischen beiden."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "v1",
+       "e1",
+       "e2"
+      ],
+      "text": "Mit 1795 wäre nur ein Zahlendreher zu erklären, und [p1:Wilm Osterkamp] wäre mit etwa 2 Jahren gestorben."
+     },
+     {
+      "facts": [
+       "e2",
+       "e26",
+       "e29"
+      ],
+      "text": "Das Geburtsjahr 1793 passt gut zwischen die Schwester [p7:Trientje Osterkamp] (geboren 1790) und die Schwester [p8:Almut Osterkamp] (geboren 1796), sodass eher das Sterbejahr falsch ist."
+     },
+     {
+      "facts": [
+       "e25"
+      ],
+      "text": "Auch der Bruder [p6:Dirk Osterkamp] starb als kleines Kind, mit 2 oder 3 Jahren."
+     }
+    ],
+    "reading": "v1",
+    "sort": "date",
+    "title": "Beim Sterbejahr wurden vermutlich die beiden letzten Ziffern vertauscht, und [p1:Wilm Osterkamp] starb 1795 als kleines Kind."
+   },
+   {
+    "against": [
+     {
+      "facts": [
+       "v1"
+      ],
+      "text": "Auch der Zahlendreher zu 1795 erklärt den Eintrag und liegt als Schreibfehler etwas näher."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "v2",
+       "e18",
+       "e22"
+      ],
+      "text": "Mit 1859 wäre [p1:Wilm Osterkamp] mit etwa 66 Jahren gestorben, ähnlich wie sein Bruder [p4:Harm Osterkamp] (64 oder 65) und seine Schwester [p5:Gesche Osterkamp] (66 oder 67)."
+     }
+    ],
+    "reading": "v2",
+    "sort": "date",
+    "title": "Beim Sterbejahr wurde vermutlich das Jahrhundert falsch notiert, und [p1:Wilm Osterkamp] starb 1859 als Erwachsener."
+   }
+  ],
+  "check": [
+   {
+    "facts": [
+     "v1",
+     "e1"
+    ],
+    "text": "Im Sterbe- oder Begräbnisregister von Musterdorf um 1795 nach einem Kind Wilm mit den Eltern [p2:Gerd Osterkamp] und [p3:Antje Westerhoff] suchen."
+   },
+   {
+    "facts": [
+     "v2",
+     "e2"
+    ],
+    "text": "Falls sich dort nichts findet, im Sterberegister von Musterdorf um 1859 nach [p1:Wilm Osterkamp] suchen und Altersangabe sowie Elternnamen vergleichen."
+   },
+   {
+    "facts": [
+     "e2",
+     "v1",
+     "v2"
+    ],
+    "text": "Im Heiratsregister von Musterdorf ab etwa 1810 prüfen, ob [p1:Wilm Osterkamp] als Bräutigam vorkommt, was gegen einen Tod als Kind spräche."
+   }
+  ]
+ },
+ {
+  "causes": [
+   {
+    "against": [
+     {
+      "facts": [
+       "v2",
+       "p3"
+      ],
+      "text": "Auch eine Geburt 1804 (eine Ziffer verlesen) wäre rechnerisch vor dem Tod möglich, doch die Mutter wäre dann etwa 48 gewesen, was deutlich weniger wahrscheinlich ist."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "v1",
+       "p1",
+       "p2",
+       "p3"
+      ],
+      "text": "Mit einer Geburt am 12. März 1784 wäre der Vater [p2:Gerd Osterkamp] etwa 32 und die Mutter [p3:Antje Westerhoff] etwa 28 Jahre alt gewesen, und [p1:Gesche Osterkamp] wäre mit etwa 67 Jahren gestorben."
+     },
+     {
+      "facts": [
+       "v1",
+       "e4",
+       "e14",
+       "e20"
+      ],
+      "text": "1784 liegt nach der Heirat der Eltern 1780 und passt in die Geschwisterreihe zwischen [p4:Harm Osterkamp] (1781) und [p5:Dirk Osterkamp] (1787)."
+     },
+     {
+      "facts": [
+       "e2",
+       "e6",
+       "e11"
+      ],
+      "text": "Zum eingetragenen Geburtsjahr 1884 passen die Eltern nicht, denn beide waren da längst gestorben (1819 und 1831)."
+     }
+    ],
+    "reading": "v1",
+    "sort": "date",
+    "title": "Beim Geburtsjahr wurde wahrscheinlich das Jahrhundert falsch eingetragen: 1884 statt 1784."
+   },
+   {
+    "against": [
+     {
+      "facts": [
+       "v1"
+      ],
+      "text": "Schon die Änderung der Jahrhundertziffer ergibt ein Geburtsdatum, das gut zu Eltern und Geschwistern passt."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "e2",
+       "e1",
+       "e6",
+       "e11",
+       "e14",
+       "e29"
+      ],
+      "text": "Die Geburt 1884 passt weder zum Tod 1851 noch zu den Lebensdaten der Eltern, während die Geschwister alle zwischen 1781 und 1796 geboren sind."
+     }
+    ],
+    "reading": null,
+    "sort": "person",
+    "title": "Die Geburt von 1884 könnte zu einer später lebenden Person gleichen Namens gehören und hier mit diesem Eintrag vermischt worden sein."
+   }
+  ],
+  "check": [
+   {
+    "facts": [
+     "v1",
+     "p1",
+     "p2",
+     "p3"
+    ],
+    "text": "Im Taufregister von Musterdorf (Altland) um März 1784 nach der Taufe von [p1:Gesche Osterkamp] als Tochter von [p2:Gerd Osterkamp] und [p3:Antje Westerhoff] suchen."
+   },
+   {
+    "facts": [
+     "e1",
+     "p1"
+    ],
+    "text": "Im Sterberegister von Musterdorf (Altland) 1851 den Eintrag zu [p1:Gesche Osterkamp] auf Altersangabe, Geburtsdatum und Elternnamen prüfen."
+   },
+   {
+    "facts": [
+     "e2",
+     "p1"
+    ],
+    "text": "Die Quelle für das Geburtsdatum 12. März 1884 ansehen und prüfen, ob dort wirklich 1884 steht und welche Eltern genannt sind."
+   }
+  ]
+ },
+ {
+  "causes": [
+   {
+    "against": [
+     {
+      "facts": [
+       "v2",
+       "v1",
+       "e1"
+      ],
+      "text": "Auch der 30. Juni 1789 passt fast ebenso gut und weicht nur in einer Ziffer ab; zwischen beiden Jahren entscheiden die Angaben hier nicht sicher."
+     },
+     {
+      "facts": [
+       "v3",
+       "e29",
+       "p8"
+      ],
+      "text": "Der 30. Juni 1799 ist ebenfalls möglich, läge aber nach der Geburt von [p8:Almut Osterkamp] im Jahr 1796."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "v1",
+       "e1",
+       "e2",
+       "p1"
+      ],
+      "text": "Mit dem 30. Juni 1790 sind nur zwei Ziffern vertauscht; [p1:Trientje Osterkamp] stirbt dann mit etwa 76 Jahren, der Vater war bei der Geburt etwa 38 und die Mutter etwa 34 Jahre alt."
+     },
+     {
+      "facts": [
+       "v1",
+       "e23",
+       "e26",
+       "p6",
+       "p7"
+      ],
+      "text": "Das Jahr 1790 passt in die Geschwisterreihe zwischen [p6:Dirk Osterkamp], geboren 1787, und [p7:Wilm Osterkamp], geboren 1793."
+     }
+    ],
+    "reading": "v1",
+    "sort": "date",
+    "title": "Das Geburtsjahr wurde vermutlich durch einen Zahlendreher als 1709 statt 1790 erfasst."
+   },
+   {
+    "against": [
+     {
+      "facts": [
+       "v1",
+       "v2",
+       "v3"
+      ],
+      "text": "Schon ein einfacher Lese- oder Tippfehler im Jahr würde den Widerspruch auflösen."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "e1",
+       "e3",
+       "e2"
+      ],
+      "text": "Das Geburtsdatum 1709 passt weder zur Geburt der Mutter 1756 noch zum Tod 1866."
+     }
+    ],
+    "reading": null,
+    "sort": "person",
+    "title": "Das Geburtsdatum könnte aus dem Eintrag einer anderen, gleichnamigen Person übernommen worden sein."
+   }
+  ],
+  "check": [
+   {
+    "facts": [
+     "p1",
+     "v1",
+     "v2",
+     "e1"
+    ],
+    "text": "Im Tauf- oder Geburtseintrag von [p1:Trientje Osterkamp] in Musterdorf um den 30. Juni 1789 und 1790 nach Jahr und Eltern suchen."
+   },
+   {
+    "facts": [
+     "p1",
+     "e2"
+    ],
+    "text": "Im Sterbeeintrag von 1866 nach dem angegebenen Alter oder Geburtsdatum und nach den Eltern von [p1:Trientje Osterkamp] sehen."
+   },
+   {
+    "facts": [
+     "v3",
+     "p3",
+     "p2"
+    ],
+    "text": "Falls sich um 1789 und 1790 nichts Passendes findet, die Taufen um den 30. Juni 1799 auf ein Kind von [p3:Gerd Osterkamp] und [p2:Antje Westerhoff] prüfen."
+   }
+  ]
+ },
+ {
+  "causes": [
+   {
+    "against": [],
+    "for": [
+     {
+      "facts": [
+       "v1",
+       "p2",
+       "p1",
+       "p7",
+       "p8",
+       "p9",
+       "p10"
+      ],
+      "text": "Mit 1756 wäre [p2:Antje Westerhoff] bei der Geburt von [p1:Harm Osterkamp] etwa 25 Jahre alt gewesen und bei den Geburten von [p7:Gesche Osterkamp], [p8:Dirk Osterkamp], [p9:Trientje Osterkamp] und [p10:Wilm Osterkamp] etwa 28, 31, 34 und 37."
+     },
+     {
+      "facts": [
+       "e7",
+       "e8",
+       "v1",
+       "p2",
+       "p6"
+      ],
+      "text": "Die Heirat mit [p6:Gerd Osterkamp] 1780 und der Tod 1831 mit etwa 75 Jahren passen zu dieser Lesart, die zudem 7 weitere Befunde erledigt."
+     },
+     {
+      "facts": [
+       "e9",
+       "e8",
+       "p2"
+      ],
+      "text": "Das eingetragene Jahr 1856 liegt sogar nach dem Tod von [p2:Antje Westerhoff] im Jahr 1831."
+     }
+    ],
+    "reading": "v1",
+    "sort": "date",
+    "title": "Beim Geburtsjahr von [p2:Antje Westerhoff] wurde wahrscheinlich das Jahrhundert falsch eingetragen: 1856 statt 1756."
+   },
+   {
+    "against": [
+     {
+      "facts": [
+       "v1",
+       "e9"
+      ],
+      "text": "Schon der Wechsel des Jahrhunderts auf 1756 ergibt stimmige Alter, sodass eine Verwechslung weniger wahrscheinlich ist."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "e9",
+       "e7",
+       "e8"
+      ],
+      "text": "Das Geburtsdatum 1856 in Musterdorf passt weder zur Heirat 1780 noch zum Tod 1831 dieses Eintrags."
+     }
+    ],
+    "reading": null,
+    "sort": "person",
+    "title": "Die Geburt von 1856 gehört möglicherweise zu einer später geborenen Person gleichen Namens und wurde diesem Eintrag zugeordnet."
+   }
+  ],
+  "check": [
+   {
+    "facts": [
+     "v1",
+     "e9",
+     "p2"
+    ],
+    "text": "Im Taufbuch von Musterdorf um 1756 den Eintrag zu [p2:Antje Westerhoff] suchen und Geburtsdatum sowie Eltern prüfen."
+   },
+   {
+    "facts": [
+     "e8",
+     "p2"
+    ],
+    "text": "Im Sterbeeintrag von [p2:Antje Westerhoff] von 1831 nachsehen, ob ein Sterbealter oder Geburtsdatum genannt ist."
+   },
+   {
+    "facts": [
+     "e7",
+     "p2",
+     "p6"
+    ],
+    "text": "Im Heiratseintrag von 1780 zu [p2:Antje Westerhoff] und [p6:Gerd Osterkamp] auf Altersangabe oder Herkunft der Braut achten."
+   }
+  ]
+ },
+ {
+  "causes": [
+   {
+    "against": [],
+    "for": [
+     {
+      "facts": [
+       "v1",
+       "p1",
+       "p2"
+      ],
+      "text": "Mit 1780 wäre [p1:Gerd Osterkamp] bei der Heirat etwa 28 und [p2:Antje Westerhoff] etwa 24 Jahre alt gewesen, und es würde sich ein weiterer Befund erledigen."
+     },
+     {
+      "facts": [
+       "e10",
+       "v1",
+       "p3"
+      ],
+      "text": "Das erste hier aufgeführte Kind, [p3:Harm Osterkamp], wurde am 4. Februar 1781 geboren, was gut zu einer Heirat im Jahr 1780 passt."
+     },
+     {
+      "facts": [
+       "e16",
+       "e19",
+       "e22",
+       "e25",
+       "e28"
+      ],
+      "text": "Die weiteren Geburten der Kinder von 1784 bis 1796 schließen sich stimmig daran an."
+     }
+    ],
+    "reading": "v1",
+    "sort": "date",
+    "title": "Beim Heiratsjahr wurde wahrscheinlich das Jahrhundert verschrieben oder falsch gelesen: 1680 statt 1780."
+   }
+  ],
+  "check": [
+   {
+    "facts": [
+     "e1",
+     "v1",
+     "p1",
+     "p2"
+    ],
+    "text": "Den Heiratseintrag von [p1:Gerd Osterkamp] und [p2:Antje Westerhoff] in Musterdorf um 1780 suchen und die Jahreszahl am Original samt den Nachbareinträgen prüfen."
+   },
+   {
+    "facts": [
+     "e10",
+     "p3",
+     "p1",
+     "p2"
+    ],
+    "text": "Den Geburts- oder Taufeintrag von [p3:Harm Osterkamp] von 1781 darauf ansehen, ob die Eltern dort als Ehepaar bezeichnet sind."
+   }
+  ]
+ },
+ {
+  "causes": [
+   {
+    "against": [
+     {
+      "facts": [
+       "v1",
+       "v3",
+       "e5",
+       "e28"
+      ],
+      "text": "Auch 1800 oder 1808 lägen zu Lebzeiten beider, allerdings erst nach der Geburt aller sechs hier genannten Kinder, was diese Lesarten weniger wahrscheinlich macht."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "v2",
+       "e10",
+       "e16",
+       "e19",
+       "e22",
+       "e25",
+       "e28"
+      ],
+      "text": "Mit 1780 liegt die Heirat vor der Geburt des ältesten hier genannten Kindes [p3:Harm Osterkamp] am 4. Februar 1781, und die weiteren Kinder folgen von 1784 bis 1796."
+     },
+     {
+      "facts": [
+       "v2",
+       "p1",
+       "p2"
+      ],
+      "text": "[p1:Gerd Osterkamp] wäre bei der Heirat etwa 28 und [p2:Antje Westerhoff] etwa 24 Jahre alt gewesen."
+     }
+    ],
+    "reading": "v2",
+    "sort": "date",
+    "title": "Die Heirat war wahrscheinlich 1780, und beim Eintragen ist das Jahrhundert falsch geraten."
+   },
+   {
+    "against": [
+     {
+      "facts": [
+       "v2",
+       "e10"
+      ],
+      "text": "Ein bloßer Fehler im Jahrhundert erklärt den Eintrag einfacher, denn 1780 passt gut zu den Geburten der Kinder."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "e3",
+       "e2",
+       "e7"
+      ],
+      "text": "Im Jahr 1880 waren [p1:Gerd Osterkamp] (gestorben 1819) und [p2:Antje Westerhoff] (gestorben 1831) beide längst tot."
+     }
+    ],
+    "reading": null,
+    "sort": "person",
+    "title": "Der Heiratseintrag von 1880 gehört vielleicht zu einem späteren Paar mit denselben oder ähnlichen Namen."
+   }
+  ],
+  "check": [
+   {
+    "facts": [
+     "p1",
+     "p2",
+     "v2",
+     "e3"
+    ],
+    "text": "Im Heiratsregister von Musterdorf um 1780 nach der Trauung von [p1:Gerd Osterkamp] und [p2:Antje Westerhoff] suchen und das genaue Datum ablesen."
+   },
+   {
+    "facts": [
+     "p3",
+     "e10"
+    ],
+    "text": "Im Taufeintrag von [p3:Harm Osterkamp] von 1781 prüfen, ob die Eltern als Eheleute bezeichnet sind."
+   },
+   {
+    "facts": [
+     "e3",
+     "p1",
+     "p2"
+    ],
+    "text": "Die Quelle, aus der die Jahreszahl 1880 stammt, ansehen und prüfen, ob dort wirklich 1880 steht und welche Personen gemeint sind."
+   }
+  ]
+ },
+ {
+  "causes": [
+   {
+    "against": [],
+    "for": [
+     {
+      "facts": [
+       "v1",
+       "e1",
+       "e4"
+      ],
+      "text": "Mit dem Tod 1846 wäre [p1:Harm Osterkamp] mit etwa 65 Jahren gestorben."
+     },
+     {
+      "facts": [
+       "e1",
+       "e2",
+       "e11",
+       "e14",
+       "e4",
+       "p3",
+       "p4"
+      ],
+      "text": "Geburt 1781, Heirat 1808 und die Geburten von [p3:Onno Osterkamp] 1809 und [p4:Frauke Osterkamp] 1812 passen zusammen, nur das Sterbejahr 1946 fällt heraus."
+     }
+    ],
+    "reading": "v1",
+    "sort": "date",
+    "title": "Beim Sterbedatum wurde wahrscheinlich das Jahrhundert falsch gelesen oder getippt: 1946 statt 1846."
+   },
+   {
+    "against": [
+     {
+      "facts": [
+       "v1",
+       "e4"
+      ],
+      "text": "Schon eine Verschiebung um ein Jahrhundert auf 1846 löst den Widerspruch, ohne eine zweite Person anzunehmen."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "e4",
+       "e1",
+       "e2"
+      ],
+      "text": "Das Sterbedatum 1946 in Musterdorf passt nicht zu einem 1781 Geborenen, der 1808 geheiratet hat."
+     }
+    ],
+    "reading": null,
+    "sort": "person",
+    "title": "Der Sterbeeintrag von 1946 könnte zu einer jüngeren Person gleichen Namens gehören und hier zugeordnet worden sein."
+   }
+  ],
+  "check": [
+   {
+    "facts": [
+     "v1",
+     "e1",
+     "p1",
+     "p5",
+     "p6",
+     "p2"
+    ],
+    "text": "Im Sterbe- oder Kirchenbuch von Musterdorf 1846 nach dem Tod von [p1:Harm Osterkamp] suchen und auf ein Alter von etwa 65 Jahren, die Eltern [p5:Gerd Osterkamp] und [p6:Antje Westerhoff] oder die Ehefrau [p2:Hilke Brinkmann] achten."
+   },
+   {
+    "facts": [
+     "e4",
+     "p1"
+    ],
+    "text": "Die Quelle zum Sterbedatum 1946 prüfen: ob dort wirklich dieses Jahr steht und ob Alter, Eltern oder Ehefrau zu [p1:Harm Osterkamp] passen."
+   },
+   {
+    "facts": [
+     "e8",
+     "p2"
+    ],
+    "text": "Im Sterbeeintrag von [p2:Hilke Brinkmann] 1850 nachsehen, ob sie als Witwe bezeichnet wird."
+   }
+  ]
+ },
+ {
+  "causes": [
+   {
+    "against": [
+     {
+      "facts": [
+       "p4",
+       "p8"
+      ],
+      "text": "Die Angaben zeigen nicht, welcher Sohn oder ob überhaupt eines der Geschwister ein Elternteil war."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "e1",
+       "e15",
+       "e33",
+       "e46",
+       "e47"
+      ],
+      "text": "Er wurde 1838 geboren, die als Geschwister eingetragenen Kinder dagegen zwischen 1781 und 1796, und als Alter der Eltern bei seiner Geburt ergeben sich 81 oder 82 und 85 oder 86 Jahre."
+     },
+     {
+      "facts": [
+       "p4",
+       "p8",
+       "e1",
+       "e18",
+       "e31"
+      ],
+      "text": "Die Söhne [p4:Harm Osterkamp] (gestorben 1846) und [p8:Wilm Osterkamp] (gestorben 1859) lebten 1838 noch, trugen denselben Familiennamen und lebten den Einträgen nach in Musterdorf."
+     }
+    ],
+    "reading": null,
+    "sort": "link",
+    "title": "[p1:Focko Osterkamp] ist vermutlich ein Enkel von [p3:Gerd Osterkamp] und [p2:Antje Westerhoff], etwa ein Sohn von [p4:Harm Osterkamp] oder [p8:Wilm Osterkamp], und wurde eine Generation zu hoch eingehängt."
+   },
+   {
+    "against": [
+     {
+      "facts": [
+       "p2",
+       "p3"
+      ],
+      "text": "Ein zweites Paar dieses Namens kommt in den Angaben nicht vor."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "e12",
+       "e7",
+       "e1"
+      ],
+      "text": "Beim Tod von [p3:Gerd Osterkamp] 1819 und von [p2:Antje Westerhoff] 1831 war [p1:Focko Osterkamp] noch nicht geboren, beide können also nicht seine Eltern sein."
+     }
+    ],
+    "reading": null,
+    "sort": "person",
+    "title": "[p1:Focko Osterkamp] gehört vielleicht zu einem anderen, späteren Elternpaar, das mit [p3:Gerd Osterkamp] und seiner Frau wegen gleicher oder ähnlicher Namen verwechselt wurde."
+   }
+  ],
+  "check": [
+   {
+    "facts": [
+     "e1"
+    ],
+    "text": "Im Taufeintrag von [p1:Focko Osterkamp] in Musterdorf um den 3. März 1838 nachsehen, welche Eltern und Paten genannt sind."
+   },
+   {
+    "facts": [
+     "e2"
+    ],
+    "text": "Im Sterbeeintrag von 1899 oder in einem möglichen Heiratseintrag von [p1:Focko Osterkamp] nach den Namen seiner Eltern suchen."
+   },
+   {
+    "facts": [
+     "p4",
+     "p8",
+     "e1"
+    ],
+    "text": "In den Taufen um 1838 prüfen, ob [p4:Harm Osterkamp] oder [p8:Wilm Osterkamp] als Vater eines Focko erscheint."
+   }
+  ]
+ },
+ {
+  "causes": [
+   {
+    "against": [],
+    "for": [
+     {
+      "facts": [
+       "e1",
+       "e7",
+       "e27",
+       "e30",
+       "p1",
+       "p7",
+       "p8",
+       "p2"
+      ],
+      "text": "Nicht nur [p1:Trientje Osterkamp], geboren 1790, sondern auch die Geschwister [p7:Wilm Osterkamp] (1793) und [p8:Almut Osterkamp] (1796) sind nach 1788 geboren. Ein Tod im Jahr 1798 liegt nach allen drei Geburten."
+     },
+     {
+      "facts": [
+       "v2"
+      ],
+      "text": "Mit 1798 wäre die Mutter mit etwa 42 Jahren gestorben, und die eine geänderte Ziffer würde auch zwei weitere Befunde erledigen."
+     }
+    ],
+    "reading": "v2",
+    "sort": "date",
+    "title": "Das Sterbejahr von [p2:Antje Westerhoff] wurde vermutlich falsch gelesen oder abgetippt: 1798 statt 1788."
+   },
+   {
+    "against": [
+     {
+      "facts": [
+       "p3"
+      ],
+      "text": "Eine zweite Frau von [p3:Gerd Osterkamp] ist hier nicht genannt, was allerdings nichts ausschließt."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "e7",
+       "e1",
+       "e27",
+       "e30",
+       "p1",
+       "p2",
+       "p3",
+       "p7",
+       "p8"
+      ],
+      "text": "Falls 1788 stimmt, kann [p2:Antje Westerhoff] weder [p1:Trientje Osterkamp] noch die 1793 und 1796 geborenen [p7:Wilm Osterkamp] und [p8:Almut Osterkamp] geboren haben. Alle drei könnten dann aus einer zweiten Ehe des Vaters stammen."
+     }
+    ],
+    "reading": null,
+    "sort": "link",
+    "title": "[p1:Trientje Osterkamp] stammt vielleicht von einer späteren Frau von [p3:Gerd Osterkamp] und wurde [p2:Antje Westerhoff] zu Unrecht als Kind zugeordnet."
+   },
+   {
+    "against": [
+     {
+      "facts": [
+       "p2"
+      ],
+      "text": "Eine zweite Person dieses Namens kommt in den Angaben nicht vor."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "e7",
+       "e1",
+       "e27",
+       "e30",
+       "p1",
+       "p2"
+      ],
+      "text": "Drei der Kinder, darunter [p1:Trientje Osterkamp], sind erst nach diesem Sterbejahr geboren. Das passt dazu, dass die Mutter damals noch lebte."
+     }
+    ],
+    "reading": null,
+    "sort": "person",
+    "title": "Der Sterbeeintrag von 1788 gehört möglicherweise zu einer anderen Person namens [p2:Antje Westerhoff]."
+   }
+  ],
+  "check": [
+   {
+    "facts": [
+     "e7",
+     "v2",
+     "p2",
+     "p3"
+    ],
+    "text": "Im Sterbe- oder Begräbniseintrag von [p2:Antje Westerhoff] in Musterdorf die Jahreszahl prüfen (1788 oder 1798) und darauf achten, ob [p3:Gerd Osterkamp] als Ehemann genannt ist."
+   },
+   {
+    "facts": [
+     "e1",
+     "e27",
+     "e30",
+     "p1",
+     "p7",
+     "p8"
+    ],
+    "text": "In den Geburts- oder Taufeinträgen von [p1:Trientje Osterkamp] (1790), [p7:Wilm Osterkamp] (1793) und [p8:Almut Osterkamp] (1796) nachsehen, welche Mutter genannt ist."
+   },
+   {
+    "facts": [
+     "e7",
+     "p3"
+    ],
+    "text": "Im Heiratsregister von Musterdorf ab 1788 nach einer weiteren Ehe von [p3:Gerd Osterkamp] suchen."
+   }
+  ]
+ },
+ {
+  "causes": [
+   {
+    "against": [
+     {
+      "facts": [
+       "v3",
+       "e33",
+       "p9",
+       "p3"
+      ],
+      "text": "Fast ebenso gut passt der 20. März 1798, nach der Geburt von [p9:Almut Osterkamp] am 2. Mai 1796, mit einer Mutter von etwa 42 Jahren; eine Verwechslung von 3 und 8 ist ebenfalls denkbar."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "v2",
+       "e27",
+       "e30",
+       "p7",
+       "p8"
+      ],
+      "text": "Mit dem 20. März 1792 läge die Geburt zwischen der Schwester [p7:Trientje Osterkamp] (30. Juni 1790) und dem Bruder [p8:Wilm Osterkamp] (17. August 1793)."
+     },
+     {
+      "facts": [
+       "v2",
+       "p2",
+       "p3"
+      ],
+      "text": "Der Vater [p2:Gerd Osterkamp] wäre dann etwa 40 und die Mutter [p3:Antje Westerhoff] etwa 36 Jahre alt gewesen, was gut möglich ist."
+     }
+    ],
+    "reading": "v2",
+    "sort": "date",
+    "title": "Das Geburtsjahr von [p1:Talea Osterkamp] wurde vermutlich verlesen oder vertippt und lautet eher 1792 als 1793."
+   },
+   {
+    "against": [
+     {
+      "facts": [
+       "v2",
+       "v3"
+      ],
+      "text": "Ein einzelner Fehler in der Jahreszahl würde den Widerspruch bereits auflösen, ohne die Eltern zu ändern."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "e1",
+       "e30",
+       "p8"
+      ],
+      "text": "Mit dem eingetragenen Datum passt sie nicht neben ihren Bruder [p8:Wilm Osterkamp], der im selben Jahr 1793 geboren ist."
+     }
+    ],
+    "reading": null,
+    "sort": "link",
+    "title": "[p1:Talea Osterkamp] könnte zu einem anderen Elternpaar gehören und hier falsch als Kind eingehängt sein."
+   }
+  ],
+  "check": [
+   {
+    "facts": [
+     "e1",
+     "v2",
+     "v3"
+    ],
+    "text": "Im Taufregister von Musterdorf den Taufeintrag von [p1:Talea Osterkamp] um März 1792, 1793 und 1798 suchen und Jahr sowie Elternnamen prüfen."
+   },
+   {
+    "facts": [
+     "e30",
+     "p8"
+    ],
+    "text": "Den Taufeintrag von [p8:Wilm Osterkamp] um August 1793 prüfen, ob sein Datum und seine Mutter richtig erfasst sind."
+   },
+   {
+    "facts": [
+     "e2",
+     "e3"
+    ],
+    "text": "Im Sterbeeintrag von [p1:Talea Osterkamp] aus dem Jahr 1870 in Musterdorf nach Altersangabe und Eltern sehen."
+   }
+  ]
+ },
+ {
+  "causes": [
+   {
+    "against": [
+     {
+      "facts": [
+       "e44",
+       "e54",
+       "e43",
+       "e53",
+       "p1",
+       "p2"
+      ],
+      "text": "Das Alter bei den Geburten entscheidet die Frage nicht: Als Mutter käme [p2:Antje Westerhoff] mit 24 oder 25 bis 39 oder 40 Jahren in Frage, [p1:Gerd Osterkamp] mit 28 oder 29 bis 43 oder 44 Jahren allerdings auch."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "f1",
+       "p1",
+       "p2"
+      ],
+      "text": "Die Vornamen sprechen dafür, dass [p1:Gerd Osterkamp] ein Mann und [p2:Antje Westerhoff] eine Frau war, eingetragen ist es genau umgekehrt."
+     },
+     {
+      "facts": [
+       "p1",
+       "p2",
+       "p3",
+       "p4",
+       "p5",
+       "p6",
+       "p7",
+       "p8"
+      ],
+      "text": "[p1:Gerd Osterkamp] ist als Vater und [p2:Antje Westerhoff] als Mutter der Kinder von [p3:Harm Osterkamp] bis [p8:Almut Osterkamp] geführt, und die Kinder tragen den Namen Osterkamp."
+     }
+    ],
+    "reading": null,
+    "sort": "sex",
+    "title": "Wahrscheinlich wurde bei [p1:Gerd Osterkamp] und [p2:Antje Westerhoff] das Geschlecht vertauscht eingetragen."
+   }
+  ],
+  "check": [
+   {
+    "facts": [
+     "e2",
+     "p1",
+     "p2"
+    ],
+    "text": "Im Heiratseintrag von 1780 in Musterdorf nachsehen, wer von [p1:Gerd Osterkamp] und [p2:Antje Westerhoff] als Bräutigam und wer als Braut genannt ist."
+   },
+   {
+    "facts": [
+     "e12",
+     "e30",
+     "p3",
+     "p8"
+    ],
+    "text": "Im Taufeintrag von [p3:Harm Osterkamp] um den 4. Februar 1781 oder von [p8:Almut Osterkamp] um den 2. Mai 1796 prüfen, wer als Vater und wer als Mutter steht."
+   },
+   {
+    "facts": [
+     "e1",
+     "e4",
+     "e7",
+     "e9",
+     "p1",
+     "p2"
+    ],
+    "text": "Die Tauf- oder Sterbeeinträge von [p1:Gerd Osterkamp] (1752, 1819) und [p2:Antje Westerhoff] (1756, 1831) auf Angaben wie Sohn, Tochter, Witwer oder Witwe ansehen."
+   }
+  ]
+ },
+ {
+  "causes": [
+   {
+    "against": [],
+    "for": [
+     {
+      "facts": [
+       "g1"
+      ],
+      "text": "Den Ortsnamen Neustadt gibt es auch in Altland."
+     },
+     {
+      "facts": [
+       "e24",
+       "e27",
+       "e1"
+      ],
+      "text": "[p6:Dirk Osterkamp] wurde 1787 und [p7:Wilm Osterkamp] 1793 in Musterdorf (Altland) geboren, dazwischen liegt die Geburt von [p1:Trientje Osterkamp] 1790."
+     },
+     {
+      "facts": [
+       "e2"
+      ],
+      "text": "[p1:Trientje Osterkamp] starb 1866 ebenfalls in Musterdorf (Altland)."
+     }
+    ],
+    "reading": null,
+    "sort": "place",
+    "title": "Vermutlich wurde beim Geburtsort das falsche Neustadt gewählt, und gemeint ist ein Neustadt in Altland."
+   },
+   {
+    "against": [
+     {
+      "facts": [
+       "e15",
+       "e21",
+       "e24",
+       "e27",
+       "e30"
+      ],
+      "text": "Die übrigen Geschwister von [p4:Harm Osterkamp] bis [p8:Almut Osterkamp] mit Geburtseintrag außer [p1:Trientje Osterkamp] kamen in Musterdorf (Altland) zur Welt."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "e1",
+       "e24",
+       "e27",
+       "e44"
+      ],
+      "text": "Das Geburtsdatum 30. Juni 1790 passt zwischen die Geburten der Geschwister 1787 und 1793, und die Mutter [p3:Antje Westerhoff] war damals 33 oder 34 Jahre alt."
+     }
+    ],
+    "reading": null,
+    "sort": "true",
+    "title": "Die Familie könnte sich zur Geburt tatsächlich in Neustadt (Fernland) aufgehalten haben."
+   },
+   {
+    "against": [
+     {
+      "facts": [
+       "e1",
+       "e24",
+       "e27"
+      ],
+      "text": "Das Geburtsjahr 1790 fügt sich ohne Auffälligkeit zwischen [p6:Dirk Osterkamp] und [p7:Wilm Osterkamp] ein."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "e1",
+       "e2",
+       "e24",
+       "e27"
+      ],
+      "text": "Der Geburtsort fällt aus der Familie heraus, in der die Geschwister und der Tod von [p1:Trientje Osterkamp] mit Musterdorf (Altland) verbunden sind."
+     }
+    ],
+    "reading": null,
+    "sort": "person",
+    "title": "Möglicherweise wurde die Geburt einer anderen Trientje Osterkamp aus Neustadt (Fernland) diesem Eintrag zugeordnet."
+   }
+  ],
+  "check": [
+   {
+    "facts": [
+     "e1",
+     "e24",
+     "e27"
+    ],
+    "text": "Den Taufeintrag von [p1:Trientje Osterkamp] um den 30. Juni 1790 in Musterdorf suchen und auf den genannten Geburtsort und die Eltern [p2:Gerd Osterkamp] und [p3:Antje Westerhoff] achten."
+   },
+   {
+    "facts": [
+     "e1",
+     "g1"
+    ],
+    "text": "In den Taufbüchern der Orte namens Neustadt in Altland und in Neustadt (Fernland) um Juni 1790 nach dieser Taufe suchen und die Elternnamen vergleichen."
+   },
+   {
+    "facts": [
+     "e2"
+    ],
+    "text": "Im Sterbeeintrag von [p1:Trientje Osterkamp] von 1866 in Musterdorf nachsehen, welcher Geburtsort und welche Eltern dort genannt sind."
+   }
+  ]
+ },
+ {
+  "causes": [
+   {
+    "against": [
+     {
+      "facts": [
+       "e54",
+       "f1"
+      ],
+      "text": "Mit 46 oder 47 Jahren ist eine Geburt selten, daher sollte der Eintrag am Taufbuch geprüft werden."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "e15",
+       "e21",
+       "e24",
+       "e27",
+       "e30",
+       "e33",
+       "e36",
+       "e1"
+      ],
+      "text": "Die Geburten der Geschwister liegen in den Jahren 1781, 1784, 1787, 1790, 1793, 1796 und 1799, und die Geburt 1803 schließt als letzte an diese Reihe an."
+     },
+     {
+      "facts": [
+       "e68",
+       "p2",
+       "p10"
+      ],
+      "text": "[p2:Antje Westerhoff] war schon bei der Geburt von [p10:Hinrich Osterkamp] 42 oder 43 Jahre alt, hat also auch spät noch ein Kind bekommen."
+     }
+    ],
+    "reading": null,
+    "sort": "true",
+    "title": "Wahrscheinlich stimmt der Eintrag, und [p1:Jantje Osterkamp] war ein spät geborenes Kind ihrer Mutter."
+   },
+   {
+    "against": [
+     {
+      "facts": [
+       "v4",
+       "v3"
+      ],
+      "text": "Das Jahr 1757 passt ebenso gut, und für keines der beiden gibt es hier einen eigenen Hinweis."
+     },
+     {
+      "facts": [
+       "e4",
+       "e6",
+       "e56",
+       "e68"
+      ],
+      "text": "Auch mit dem eingetragenen Jahr 1756 ergeben Heirat und die übrigen Geburten ein stimmiges Bild."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "v3",
+       "e15",
+       "p4"
+      ],
+      "text": "Mit dem Geburtsjahr 1758 wäre sie bei der Geburt des ersten Kindes [p4:Harm Osterkamp] etwa 23 und bei den weiteren Geburten entsprechend jünger gewesen, was gut zusammenpasst."
+     }
+    ],
+    "reading": "v3",
+    "sort": "date",
+    "title": "Das Geburtsjahr von [p2:Antje Westerhoff] könnte um eine Ziffer falsch gelesen sein, etwa 1756 statt 1758."
+   },
+   {
+    "against": [
+     {
+      "facts": [
+       "v1"
+      ],
+      "text": "Auch dann wäre die Mutter bei der Geburt noch vergleichsweise alt gewesen."
+     }
+    ],
+    "for": [
+     {
+      "facts": [
+       "v1",
+       "e36",
+       "p10"
+      ],
+      "text": "Mit dem 8. Januar 1802 wäre die Mutter etwa 46 Jahre alt gewesen, und die Geburt läge weiterhin nach der von [p10:Hinrich Osterkamp] im Jahr 1799."
+     }
+    ],
+    "reading": "v1",
+    "sort": "date",
+    "title": "Das Geburtsjahr von [p1:Jantje Osterkamp] könnte falsch gelesen sein und 1802 statt 1803 lauten."
+   }
+  ],
+  "check": [
+   {
+    "facts": [
+     "e1",
+     "p1",
+     "p2"
+    ],
+    "text": "Den Taufeintrag von [p1:Jantje Osterkamp] um Januar 1803 in Musterdorf suchen und Jahr sowie Namen der Eltern prüfen, besonders ob wirklich [p2:Antje Westerhoff] als Mutter genannt ist."
+   },
+   {
+    "facts": [
+     "e4",
+     "v3",
+     "v4"
+    ],
+    "text": "Den Taufeintrag von [p2:Antje Westerhoff] um 1756 bis 1758 in Musterdorf suchen und das genaue Geburtsjahr ablesen."
+   },
+   {
+    "facts": [
+     "e7",
+     "e8"
+    ],
+    "text": "Den Sterbeeintrag von [p2:Antje Westerhoff] von 1831 ansehen und die dort genannte Altersangabe mit dem Geburtsjahr vergleichen."
+   }
+  ]
+ }
+]

@@ -4,7 +4,7 @@
 // src/ai/send.ts.
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { ChevronDown, ChevronUp, Cloud, Funnel, Glasses, LoaderCircle, MessageCircleQuestion, Monitor, ShieldAlert, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Cloud, Funnel, Glasses, LoaderCircle, MessageCircleQuestion, Monitor, ShieldAlert, TriangleAlert, X } from "lucide-react";
 import { aiErrorText } from "../ai/access";
 import { Held, prepare, send, type Prepared } from "../ai/send";
 import { TASKS, type Beside, type Task, type TaskId } from "../ai/tasks";
@@ -14,11 +14,17 @@ import { plural, t } from "../i18n";
 import { narrows, nm, selected } from "../select";
 import { livesOf, surelyDead } from "../share/living";
 import { update, useApp, type Inspect, type Sel } from "../store";
+import { AiFinding } from "./AiFinding";
 import { ReleaseDlg, RequestNote } from "./AiRelease";
 
 type Way = { p: Prepared; keep: unknown };
 type Done = { answer: unknown; keep: unknown; turn: number };
-const TABS: [TaskId, string, typeof Funnel][] = [["filter", "Filter people", Funnel], ["ask", "Ask questions", MessageCircleQuestion]];
+type Tab = TaskId | "finding";
+const TABS: [Tab, string, typeof Funnel][] = [["filter", "Filter people", Funnel], ["ask", "Ask questions", MessageCircleQuestion]];
+/** Beside a third tab the names have to be short. */
+const SHORT: Partial<Record<Tab, string>> = { filter: "Filter", ask: "Ask" };
+/** Only while a finding of the review is asked about. */
+const FINDING: [Tab, string, typeof Funnel] = ["finding", "Finding", TriangleAlert];
 
 /** What stands on the screen that a question may mean: the filtered people, the person of the details. */
 function besides(sel: Sel, inspect: Inspect, living: boolean): Beside[] {
@@ -33,8 +39,8 @@ function besides(sel: Sel, inspect: Inspect, living: boolean): Beside[] {
 }
 
 export function AiColumn() {
-  const { ai, aiWords, aiCall, aiFold, aiTask, aiRelease, rev, sel, inspect } = useApp();
-  const task: Task = TASKS[aiTask];
+  const { ai, aiWords, aiCall, aiFold, aiTask, aiFinding, aiRelease, rev, sel, inspect } = useApp();
+  const task: Task = TASKS[aiTask === "finding" ? "ask" : aiTask], tabsNow = aiFinding != null ? [...TABS, FINDING] : TABS;
   const released = !!ai && aiRelease?.destination === ai.destination, living = released && !!aiRelease?.living;
   const [words, setWords] = useState(aiWords);
   /** What the user took off the question. */
@@ -143,7 +149,7 @@ export function AiColumn() {
     setOn(null);
     void aiStop();
   };
-  const turnTo = (id: TaskId) => {
+  const turnTo = (id: Tab) => {
     if (id === aiTask) return;
     type(words);
     update({ aiTask: id });
@@ -151,17 +157,17 @@ export function AiColumn() {
   const arrows = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
-    const other = TABS.findIndex(([id]) => id !== aiTask);
-    turnTo(TABS[other][0]);
+    const other = (tabsNow.findIndex(([id]) => id === aiTask) + (e.key === "ArrowRight" ? 1 : tabsNow.length - 1)) % tabsNow.length;
+    turnTo(tabsNow[other][0]);
     (e.currentTarget.children[other] as HTMLElement).focus();
   };
   const tabs = (
     <div className="aitabs" role="tablist" aria-label={t("Ask the AI")} onKeyDown={arrows}>
-      {TABS.map(([id, name, Icon]) => {
-        const open = id === "ask" && !released;
+      {tabsNow.map(([id, name, Icon]) => {
+        const open = id !== "filter" && !released;
         return (
-          <button key={id} role="tab" className={id === aiTask ? "on" : ""} aria-selected={id === aiTask} tabIndex={id === aiTask ? 0 : -1} title={open ? t("Needs your release") : t(TASKS[id].title)} onClick={() => turnTo(id)}>
-            <Icon size={15} /> {t(name)}
+          <button key={id} role="tab" className={id === aiTask ? "on" : ""} aria-selected={id === aiTask} tabIndex={id === aiTask ? 0 : -1} title={open ? t("Needs your release") : t(id === "finding" ? "What may be behind this finding" : TASKS[id].title)} onClick={() => turnTo(id)}>
+            <Icon size={15} /> {t(aiFinding != null ? (SHORT[id] ?? name) : name)}
             {open && <ShieldAlert size={14} className="need" aria-label={t("Needs your release")} />}
           </button>
         );
@@ -178,7 +184,7 @@ export function AiColumn() {
   return (
     <section
       id="aicol"
-      className={`aiwin ${aiFold ? "folded" : ""}`}
+      className={`aiwin ai ${aiFold ? "folded" : ""}`}
       aria-label={t("Ask the AI")}
       onKeyDown={(e) => {
         if (e.key !== "Escape") return;
@@ -193,13 +199,14 @@ export function AiColumn() {
           <span>{(aiFold && words.trim()) || t("Ask the AI")}</span>
           {aiFold ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
         </button>
-        <button className="ib" onClick={() => update({ aiOpen: false, aiWords: "" })} title={t("Close")} aria-label={t("Close")}>
+        <button className="ib" onClick={() => update({ aiOpen: false, aiWords: "", aiFinding: null, ...(aiTask === "finding" ? { aiTask: "ask" } : {}) })} title={t("Close")} aria-label={t("Close")}>
           <X size={15} />
         </button>
       </div>
       {/* Folded it stays there unseen: a request goes on, an answer is kept */}
       <div className="aibody" hidden={aiFold}>
       {tabs}
+      {aiTask === "finding" && aiFinding != null ? <AiFinding key={aiFinding} id={aiFinding} /> : <>
       <form
         className="aiask"
         onSubmit={(e) => {
@@ -249,7 +256,7 @@ export function AiColumn() {
         ) : locked ? (
           <button className="btn pri">{t("Release …")}</button>
         ) : (
-          <button className="btn pri" disabled={!way || (asks && !on)}>
+          <button className="btn pri ai" disabled={!way || (asks && !on)}>
             {aiTask === "filter" ? t("Search") : t("Ask")}
           </button>
         )}
@@ -309,6 +316,7 @@ export function AiColumn() {
         </div>
       )}
       {done && <task.Answer key={done.turn} answer={done.answer} keep={done.keep} again={(p) => type(words, p)} />}
+      </>}
       </div>
       {release && (
         <ReleaseDlg

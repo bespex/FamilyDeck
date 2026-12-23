@@ -555,6 +555,10 @@ export function aiAsk(destination: string, purpose: string, request: AiAsk, stro
     const one = [{ text: "[p1:Diese Person] steht am Anfang.", kind: "fact", facts: ["e1", "p1"] }, { text: "Damals fuhren noch keine Autos.", kind: "background", facts: [] }, { text: "Im Jahr 1111 begann alles.", kind: "fact", facts: ["e1"] }, { text: "Vermutlich blieb die Familie am Ort.", kind: "guess", facts: ["e1"] }];
     return mockLater(purpose === "Report: text" ? { sections: [{ sentences: one }, { sentences: one.slice(1) }] } : { title: "Beruf und Familie", sentences: one.slice(0, 2) }, 1200);
   }
+  if (purpose === "Explain a finding") {
+    const reading = /^v1 .*?: (.*?): /.exec(request.input[1].text)?.[1];
+    return mockLater({ causes: [{ title: reading ? `Vermutlich wurde die Jahreszahl verschrieben, gemeint ist ${reading}.` : "Vermutlich gehört [p1:diese Person] zu anderen Eltern.", sort: reading ? "date" : "link", reading: reading ? "v1" : null, for: [{ text: "Die übrigen Angaben zu [p1:dieser Person] passen dazu.", facts: ["e1", "v1"] }], against: [{ text: "Einen zweiten Hinweis gibt es hier nicht.", facts: ["f1"] }] }, { title: "Zwei Personen gleichen Namens könnten vermischt sein.", sort: "person", reading: null, for: [{ text: "Das passt nicht zu einem einzigen Leben, etwa ab 1111.", facts: ["f1"] }], against: [] }], check: [{ text: "Im Taufbuch den Eintrag von [p1:dieser Person] suchen und das Jahr prüfen.", facts: ["e1"] }] }, 1200);
+  }
   if (purpose === "Ask about the family tree") {
     const log = !request.input.some((p) => p.name === "round" && p.text.startsWith("Round 1 "));
     return mockLater(log ? { sentences: [{ text: "Am ältesten wurde [p1], nämlich 99 Jahre.", facts: ["e1", "e3"] }, { text: "[p2] starb 1812 in Breslau." }], people: ["p1"] } : { steps: /Geschwister|siblings/.test(request.input[0].text) ? [{ op: "relatives", person: "me", relation: "siblings" }] : [{ op: "filter", conditions: [{ field: "ancestors", person: "me" }] }, { op: "most", of: 1, by: "age", n: 3 }] }, 1200);

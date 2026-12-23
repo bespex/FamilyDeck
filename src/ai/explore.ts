@@ -158,7 +158,7 @@ export function draftFor(k: Talk, life: Map<string, Life>): Draft {
 
 // ---- What the AI reads ----
 
-const WORD: Record<string, string> = { BIRT: "born", DEAT: "died", MARR: "married", RESI: "lived", OCCU: "occupation", ageAtDeath: "age at death", ageAtMarriage: "age at this marriage", ageAtParentDeath: "age when a parent died", children: "number of children" };
+const WORD: Record<string, string> = { BIRT: "born", DEAT: "died", MARR: "married", RESI: "lived", OCCU: "occupation", ageAtDeath: "age at death", ageAtMarriage: "age at this marriage", ageAtParentDeath: "age when a parent died", ageAtBirth: "age at the birth", children: "number of children" };
 const ABOUT: Record<string, string> = { abt: "about ", bef: "before ", aft: "after " };
 
 /** One fact as words. The day is written so that no other figure can be read out of it. */
@@ -167,7 +167,7 @@ function factLine(f: Fact, me: string): string {
   const others = f.who.filter((x) => x !== me);
   return [
     `${f.id} ${WORD[f.kind] ?? f.kind}`,
-    others.length ? (f.kind === "ageAtParentDeath" ? `(${others.join(", ")})` : others.join(", ")) : "",
+    others.length ? (f.kind === "ageAtParentDeath" ? `(${others.join(", ")})` : f.kind === "ageAtBirth" ? `of ${others.join(", ")}` : others.join(", ")) : "",
     f.value ?? "",
     day != null ? `${ABOUT[f.about ?? ""] ?? ""}${day}` : "",
     f.place ? `in ${f.place}${f.region ? ` (${f.region})` : ""}` : "",

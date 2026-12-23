@@ -329,7 +329,7 @@ function Palette() {
         <div style={{ padding: "5px 0" }}>
           {items.map((it, i) => (
             <div key={i} className={`it ${i === cur ? "on" : ""}`} onClick={it.run} onMouseEnter={() => setSel(i)}>
-              <span className="k">{it.ai ? <Glasses size={14} /> : it.kind}</span>
+              <span className="k">{it.ai ? <Glasses size={14} className="ai" /> : it.kind}</span>
               {it.label}
               <span className="s">{it.sub}</span>
             </div>

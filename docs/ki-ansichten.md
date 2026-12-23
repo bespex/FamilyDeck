@@ -1,6 +1,6 @@
 # KI in den Ansichten
 
-Stand 2026-12-23, **vom Nutzer freigegeben (D63)**; gebaut sind V1 und V2. Vorgabe für E24 und E21. Ergänzt `ki.md` (Abschnitte 2, 3 und Etappe K4). Klickbares Mock-up:
+Stand 2026-12-23, **vom Nutzer freigegeben (D63)**; gebaut sind V1, V2 und V4. Vorgabe für E24 und E21. Ergänzt `ki.md` (Abschnitte 2, 3 und Etappe K4). Klickbares Mock-up:
 `.scratch/ki-ansichten/index.html` (nicht im Repo).
 
 ## 1. Befund (vor V1)
@@ -145,6 +145,23 @@ Auffälligkeiten errechnet FamilyDeck; die KI wählt aus und formuliert. Jede is
 
 „Berichtigen …“ öffnet den `FixDialog` mit eingetragenem Wert. Dafür braucht er eine Vorbelegung; die Sicherheit steht dann auf „Vermutung“
 statt wie sonst auf „Belegt“.
+
+**So ist „Befund erklären“ gebaut (T145, `src/ai/finding.ts`, `src/readings.ts`, `src/components/AiFinding.tsx`):**
+
+- „Erklären …“ am Befund öffnet in der KI-Spalte einen dritten Reiter „Befund“. Gesendet wird erst dort, nach Ziel und Wortlaut. Eine
+  Antwort bleibt für die Sitzung erhalten, solange Daten und Befund gleich bleiben.
+- **Werte rechnet FamilyDeck, nicht die KI:** `readings.ts` probiert je Datum die Lesarten, die ein Fehler entfernt liegen (Zahlendreher,
+  ähnliche Ziffer, Jahrhundert), und behält nur, womit der Befund verschwindet und kein neuer entsteht. Die KI darf auf eine zeigen; einen
+  eigenen Wert übernimmt FamilyDeck nicht. Auch jedes Alter, das mit einer Lesart entstünde, steht schon ausgerechnet dabei.
+- Der Reiter folgt dem gewählten Treffer; eine laufende Anfrage wird dabei abgebrochen.
+- Die KI liest die Person, die anderen am Befund und die nächsten Verwandten (höchstens 40). Sie nennt bis zu drei Ursachen mit Für und Wider
+  und bis zu drei Dinge zum Nachsehen. Jeder Satz geht durch die Satzprüfung (`claims.ts`); was nicht in den Daten steht, wird genannt.
+- Die Vermutung der KI wird bei der Berichtigung als Begründung gespeichert, nicht als Beleg.
+- Nicht erklärt werden „Eigener Vorfahr“ und „Verknüpfung ohne Quelle“, ebenso noch nicht die Ortsbefunde, die nicht an einer Person hängen.
+- Wer vielleicht lebt, bleibt ohne Freigabe weg. Geht es im Befund selbst um so jemanden, wird erst nach der Freigabe gefragt.
+- Gemessen an 13 erfundenen Befunden mit bekannter Ursache (`src/testdata/findings.ts`): Sonnet nennt sie immer, 12-mal zuerst, mit 7 von 7
+  richtigen Werten und ohne falschen Beleg; Haiku nennt sie immer, 11-mal zuerst, mit 6 von 7 Werten. Benutzt wird das Modell für Berichte.
+- Abweichung von V4: kein Knopf „Namensgleiche vergleichen“ und keine Rückfrage (T141).
 
 ### Konsolidieren
 

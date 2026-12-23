@@ -1,6 +1,6 @@
 // Single-case finding detail pane for the Review view (split out of Review.tsx).
 
-import { Columns2, ExternalLink, LoaderCircle, MapPin, SlidersHorizontal, Users } from "lucide-react";
+import { Columns2, ExternalLink, Glasses, LoaderCircle, MapPin, SlidersHorizontal, Users } from "lucide-react";
 import { useState } from "react";
 import { decidePlace, locatePlace, markFinding, reopenFinding } from "../../actions";
 import { NoteButton } from "../../components/Charts";
@@ -15,7 +15,8 @@ import {
   type ReviewItem,
 } from "../../review";
 import { addFilter, life, mapServiceItems, nm, openPerson, openPlace, person } from "../../select";
-import { update } from "../../store";
+import { explains } from "../../ai/finding";
+import { explainFinding, update, useApp } from "../../store";
 import { type Hit, type RuleGroup } from "./rules";
 
 export function HitDetail({
@@ -51,6 +52,7 @@ export function HitDetail({
 }) {
   const sevWord = hit.sev === "place" ? t("Place assignment") : t(SEVERITY_WORD[hit.sev]);
   const canFix = hit.kind === "review" && !hit.item.softOnly && fixOptionsFor(hit.item, d).length > 0;
+  const { ai, people } = useApp();
   const [busyAct, setBusyAct] = useState<string | null>(null);
   const runBusy = async (key: string, fn: () => Promise<unknown>) => {
     setBusyAct(key);
@@ -166,6 +168,12 @@ export function HitDetail({
                     <button className="btn" disabled={busyAct !== null} onClick={() => void runBusy("clear", () => markFinding(hit.item, "cleared"))}>
                       {busyAct === "clear" && <LoaderCircle size={14} className="spin" />}
                       {t("Mark as cleared")}
+                    </button>
+                  )}
+                  {ai && people && explains(hit.item) && (
+                    <button className="btn ai" title={t("The AI names what may be behind it; nothing is sent before you say so")} onClick={() => explainFinding(hit.item.findingKey)}>
+                      <Glasses size={14} />
+                      {t("Explain …")}
                     </button>
                   )}
                   <button className="btn" disabled={busyAct !== null} onClick={() => void runBusy("defer", () => markFinding(hit.item, "deferred"))}>

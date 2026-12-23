@@ -53,8 +53,8 @@ export function Stats() {
     const pct = Math.round((g.filled / g.possible) * 100);
     return {
       label: `G${g.gen}`,
+      // No `ns`: a share of known places, not a statement from few cases. Two parents are all there are
       vals: [pct],
-      ns: [g.unique],
       on: start
         ? {
             onClick: () =>

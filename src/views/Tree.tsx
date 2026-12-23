@@ -235,7 +235,7 @@ export function Tree() {
       if (now - shown < 200) return;
       shown = now;
       if (zoomLabel.current) zoomLabel.current.textContent = `${Math.round(g.s * 100)} %`;
-      if (hud.current) hud.current.textContent = t("{n} of {all} in view · drawn in {ms} ms", { n: fmt(r.stats.visible), all: fmt(model.people), ms: r.stats.ms.toFixed(1) });
+      if (hud.current) hud.current.textContent = t("{n} of {all} marks in view · drawn in {ms} ms", { n: fmt(r.stats.visible), all: fmt(model.n), ms: r.stats.ms.toFixed(1) });
     };
     r.requestRender();
   }, [model]);
@@ -702,9 +702,9 @@ export function Tree() {
       </div>
       <div className="tstatus">
         <span>
-          {plural(model.n, "person", "people")} · {plural(model.rows, "generation")}
+          {plural(model.people, "person", "people")} · {plural(model.rows, "generation")}
           {/* The filter greys the others here (docs/filter-rueckmeldung.md, B5): say how many */}
-          {s.people && Object.keys(s.sel).length > 0 && ` · ${t("{n} grey: not in the filter", { n: fmt(Math.max(0, model.n - selected().people.length)) })}`}
+          {s.people && Object.keys(s.sel).length > 0 && ` · ${t("{n} grey: not in the filter", { n: fmt(Math.max(0, model.people - selected().people.length)) })}`}
           {hits && (
             <>
               {" · "}

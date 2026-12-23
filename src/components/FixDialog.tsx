@@ -25,14 +25,21 @@ const CERTAINTIES: [string, string][] = [
   ["guess", "Guess"],
 ];
 
-export function FixDialog({ item, d, onClose }: { item: ReviewItem; d: Data; onClose: () => void }) {
+/** What stands in it already (from the explanation of a finding): a guess until the user says more. */
+export interface FixPreset {
+  option: string;
+  value: string;
+  note: string;
+}
+
+export function FixDialog({ item, d, onClose, preset, over }: { item: ReviewItem; d: Data; onClose: () => void; preset?: FixPreset; over?: boolean }) {
   const options = fixOptionsFor(item, d);
-  const [optId, setOptId] = useState(options[0]?.id ?? "");
+  const [optId, setOptId] = useState(preset?.option ?? options[0]?.id ?? "");
   const opt = options.find((o) => o.id === optId) ?? options[0];
-  const [value, setValue] = useState(opt?.inputKind === "sex" ? (opt.originalValue === "M" ? "F" : "M") : "");
+  const [value, setValue] = useState(preset ? preset.value : opt?.inputKind === "sex" ? (opt.originalValue === "M" ? "F" : "M") : "");
   const [reasonKind, setReasonKind] = useState(opt?.defaultReason ?? "typo");
-  const [certainty, setCertainty] = useState("proven");
-  const [note, setNote] = useState("");
+  const [certainty, setCertainty] = useState(preset ? "guess" : "proven");
+  const [note, setNote] = useState(preset?.note ?? "");
   const [busy, setBusy] = useState(false);
 
   if (!opt) return null;
@@ -61,7 +68,8 @@ export function FixDialog({ item, d, onClose }: { item: ReviewItem; d: Data; onC
       reasonKind,
       reasonText: note.trim(),
       ruleId: item.ruleId,
-      evidence: note.trim() ? [{ kind: "note", label: note.trim() }] : [],
+      // The guess that came with it is a reason, but no evidence
+      evidence: note.trim() && note.trim() !== preset?.note.trim() ? [{ kind: "note", label: note.trim() }] : [],
     });
     setBusy(false);
     if (saved) onClose();
@@ -70,6 +78,7 @@ export function FixDialog({ item, d, onClose }: { item: ReviewItem; d: Data; onC
   const p = d.PI[item.p];
   return (
     <Dlg
+      over={over}
       title={t("Correct single case · {name}", { name: p ? nm(p) : item.p })}
       onClose={onClose}
       foot={

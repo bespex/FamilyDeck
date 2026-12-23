@@ -318,7 +318,9 @@ export interface AppState {
   aiWords: string;
   aiCall: number;
   /** The helper it last stood on. */
-  aiTask: "filter" | "ask";
+  aiTask: "filter" | "ask" | "finding";
+  /** The finding of the review to be explained (`findingKey`, T145); its tab is there as long as this is set; empty for a finding it cannot explain. */
+  aiFinding: string | null;
   /** What of this project may go to an AI (T133, D59). */
   aiRelease: Release | null;
   /** Reports written with the AI (T138), newest first, and the one that is open. */
@@ -414,6 +416,7 @@ let state: AppState = {
   aiWords: "",
   aiCall: 0,
   aiTask: "filter",
+  aiFinding: null,
   aiRelease: null,
   reports: [],
   reportId: null,
@@ -460,6 +463,12 @@ export function update(patch: Partial<AppState> | ((s: AppState) => Partial<AppS
 /** Opens the AI beside the view, with words to start from or as it was left. */
 export function openAi(words = "", task?: AppState["aiTask"]) {
   update((s) => ({ aiOpen: true, aiFold: false, aiWords: words, aiCall: s.aiCall + 1, ...(task ? { aiTask: task } : {}), dialog: null, inspOpen: true, canvasInsp: true, canvasBare: false }));
+}
+
+/** Opens it with a finding of the review; nothing is sent by that. */
+export function explainFinding(key: string) {
+  update({ aiFinding: key });
+  openAi("", "finding");
 }
 
 /** Navigates back to the previous view (and restores the previous filter if that jump set one). */

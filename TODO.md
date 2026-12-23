@@ -244,16 +244,11 @@
 - [~] T142 KI-Spalte statt Dialog (D63, V1)
   - Gebaut (2026-12-23): `AiColumn` oben in der rechten Leiste, Zusammenklappen, Bezug auf Filter und gewählte Person; geprüft mit Tests,
     in der Browser-Vorschau und mit echter KI am Demo-Projekt.
-  - [ ] In der App mit echter KI und eigenem Projekt ausprobieren (macht der Nutzer)
+  - [ ] Spalte, Blicke (T143) und „Befund erklären“ (T145) in der App mit echter KI und eigenem Projekt ausprobieren (macht der Nutzer)
   - Siehe: docs/ki-ansichten.md Abschnitt 3
 - [ ] T144 KI ordnet die Blicke, Orte als Verweise (V3, zusammen mit T141)
   - Voraussetzung: T143 (gebaut).
   - Fertig, wenn: das Ergebnis mindestens so gut ist wie mit den Regeln allein; sonst bleibt es bei den Regeln.
-- [ ] T145 Befund erklären in Prüfen (V4, erstes Werkzeug)
-  - Voraussetzung: T142.
-  - Fertig, wenn: bei erfundenen Befunden mit bekannter Ursache die richtige unter den genannten ist, kein Beleg falsch ist und „Berichtigen …“
-    den `FixDialog` vorbelegt mit der Sicherheit „Vermutung“ öffnet.
-  - Siehe: docs/ki-ansichten.md Abschnitt 5
 - [~] T138 Berichts-Werkstatt mit Lebensbild und erzählter Linie
   - Gebaut (2026-12-23, D62): Quellen, Wunsch, Gliederung, Text, Klick vom Satz zum Beleg, Abschnitte überarbeiten, Text kopieren mit
     Rückfrage bei Lebenden; eigenes Modell für Berichte.

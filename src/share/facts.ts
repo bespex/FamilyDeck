@@ -18,7 +18,7 @@ const KINDS = new Set(["BIRT", "baptism", "confirmation", "MARR", "divorce", "RE
 const ONCE = new Set(["BIRT", "DEAT"]);
 
 /** Worked out from other facts. */
-export type DerivedKind = "ageAtDeath" | "ageAtMarriage" | "ageAtParentDeath" | "children";
+export type DerivedKind = "ageAtDeath" | "ageAtMarriage" | "ageAtParentDeath" | "children" | "ageAtBirth";
 
 export interface Fact {
   id: string;

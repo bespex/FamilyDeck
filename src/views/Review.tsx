@@ -22,7 +22,8 @@ import {
   type ReviewItem,
 } from "../review";
 import { addCrit, narrows, selected } from "../select";
-import { update, useApp } from "../store";
+import { explains } from "../ai/finding";
+import { get, update, useApp } from "../store";
 import { HitDetail } from "./review/HitDetail";
 import { AREA_META, buildRules, SHIPPED, type Hit, type RuleGroup } from "./review/rules";
 
@@ -146,6 +147,10 @@ export function Review() {
     if (activeHit?.kind === "doubt") setChoice(activeHit.candidates[0]?.id ?? activeHit.placeId);
     else if (activeHit?.kind === "unsure") setChoice(activeHit.place.options?.[0] ? String(activeHit.place.options[0].gn) : null);
     else setChoice(null);
+  }, [activeHit?.id]);
+  // The explanation follows the finding: beside another one it would be taken for that one's
+  useEffect(() => {
+    if (get().aiFinding != null && activeHit) update({ aiFinding: activeHit.kind === "review" && explains(activeHit.item) ? activeHit.item.findingKey : "" });
   }, [activeHit?.id]);
 
   // Keyboard navigation inside the hit list (ArrowUp / ArrowDown / Escape)

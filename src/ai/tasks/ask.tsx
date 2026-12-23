@@ -15,7 +15,7 @@ import { begin, draftFor, take, type Round, type Talk } from "../explore";
 import type { Task } from "./index";
 
 /** A fact in the user's words. */
-const DERIVED: Record<string, string> = { ageAtDeath: "Age at death", ageAtMarriage: "Age at marriage", ageAtParentDeath: "Age when a parent died", children: "Number of children" };
+const DERIVED: Record<string, string> = { ageAtDeath: "Age at death", ageAtMarriage: "Age at marriage", ageAtParentDeath: "Age when a parent died", ageAtBirth: "Age at the birth of a child", children: "Number of children" };
 const ABOUT: Record<string, string> = { abt: "about {y}", bef: "before {y}", aft: "after {y}" };
 export function factText(f: Fact, list: Pick<FactList, "ref">): string {
   const d = data(), who = d.PI[list.ref[f.who[0]]];

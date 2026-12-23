@@ -321,13 +321,13 @@ Prüfung: Die Satzprüfung findet alle eingebauten falschen Namen, Jahre, Orte u
 
 ## E21: KI: Hilfe an Ort und Stelle
 
-Status: offen
+Status: in Arbeit
 
 Ziel: Prüfen, Konsolidieren, Personen, Verlauf und Statistik erklären und ordnen, was man vor sich hat; das Familienbuch lässt sich übersetzen (`docs/ki.md`, K4).
 
 Voraussetzung: E18, T122; T127 für eigene Worte
 
-- [ ] T145 Befund erklären in Prüfen: das erste und vorerst einzige Werkzeug (D63); Karte, Baum und Konsolidieren folgen danach
+- [x] T145 Befund erklären in Prüfen: das erste und vorerst einzige Werkzeug (D63); Karte, Baum und Konsolidieren folgen danach
 
 Prüfung: Ein Vorschlag lässt sich nur einzeln und über den gewohnten Dialog übernehmen, trägt seine Herkunft und ist rücknehmbar.
 
