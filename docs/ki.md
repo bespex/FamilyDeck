@@ -98,8 +98,8 @@ selbst, bei Claude je Konto ein Eintrag.
   CodeDeck `docs/GESPRAECH.md`). Für Antigravity sind die Bedingungen noch nicht nachgelesen.
 - **Ohne Werkzeuge:** Beide können sonst Dateien lesen und Befehle ausführen, und Text aus einer GEDCOM-Datei kann feindlich sein. Bei `agy`
   verhindert das zusätzlich ein Hook für die Unix-Shell; unter Windows wird es deshalb nicht angeboten.
-- **Verlauf:** `claude` behält nichts. `agy` behält jede Anfrage in seinem Verlauf auf dem Rechner; die Einstellungen sagen das, und die
-  Freigabe (T133) muss es nennen.
+- **Verlauf:** `claude` behält nichts. Bei `agy` räumt FamilyDeck das Gespräch nach jeder Anfrage auf (`agy conversations clean`), eine
+  Mitschrift im Wortlaut bleibt aber unter `~/.gemini/antigravity-cli/brain/` liegen. Einstellungen und Freigabe sagen das.
 - Codex ist nicht vorgesehen (Nutzer, 2026-12-23).
 
 ## 5. Datenschutz

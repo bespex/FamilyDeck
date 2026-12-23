@@ -2178,7 +2178,7 @@ export const de: Record<string, string> = {
   "Asking the model … (up to a few minutes when it starts)": "Frage das Modell … (beim ersten Start bis zu einigen Minuten)",
   "The key goes into the keyring of the system, never into a file of FamilyDeck.": "Der Schlüssel kommt in den Schlüsselbund des Systems, nie in eine Datei von FamilyDeck.",
   "Unofficial: FamilyDeck starts the program installed on this computer with your own sign-in and uses your quota there. It never sees your password.": "Inoffiziell: FamilyDeck startet das auf diesem Rechner installierte Programm mit deiner eigenen Anmeldung und verbraucht dein Kontingent dort. Dein Passwort sieht es nie.",
-  "Antigravity keeps every request in its own history on this computer.": "Antigravity behält jede Anfrage in seinem eigenen Verlauf auf diesem Rechner.",
+  "Antigravity keeps a transcript of every request on this computer (~/.gemini/antigravity-cli), even though FamilyDeck clears the conversation there.": "Antigravity behält auf diesem Rechner eine Mitschrift jeder Anfrage (~/.gemini/antigravity-cli), auch wenn FamilyDeck das Gespräch dort aufräumt.",
   "The key could not be read from or stored in the keyring of the system.": "Der Schlüssel ließ sich nicht im Schlüsselbund des Systems lesen oder ablegen.",
   "Access denied. Is the key right, or are you signed in there?": "Zugang verweigert. Stimmt der Schlüssel, oder bist du dort angemeldet?",
   "No answer. Is the address right and the server running?": "Keine Antwort. Stimmt die Adresse, und läuft der Server?",

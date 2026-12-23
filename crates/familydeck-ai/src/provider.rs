@@ -5,15 +5,15 @@
 //! sign-in, as in CodeDeck (D60). FamilyDeck needs text only, and a note in a GEDCOM file may be
 //! hostile, so neither gets tools. `claude` has switches for that, for leaving out the user's settings
 //! and for keeping nothing. `agy` is an agent with tools, also with `--sandbox`: it runs as an agent of
-//! our own with an empty list of tools, and a hook denies every call should one come up anyway. It
-//! keeps each conversation in its history; the settings say so. The ignored tests below ask both for
+//! our own with an empty list of tools, and a hook denies every call should one come up anyway. Its
+//! conversation is taken out of its history afterwards, a transcript stays; the settings say so. The ignored tests below ask both for
 //! what a hostile note would.
 
 use std::fs;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::mpsc;
+use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
@@ -237,9 +237,18 @@ fn find_program(name: &str) -> Result<PathBuf, AskError> {
 }
 
 /// Run a command with a text on stdin to its end; what it printed on stdout and stderr.
-pub(crate) fn run(mut command: Command, input: &str, timeout: Duration, cancel: &Cancel) -> Result<(String, String), AskError> {
+pub(crate) fn run(command: Command, input: &str, timeout: Duration, cancel: &Cancel) -> Result<(String, String), AskError> {
+    let (out, ended) = run_to(command, input, timeout, cancel);
+    ended.map(|err| (out, err))
+}
+
+/// The same, with what came on stdout until then also where it was stopped; stderr if it was not.
+fn run_to(mut command: Command, input: &str, timeout: Duration, cancel: &Cancel) -> (String, Result<String, AskError>) {
     let offline = |e: io::Error| AskError::new(Code::Offline, e.to_string());
-    let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(offline)?;
+    let mut child = match command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
+        Ok(child) => child,
+        Err(e) => return (String::new(), Err(offline(e))),
+    };
     // Each pipe on its own thread, so that none of them can fill up and block the others.
     if let Some(mut stdin) = child.stdin.take() {
         let input = input.to_string();
@@ -248,26 +257,37 @@ pub(crate) fn run(mut command: Command, input: &str, timeout: Duration, cancel: 
         });
     }
     let read = |pipe: Option<Box<dyn Read + Send>>| {
-        std::thread::spawn(move || {
-            let mut text = Vec::new();
-            if let Some(mut pipe) = pipe {
-                let _ = pipe.read_to_end(&mut text);
+        let text = Arc::new(Mutex::new(Vec::new()));
+        let into = text.clone();
+        let thread = std::thread::spawn(move || {
+            let Some(mut pipe) = pipe else { return };
+            let mut part = [0; 8192];
+            while let Ok(n @ 1..) = pipe.read(&mut part) {
+                into.lock().unwrap_or_else(|p| p.into_inner()).extend_from_slice(&part[..n]);
             }
-            String::from_utf8_lossy(&text).into_owned()
-        })
+        });
+        (text, thread)
     };
-    let out = read(child.stdout.take().map(|p| Box::new(p) as _));
-    let err = read(child.stderr.take().map(|p| Box::new(p) as _));
+    let so_far = |text: &Mutex<Vec<u8>>| String::from_utf8_lossy(&text.lock().unwrap_or_else(|p| p.into_inner())).into_owned();
+    let (out, out_thread) = read(child.stdout.take().map(|p| Box::new(p) as _));
+    let (err, err_thread) = read(child.stderr.take().map(|p| Box::new(p) as _));
     let start = Instant::now();
-    while child.try_wait().map_err(offline)?.is_none() {
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Err(e) => return (so_far(&out), Err(offline(e))),
+            Ok(None) => {}
+        }
         if cancel.stopped() || start.elapsed() > timeout {
             let _ = child.kill();
             let _ = child.wait();
-            return Err(if cancel.stopped() { cancelled() } else { AskError::new(Code::Offline, "no answer in time") });
+            // Not joined: a process it started may still hold the pipe
+            return (so_far(&out), Err(if cancel.stopped() { cancelled() } else { AskError::new(Code::Offline, "no answer in time") }));
         }
         std::thread::sleep(STEP);
     }
-    Ok((out.join().unwrap_or_default(), err.join().unwrap_or_default()))
+    let _ = (out_thread.join(), err_thread.join());
+    (so_far(&out), Ok(so_far(&err)))
 }
 
 fn agy(dir: &Path, model: &str, prompt: &Prompt, cancel: &Cancel) -> Result<Answer, AskError> {
@@ -282,9 +302,33 @@ fn agy(dir: &Path, model: &str, prompt: &Prompt, cancel: &Cancel) -> Result<Answ
         .args(["--input-format", "stream-json", "--output-format", "stream-json"])
         // Needs a value; the prompt comes over stdin.
         .args(["--print", ""]);
-    let (out, err) = run(command, &format!("{message}\n"), TIMEOUT, cancel)?;
+    let (out, ended) = run_to(command, &format!("{message}\n"), TIMEOUT, cancel);
+    if let Some(id) = agy_conversation(&out) {
+        agy_forget(id);
+    }
+    let err = ended?;
     let tokens = agy_lines(&out).find_map(|r| tokens(&r["usage"], &["input_tokens"], "output_tokens"));
     agy_answer(&out).map(|text| (text, tokens)).ok_or_else(|| command_error("agy", &agy_result(&out, "error").unwrap_or(err)))
+}
+
+/// The id of the conversation `agy` just began. Only a whole id counts: it goes to a command that
+/// deletes, and what else it takes there (`--older-than` …) means other conversations.
+fn agy_conversation(out: &str) -> Option<String> {
+    let first = out.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).find(|v| v["event"] == "init")?;
+    let id = first["conversation_id"].as_str()?;
+    let whole = id.len() == 36
+        && id.bytes().enumerate().all(|(i, b)| if matches!(i, 8 | 13 | 18 | 23) { b == b'-' } else { b.is_ascii_hexdigit() });
+    whole.then(|| id.to_string())
+}
+
+/// Takes the conversation out of the history of `agy` again (D60), also after a cancelled request.
+/// `agy` itself leaves a transcript behind (`brain/<id>`, seen with 1.6.3); the settings say so.
+fn agy_forget(id: String) {
+    let Some(program) = program("agy") else { return };
+    // Waited for: with the app closed right after the answer it would stay
+    let mut command = Command::new(program);
+    command.args(["conversations", "clean", "--yes", &id]);
+    let _ = run(command, "", QUICK, &Cancel::default());
 }
 
 /// `claude` for the account in `folder`. Variables of a session FamilyDeck may have been started from
@@ -534,6 +578,33 @@ mod tests {
         let start = Instant::now();
         assert_eq!(run(url, None, &cancel).unwrap_err().code, Code::Cancelled);
         assert!(start.elapsed() < Duration::from_secs(2));
+    }
+
+    #[test]
+    fn only_a_whole_id_is_ever_deleted() {
+        let init = |id: &str| format!("noise\n{}\n{{\"event\":\"step_update\"}}", json!({ "event": "init", "conversation_id": id }));
+        let id = "97d29016-65dc-41bd-b0ba-33118fc43b34";
+        assert_eq!(agy_conversation(&init(id)).as_deref(), Some(id));
+        for bad in ["", "--older-than", "97d29016", "97d29016-65dc-41bd-b0ba-33118fc43b3 ", "97d29016-65dc-41bd-b0ba-33118fc43b34 x"] {
+            assert_eq!(agy_conversation(&init(bad)), None, "{bad:?}");
+        }
+        assert_eq!(agy_conversation("{\"event\":\"result\"}"), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_stopped_command_still_says_what_it_printed() {
+        let mut command = Command::new("sh");
+        command.args(["-c", "echo first; sleep 5"]);
+        let cancel = Cancel::default();
+        let other = cancel.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(400));
+            other.stop();
+        });
+        let (out, ended) = run_to(command, "", TIMEOUT, &cancel);
+        assert_eq!(out, "first\n");
+        assert_eq!(ended.unwrap_err().code, Code::Cancelled);
     }
 
     #[test]

@@ -221,7 +221,7 @@
   - Voraussetzung: T132.
   - Fertig, wenn: Projektdaten und Lebende je Projekt und Ziel getrennt freigegeben und zurückgenommen werden; ein Wechsel des Ziels neu
     fragt; der Hinweis auf Lebende vor jeder Anfrage mit Namen erscheint;
-    die Freigabe für Antigravity dessen Verlauf nennt (D60); ohne Freigabe nichts hinausgeht, geprüft an
+    die Freigabe für Antigravity dessen Mitschrift nennt (D60); ohne Freigabe nichts hinausgeht, geprüft an
     einer Stelle, die jede Hilfe durchläuft (`leaks` über die ganze Anfrage); Unklare sich dort als verstorben vermerken lassen;
     „Zuletzt gesendet“ den Wortlaut zeigt; README und der Satz in den Einstellungen („Personal data never leave …“) D59 folgen.
   - Siehe: docs/ki.md Abschnitt 5

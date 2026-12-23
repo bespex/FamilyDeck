@@ -22,8 +22,8 @@ pub enum Provider {
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         insecure: bool,
     },
-    /// The installed command `agy` (Antigravity) with the account it is signed in to. Keeps every
-    /// request in its own history on this computer.
+    /// The installed command `agy` (Antigravity) with the account it is signed in to. Leaves a transcript of each
+    /// request on this computer, even after its conversation was cleared.
     Agy { model: String },
     /// The installed command `claude` with the account signed in to in `folder` (its
     /// `CLAUDE_CONFIG_DIR`; none: the usual one). FamilyDeck never reads what is in there.

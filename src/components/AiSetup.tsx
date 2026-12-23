@@ -83,7 +83,7 @@ function ProgramNote({ provider, wide }: { provider: AiProvider; wide?: boolean 
   return (
     <span className={`unc ${wide ? "aiwide" : ""}`}>
       {t("Unofficial: FamilyDeck starts the program installed on this computer with your own sign-in and uses your quota there. It never sees your password.")}
-      {provider.kind === "agy" && <> <b>{t("Antigravity keeps every request in its own history on this computer.")}</b></>}
+      {provider.kind === "agy" && <> <b>{t("Antigravity keeps a transcript of every request on this computer (~/.gemini/antigravity-cli), even though FamilyDeck clears the conversation there.")}</b></>}
     </span>
   );
 }
