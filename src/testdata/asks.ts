@@ -8,6 +8,7 @@ import { data, jobTitles, type Person } from "../data";
 import { commonAncestors } from "../graph/model";
 import { nm, startPerson } from "../select";
 import { livesOf } from "../share/living";
+import type { View } from "../store";
 
 export interface Ask {
   q: string;
@@ -72,4 +73,39 @@ export const ASKS: Ask[] = [
   { q: "Wie alt war Wilhelm Kretschmer, geboren 1848, als seine Mutter starb?", ok: (k) => !kin().mother(one("Wilhelm Kretschmer", 1848)) && says(k, /nicht|kein/i) },
   { q: "Lebten meine Urgroßeltern alle im selben Ort?", ok: (k) => says(k, /Nein|nicht/i) && says(k, "Tilsit") && says(k, "Breslau") },
   { q: "Who was the youngest father, and how old was he?", ok: (k) => { const xs = best(dead().filter((p) => p.sex === "M"), (p) => { const v = has(p, "first-child-age"); return Number.isNaN(v) ? null : -v; }); return says(k, has(xs[0], "first-child-age")) && xs.some((p) => names(k, [p])); } },
+];
+
+/** The view that shows the answer to each question best, in the order of `ASKS`; `null` for none. Laid
+ *  down before the rules of `src/looks/model.ts` were written (T143). */
+export const BEST_VIEW: (View | null)[] = [
+  "tree", // the oldest ancestor, among the ancestors by age
+  "stats", // occupations of the ancestors
+  "graph", // the way to Minna Scholz
+  "people", // seven of one name
+  "graph", // mother's father
+  "graph", // number of children
+  "map", // emigrants
+  "map", // the first of them
+  "stats", // the most frequent occupation
+  "map", // where most died
+  "tree", // how old the smiths became (first "trend", but there is no chart of the age reached)
+  "graph", // children
+  "graph", // parents
+  "graph", // common ancestors of two
+  "tree", // the largest family
+  "trend", // the decade with most births
+  "map", // ancestors born in a place
+  null, // not about the tree
+  "graph", // siblings
+  "graph", // siblings, with the living
+  "tree", // ancestors who were farmers
+  "people", // teachers whose father was one
+  "people", // 38 with the most children
+  "graph", // one person
+  "tree", // the earliest of a name
+  "stats", // the occupation of a family's men
+  "tree", // related couples among the ancestors
+  "graph", // a mother who is not on record
+  "map", // whether the great-grandparents lived in one place
+  "graph", // the youngest father
 ];

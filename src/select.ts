@@ -4,7 +4,7 @@
 
 import type { MouseEvent } from "react";
 import { fmt, LOCALE, t, tError } from "./i18n";
-import { get, toast, update, type CritCond, type CtxItem, type NoteDraft, type Sel, type SelFx, type SelKey, type SelOrigin, type View } from "./store";
+import { get, toast, update, type CritCond, type CtxItem, type NoteDraft, type Sel, type SelFx, type SelKey, type SelOrigin, type View, type AppState } from "./store";
 import * as be from "./backend";
 import { openMap, type MapService } from "./backend";
 import { shownTwice } from "./tree/model";
@@ -390,6 +390,21 @@ export function setSel(next: Sel, view?: View) {
   });
 }
 
+/** The same with settings of the view (a look, src/looks/open.ts): one step, which both Back of the
+ *  filter and Back of the views take back whole. `was`: the settings as they were. */
+export function stepTo(sel: Sel, view: View, set: Partial<AppState>, was: Partial<AppState>) {
+  const changed = !sameSel(get().sel, sel), fx = changed ? changeOf(get().sel, sel, Object.keys(sel).length ? origin : "reset") : null;
+  update((s) => ({
+    ...set,
+    view,
+    viewer: null,
+    sel,
+    hist: [...s.hist, { sel: s.sel, was, ...(view !== s.view ? { view: s.view } : {}) }],
+    ...(view !== s.view ? { navHist: [...s.navHist.slice(-39), { view: s.view, sel: s.sel, was }] } : {}),
+    ...(fx ? { selFx: fx } : {}),
+  }));
+}
+
 // ---- The answer to a change of the filter (docs/filter-rueckmeldung.md) ----
 let origin: SelOrigin = "outside";
 let fxN = 0;
@@ -455,11 +470,13 @@ function withNot(sel: Sel, k: SelKey, on: boolean): Sel {
   return sel;
 }
 export function undo() {
-  const { hist } = get();
+  const { hist, navHist } = get();
   if (!hist.length) return toast(t("Nothing to take back"));
-  const step = hist[hist.length - 1];
+  const step = hist[hist.length - 1], nav = navHist[navHist.length - 1];
+  // The same step stands in the history of the views: taken back here, it must not come back there
+  const both = step.view && nav?.view === step.view && (nav.sel === undefined || nav.sel === step.sel);
   const fx = changeOf(get().sel, step.sel, "undo");
-  update({ sel: step.sel, hist: hist.slice(0, -1), ...(step.view ? { view: step.view, viewer: null } : {}), selFx: fx });
+  update({ ...step.was, sel: step.sel, hist: hist.slice(0, -1), ...(step.view ? { view: step.view, viewer: null } : {}), ...(both ? { navHist: navHist.slice(0, -1) } : {}), selFx: fx });
 }
 export const sameSel = (a: Sel, b: Sel) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 

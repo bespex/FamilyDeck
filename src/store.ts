@@ -18,6 +18,8 @@ export interface NavStep {
   view: View;
   /** Previous selection when the jump also changed the filter (e.g. "Show in People"). */
   sel?: Sel;
+  /** Settings a look changed (src/looks/open.ts), as they were. */
+  was?: Partial<AppState>;
 }
 // Map and tree stand next to each other: both fill the window as a canvas with floating controls
 // Over time stands next to the overview: what changed is the first thing worth seeing (T77)
@@ -135,6 +137,8 @@ export type SelKey = Exclude<keyof Sel, "not" | "crit">;
 export interface Step {
   sel: Sel;
   view?: View;
+  /** Settings a look changed (src/looks/open.ts), as they were. */
+  was?: Partial<AppState>;
 }
 export interface Group {
   /** As saved in the project; the demo keeps groups in memory only. */
@@ -302,6 +306,10 @@ export interface AppState {
   placeRule: PlaceRule;
   /** The AI set up in the settings (T132); without one nothing of it shows. */
   ai: AiInfo | null;
+  /** The look opened last (src/looks/open.ts): the canvases bring everybody it shows into view. */
+  look: { n: number; at: number; view: View } | null;
+  /** The card a view is to bring into view; it clears it once done. */
+  anchor: string | null;
   /** The AI's part of the right side bar (docs/ki-ansichten.md section 3): there at all, and folded to
    *  its title while the details of somebody have the room. */
   aiOpen: boolean;
@@ -399,6 +407,8 @@ let state: AppState = {
   consolidatePlace: null,
   placeRule: DEFAULT_PLACE_RULE,
   ai: null,
+  look: null,
+  anchor: null,
   aiOpen: false,
   aiFold: false,
   aiWords: "",
@@ -454,16 +464,20 @@ export function openAi(words = "", task?: AppState["aiTask"]) {
 
 /** Navigates back to the previous view (and restores the previous filter if that jump set one). */
 export function navBack() {
-  const { navHist } = state;
+  const { navHist, hist } = state;
   if (!navHist.length) return;
-  const step = navHist[navHist.length - 1];
+  const step = navHist[navHist.length - 1], last = hist[hist.length - 1];
+  // A jump that set the filter stands in its history as well: taken back here, it is done there too
+  const both = step.sel !== undefined && last?.view === step.view && last.sel === step.sel;
   steppingBack = true;
   try {
     update({
+      ...step.was,
       view: step.view,
       viewer: null,
       ...(step.sel !== undefined ? { sel: step.sel } : {}),
       navHist: navHist.slice(0, -1),
+      ...(both ? { hist: hist.slice(0, -1) } : {}),
     });
   } finally {
     steppingBack = false;

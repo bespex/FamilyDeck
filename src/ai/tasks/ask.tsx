@@ -2,11 +2,13 @@
 // sentence shows what it rests on; the people it names are links, and those the answer is about
 // become a filter by a click.
 
-import { Fragment, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { data, fullData } from "../../data";
 import { fmt, plural, t } from "../../i18n";
-import { evName, life, nm, openPerson, sameSel, setSel } from "../../select";
-import { useApp } from "../../store";
+import { evName, life, nm, openPerson, sameSel, setSel, startPerson } from "../../select";
+import { Looks } from "../../components/Looks";
+import { looksFor } from "../../looks/model";
+import { get, useApp } from "../../store";
 import type { Fact, FactList } from "../../share/facts";
 import { livesOf } from "../../share/living";
 import { begin, draftFor, take, type Round, type Talk } from "../explore";
@@ -38,6 +40,8 @@ function Way({ keep }: { keep: Talk }) {
 function Answer({ keep: k, again }: { answer: Round; keep: Talk; again: (picks: Record<string, string>) => void }) {
   const [open, setOpen] = useState<number | null>(null);
   const d = data(), r = k.reply!, now = useApp().sel, sel = { list: [k.asked, r.people] as [string, string[]] };
+  // The map as it is set now is part of its look; nothing else of the view changes the looks
+  const looks = useMemo(() => looksFor({ asked: k.asked, people: r.people, took: k.took }, d, startPerson()?.id ?? null, get().map), [k, r, d]);
   return (
     <div className="aianswer">
       {!r.sentences.length && <p>{t("The AI found no answer. Ask in other words, or ask for less at once.")}</p>}
@@ -71,6 +75,7 @@ function Answer({ keep: k, again }: { answer: Round; keep: Talk; again: (picks: 
           </Fragment>
         ))}
       </div>
+      <Looks looks={looks} />
       {k.choices.map((c) => (
         <label key={c.key} className="line">
           <span>{t("“{name}” can be", { name: c.typed })}</span>

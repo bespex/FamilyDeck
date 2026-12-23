@@ -299,7 +299,7 @@ Ziel: Die Antwort steht neben der Ansicht und schlägt die Ansichten vor, die si
 Voraussetzung: E18, E20 (T140)
 
 - [~] T142 KI-Spalte statt Dialog, mit Bezug auf Filter und gewählte Person
-- [ ] T143 Blicke aus Regeln, Zurück in einem Schritt
+- [x] T143 Blicke aus Regeln, Zurück in einem Schritt
 - [ ] T144 KI ordnet die Blicke, Orte als Verweise; mit T141
 
 Prüfung: Antwort, Ansicht und Details sind zugleich zu sehen; zu mindestens 26 von 30 Fragen steht der passende Blick an erster Stelle.

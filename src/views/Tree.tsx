@@ -15,6 +15,7 @@ import { fmt, plural, t } from "../i18n";
 import { get, toast, update, useApp, type TreeParts, type Show } from "../store";
 import { GEO, PLACE, type TreeModel } from "../tree/layout";
 import { TREE_MAX, treeModel } from "../tree/model";
+import { freshLook } from "../looks/open";
 import { VIEW_ICON } from "../components/Frame";
 import { nameForms } from "../tree/name";
 import { css, mix } from "../canvas/color";
@@ -307,6 +308,15 @@ export function Tree() {
       },
     };
   }, []);
+
+  // A look brings whom it highlights into view, once the canvas knows them and its size
+  const looked = useRef(-1);
+  useEffect(() => {
+    if (!s.look || looked.current === s.look.n) return;
+    looked.current = s.look.n;
+    if (freshLook() && hits) requestAnimationFrame(() => R.current && act.showHits());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.look, hits]);
 
   // ---- Pointer ----
   const drag = useRef<{ x: number; y: number; x0: number; y0: number; moved: boolean; rect: boolean } | null>(null);

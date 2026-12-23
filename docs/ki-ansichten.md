@@ -1,6 +1,6 @@
 # KI in den Ansichten
 
-Stand 2026-12-23, **vom Nutzer freigegeben (D63)**; gebaut ist V1. Vorgabe für E24 und E21. Ergänzt `ki.md` (Abschnitte 2, 3 und Etappe K4). Klickbares Mock-up:
+Stand 2026-12-23, **vom Nutzer freigegeben (D63)**; gebaut sind V1 und V2. Vorgabe für E24 und E21. Ergänzt `ki.md` (Abschnitte 2, 3 und Etappe K4). Klickbares Mock-up:
 `.scratch/ki-ansichten/index.html` (nicht im Repo).
 
 ## 1. Befund (vor V1)
@@ -98,6 +98,20 @@ Ein **Blick** ist eine Ansicht mit allem, was man sonst selbst einstellen müsst
   (`reviewArea`, `reviewRuleId`, `reviewHitId`), Konsolidieren (`consolidateTab`, `consolidatePlace`).
 - Fehlt noch: Kartenausschnitt von außen, Jahrzehnt des Verlaufs (heute `useState` in `Trend.tsx`), Sprungziele in Verlauf und Statistik.
 - `Step` (Zurück) merkt sich heute Filter und Ansicht; er muss auch die Einstellungen des Blicks behalten.
+
+**So sind sie gebaut (T143, `src/looks/`, `src/components/Looks.tsx`):**
+
+- Statt eines Registers je Ansicht leitet eine Funktion (`looksFor` in `model.ts`) aus den Schritten bis zu drei Blicke ab, höchstens einen
+  je Ansicht. Sie gelten für „Fragen stellen“ und „Personen filtern“, ohne weitere Anfrage.
+- Es gibt Blicke für Karte, Graph, Baum, Personen, Statistik und Verlauf. Medien, Prüfen, Konsolidieren, das Jahrzehnt des Verlaufs sowie
+  Zeitraum und Bündelung der Karte fehlen noch.
+- Der höchste oder niedrigste Wert öffnet den Baum, eingefärbt nach diesem Wert über alle Verglichenen (5 bis 200), nicht die Liste:
+  So sieht man den Abstand zu den anderen.
+- Der Graph lässt den Filter stehen. Karte, Baum, Personen, Statistik und Verlauf setzen ihn; Karte und Baum holen alle Gezeigten ins Bild.
+- Ein Blick räumt weg, was ein früherer hinterließ: Karte und Baum die gewählte Person, wenn es um mehrere geht, die Karte auch die Einfärbung.
+- Strg+Z und Alt+Links nehmen einen Blick ganz zurück, auch abwechselnd: Was der eine Weg zurücknahm, steht im anderen nicht noch einmal.
+- Bei 29 der 30 aufgezeichneten Fragen steht der festgelegte Blick an erster Stelle. Die Regeln entstanden mit Kenntnis dieser Fragen; bei
+  neuen Fragen kann es schlechter sein. Der offene Fall: Urgroßeltern an einem Ort (Graph zuerst, Karte an dritter Stelle).
 
 ## 5. Werkzeuge je Ansicht
 

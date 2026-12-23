@@ -246,13 +246,8 @@
     in der Browser-Vorschau und mit echter KI am Demo-Projekt.
   - [ ] In der App mit echter KI und eigenem Projekt ausprobieren (macht der Nutzer)
   - Siehe: docs/ki-ansichten.md Abschnitt 3
-- [ ] T143 Blicke aus Regeln (V2)
-  - Voraussetzung: T142.
-  - Fertig, wenn: zu mindestens 26 der 30 aufgezeichneten Fragen der vorher festgelegte Blick an erster Stelle steht, ein Klick ihn fertig
-    eingestellt öffnet und ein Schritt zurück Ansicht, Filter und Einstellungen zurücknimmt.
-  - Siehe: docs/ki-ansichten.md Abschnitt 4
 - [ ] T144 KI ordnet die Blicke, Orte als Verweise (V3, zusammen mit T141)
-  - Voraussetzung: T143.
+  - Voraussetzung: T143 (gebaut).
   - Fertig, wenn: das Ergebnis mindestens so gut ist wie mit den Regeln allein; sonst bleibt es bei den Regeln.
 - [ ] T145 Befund erklären in Prüfen (V4, erstes Werkzeug)
   - Voraussetzung: T142.

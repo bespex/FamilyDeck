@@ -11,7 +11,8 @@ import { t } from "../i18n";
 import { nm, startPerson } from "../select";
 import { factsOf, type Fact, type FactList } from "../share/facts";
 import { surelyDead, type Life } from "../share/living";
-import { askedOf, conditionList, mask, reader, STEPS, stepSchema, walk, type Choice, type Masked, type Step } from "./filter";
+import { askedOf, conditionList, mask, reader, STEPS, stepSchema, tookOf, walk, type Choice, type Masked, type Step } from "./filter";
+import type { Took } from "../looks/model";
 import type { Draft } from "./release";
 
 /** Requests for one question, the answer included. */
@@ -70,6 +71,8 @@ export interface Talk {
   figures: number[];
   /** The same for the user: what was looked up, and how many it found. */
   trail: [string, number | null][];
+  /** The steps with whom they found, for the looks (src/looks/model.ts); in step with `sets`. */
+  took: Took[];
   /** Real ids of the people shown, in the order they came: `p1` is the first. */
   seen: string[];
   list: FactList;
@@ -119,7 +122,7 @@ export function begin(words: string, living: boolean, life: Map<string, Life>, p
   const may = mayOf({ living }, life), near = beside.map((b) => ({ text: b.text, set: new Set(b.ids.filter(may)) })).filter((b) => b.set.size);
   const log = near.map((b, i) => `${BESIDE + i + 1} (${b.text}) -> ${plain(b.set.size)}`);
   if (near.length) log.push('These the user has on the screen. Start from them only where the question means them ("they", "these", "she", "this person"); otherwise ask the whole tree. To read about them, take a "filter" step with only "of". Your own steps count from 1.');
-  return { asked, masked: mask(asked, d), picks, living, round: 0, near: near.length, sets: near.map((b) => b.set), log, figures: near.map((b) => b.set.size), trail: [], seen: [], list: factsOf(d, life, []), misses: [], notes: [], choices: [], reply: null };
+  return { asked, masked: mask(asked, d), picks, living, round: 0, near: near.length, sets: near.map((b) => b.set), log, figures: near.map((b) => b.set.size), trail: [], took: near.map((b) => ({ op: "near", fields: [], refs: [], of: null, set: [...b.set], text: "" })), seen: [], list: factsOf(d, life, []), misses: [], notes: [], choices: [], reply: null };
 }
 
 /** Without the release nobody may read "none on record" where somebody was only left out. */
@@ -230,7 +233,7 @@ const short = (s: Step) => JSON.stringify(s, (_, v) => (v === null || (Array.isA
 
 /** What a round said, taken: the steps with their results, or the answer. */
 export function take(a: Round, old: Talk, life: Map<string, Life>, d: Data = data()): Talk {
-  const k: Talk = { ...old, round: old.round + 1, sets: [...old.sets], log: [...old.log], figures: [...old.figures], trail: [...old.trail], seen: [...old.seen] };
+  const k: Talk = { ...old, round: old.round + 1, sets: [...old.sets], log: [...old.log], figures: [...old.figures], trail: [...old.trail], took: [...old.took], seen: [...old.seen] };
   // The AI's numbers and the places in `sets`
   const inner = (n: number) => (n > BESIDE ? (n - BESIDE <= k.near ? n - BESIDE : 0) : n + k.near), outer = (n: number) => (n > k.near ? n - k.near : BESIDE + n);
   const steps = (a.steps ?? []).map((s) => ({ ...s, ...(s.of == null ? {} : { of: inner(s.of) }), ...(s.with == null ? {} : { with: inner(s.with) }) }));
@@ -242,7 +245,7 @@ export function take(a: Round, old: Talk, life: Map<string, Life>, d: Data = dat
   const all = d.P.map((p) => p.id).filter(may);
   const first = k.sets.length + 1, told: { text: string; ranked?: boolean; people?: boolean; value?: (id: string) => number }[] = [];
   for (const s of steps) {
-    const missed = r.misses.length;
+    const missed = r.misses.length, trails = k.trail.length;
     let set: Set<string> | null = null, say: string, ranked = false, people = true, value: ((id: string) => number) | undefined;
     const why = () => {
       // A name of the project was replaced on the way out; it does not go out with the reason either
@@ -299,6 +302,7 @@ export function take(a: Round, old: Talk, life: Map<string, Life>, d: Data = dat
       k.trail.push(w.trail[0] ?? [t("could not be looked up"), null]);
     }
     k.sets.push(set);
+    k.took.push(tookOf(s, r, set, k.trail.length > trails ? k.trail.at(-1)![0] : ""));
     told.push({ text: say, ranked, people, value });
   }
   // Whom it wants to read about: of the steps just taken or earlier ones

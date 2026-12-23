@@ -15,7 +15,7 @@ import type { Sel } from "./store";
 import { get, toast, update, type AppState, type View } from "./store";
 
 /** What belongs to one project and must not carry over into the next. */
-const FRESH: Partial<AppState> = { demo: false, people: false, sel: {}, hist: [], navHist: [], inspectHist: [], groups: [], notes: [], focus: null, graphHist: [], graphMode: "ancestors", graphTarget: null, start: null, overviewLayout: "compact", overviewAnchor: null, pq: "", reviewKind: null, reviewArea: "places", reviewRuleId: null, reviewHitId: null, reviewScopeSel: false, consolidateTab: "places", consolidatePlace: null, placeRule: DEFAULT_PLACE_RULE, aiRelease: null, aiOpen: false, aiWords: "", reports: [], reportId: null, inspect: null, viewer: null, ctx: null, media: null };
+const FRESH: Partial<AppState> = { demo: false, people: false, sel: {}, hist: [], navHist: [], inspectHist: [], groups: [], notes: [], focus: null, graphHist: [], graphMode: "ancestors", graphTarget: null, start: null, overviewLayout: "compact", overviewAnchor: null, pq: "", reviewKind: null, reviewArea: "places", reviewRuleId: null, reviewHitId: null, reviewScopeSel: false, consolidateTab: "places", consolidatePlace: null, placeRule: DEFAULT_PLACE_RULE, aiRelease: null, aiOpen: false, aiWords: "", look: null, anchor: null, reports: [], reportId: null, inspect: null, viewer: null, ctx: null, media: null };
 
 /** The start page shows the error in place; with a project open nothing would, so it comes as a toast. */
 function failed(e: unknown) {

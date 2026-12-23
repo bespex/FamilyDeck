@@ -2,6 +2,7 @@
 // geometry, survival bias and right-censoring. Under every chart stands what is counted (P6).
 
 import { useState } from "react";
+import { useAnchor } from "../looks/open";
 import { Completeness } from "../components/Complete";
 import { BarChart, Card, carries, Few, HBars, Legend, type BarGroup } from "../components/Charts";
 import { data, NO_REGION, THIS_YEAR } from "../data";
@@ -28,6 +29,7 @@ const ERAS: [number, number][] = [[1650, 1799], [1800, 1869], [1870, 1918], [191
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export function Stats() {
+  useAnchor();
   const d = data();
   const { PI, MOVES, PLACES } = d;
   const { people: ps, ids } = selected();
@@ -216,6 +218,7 @@ export function Stats() {
       </Card>
 
       <Card
+        id="card-marriage"
         title={t("Age at marriage")}
         span="s6"
         note={t("Age at marriage")}
@@ -240,6 +243,7 @@ export function Stats() {
       </Card>
 
       <Card
+        id="card-parents"
         title={t("Parents' age at birth")}
         span="s6"
         note={t("Parents' age at birth")}
@@ -317,6 +321,7 @@ export function Stats() {
       </Card>
 
       <Card
+        id="card-jobs"
         title={t("Occupations by era")}
         span="s6"
         note={t("Occupations by era")}
@@ -357,6 +362,7 @@ export function Stats() {
       </Card>
 
       <Card
+        id="card-names"
         title={t("Fashions in first names")}
         span="s12"
         note={t("Fashions in first names")}

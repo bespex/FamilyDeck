@@ -4,6 +4,7 @@
 // of kilometres around one, a box drawn on the map.
 
 import { CalendarDays, ChevronDown, ChevronRight, Filter, Layers, MapPin, Minus, Pause, Play, Plus, Route, SquareDashedMousePointer, X } from "lucide-react";
+import { freshLook } from "../looks/open";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PersonFind } from "../components/PersonFind";
 import { criterion, holds, kinOf } from "../criteria/model";
@@ -182,7 +183,8 @@ export function MapCanvas() {
   }, [way]);
   // A project opens on where its people lived
   const fit = (fly: boolean) => {
-    const r = R.current!, box = frame(all.spots);
+    // A look shows everybody it names, also the few far away
+    const r = R.current!, box = frame(all.spots, freshLook() ? 0 : undefined);
     if (!box) return;
     // The panel covers the left of the window: the places are fitted into what is free
     const cam = r.view.fit(...box, ...covered());
@@ -201,6 +203,15 @@ export function MapCanvas() {
     requestAnimationFrame(() => R.current && (R.current.resize(), fit(false)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rev, all]);
+
+  // A look opened while the map is there already (on a new one the effect above does it)
+  const looked = useRef(s.look?.n);
+  useEffect(() => {
+    if (looked.current === s.look?.n) return;
+    looked.current = s.look?.n;
+    if (freshLook()) fit(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.look, all]);
 
   // ---- Time: the window can run through the years ----
   useEffect(() => {

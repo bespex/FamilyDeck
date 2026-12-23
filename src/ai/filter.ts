@@ -4,6 +4,7 @@
 // meant is looked up here (`build`). What no condition says comes back as a sentence, never as a
 // filter that means something else. Pure, but for the home person and the level of the regions.
 
+import type { Took } from "../looks/model";
 import { criteria, criterion, field, kinOf, type Criterion } from "../criteria/model";
 import { data, jobTitles, NO_REGION, regionAt, THIS_YEAR, type Data, type Person, type RegionLevel } from "../data";
 import { t } from "../i18n";
@@ -298,6 +299,8 @@ export interface Built {
   /** What the filter says a little differently than the question. */
   notes: string[];
   choices: Choice[];
+  /** The steps, for the looks; none where a part could not be taken. */
+  took: Took[];
 }
 
 const MAX_CHOICES = 40;
@@ -565,6 +568,18 @@ export function walk(steps: Step[], r: Reader, d: Data, opt: { all?: Iterable<st
   return out;
 }
 
+/** A step as the looks read it (src/looks/model.ts). */
+export function tookOf(s: Step, r: Reader, set: Set<string> | null, text: string): Took {
+  const known = r.misses.length;
+  const person = (x: string | null | undefined) => (x ? r.personOf(x) : null);
+  const conds = s.op === "filter" ? (s.conditions ?? []) : [];
+  const refs = s.op === "between" ? [person(s.person), person(s.person2)] : conds.flatMap((c) => (criterion(c.field)?.ref ? [person(c.person), person(c.person2)] : []));
+  const took = { op: s.op, by: s.by, relation: s.relation, fields: conds.map((c) => c.field), refs: refs.filter((x): x is string => !!x), of: s.of == null ? null : s.of - 1, person: s.op === "relatives" && s.of == null ? person(s.person) : null, set: set && [...set], text };
+  // Only read again: what is missing was told the first time
+  r.misses.length = known;
+  return took;
+}
+
 /** The filter an answer means. `picks`: the user's choices, by `Choice.key`; `asked`: the question as
  *  typed, which names a list of people no conditions describe. */
 export function build(a: FilterAnswer, names: Record<string, Named>, picks: Record<string, string> = {}, asked = "", d: Data = data()): Built {
@@ -573,7 +588,7 @@ export function build(a: FilterAnswer, names: Record<string, Named>, picks: Reco
   const last = w.sets.at(-1);
   const sel: Sel = w.sel ?? (last ? { list: [asked || t("In your own words"), [...last]] } : {});
   a.unmet.map((s) => r.plain(s).trim()).filter(Boolean).forEach((s) => r.misses.includes(s) || r.misses.push(s));
-  return { sel, trail: w.sel || !last ? [] : w.trail, misses: r.misses, notes: r.notes, choices: r.choices };
+  return { sel, trail: w.sel || !last ? [] : w.trail, misses: r.misses, notes: r.notes, choices: r.choices, took: last ? a.steps.map((s, i) => tookOf(s, r, w.sets[i], w.trail[i]?.[0] ?? "")) : [] };
 }
 
 const span = (xs: (number | null | undefined)[]): [number, number] => {

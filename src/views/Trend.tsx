@@ -10,6 +10,7 @@ import { Card, useSize, yearEvery } from "../components/Charts";
 import { LevelSwitch, PlaceModeSwitch } from "../components/Selection";
 import { data, dataRev } from "../data";
 import { fmt, t, yearSpan, yearText } from "../i18n";
+import { useAnchor } from "../looks/open";
 import { MiniMap } from "../map/Mini";
 import { mapData, mapDecades } from "../map/model";
 import { atLevel, filter, LEVEL_NAME, one, selected } from "../select";
@@ -38,6 +39,7 @@ export function Trend() {
   const tr = useMemo(() => trend(data(), sel.people), [sel, rev, s.regionLevel]);
   const marrOff = useMemo(() => marriagesOff(data(), sel.ids), [tr]);
   const decs = tr.decades;
+  useAnchor();
   // The map of every decade at once: playing is a step through them, and circles compare across them
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const maps = useMemo(() => mapDecades(data(), sel.people, decs, STEP), [tr]);
@@ -126,7 +128,7 @@ export function Trend() {
         </div>
       )}
       <div className="grid">
-        <Card title={t("Recorded births")} span="s6" note={t("Recorded births")} foot={t("Recorded births per decade: reflects tree coverage and research depth, not a birth rate.")} fixed>
+        <Card id="card-births" title={t("Recorded births")} span="s6" note={t("Recorded births")} foot={t("Recorded births per decade: reflects tree coverage and research depth, not a birth rate.")} fixed>
           <Bars c={tr.births} {...axis} />
         </Card>
         <Card title={t("Moves")} span="s6" note={t("Moves")} foot={t("Born or baptised in one region, died, buried or last living in another; by the year of arrival.")} fixed>

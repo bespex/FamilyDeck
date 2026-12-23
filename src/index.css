@@ -924,6 +924,15 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .aianswer { display: flex; flex-direction: column; gap: 10px; padding-top: 11px; border-top: 1px solid var(--kd-sep) }
 .aianswer > * { margin: 0 }
 .aianswer select { flex: 1; min-width: 0 }
+.looks { display: flex; flex-direction: column; gap: 6px }
+.looks .cap { margin: 2px 0 }
+.look { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid var(--kd-line); border-radius: 8px; background: var(--sx-raised, transparent); font: inherit; text-align: left; cursor: pointer }
+.look:hover:not(:disabled) { background: var(--sx-hover) }
+.look.on { border-color: var(--sx-accent); background: var(--sx-accent-soft); cursor: default }
+.look svg { flex: none; color: var(--sx-ink-3) }
+.look svg:first-child { color: var(--sx-accent-ink) }
+.look span { flex: 1; min-width: 0 }
+.look small { display: block; font-size: 12px; line-height: 1.4; color: var(--sx-ink-2) }
 .aichips { display: flex; flex-wrap: wrap; gap: 7px }
 .aichip { padding: 4px 10px; border: 1px solid var(--sx-accent); border-radius: 999px; background: var(--sx-accent-soft) }
 .aitrail { margin: 0; padding-left: 20px; line-height: 1.6 }

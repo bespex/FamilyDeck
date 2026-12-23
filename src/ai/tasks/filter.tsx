@@ -3,9 +3,11 @@
 import { useMemo, useState } from "react";
 import { data } from "../../data";
 import { fmt, plural, t } from "../../i18n";
-import { chips, count, narrows, sameSel, setSel } from "../../select";
+import { chips, count, narrows, sameSel, selected, setSel } from "../../select";
+import { Looks } from "../../components/Looks";
+import { looksFor } from "../../looks/model";
 import type { Sel } from "../../store";
-import { useApp } from "../../store";
+import { get, useApp } from "../../store";
 import { build, draftOf, mask, type FilterAnswer, type Masked } from "../filter";
 import type { Task } from "./index";
 
@@ -29,6 +31,7 @@ function Answer({ answer, keep }: { answer: FilterAnswer; keep: Keep }) {
   const b = useMemo(() => build(answer, keep.names, picks, keep.asked, d), [answer, keep, picks, d, regionLevel]);
   const sel = add ? joined(now, b.sel) : b.sel;
   const list = chips(b.sel);
+  const looks = useMemo(() => (list.length ? looksFor({ asked: keep.asked, people: selected(b.sel).people.map((p) => p.id), took: b.took, sel: b.sel }, d, null, get().map) : []), [b, d]);
   return (
     <div className="aianswer">
       {list.length > 0 && (
@@ -97,6 +100,7 @@ function Answer({ answer, keep }: { answer: FilterAnswer; keep: Keep }) {
             </button>
             <span className="unc">{t("{n} of {all}", { n: plural(count(sel), "person", "people"), all: fmt(d.P.length) })}</span>
           </div>
+          <Looks looks={looks} />
         </>
       )}
     </div>

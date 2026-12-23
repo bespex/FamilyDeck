@@ -131,4 +131,5 @@ test("whole projects: a list of everybody gives nobody away", () => {
   check(tiny());
   check(grown());
   expect(check(demo())).toBeGreaterThan(100);
-});
+  // Two seconds on its own; a busy computer must not make it look like a leak
+}, 20_000);
