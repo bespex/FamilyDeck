@@ -2,6 +2,8 @@
 // changes it with `update`. Small enough not to need a library.
 
 import type { PlaceMode, RegionLevel } from "./data";
+import type { AiInfo } from "./backend";
+import type { Release } from "./ai/release";
 import { DEFAULT_PLACE_RULE, type PlaceRule } from "./placeRule";
 import type { RoomFine } from "./backend";
 import { useSyncExternalStore } from "react";
@@ -292,6 +294,10 @@ export interface AppState {
   consolidatePlace: string | null;
   /** Project place rule for standard form & historical belonging (T73, D31). */
   placeRule: PlaceRule;
+  /** The AI set up in the settings (T132); without one nothing of it shows. */
+  ai: AiInfo | null;
+  /** What of this project may go to an AI (T133, D59). */
+  aiRelease: Release | null;
   /** Search within the people list. */
   pq: string;
   sort: { k: string; d: 1 | -1 };
@@ -374,6 +380,8 @@ let state: AppState = {
   consolidateTab: "places",
   consolidatePlace: null,
   placeRule: DEFAULT_PLACE_RULE,
+  ai: null,
+  aiRelease: null,
   pq: "",
   sort: { k: "by", d: 1 },
   map: { whole: true, y: 1850, span: 25, arcs: 3, arcsLast: 3, bundle: "room", places: true, kind: "all", playing: false },

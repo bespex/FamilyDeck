@@ -179,7 +179,7 @@ function SettingsDlg() {
               <label className="chk" data-plan={t("Place search with GOV and Nominatim, only on request (E5)")}>
                 <input type="checkbox" disabled /> {t("Place search online, on request")} <span className="pb">E5</span>
               </label>
-              <div className="foot">{t("Personal data never leave the computer. Place names only if you switch a service on.")}</div>
+              <div className="foot">{t("These services never get personal data. Place names go out only if you switch one on.")}</div>
             </>
           )}
         </div>

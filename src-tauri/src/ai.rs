@@ -2,15 +2,19 @@
 //! forgetting it. Kept in the settings (`ai`), its key in the keyring of the system and nowhere else.
 //! There is one access at a time, and it is only kept once it answered the test.
 //!
-//! Nothing of a project is sent from here. Requests with data come with the releases (T133).
+//! Requests come from one place in the window, `src/ai/send.ts`, which checks the releases of the project
+//! (T133). Here they are held to the destination the release was given for, and written down.
 
 use familydeck_ai::access::{Access, Place, Provider};
 use familydeck_ai::find::Found;
+use familydeck_ai::frame::Prompt;
 use familydeck_ai::provider::{self, Models};
-use familydeck_ai::{Ask, AskError, Cancel, Code, Real, ask, find};
+use familydeck_ai::{Ai, Answer, Ask, AskError, Cancel, Code, Real, ask, find};
 use serde::Serialize;
 use serde_json::{Value, json};
-use std::sync::Mutex;
+use std::collections::VecDeque;
+use std::sync::{Arc, Mutex};
+use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::State;
 
 use crate::App;
@@ -19,16 +23,74 @@ use crate::settings::Store;
 /// The setting the access lives in. Only `ai_connect` writes it, after the test.
 pub const KEY: &str = "ai";
 
-/// The test that is under way, so that it can be cancelled.
+/// What is under way, so that it can be cancelled.
 #[derive(Default)]
-pub struct Test(Mutex<Cancel>);
+pub struct Running(Mutex<Cancel>);
 
-impl Test {
+/// The test of an access, and the request of a helper: closing the settings ends only the first.
+#[derive(Default)]
+pub struct Test(Running);
+#[derive(Default)]
+pub struct Asking(Running);
+
+impl Running {
     fn begin(&self) -> Cancel {
         let new = Cancel::default();
         // Only one at a time: an earlier one nobody waits for any more ends
         std::mem::replace(&mut *self.0.lock().unwrap_or_else(|p| p.into_inner()), new.clone()).stop();
         new
+    }
+}
+
+/// How many requests are kept to look at.
+const KEEP: usize = 20;
+
+/// A request word for word as the AI got it.
+#[derive(Debug, Clone, Serialize)]
+pub struct Sent {
+    /// Seconds since 1970.
+    at: u64,
+    /// What it was for, in the window's words.
+    purpose: String,
+    to: String,
+    text: String,
+}
+
+/// The last requests, newest first ("Recently sent"). In memory only: they hold data of people.
+#[derive(Default, Clone)]
+pub struct Log(Arc<Mutex<VecDeque<Sent>>>);
+
+impl Log {
+    fn note(&self, sent: Sent) {
+        let mut all = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        all.push_front(sent);
+        all.truncate(KEEP);
+    }
+
+    fn all(&self) -> Vec<Sent> {
+        self.0.lock().unwrap_or_else(|p| p.into_inner()).iter().cloned().collect()
+    }
+}
+
+/// Writes down each request before it goes out, a second try as well, whatever comes of it.
+struct Logged<'a> {
+    ai: &'a dyn Ai,
+    log: &'a Log,
+    purpose: &'a str,
+    to: &'a str,
+}
+
+impl Ai for Logged<'_> {
+    fn complete(&self, prompt: &Prompt, cancel: &Cancel) -> Result<Answer, AskError> {
+        if !cancel.stopped() {
+            self.log.note(Sent {
+                at: SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs()),
+                purpose: self.purpose.into(),
+                to: self.to.into(),
+                text: format!("{}\n\n{}", prompt.system, prompt.user),
+            });
+        }
+        self.ai.complete(prompt, cancel)
     }
 }
 
@@ -154,7 +216,7 @@ fn test() -> Ask {
 /// Tests the access and, if it answers, keeps it in place of the one before.
 #[tauri::command]
 pub async fn ai_connect(app: State<'_, App>, running: State<'_, Test>, access: Access, key: Option<String>) -> Result<Info, AskError> {
-    let (cancel, kept, key) = (running.begin(), stored(&app.config), typed(key));
+    let (cancel, kept, key) = (running.0.begin(), stored(&app.config), typed(key));
     let before = kept.clone();
     let access = away(move || {
         access.provider.check().map_err(|e| AskError::new(Code::BadRequest, e))?;
@@ -180,7 +242,46 @@ pub async fn ai_connect(app: State<'_, App>, running: State<'_, Test>, access: A
 
 #[tauri::command]
 pub fn ai_cancel(running: State<'_, Test>) {
-    running.begin();
+    running.0.begin();
+}
+
+/// The access in use, if it is still the one `destination` stands for: a release holds for nothing else.
+fn released(kept: Option<Access>, destination: &str) -> Result<Access, AskError> {
+    let access = kept.ok_or_else(|| AskError::new(Code::NoAccess, "no access"))?;
+    if access.destination() != destination {
+        return Err(AskError::new(Code::BadRequest, "moved"));
+    }
+    Ok(access)
+}
+
+/// Sends one request of a helper to the AI. Only `src/ai/send.ts` calls this, after its check.
+#[tauri::command]
+pub async fn ai_ask(
+    app: State<'_, App>,
+    running: State<'_, Asking>,
+    log: State<'_, Log>,
+    destination: String,
+    purpose: String,
+    request: Ask,
+) -> Result<Value, AskError> {
+    let access = released(stored(&app.config), &destination)?;
+    let (cancel, log) = (running.0.begin(), log.inner().clone());
+    away(move || {
+        let key = key_for(&access.provider, None, Some(&access))?;
+        let ai = Real { access: &access, key: key.as_deref() };
+        ask(&Logged { ai: &ai, log: &log, purpose: &purpose, to: &access.to() }, &request, &cancel).map(|(answer, _)| answer)
+    })
+    .await
+}
+
+#[tauri::command]
+pub fn ai_stop(running: State<'_, Asking>) {
+    running.0.begin();
+}
+
+#[tauri::command]
+pub fn ai_sent(log: State<'_, Log>) -> Vec<Sent> {
+    log.all()
 }
 
 /// Forgets the access and its key.
@@ -239,9 +340,44 @@ mod tests {
 
     #[test]
     fn a_new_test_ends_the_one_before() {
-        let running = Test::default();
+        let running = Running::default();
         let first = running.begin();
         let second = running.begin();
         assert!(first.stopped() && !second.stopped());
+    }
+
+    #[test]
+    fn a_release_holds_for_its_destination_only() {
+        let here = server("http://localhost:11434/v1");
+        let to = here.destination();
+        assert!(released(Some(here.clone()), &to).is_ok());
+        assert_eq!(released(None, &to).unwrap_err().code, Code::NoAccess);
+        assert_eq!(released(Some(server("https://ai.example/v1")), &to).unwrap_err().message, "moved");
+        // The same server, but it passes requests on after all
+        assert_eq!(released(Some(Access { runs_here: false, ..here }), &to).unwrap_err().message, "moved");
+    }
+
+    #[test]
+    fn every_request_is_written_down_word_for_word_the_last_twenty() {
+        let log = Log::default();
+        let request = Ask { instruction: "Say it.".into(), ..test() };
+        // The first answer does not fit: asked twice, written down twice
+        let ai = familydeck_ai::Recorded::new(["no", r#"{"ready":true}"#]);
+        let logged = Logged { ai: &ai, log: &log, purpose: "p", to: "x" };
+        ask(&logged, &request, &Cancel::default()).unwrap();
+        let (sent, asked) = (log.all(), ai.asked.lock().unwrap().clone());
+        assert_eq!(sent.len(), 2);
+        assert_eq!(sent[0].text, format!("{}\n\n{}", asked[1].system, asked[1].user));
+        assert!(sent[0].text.contains("Say it.") && sent[0].at > 0);
+        // One that fails went out as well; one cancelled before did not
+        assert!(ask(&logged, &request, &Cancel::default()).is_err());
+        let stopped = Cancel::default();
+        stopped.stop();
+        assert!(ask(&logged, &request, &stopped).is_err());
+        assert_eq!(log.all().len(), 3);
+        for _ in 0..KEEP {
+            assert!(ask(&logged, &request, &Cancel::default()).is_err());
+        }
+        assert_eq!(log.all().len(), KEEP);
     }
 }

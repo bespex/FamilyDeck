@@ -878,6 +878,19 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .aiwide { grid-column: 2 }
 .aiform .btn:disabled, .aiform .btn.pri:disabled { opacity: .4; cursor: default }
 .aihere { display: flex; flex-direction: column; gap: 3px; padding-top: 4px }
+.airelform { display: flex; flex-direction: column; gap: 9px; padding-top: 10px; margin-top: 8px; border-top: 1px solid var(--kd-sep); line-height: 1.45 }
+.airelform p { margin: 0 }
+.airelform .chk { display: flex; align-items: baseline; gap: 8px }
+.airelform .btn:disabled { opacity: .4; cursor: default }
+.airelform summary, .aisent summary { cursor: pointer }
+.airelform details p { margin: 6px 0 }
+.aiunsure { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto }
+.aiunsure li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 4px 6px 4px 0; border-top: 1px solid var(--kd-sep) }
+.aisent { align-self: stretch }
+.aisent pre { max-height: 260px; overflow: auto; margin: 6px 0; padding: 8px 10px; border: 1px solid var(--kd-line); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px }
+.ainote { display: flex; align-items: flex-start; gap: 8px; padding: 9px 11px; border: 1px solid var(--sx-warn); border-radius: 8px; line-height: 1.45 }
+.ainote svg { flex: none; margin-top: 2px; color: var(--sx-warn) }
+.ainote > span { flex: 1 }
 /* The FamilyDeck menu: "Recent projects" opens its list beside it */
 .menu > button:disabled { opacity: .45; cursor: default; background: none }
 .menu .sub { position: relative }

@@ -72,7 +72,8 @@ alte wandert nach `.familydeck/history/`. Schreibt ein Genealogieprogramm selbst
 FamilyDeck die geänderte Prüfsumme beim Öffnen und bietet den Re-Import an.
 
 - **Weitergabe:** der ganze Ordner, als Zip `<Name>.familydeck`, mit konsistentem Datenbankabzug (`VACUUM
-  INTO`). Wahlweise ohne lebende Personen und ohne Anmerkungen; dann fehlt auch die GEDCOM-Datei.
+  INTO`). Wahlweise ohne lebende Personen und ohne Anmerkungen; dann fehlt auch die GEDCOM-Datei. Nie
+  dabei: die Freigabe für eine KI (`aiRelease`, D59); auf einem anderen Rechner wird neu gefragt.
 - Einstellungen und zuletzt geöffnete Projekte stehen in `~/.config/familydeck/config.toml`, Vorschaubilder
   und Kartenkacheln im Cache des Rechners (`~/.cache/familydeck`). Unter Windows (D30):
   `%APPDATA%\familydeck` für Einstellungen und Mini-GOV, `%LOCALAPPDATA%\familydeck` für Fensterzustand

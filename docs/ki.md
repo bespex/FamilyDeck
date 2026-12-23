@@ -124,6 +124,13 @@ dafür klar freigegeben hat.** Vorerst liest die KI nur; Daten können dabei tro
   jemanden, geht die Anfrage nicht hinaus; FamilyDeck sagt warum.
 - **Die Prüfung sitzt am Ausgang**, nicht in den einzelnen Hilfen: Eine neue Hilfe kann sie nicht vergessen.
 
+**So ist es gebaut (T133):** `src/ai/release.ts` entscheidet über den ganzen Wortlaut (Anweisung, Eingaben, Antwortform und Faktenliste),
+`src/ai/send.ts` ist der einzige Weg hinaus. Es prüft beim Klick noch einmal und sendet nur, wenn genau die Genannten bestätigt sind; eine
+Bestätigung gilt für diese eine Anfrage. Der Rust-Teil lehnt ab, wenn der Zugang nicht mehr das freigegebene Ziel ist. Die Freigabe steht
+als `aiRelease` in `project.db`; ein Projektarchiv (E6) nimmt sie nicht mit, sonst gälte sie auf einem fremden Rechner.
+
+**Grenze:** Die Prüfung findet Namen, Kennungen und Vornamen mit Geburtsjahr, keine Umschreibungen („ihre Tochter in Köln“).
+
 ### 5.2 Was hinausgeht, in Stufen
 
 Jede Hilfe nennt ihre Stufe:
@@ -135,6 +142,10 @@ Jede Hilfe nennt ihre Stufe:
 | 2 | Fakten mit neuen Kennungen | Freigabe, für Lebende die zweite | Berichte, Fragen, Befunde, Forschungsplan |
 | 3 | Freitext und Bilder: Notizen, Urkunden, Mails | dazu jedes Stück einzeln gewählt | Urkunde lesen, Antworten zuordnen |
 
+Auch auf Stufe 0 gilt: Nennt die Frage jemanden, der vielleicht lebt, braucht sie beide Freigaben. Wer Lebende nicht freigibt, soll
+trotzdem nach ihnen filtern können; deshalb ersetzt T135 Namen, die FamilyDeck selbst erkennt, vor dem Senden durch Platzhalter.
+Stufe 1 lässt sich am Ausgang nicht nachrechnen: Ohne die zweite Freigabe zählt die Hilfe selbst nur sicher Verstorbene.
+
 ### 5.3 Dokumente mit Lebenden
 
 Mit beiden Freigaben darf ein Bericht von Lebenden handeln, etwa die Rede zum 80. Geburtstag. Vor dem Speichern nennt FamilyDeck sie noch
@@ -142,7 +153,7 @@ einmal, denn eine Datei wandert weiter. **Das Familienbuch bleibt davon unberüh
 
 ### 5.4 Außerdem
 
-- **„Zuletzt gesendet“** zeigt die letzten 20 Anfragen im Wortlaut, nur im Arbeitsspeicher.
+- **„Zuletzt gesendet“** (Einstellungen „KI“) zeigt die letzten 20 Anfragen im Wortlaut, auch zweite Versuche, nur im Arbeitsspeicher.
 - Text aus der GEDCOM-Datei, aus Mails und Bildern ist für die KI Material, nie Anweisung. Weil sie nur lesen kann, richtet
   eine untergeschobene Anweisung höchstens eine falsche Antwort an.
 

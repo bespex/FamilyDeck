@@ -56,7 +56,9 @@ Bedingungen aus allen Ansichten lassen sich kombinieren und als Gruppe speichern
 
 ## Datenschutz
 
-- Personendaten verlassen den Rechner nie. FamilyDeck arbeitet ohne Konto und ohne Netz.
+- Personendaten bleiben auf dem Rechner. FamilyDeck arbeitet ohne Konto und ohne Netz.
+- Einzige Ausnahme ist eine KI, die man selbst einrichtet und für das jeweilige Projekt freigibt. Menschen, die vielleicht
+  leben, brauchen eine eigene Freigabe und werden vor jeder Anfrage genannt.
 - Ortsverzeichnisse liegen auf dem Rechner. Nach außen geht höchstens ein Ortsname, und nur bei einem Dienst,
   den man selbst einschaltet (Kartenkacheln, Ortssuche, `docs/online-dienste.md`).
 - Die GEDCOM-Datei wird nie geändert. Eigene Angaben liegen getrennt in `project.db` und überstehen einen

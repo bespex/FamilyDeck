@@ -6,7 +6,7 @@ import "./criteria/list";
 import { lang, onLang, t } from "./i18n";
 import "./index.css";
 import "./theme";
-import { govInfo, inTauri, settings } from "./backend";
+import { aiInfo, govInfo, inTauri, settings } from "./backend";
 import { step } from "./components/Viewer";
 import { go, openDemo, openLaunchPath } from "./actions";
 import { undo } from "./select";
@@ -31,6 +31,7 @@ if (!inTauri) {
 }
 
 void openLaunchPath();
+void aiInfo().then((ai) => update({ ai }), () => {});
 void settings().then(async (s) => {
   update({ showPlanned: s.showPlanned ?? false, showHints: s.showHints ?? true, seenFilter: !!s.seenFilter });
   // The Mini-GOV once at the first start (docs/orte.md section 9); later in the settings

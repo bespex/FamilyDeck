@@ -217,21 +217,19 @@
     einem erfundenen Server.
   - [ ] In der App mit einem echten Server einrichten: Prüfen, Schlüssel im Schlüsselbund, Neustart, Entfernen (macht der Nutzer)
   - Siehe: docs/ki.md Abschnitte 3 und 4
-- [ ] T133 Freigaben und Prüfung am Ausgang
-  - Voraussetzung: T132.
-  - Fertig, wenn: Projektdaten und Lebende je Projekt und Ziel getrennt freigegeben und zurückgenommen werden; ein Wechsel des Ziels neu
-    fragt; der Hinweis auf Lebende vor jeder Anfrage mit Namen erscheint;
-    die Freigabe für Antigravity dessen Mitschrift nennt (D60); ohne Freigabe nichts hinausgeht, geprüft an
-    einer Stelle, die jede Hilfe durchläuft (`leaks` über die ganze Anfrage); Unklare sich dort als verstorben vermerken lassen;
-    „Zuletzt gesendet“ den Wortlaut zeigt; README und der Satz in den Einstellungen („Personal data never leave …“) D59 folgen.
+- [~] T133 Freigaben und Prüfung am Ausgang
+  - Gebaut (2026-12-23): zwei Freigaben je Projekt und Ziel, Prüfung und einziger Weg hinaus (`src/ai/release.ts`, `send.ts`), Hinweis mit
+    Namen (`RequestNote`), Unklare als verstorben vermerken, „Zuletzt gesendet“; geprüft mit Tests und in der Browser-Vorschau.
+  - [ ] In der App: freigeben, Neustart, Ziel wechseln, zurücknehmen, jemanden als verstorben vermerken (macht der Nutzer)
   - Siehe: docs/ki.md Abschnitt 5
 - [ ] T134 Brille und ihr Fenster, Zeile in Strg+K
   - Voraussetzung: T133.
-  - Fertig, wenn: ein Baustein Bezug, eigene Worte, höchstens vier Vorschläge, Ziel, Vorschau und Abbrechen trägt.
+  - Fertig, wenn: ein Baustein Bezug, eigene Worte, höchstens vier Vorschläge, Ziel, Vorschau und Abbrechen trägt; er sendet nur über
+    `src/ai/send.ts` und zeigt davor `RequestNote`; fehlt die Freigabe, fragt er sie an Ort und Stelle (`ReleaseForm`).
   - Siehe: docs/ki.md Abschnitt 3
 - [ ] T135 Filter in eigenen Worten
   - Voraussetzung: T134.
-  - Fertig, wenn: nur die Frage und die Namen der Filter hinausgehen, FamilyDeck Namen und Orte selbst auflöst, das Ergebnis eine sichtbare
+  - Fertig, wenn: nur die Frage und die Namen der Filter hinausgehen, FamilyDeck Namen und Orte selbst auflöst (erkannte Namen vor dem Senden durch Platzhalter ersetzt), das Ergebnis eine sichtbare
     Auswahl ist und Unerfüllbares genannt wird; von 40 erfundenen Fragen stimmen mindestens 34.
   - Siehe: docs/ki.md Abschnitt 7 (K1)
 - [ ] T136 Probe ohne Oberfläche: ein Bericht aus Fakten

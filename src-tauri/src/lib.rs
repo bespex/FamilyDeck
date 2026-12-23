@@ -665,6 +665,8 @@ pub fn run() {
             generation: Default::default(),
         })
         .manage(ai::Test::default())
+        .manage(ai::Asking::default())
+        .manage(ai::Log::default())
         // Files of the open project, by the number of the medium (files.rs). Read off the main thread
         .register_asynchronous_uri_scheme_protocol(files::SCHEME, |ctx, request, responder| {
             let app = ctx.app_handle().clone();
@@ -717,6 +719,9 @@ pub fn run() {
             ai::ai_models,
             ai::ai_connect,
             ai::ai_cancel,
+            ai::ai_ask,
+            ai::ai_stop,
+            ai::ai_sent,
             ai::ai_remove,
             gov_info,
             gov_install,

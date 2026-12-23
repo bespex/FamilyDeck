@@ -436,6 +436,8 @@ export interface ProjectValues {
   adoptedFixes?: string[];
   /** Surname phonetic key -> chosen lead form (`docs/konsolidierung.md` §4.4). */
   surnameLeads?: Record<string, string>;
+  /** What may go to an AI, and to which (T133, D59): read with `parseRelease`. */
+  aiRelease?: unknown;
   /** Saved duplicate-person decisions (`docs/konsolidierung.md` §4.5, D31). */
   duplicateDecisions?: Record<string, { decision: "same" | "different"; mode?: "note" | "worklist" | "merge" }>;
 }
@@ -532,6 +534,24 @@ export function aiRemove(): Promise<void> {
   if (inTauri) return invoke("ai_remove");
   mockAi = null;
   return Promise.resolve();
+}
+export interface AiAsk { instruction: string; input: { name: string; text: string; foreign?: boolean }[]; schema: object }
+/** A request word for word as it went out; `at` in seconds since 1970. */
+export interface AiSent { at: number; purpose: string; to: string; text: string }
+const mockSent: AiSent[] = [];
+
+/** Only for `src/ai/send.ts`, which checks the releases first. */
+export function aiAsk(destination: string, purpose: string, request: AiAsk): Promise<unknown> {
+  if (inTauri) return invoke("ai_ask", { destination, purpose, request });
+  mockSent.unshift({ at: Math.floor(Date.now() / 1000), purpose, to: mockAi?.to ?? "", text: [request.instruction, ...request.input.map((p) => p.text)].join("\n\n") });
+  return Promise.reject({ code: "offline", message: "preview" } satisfies AiError);
+}
+export function aiStop(): Promise<void> {
+  return inTauri ? invoke("ai_stop") : Promise.resolve();
+}
+/** The last 20 requests, newest first; kept in memory only. */
+export function aiSent(): Promise<AiSent[]> {
+  return inTauri ? invoke("ai_sent") : Promise.resolve([...mockSent]);
 }
 
 /** What the core knows about one place beyond the dataset (`places::info::PlaceInfo`). */

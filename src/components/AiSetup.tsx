@@ -1,20 +1,24 @@
 // The access to an AI in the settings (T132, D59, docs/ki.md section 4): what was found on this
 // computer or a server of the user's, the model, whether it really runs here, a test, its state.
-// Kept only after the test; nothing of a project is sent from here.
+// Kept only after the test. Below it, what of the open project may go there (AiRelease.tsx).
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Cloud, Glasses, LoaderCircle, Monitor, RefreshCw, Server, SquareTerminal, Trash2 } from "lucide-react";
 import { aiCancel, aiConnect, aiFind, aiInfo, aiModels, aiRemove, type AiError, type AiFound, type AiInfo, type AiProvider } from "../backend";
 import { aiErrorText, hostOf, isLocal, isOpen, mayRunHere, tidyUrl, usable } from "../ai/access";
 import { t } from "../i18n";
+import { update, useApp } from "../store";
+import { ReleaseCard, Remains, SentList } from "./AiRelease";
 
 const errorOf = (e: unknown): AiError => (e && typeof e === "object" && "code" in e ? (e as AiError) : { code: "offline", message: String(e) });
 
 export function AiSetup() {
-  const [info, setInfo] = useState<AiInfo | null | undefined>(undefined);
+  const { ai: info, project, people } = useApp();
+  const [ready, setReady] = useState(false);
+  const setInfo = (ai: AiInfo | null) => update({ ai });
   const [change, setChange] = useState(false);
   const [error, setError] = useState<AiError | null>(null);
-  useEffect(() => void aiInfo().then(setInfo, () => setInfo(null)), []);
+  useEffect(() => void aiInfo().then(setInfo, () => setInfo(null)).then(() => setReady(true)), []);
   const remove = async () => {
     setError(null);
     try {
@@ -25,7 +29,7 @@ export function AiSetup() {
     setInfo(await aiInfo());
     setChange(false);
   };
-  if (info === undefined) return null;
+  if (!ready) return null;
   return (
     <>
       <p className="dwhat">{t("An AI you choose can turn your own words into filters, tell what the facts say and explain old terms. FamilyDeck works completely without it, and does the counting itself.")}</p>
@@ -72,7 +76,8 @@ export function AiSetup() {
           onClose={info ? () => setChange(false) : undefined}
         />
       )}
-      <div className="foot">{t("Setting it up sends nothing of your project. Later, data go out only after you release them for a project; people who may be alive need a release of their own.")}</div>
+      {project && people ? <ReleaseCard ai={info} /> : <div className="foot">{t("Setting it up sends nothing. Data of a project go out only after you release them there; people who may be alive need a release of their own.")}</div>}
+      {info && <SentList />}
     </>
   );
 }
@@ -83,7 +88,8 @@ function ProgramNote({ provider, wide }: { provider: AiProvider; wide?: boolean 
   return (
     <span className={`unc ${wide ? "aiwide" : ""}`}>
       {t("Unofficial: FamilyDeck starts the program installed on this computer with your own sign-in and uses your quota there. It never sees your password.")}
-      {provider.kind === "agy" && <> <b>{t("Antigravity keeps a transcript of every request on this computer (~/.gemini/antigravity-cli), even though FamilyDeck clears the conversation there.")}</b></>}
+{" "}
+      <Remains provider={provider} />
     </span>
   );
 }
