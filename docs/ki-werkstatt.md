@@ -151,13 +151,13 @@ des Nutzers nicht verglichen.
 - Ungenaue Alter stehen als „29 oder 30“ in den Fakten, sonst schreibt das Modell „30 oder ein Jahr weniger“.
 - Die Liste ist nie vollständig: Ohne diesen Satz schrieb Haiku, es seien keine Kinder genannt, obwohl sie nur ausgelassen waren.
 
-**Satzprüfung (T137, `src/ai/claims.ts`):** In die Sätze eingebaute Fehler, je Art 24 bis 213 Fälle:
+**Satzprüfung (T137, `src/ai/claims.ts`):** In die Sätze eingebaute Fehler, je Art 24 bis 214 Fälle:
 
 | Fehler | gefunden |
 |---|---|
 | Jahr, Tag, Ort, Nachname, Ereignis, Zahlwort, falscher Name an einer Person | alle |
 | Monat, Alter, verwechselte Person | alle bis auf je einen |
-| erfundener Vorname **ohne** Personennummer | 91 von 165 |
+| erfundener Vorname **ohne** Personennummer | 88 von 166 |
 
 Die Einzelfälle sind Werte, die an anderer Stelle desselben Satzes stimmen. In 314 Sätzen gab es zwei falsche Alarme. Nicht erkannt werden
 falsche Zusammenhänge und falscher Hintergrund. Folgerung für T138: Sätze mit Fakten, aber ohne Personennummer und ohne „er“ oder „sie“,
