@@ -206,7 +206,7 @@ export function SelBar() {
         </button>
       )}
       {s.ai && (
-        <button className="ib" onClick={() => (setOpen(false), update({ dialog: "ai", aiWords: "" }))} title={t("Filter in your own words, with the AI")} aria-label={t("Filter in your own words, with the AI")}>
+        <button className="ib" onClick={() => (setOpen(false), update({ dialog: "ai", aiWords: "" }))} title={t("Filter or ask in your own words, with the AI")} aria-label={t("Filter or ask in your own words, with the AI")}>
           <Glasses size={16} />
         </button>
       )}

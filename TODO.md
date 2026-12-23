@@ -203,7 +203,7 @@
     richtigen Person wird und gestellte und beantwortete Fragen als Liste stehen.
 
 ### KI
-<!-- E18 und E19, D59. E20 bis E23 bekommen Aufgaben, wenn E19 steht. -->
+<!-- E18 bis E20, D59 und D61: Fragen (E20) vor Berichten (E19). E21 bis E23 bekommen Aufgaben, wenn E19 steht. -->
 
 - [~] T131 Zugang: `crates/familydeck-ai`
   - Gebaut und unter Linux geprüft (2026-12-23): Erkennen, Server nach Art von OpenAI und LiteLLM, feste Antwortform, Abbruch, Attrappe.
@@ -228,10 +228,19 @@
   - [ ] In der App mit echter KI ausprobieren, auch Abbrechen und „Zuletzt gesendet“ (macht der Nutzer)
   - Siehe: docs/ki.md Abschnitt 3
 - [~] T135 Filter in eigenen Worten
-  - Gebaut (2026-12-23): 40 von 40 erfundenen Fragen richtig mit Claude Haiku (Ziel 34), dazu 15 neue Fragen ohne Nachbessern sinnvoll.
+  - Gebaut (2026-12-23): Bedingungen und Suchweg (D61); 52 von 55 erfundenen Fragen richtig mit Claude Haiku, drei weichen in Feinheiten ab.
   - [ ] Mit einem lokalen Modell messen (`crates/familydeck-ai/examples/answers.rs` fragt bisher nur Claude)
   - [ ] Am eigenen Projekt ausprobieren (macht der Nutzer)
   - Siehe: docs/ki.md Abschnitt 7 (K1)
+- [~] T140 Fragen an den Stammbaum: Nachschlagen in Runden (D61)
+  - Gebaut (2026-12-23): `src/ai/explore.ts`, Fenster mit „Filter | Fragen“, zweite Zeile in Strg+K; 30 von 30 erfundenen Fragen richtig
+    mit Claude Haiku; Halt bei Lebenden mit Tests und in der Browser-Vorschau geprüft.
+  - [ ] In der App mit echter KI und eigenem Projekt ausprobieren (macht der Nutzer)
+  - [ ] Mit einem lokalen Modell messen
+  - Siehe: docs/ki.md Abschnitt 7 (K3)
+- [ ] T141 Weiterfragen im selben Bezug
+  - Voraussetzung: T140.
+  - Fertig, wenn: „Und deren Kinder?“ nach einer Antwort weiß, wer gemeint ist, und der Hinweis auf Lebende auch dort gilt.
 - [ ] T136 Probe ohne Oberfläche: ein Bericht aus Fakten
   - Voraussetzung: T131.
   - Fertig, wenn: ein Lebensbild der Demo-Familie mit einem lokalen und einem starken Modell entstanden ist, der Vergleich in

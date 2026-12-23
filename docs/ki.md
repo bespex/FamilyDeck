@@ -51,7 +51,7 @@ Wie in Spex, damit es in allen be-spex-Apps gleich ist:
 
 - **Ein Zeichen, die Brille.** Sie meint das, woran sie steht: Person, Auswahl, Befund, Ort, Medium. Es öffnet sich ein kleines
   Fenster mit dem Bezug, einer Zeile für eigene Worte und höchstens vier passenden Vorschlägen.
-- **Zwei weitere Eingänge:** die letzte Zeile in Strg+K und der Eintrag „Werkstatt“. Keine Brille an Listenzeilen.
+- **Zwei weitere Eingänge:** die letzten Zeilen in Strg+K und der Eintrag „Werkstatt“. Keine Brille an Listenzeilen.
 - **Vor dem Senden** steht da, wohin es geht („bleibt auf diesem Rechner“ oder der Name des Dienstes) und auf Klick, was genau.
   Sind vielleicht Lebende dabei, steht das jedes Mal da, mit Namen (Abschnitt 5).
 - **Abbrechen** geht immer. Alles von der KI trägt die Brille, bis man es übernimmt.
@@ -121,6 +121,7 @@ dafür klar freigegeben hat.** Vorerst liest die KI nur; Daten können dabei tro
 - **Auch für ein Modell auf diesem Rechner:** ein Weg für alle, und der Dialog sagt, dass dann nichts hinausgeht.
 - **Der Dialog nennt** das Ziel, was hinausgeht, ein Beispiel und wie viele Personen es betrifft. Kein vorgewähltes Häkchen.
 - **Jederzeit zurückzunehmen** in den Einstellungen. Was schon gesendet ist, lässt sich nicht zurückholen; auch das steht im Dialog.
+- **Beim Nachschlagen in Runden** (D61) nennt der Hinweis nur, wer neu dazukommt; innerhalb einer Frage niemanden zweimal.
 - **Hinweis bei jeder Anfrage:** Enthält sie jemanden, der nicht sicher tot ist, steht vor dem Senden „Diese Anfrage enthält 2 Personen,
   die vielleicht leben: …“ mit Namen und dem Ziel. Gesendet wird erst mit Klick. Der Hinweis lässt sich nicht abschalten.
 - **Ohne die zweite Freigabe** kommt niemand hinein, der nicht sicher tot ist, auch nicht als Zahl. Nennt der Nutzer in seinem Wunsch so
@@ -169,7 +170,7 @@ einmal, denn eine Datei wandert weiter. **Das Familienbuch bleibt davon unberüh
  Aufgabe (src/ai/tasks/): Anweisung, Antwortform, Stufe, Prüfung
         │                         ▲
         ▼                         │ geprüfte Antwort
- Fakten und Freigabe (src/share/) │        Nachschlagen (src/ai/tools.ts, nur lesend)
+ Fakten und Freigabe (src/share/) │        Nachschlagen (src/ai/explore.ts, nur lesend)
         │ Prüfung auf Lebende     │
         ▼                         │
  Zugang (crates/familydeck-ai): Server oder lokales Modell
@@ -226,7 +227,38 @@ falsche bleibt ohne sichtbare Bedingung. Kein Name aus der Datei verlässt den R
 - **FamilyDeck schlägt nach.** Die KI nennt nur Bedingung und Wort, dazu andere Schreibweisen (Amerika: USA) und bei Landschaften ein
   Rechteck, das nur gilt, wenn das Projekt den Ort nicht kennt (Ruhrgebiet). Heißen mehrere so, wählt der Nutzer.
 - **Nichts still.** Was kein Filter sagt oder was er weiter fasst, steht dabei. Der Filter gilt erst nach Klick.
-- **Grenzen:** kein „oder“ zwischen Bedingungen, keine Söhne oder Töchter einer Person, kein Jahr eines Umzugs, Sterbeort nur als Ort.
+- **Suchweg (D61).** Reichen Bedingungen nicht, schreibt die KI Schritte: Personen, deren Kinder, Eltern, Partner oder Vorfahren, davon
+  ein Teil, zwei Mengen zusammen oder ohne einander, höchster Wert. FamilyDeck geht sie selbst, die KI sieht nichts. Der Weg steht mit
+  Anzahlen da, der Filter ist dann eine feste Personenliste („Gefunden“). So gehen „Söhne von Bauern“ und „Lehrer ohne Kinder“.
+- **Gemessen:** 52 von 55 erfundenen Fragen richtig mit Claude Haiku; die drei übrigen weichen nur in Feinheiten ab.
+
+### K3: Fragen an den Stammbaum
+
+Ziel: Fragen, die mehrere Blicke brauchen, werden beantwortet, mit Belegen und als Auswahl.
+
+Voraussetzung: K0, K1
+
+- Nachschlagen in Runden, jeder Schritt sichtbar; Antwort mit anklickbaren Personen und „Als Auswahl übernehmen“
+- Weiterfragen im selben Bezug; nichts wird aufgehoben
+
+Prüfung: 30 erfundene Fragen mit bekannter Antwort; keine Zahl in einer Antwort stammt vom Modell; was die Daten nicht hergeben, sagt sie.
+
+**So sind die Fragen gebaut (T140, `src/ai/explore.ts`, `src/ai/tasks/ask.tsx`):**
+
+- **Runden.** Die KI nennt Schritte wie beim Suchweg, dazu „wie sind zwei verwandt“ und „zähle“ (Berufe, Orte, Jahrzehnte, Mittelwerte).
+  FamilyDeck geht sie und schickt das Ergebnis mit den Fakten der gezeigten Personen zurück. Höchstens 8 Anfragen je Frage, 40 neue
+  Personen je Runde, 160 insgesamt; mehr werden nur gezählt. Meist reichen zwei Anfragen.
+- **Ohne Freigabe für Lebende** läuft jeder Schritt nur über sicher Verstorbene, und die Antwort sagt, dass andere ausgelassen sind.
+  „Ich“ ist nur Ausgangspunkt. Führt ein Weg zwischen zwei Personen über jemanden, der vielleicht lebt, bleibt er offen. Zählungen
+  („häufigster Beruf“) laufen immer nur über sicher Verstorbene.
+- **Mit Freigabe** hält FamilyDeck an, sobald jemand neu dazukommt, der vielleicht lebt, nennt ihn und fragt erst nach Klick weiter.
+  Wer genannt war, wird bei derselben Frage nicht noch einmal genannt.
+- **Antwort.** Namen setzt FamilyDeck ein. Jede Zahl wird mit den angesehenen Daten verglichen; was dort nicht steht, ist als „nicht
+  gefunden“ gekennzeichnet. Das prüft Zahlen und Personen, nicht den Sinn des Satzes.
+- **Bekannte Lücke:** Bedingungen und Höchstwerte wie „die meisten Kinder“ zählen Kinder mit, die vielleicht leben. Hinaus gehen dann der
+  Verstorbene und diese Zahl, nie Name oder Daten der Kinder.
+- **Gemessen:** 30 von 30 erfundenen Fragen richtig mit Claude Haiku. Zwei Erwartungen waren falsch und wurden berichtigt, nicht die
+  Antworten. Nicht gemessen: lokale Modelle, Antigravity, echte Daten.
 
 ### K2: Berichte (die Werkstatt)
 
@@ -240,18 +272,7 @@ Voraussetzung: K0, K1; für HTML und PDF T125
   Freigabe für Lebende
 
 Prüfung: Die Satzprüfung findet alle eingebauten falschen Namen, Jahre, Orte und Zahlen; ein Bericht über die Demo-Familie braucht
-höchstens zwei Korrekturen je Seite. **Entscheidungspunkt:** Gelingt das nicht, weiter mit K3, denn dort ist das Ergebnis nachprüfbar.
-
-### K3: Fragen an den Stammbaum
-
-Ziel: Fragen, die mehrere Blicke brauchen, werden beantwortet, mit Belegen und als Auswahl.
-
-Voraussetzung: K0, K1
-
-- Nachschlagen in Runden, jeder Schritt sichtbar; Antwort mit anklickbaren Personen und „Als Auswahl übernehmen“
-- Weiterfragen im selben Bezug; nichts wird aufgehoben
-
-Prüfung: 30 erfundene Fragen mit bekannter Antwort; keine Zahl in einer Antwort stammt vom Modell; was die Daten nicht hergeben, sagt sie.
+höchstens zwei Korrekturen je Seite. **Entscheidungspunkt:** Gelingt das nicht, bleibt es bei den Fragen (K3), denn dort ist das Ergebnis nachprüfbar.
 
 ### K4: Hilfe an Ort und Stelle
 
@@ -294,8 +315,8 @@ die gesonderte Freigabe keine vielleicht lebende Person lesen.
 
 - **K1 vor K2**, weil ein Bericht Zugang, Zustimmung und Abbruch schon braucht. Der Filter zeigt, dass das alles geht, ohne eine Person
   hinauszuschicken und auch mit einem kleinen lokalen Modell.
-- **K2 vor K3**, weil Berichte dein eigentlicher Wunsch sind und die Faktenliste sofort nutzen. Fragen brauchen zusätzlich das Nachschlagen
-  in Runden.
+- **K3 vor K2** (D61, vorher umgekehrt): Beim Filter zeigte sich, dass die KI sich im Baum frei bewegen soll. Das Nachschlagen nützt den
+  Berichten danach, und Antworten lassen sich leichter nachprüfen als ein ganzer Bericht.
 - **K4 nach K2 und K3**, weil die kleinen Hilfen dann nur noch einzelne Dateien sind.
 - **E3 rückt in der Bedeutung auf:** Ohne Anmerkungen kann man Ergebnisse aus K5 nicht behalten. Es sollte vor K5 fertig sein.
 - **Das Familienbuch wartet nicht:** K1 bis K6 blockieren E17 nicht.
@@ -314,3 +335,5 @@ die gesonderte Freigabe keine vielleicht lebende Person lesen.
 ## 10. Entschieden
 
 D59 (2026-12-23): Freigabe je Projekt, Lebende gesondert mit Hinweis bei jeder Anfrage, eigener Zugang ohne Spex, Reihenfolge K0 bis K6.
+
+D61 (2026-12-23): Suchweg im Filter, freies Nachschlagen vor den Berichten, Halt bei jeder neu gefundenen Person, die vielleicht lebt.

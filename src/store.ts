@@ -301,6 +301,8 @@ export interface AppState {
   ai: AiInfo | null;
   /** What the AI window opens with (T134). */
   aiWords: string;
+  /** The helper the AI window last stood on. */
+  aiTask: "filter" | "ask";
   /** What of this project may go to an AI (T133, D59). */
   aiRelease: Release | null;
   /** Search within the people list. */
@@ -387,6 +389,7 @@ let state: AppState = {
   placeRule: DEFAULT_PLACE_RULE,
   ai: null,
   aiWords: "",
+  aiTask: "filter",
   aiRelease: null,
   pq: "",
   sort: { k: "by", d: 1 },

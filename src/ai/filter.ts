@@ -10,7 +10,7 @@ import { t } from "../i18n";
 import { countryOf, relocation } from "../moves";
 import { life, match, nm, selText, startPerson } from "../select";
 import { get, type CritCond, type Sel, type SelKey } from "../store";
-import type { Draft } from "./release";
+import type { Draft, Part } from "./release";
 
 // ---- What goes out: the question without the names ----
 
@@ -118,7 +118,8 @@ function peopleOf(d: Data, given: string[], sur: string): Person[] {
     const has = low(p.given).split(/[^\p{L}\p{M}'-]+/u);
     return given.every((g) => has.includes(g)) && (own(p) || p.fams.some((f) => [d.FI[f]?.h, d.FI[f]?.w].some((x) => x && x !== p.id && d.PI[x]?.sur === sur)));
   });
-  return all.sort((a, b) => +own(b) - +own(a) || (b.by ?? 0) - (a.by ?? 0));
+  const exact = (p: Person) => low(p.given) === given.join(" ");
+  return all.sort((a, b) => +own(b) - +own(a) || +exact(b) - +exact(a) || (b.by ?? 0) - (a.by ?? 0));
 }
 
 /** What the AI is told a placeholder is. */
@@ -159,8 +160,8 @@ function say(c: Criterion): string {
 const RELATIONS = ["children", "parents", "father", "mother", "siblings", "partners", "ancestors", "descendants"] as const;
 type Relation = (typeof RELATIONS)[number];
 
-export const INSTRUCTION = `Turn the user's question about the people of a family tree into steps that find them. The app takes the steps; you see no data. Each step gives a set of people; the last step is the answer. Later steps name earlier ones by number, the first is 1.
-Steps (op):
+/** The steps and their conditions: the same words for a filter and for looking things up (explore.ts). */
+export const STEPS = `Steps (op):
 - filter: the people of step "of" (left out: everybody) whom all "conditions" fit; with any: true, whom at least one fits.
 - person: the one person in "person".
 - relatives: the "relation" (${RELATIONS.join(", ")}) of the people of step "of". Sons are children, then a filter by sex. Uncles and aunts of a person are the siblings of its parents, so those of my father: me, father, parents, siblings; cousins are their children; grandchildren the children of the children.
@@ -174,7 +175,10 @@ In conditions:
 - box: always for a region, landscape, state or country, also in "moved", its rough bounds in degrees as [west, south, east, north]; not for towns.
 - person: a placeholder such as N1, or "me" for the user ("my ancestors" is ancestors with person "me").
 - Placeholders such as N1 stand for names; what each is stands below. Use them as text or person, never guess the name. Every name in the project is a placeholder already: a plural word without one, such as "Schmieden", is an occupation, never a surname. If one may be two things, decide by the question; where it fits both, a plural group ("N1 who died") is the occupation.
-"Emigrated" alone is the condition "emigrated"; with a destination or a year it is "moved" with to_text, from and to. "Lived in", "in X" or "from X" is "place", "born in X" is "birthplace". "Oldest" is by age, "earliest" by born; "died young" is died-child. Ancestors and descendants of one person are conditions, not steps.
+"Emigrated" alone is the condition "emigrated"; with a destination or a year it is "moved" with to_text, from and to. "Lived in", "in X" or "from X" is "place", "born in X" is "birthplace". "Oldest" is by age, "earliest" by born; "died young" is died-child. Ancestors and descendants of one person are conditions, not steps.`;
+
+export const INSTRUCTION = `Turn the user's question about the people of a family tree into steps that find them. The app takes the steps; you see no data. Each step gives a set of people; the last step is the answer. Later steps name earlier ones by number, the first is 1.
+${STEPS}
 unmet: for every part of the question the steps cannot say, a few words in the language of the question that name this part. Never replace it by something that means something else. Do not list what is only a nuance of the wording. A question that asks for no people at all: no steps, and say so in unmet.
 Examples:
 "Sons of N1 who were smiths": [{"op":"person","person":"N1"},{"op":"relatives","of":1,"relation":"children"},{"op":"filter","of":2,"conditions":[{"field":"sex","value":"M"},{"field":"occupation","text":"Schmied","also":["smith"]}]}]
@@ -182,50 +186,61 @@ Examples:
 "Farmers without daughters": [{"op":"filter","conditions":[{"field":"occupation","text":"Bauer","also":["farmer"]}]},{"op":"relatives","of":1,"relation":"children"},{"op":"filter","of":2,"conditions":[{"field":"sex","value":"F"}]},{"op":"relatives","of":3,"relation":"parents"},{"op":"minus","of":1,"with":4}]
 "Women born before 1800": [{"op":"filter","conditions":[{"field":"sex","value":"F"},{"field":"born","to":1799}]}]`;
 
-/** The request for a question whose names are gone already. */
-export function draftOf(m: Masked): Draft {
-  const list = offered();
-  const conditions = [...OWN.map(([id, how]) => `${id}: ${how}`), ...list.map(say)].join("\n");
+/** The conditions a step may use, a line each. */
+export const conditionList = () => [...OWN.map(([id, how]) => `${id}: ${how}`), ...offered().map(say)].join("\n");
+
+/** The question without its names, and what the placeholders in it are. */
+export function askedOf(m: Masked): Part[] {
   const names = Object.entries(m.names).map(([id, x]) => `${id}: ${kindOf(x)}`).join("\n");
+  return [{ name: "question", text: m.text }, ...(names ? [{ name: "placeholders", text: names }] : [])];
+}
+
+/** The form of the steps; `more` are ops only the asking helper knows. */
+export function stepSchema(more: string[] = []): object {
   const word = { type: ["string", "null"] }, number = { type: ["integer", "null"] }, yes = { type: ["boolean", "null"] };
   const words = { type: ["array", "null"], items: { type: "string" } };
   return {
+    type: "array",
+    maxItems: 12,
+    items: {
+      type: "object",
+      required: ["op"],
+      properties: {
+        op: { type: "string", enum: ["filter", "person", "relatives", "union", "minus", "most", "least", ...more] },
+        of: number, with: number, n: number, person: word, ...(more.length ? { person2: word } : {}), any: yes,
+        relation: { type: ["string", "null"], enum: [...RELATIONS, null] },
+        by: word,
+        conditions: {
+          type: ["array", "null"],
+          items: {
+            type: "object",
+            required: ["field"],
+            properties: {
+              field: { type: "string", enum: [...OWN.map(([id]) => id), ...offered().map((c) => c.id)] },
+              not: yes, text: word, to_text: word, value: word, person: word, person2: word,
+              from: number, to: number, km: number,
+              also: words, to_also: words,
+              box: { type: ["array", "null"], items: { type: "number" } },
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
+/** The request for a question whose names are gone already. */
+export function draftOf(m: Masked): Draft {
+  return {
     purpose: "Filter in your own words",
     level: 0,
-    instruction: `${INSTRUCTION}\nThis year is ${THIS_YEAR}.\n\nConditions:\n${conditions}`,
-    input: [{ name: "question", text: m.text }, ...(names ? [{ name: "placeholders", text: names }] : [])],
+    instruction: `${INSTRUCTION}\nThis year is ${THIS_YEAR}.\n\nConditions:\n${conditionList()}`,
+    input: askedOf(m),
     schema: {
       type: "object",
       required: ["steps", "unmet"],
       properties: {
-        steps: {
-          type: "array",
-          maxItems: 12,
-          items: {
-            type: "object",
-            required: ["op"],
-            properties: {
-              op: { type: "string", enum: ["filter", "person", "relatives", "union", "minus", "most", "least"] },
-              of: number, with: number, n: number, person: word, any: yes,
-              relation: { type: ["string", "null"], enum: [...RELATIONS, null] },
-              by: word,
-              conditions: {
-                type: ["array", "null"],
-                items: {
-                  type: "object",
-                  required: ["field"],
-                  properties: {
-                    field: { type: "string", enum: [...OWN.map(([id]) => id), ...list.map((c) => c.id)] },
-                    not: yes, text: word, to_text: word, value: word, person: word, person2: word,
-                    from: number, to: number, km: number,
-                    also: words, to_also: words,
-                    box: { type: ["array", "null"], items: { type: "number" } },
-                  },
-                },
-              },
-            },
-          },
-        },
+        steps: stepSchema(),
         unmet: { type: "array", items: { type: "string" } },
       },
     },
@@ -258,6 +273,8 @@ export interface Step {
   any?: boolean | null;
   relation?: string | null;
   person?: string | null;
+  /** Only where two are looked at (explore.ts). */
+  person2?: string | null;
   by?: string | null;
   n?: number | null;
 }
@@ -285,7 +302,7 @@ export interface Built {
 
 const MAX_CHOICES = 40;
 
-interface Reader {
+export interface Reader {
   misses: string[];
   notes: string[];
   choices: Choice[];
@@ -295,8 +312,8 @@ interface Reader {
   read: (c: Cond) => { sel: Sel } | { test: (p: Person) => boolean; text: string } | null;
 }
 
-/** Looks up what an answer names, in the project. */
-export function reader(names: Record<string, Named>, picks: Record<string, string>, d: Data): Reader {
+/** Looks up what an answer names, in the project. `may`: whom a name can mean, left out for everybody. */
+export function reader(names: Record<string, Named>, picks: Record<string, string>, d: Data, may: (id: string) => boolean = () => true): Reader {
   const out = { misses: [] as string[], notes: [] as string[], choices: [] as Choice[] };
   const lex = lexiconOf(d);
   const plain = (s: string) => s.replace(/\bN\d+\b/g, (id) => names[id]?.typed ?? id);
@@ -316,7 +333,7 @@ export function reader(names: Record<string, Named>, picks: Record<string, strin
     if (/^(me|ich|i)$/i.test(s.trim())) return startPerson()?.id ?? null;
     const x = named(s);
     const found = x?.people ? x.people.map((id) => d.PI[id]).filter(Boolean) : x?.given || x?.surname ? d.P.filter((p) => (x.given && low(p.given).split(/[^\p{L}\p{M}'-]+/u).includes(low(x.given))) || (x.surname && p.sur === x.surname)) : [];
-    const id = choose(`person:${s}`, x?.typed ?? s, found.map((p): [string, string] => [p.id, [nm(p), life(p)].filter(Boolean).join(" ")]));
+    const id = choose(`person:${s}`, x?.typed ?? s, found.filter((p) => may(p.id)).map((p): [string, string] => [p.id, [nm(p), life(p)].filter(Boolean).join(" ")]));
     if (!id) miss(t("Nobody called “{name}” is in this project.", { name: x?.typed ?? s }));
     return id;
   };
@@ -489,10 +506,10 @@ export interface Walked {
 }
 
 /** Takes the steps, one after the other. A step that cannot be taken ends the way: what follows it
- *  would mean something else. */
-export function walk(steps: Step[], r: Reader, d: Data, all: Iterable<string> = d.P.map((p) => p.id)): Walked {
-  const out: Walked = { sets: [], trail: [], sel: null };
-  const everybody = new Set(all);
+ *  would mean something else. `all`: who may be met on the way; `before`: the people of earlier steps. */
+export function walk(steps: Step[], r: Reader, d: Data, opt: { all?: Iterable<string>; before?: (Set<string> | null)[] } = {}): Walked {
+  const out: Walked = { sets: [...(opt.before ?? [])], trail: [], sel: null };
+  const everybody = new Set(opt.all ?? d.P.map((p) => p.id));
   const at = (n: number | null | undefined) => (n == null ? null : (out.sets[n - 1] ?? null));
   const lost = (say = true) => {
     if (say) {
@@ -508,7 +525,8 @@ export function walk(steps: Step[], r: Reader, d: Data, all: Iterable<string> = 
     let set: Set<string>, text: string;
     if (s.op === "person") {
       const id = r.personOf(s.person);
-      if (!id || !everybody.has(id)) return lost(!!id);
+      // The user is a place to start from, also where those who may be alive are left out
+      if (!id || (!everybody.has(id) && id !== startPerson()?.id)) return lost(!!id);
       (set = new Set([id])), (text = nm(d.PI[id]));
     } else if (s.op === "filter") {
       const read = (s.conditions ?? []).map(r.read);
@@ -520,9 +538,12 @@ export function walk(steps: Step[], r: Reader, d: Data, all: Iterable<string> = 
       const words = good.map((x) => ("sel" in x ? selText(x.sel) : x.text)).join(s.any ? ` ${t("or")} ` : " · ");
       text = s.of == null ? words : t("of these: {what}", { what: words });
       if (steps.length === 1 && !s.any && good.every((x) => "sel" in x)) out.sel = together(good.map((x) => (x as { sel: Sel }).sel));
-    } else if (s.op === "relatives" && RELATIONS.includes(s.relation as Relation) && s.of != null) {
-      set = new Set([...relatives(d, of, s.relation as Relation)].filter((id) => everybody.has(id)));
-      text = t(RELATION[s.relation as Relation]);
+    } else if (s.op === "relatives" && RELATIONS.includes(s.relation as Relation) && (s.of != null || s.person)) {
+      // Also straight from a person, without a step for it
+      const id = s.of == null ? r.personOf(s.person) : null;
+      if (s.of == null && (!id || (!everybody.has(id) && id !== startPerson()?.id))) return lost(!!id);
+      set = new Set([...relatives(d, id ? new Set([id]) : of, s.relation as Relation)].filter((id) => everybody.has(id)));
+      text = id ? `${nm(d.PI[id])}: ${t(RELATION[s.relation as Relation])}` : t(RELATION[s.relation as Relation]);
     } else if (s.op === "union" || s.op === "minus") {
       const other = at(s.with);
       if (!other || s.of == null) return lost();

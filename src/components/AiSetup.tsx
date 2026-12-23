@@ -34,7 +34,7 @@ export function AiSetup() {
   if (!ready) return null;
   return (
     <>
-      <p className="dwhat">{t("An AI you choose turns your own words into filters: with the glasses beside the filter and in the search (Ctrl+K). More helpers are planned. FamilyDeck works completely without it, and does the counting itself.")}</p>
+      <p className="dwhat">{t("An AI you choose turns your own words into filters and answers questions about the family tree: with the glasses beside the filter and in the search (Ctrl+K). More helpers are planned. FamilyDeck works completely without it, and does the counting itself.")}</p>
       <section className="dcard ailist">
         <div className="airow">
           {info ? info.place === "device" ? <Monitor size={16} /> : <Cloud size={16} /> : <Glasses size={16} />}

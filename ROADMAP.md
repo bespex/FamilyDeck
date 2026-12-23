@@ -273,9 +273,22 @@ Voraussetzung: E4
 - [~] T132 Einstellungen „KI“: erkennen, wählen, prüfen, Ziel benennen
 - [~] T133 Freigaben: Projektdaten und Lebende getrennt, Hinweis bei jeder Anfrage, Prüfung am Ausgang
 - [~] T134 Brille und ihr Fenster, Zeile in Strg+K
-- [~] T135 Filter in eigenen Worten
+- [~] T135 Filter in eigenen Worten, auch als Suchweg (D61)
 
 Prüfung: Ohne Zugang ist nichts von KI zu sehen; ohne Freigabe geht keine Angabe aus dem Projekt hinaus, ohne die zweite keine vielleicht lebende Person; von 40 erfundenen Fragen am Demo-Projekt ergeben mindestens 34 die richtige Auswahl.
+
+## E20: KI: Fragen an den Stammbaum
+
+Status: in Arbeit
+
+Ziel: Fragen, die mehrere Blicke brauchen, werden mit Belegen und als Auswahl beantwortet (`docs/ki.md`, K3).
+
+Voraussetzung: E18, T122
+
+- [~] T140 Nachschlagen in Runden, Antwort mit Belegen und als Filter
+- [ ] T141 Weiterfragen im selben Bezug
+
+Prüfung: 30 erfundene Fragen mit bekannter Antwort; keine Zahl stammt vom Modell; was die Daten nicht hergeben, sagt die Antwort.
 
 ## E19: KI: Berichts-Werkstatt
 
@@ -291,16 +304,6 @@ Voraussetzung: E18, T122, T125
 - [ ] T139 Vorlagen Forschungsbericht und Rede
 
 Prüfung: Die Satzprüfung findet alle eingebauten falschen Namen, Jahre, Orte und Zahlen; ein Bericht über die Demo-Familie braucht höchstens zwei Korrekturen je Seite.
-
-## E20: KI: Fragen an den Stammbaum
-
-Status: offen
-
-Ziel: Fragen, die mehrere Blicke brauchen, werden mit Belegen und als Auswahl beantwortet (`docs/ki.md`, K3).
-
-Voraussetzung: E18, T122
-
-Prüfung: 30 erfundene Fragen mit bekannter Antwort; keine Zahl stammt vom Modell; was die Daten nicht hergeben, sagt die Antwort.
 
 ## E21: KI: Hilfe an Ort und Stelle
 

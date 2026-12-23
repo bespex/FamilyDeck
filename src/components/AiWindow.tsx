@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Cloud, Glasses, LoaderCircle, Monitor } from "lucide-react";
 import { aiErrorText } from "../ai/access";
 import { Held, prepare, send, type Prepared } from "../ai/send";
-import { TASKS, type Task } from "../ai/tasks";
+import { TASKS, type Task, type TaskId } from "../ai/tasks";
 import { aiStop, type AiError } from "../backend";
 import { t } from "../i18n";
 import { update, useApp } from "../store";
@@ -14,15 +14,28 @@ import { ReleaseDlg, RequestNote } from "./AiRelease";
 import { Dlg } from "./Dlg";
 
 type Way = { p: Prepared; keep: unknown };
+type Done = { answer: unknown; keep: unknown; turn: number };
+/** The last answer to a question about the tree, until the app closes or the data change: whoever
+ *  looks at a person out of it comes back to it. Nothing of it is written down. */
+let last: { of: string; words: string; done: Done } | null = null;
+const TABS: [TaskId, string][] = [["filter", "Filter"], ["ask", "Ask"]];
 
 export function AiWindow() {
-  const { ai, aiWords, aiRelease, rev } = useApp();
-  const task: Task = TASKS.filter;
-  const [words, setWords] = useState(aiWords);
+  const { ai, aiWords, aiTask, aiRelease, rev, project } = useApp();
+  const task: Task = TASKS[aiTask];
+  const living = !!ai && aiRelease?.destination === ai.destination && aiRelease.living;
+  const of = `${project?.dir ?? ""}|${rev}|${living}`;
+  const back = aiTask === "ask" && !aiWords && last?.of === of ? last : null;
+  const [words, setWords] = useState(back?.words ?? aiWords);
+  const [picks, setPicks] = useState<Record<string, string>>({});
+  /** The request a round has come to, after the first. */
+  const [on, setOn] = useState<Way | null>(null);
+  /** Who may be alive and was named for this question already (D61). */
+  const seen = useRef(new Set<string>());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [held, setHeld] = useState<Prepared["verdict"] | null>(null);
-  const [done, setDone] = useState<{ answer: unknown; keep: unknown; turn: number } | null>(null);
+  const [done, setDone] = useState<Done | null>(back?.done ?? null);
   const [release, setRelease] = useState(false);
   // An answer to words that were changed, or for a closed window, is of no use any more
   const turn = useRef(0);
@@ -34,22 +47,28 @@ export function AiWindow() {
     },
     [],
   );
-  const way = useMemo<Way | null>(() => {
+  const first = useMemo<Way | null>(() => {
     if (!words.trim()) return null;
-    const { draft, keep } = task.prepare(words);
+    const { draft, keep } = task.prepare(words, living, picks);
     return { p: prepare(draft), keep };
-  }, [words, task, ai, aiRelease, rev]);
+  }, [words, task, picks, living, ai, aiRelease, rev]);
+  const way = on ?? first;
   if (!ai) return null;
   const close = () => update({ dialog: null, aiWords: "" });
-  const verdict = held ?? way?.p.verdict;
+  const all = held ?? way?.p.verdict;
+  // Whoever was named for this question is not named again
+  const verdict = all?.ok ? { ...all, living: all.living.filter((id) => !seen.current.has(id)) } : all;
   const asks = !!verdict && (!verdict.ok || verdict.living.length > 0);
 
   const working = (on: boolean) => {
     busyNow.current = on;
     setBusy(on);
   };
-  const type = (w: string) => {
+  const type = (w: string, p: Record<string, string> = {}) => {
     turn.current++;
+    seen.current = new Set();
+    setOn(null);
+    setPicks(p);
     if (busyNow.current) void aiStop();
     working(false);
     setWords(w);
@@ -57,16 +76,33 @@ export function AiWindow() {
     setError(null);
     setHeld(null);
   };
-  const go = async (seen: string[] = []) => {
-    if (!way || busyNow.current) return;
+  /** Sends `from` and every round after it, until the answer is there or somebody has to be named. */
+  const go = async (named: string[] = [], from = way) => {
+    if (!from || busyNow.current) return;
     const mine = ++turn.current;
+    for (const id of named) seen.current.add(id);
     working(true);
     setError(null);
     setHeld(null);
     setDone(null);
+    let now: Way = from;
     try {
-      const answer = await send(way.p, seen);
-      if (mine === turn.current) setDone({ answer, keep: way.keep, turn: mine });
+      for (;;) {
+        const answer = await send(now.p, [...seen.current]);
+        if (mine !== turn.current) return;
+        const next = task.next?.(answer, now.keep);
+        if (!next?.draft) {
+          const d: Done = { answer, keep: next ? next.keep : now.keep, turn: mine };
+          setDone(d);
+          if (aiTask === "ask") last = { of, words, done: d };
+          break;
+        }
+        now = { p: prepare(next.draft), keep: next.keep };
+        setOn(now);
+        // The rest waits for a click where it needs a word first
+        const v = now.p.verdict;
+        if (!v.ok || v.living.some((id) => !seen.current.has(id))) break;
+      }
     } catch (e) {
       if (mine !== turn.current) return;
       if (e instanceof Held) setHeld(e.verdict);
@@ -74,20 +110,39 @@ export function AiWindow() {
     }
     if (mine === turn.current) working(false);
   };
+  /** The question from its beginning. */
+  const start = () => {
+    seen.current = new Set();
+    setOn(null);
+    void go([], first);
+  };
   const stop = () => {
     turn.current++;
     working(false);
+    setOn(null);
     void aiStop();
+  };
+  const turnTo = (id: TaskId) => {
+    if (id === aiTask) return;
+    type(words);
+    update({ aiTask: id });
   };
 
   return (
     <Dlg title={t(task.title)} className="aiwin" onClose={close}>
+      <span className="seg" role="group">
+        {TABS.map(([id, name]) => (
+          <button key={id} className={id === aiTask ? "on" : ""} aria-pressed={id === aiTask} onClick={() => turnTo(id)}>
+            {t(name)}
+          </button>
+        ))}
+      </span>
       <form
         className="aiask"
         onSubmit={(e) => {
           e.preventDefault();
           // With people who may be alive in it, only the button that names them sends
-          if (!asks) void go();
+          if (!asks || on) start();
         }}
       >
         <Glasses size={17} />
@@ -97,7 +152,7 @@ export function AiWindow() {
             {t("Cancel")}
           </button>
         ) : (
-          <button className="btn pri" disabled={!way || asks}>
+          <button className="btn pri" disabled={!way || (asks && !on)}>
             {t("Ask")}
           </button>
         )}
@@ -116,6 +171,7 @@ export function AiWindow() {
         <span>
           {ai.place === "device" ? t("What is sent stays on this computer.") : t("What is sent goes to {to}.", { to: ai.to })}
           {way?.p.draft.level === 0 && <> {t("Only your question and the names of the filters, no data of the project.")}</>}
+          {way?.p.draft.level === 2 && <> {living ? t("Your question and, step by step, the people it is about, with names, dates, places and occupations.") : t("Your question and, step by step, the dead it is about, with names, dates, places and occupations.")}</>}
           {way?.p.draft.input.some((x) => x.name === "placeholders") && <> {t("Names from your project are replaced by placeholders.")}</>}
         </span>
       </div>
@@ -128,6 +184,7 @@ export function AiWindow() {
       {verdict && asks && !busy && !done && (
         <>
           <RequestNote verdict={verdict} ai={ai} onSend={(seen) => void go(seen)} />
+          {/* Without the release the question starts anew once it is given */}
           {!verdict.ok && verdict.why !== "access" && (
             <button className="btn" onClick={() => setRelease(true)}>
               {t("Release …")}
@@ -135,9 +192,10 @@ export function AiWindow() {
           )}
         </>
       )}
+      {on && !done && task.Progress && <task.Progress keep={on.keep} />}
       {busy && (
         <div className="line" role="status">
-          <LoaderCircle size={15} className="spin" /> {t("Asking …")}
+          <LoaderCircle size={15} className="spin" /> {on ? t("Looking things up …") : t("Asking …")}
         </div>
       )}
       {error && (
@@ -145,13 +203,13 @@ export function AiWindow() {
           {t(error)}
         </div>
       )}
-      {done && <task.Answer key={done.turn} answer={done.answer} keep={done.keep} close={close} />}
+      {done && <task.Answer key={done.turn} answer={done.answer} keep={done.keep} close={close} again={(p) => type(words, p)} />}
       {release && (
         <ReleaseDlg
           ai={ai}
           onClose={() => {
             setRelease(false);
-            setHeld(null);
+            type(words, picks);
           }}
         />
       )}

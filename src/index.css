@@ -908,7 +908,14 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .aianswer select { flex: 1; min-width: 0 }
 .aichips { display: flex; flex-wrap: wrap; gap: 7px }
 .aichip { padding: 4px 10px; border: 1px solid var(--sx-accent); border-radius: 999px; background: var(--sx-accent-soft) }
-.aitrail { padding-left: 20px; line-height: 1.6 }
+.aitrail { margin: 0; padding-left: 20px; line-height: 1.6 }
+.aitold { display: flex; flex-direction: column; gap: 6px; line-height: 1.55 }
+.aitold p, .aitold ul { margin: 0 }
+.aitold ul { padding-left: 18px }
+.aiwin .lnk { display: inline; border: 0; background: none; padding: 0; font: inherit; color: var(--sx-accent-ink) }
+.aiwhy { margin-left: 7px; border: 0; background: none; padding: 0; font: inherit; font-size: 12px; color: var(--sx-ink-3); text-decoration: underline dotted; cursor: pointer }
+.aidoubt { font-size: 12.5px; color: var(--sx-warn-ink, var(--sx-warn)) }
+.aiwin .seg { align-self: flex-start }
 .aimiss { padding: 9px 11px; border: 1px solid var(--sx-warn); border-radius: 8px }
 .aimiss ul { margin: 4px 0 0; padding-left: 18px }
 .aisent + .aisent { margin-top: 8px }
