@@ -198,9 +198,9 @@ export function MediaTools() {
         <FolderSearch size={16} />
       </button>
       {outside > 0 && (
-        <button className="act" onClick={() => update({ dialog: "takein" })}>
+        <button className="act" onClick={() => update({ dialog: "takein" })} title={t("Take {n} into the project …", { n: outside })}>
           <FolderInput size={16} />
-          {t("Take {n} into the project …", { n: outside })}
+          {t("Take in {n} …", { n: outside })}
         </button>
       )}
     </>

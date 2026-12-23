@@ -22,7 +22,7 @@ import {
   Users,
   type LucideIcon, Combine, FunnelX } from "lucide-react";
 import { go, openFolder } from "../actions";
-import { SelBar } from "./Selection";
+import { AiButton, SelBar } from "./Selection";
 import { WindowChip } from "./TimeWindow";
 import { fmt, keyLabel, plural, t, yearSpan, yearText } from "../i18n";
 import { data, timeSpan } from "../data";
@@ -316,7 +316,7 @@ export function DeckHead({ tools }: { tools?: ReactNode }) {
       </h1>
       <div id="dtools">{tools}</div>
       <span className="sp" />
-      {s.view !== "graph" && <SelBar />}
+      {s.view === "graph" ? <AiButton /> : <SelBar />}
       <WindowChip />
       <span className="sp" />
       <span className="q">{t(VIEW_QUESTION[s.view])}</span>

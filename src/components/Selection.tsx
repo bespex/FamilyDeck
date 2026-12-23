@@ -153,9 +153,25 @@ export function Mark({ k, c, not, small }: { k: SelKey; c?: string; not?: boolea
 /** Rows shown before "+n more": most selections have one to three conditions. */
 const SHOWN = 3;
 
+/** The glasses in the head of every view, also where nothing is filtered (graph). */
+export function AiButton({ onOpen }: { onOpen?: () => void }) {
+  const { ai, aiOpen } = useApp();
+  if (!ai) return null;
+  const says = t("Filter or ask in your own words, with the AI");
+  return (
+    <button className={`ib ai ${aiOpen ? "on" : ""}`} onClick={() => (onOpen?.(), openAi())} title={says} aria-label={says}>
+      <Glasses size={16} />
+    </button>
+  );
+}
+
 /** The selection in the head of every view: how many people it leaves and by which conditions, the
  *  reset beside it, the conditions themselves behind a click. Without conditions only the way in. */
 export function SelBar() {
+  return useApp().people ? <Bar /> : null;
+}
+
+function Bar() {
   const s = useApp();
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -174,7 +190,6 @@ export function SelBar() {
     document.addEventListener("mousedown", down);
     return () => document.removeEventListener("mousedown", down);
   }, [open]);
-  if (!s.people) return null;
   const list = chips(s.sel);
   const n = selected().people.length;
   const of = data().P.length;
@@ -205,11 +220,7 @@ export function SelBar() {
           {t("Filter")}
         </button>
       )}
-      {s.ai && (
-        <button className={`ib ai ${s.aiOpen ? "on" : ""}`} onClick={() => (setOpen(false), openAi())} title={t("Filter or ask in your own words, with the AI")} aria-label={t("Filter or ask in your own words, with the AI")}>
-          <Glasses size={16} />
-        </button>
-      )}
+      <AiButton onOpen={() => setOpen(false)} />
       {open && (
         <section className="selp pop">
           {/* The word of the context menus, "Narrow down", heads the list and the adding too */}

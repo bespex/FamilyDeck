@@ -68,7 +68,7 @@ async function loadPeople(fresh = false): Promise<Partial<AppState>> {
     // The person looked at last is open again, so the work goes on where it stopped
     const last = values.lastPerson && d.PI[values.lastPerson] ? values.lastPerson : null;
     const placeRule = parsePlaceRule(values.placeRule);
-    return { people: true, groups, placeRule, aiRelease: parseRelease(values.aiRelease), reports: parseReports(values.reports), windowAsk, ...(windowAsk && !fresh ? { dialog: "window" as const } : {}), ...(last ? { inspect: { type: "person" as const, id: last } } : {}), start: values.start ?? null, overviewLayout: values.overviewLayout === "profile" ? "profile" : "compact" };
+    return { people: true, groups, placeRule, aiRelease: parseRelease(values.aiRelease), reports: parseReports(values.reports), windowAsk, ...(windowAsk && !fresh ? { dialog: "window" as const } : {}), ...(last ? { inspect: { type: "person" as const, id: last }, inspOpen: true } : {}), start: values.start ?? null, overviewLayout: values.overviewLayout === "profile" ? "profile" : "compact" };
   } catch (e) {
     setData(null);
     toast(tError(String(e)));

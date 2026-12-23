@@ -350,7 +350,8 @@ let state: AppState = {
   mediaHover: null,
   inspect: null,
   inspectHist: [],
-  inspOpen: true,
+  // Nothing chosen yet, so nothing to show: whoever chooses something opens it
+  inspOpen: false,
   regionLevel: "region",
   roomFine: "mid",
   levelChosen: false,
@@ -393,7 +394,8 @@ let state: AppState = {
   treeLines: true,
   mapTiles: "off",
   treeKin: 1,
-  canvasFilter: true,
+  // Closed at first: the canvas comes first, and a filter is set less often than a colour is read
+  canvasFilter: false,
   canvasColour: true,
   hideBlank: false,
   canvasBare: false,

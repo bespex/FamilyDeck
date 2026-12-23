@@ -54,12 +54,12 @@ export function MapCanvas() {
   const set = (patch: Partial<MapState>) => update((st) => ({ map: { ...st.map, ...patch } }));
 
   // ---- Who is shown: the selection, and while the pointer is on a value in the panel, those alone ----
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const people = useMemo(() => {
     const base = selected(s.sel).people, c = live && criterion(live.id);
     if (!c) return base;
     const index = kinOf(d).index;
     return base.filter((p) => holds(c, live!, d, index.get(p.id)!));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rev, s.sel, live, s.regionLevel, s.rev]);
 
   // ---- What the map shows of them ----
@@ -72,10 +72,8 @@ export function MapCanvas() {
   const md = useMemo(() => mapData(d, people, { kinds: m.kind === "all" ? null : new Set([m.kind]), window: win, cat: shown.crit ? shown.cat : null, cats: shown.cats.length }), [rev, people, m.kind, m.whole, y, m.span, shown]);
   // ---- A fact about the places instead of a property of the people: the whole circle in one colour ----
   const fact = PLACE_FACTS.find((f) => f.id === m.fact);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const toneWords = { yes: t("applies"), no: t("the others"), none: t("not given"), other: t("other values") };
   const factCtx = () => placeCtx(d, people, md, win, m.kind === "all" ? null : new Set([m.kind]), reviewItems().map((r) => r.place));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const toned = useMemo(() => {
     if (!fact) return null;
     const out = tonesOf(fact, factCtx(), toneWords);
@@ -83,15 +81,16 @@ export function MapCanvas() {
     // The scales of the people's colouring (src/canvas/scale.ts), so both read alike
     const pal = out.tones.map((x) => (x.at == null ? quiet : fact.kind === "cat" ? roles.series[x.at % roles.series.length] : fact.kind === "flag" ? (fact.bad ? roles.danger : roles.warn) : fact.diverging ? splitColour(roles, x.at) : runColour(roles, x.at)));
     return { ...out, pal };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fact, md, roles]);
   // The fact about the places whose values stand open in the filter panel
   const [factPick, setFactPick] = useState<string | null>(null);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const factVals = useMemo(() => {
     const f = PLACE_FACTS.find((x) => x.id === factPick);
     if (!f) return null;
     const out = tonesOf(f, factCtx(), toneWords);
     return { f, tones: out.tones.map((x, k) => ({ label: x.label, n: x.n, spots: md.spots.filter((_, i) => out.tone[i] === k).map((sp) => sp.id) })).filter((x) => x.spots.length) };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [factPick, md]);
   // ---- The moves, by place or gathered by area (src/map/bundle.ts) ----
   const by = bundleNow(d, m.bundle), can = bundlesOf(d);
@@ -151,7 +150,6 @@ export function MapCanvas() {
   }, [s.inspect]);
   // ---- The way of the chosen person: its stations in the order it lived them ----
   const chosen = s.inspect?.type === "person" ? d.PI[s.inspect.id] : undefined;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const way = useMemo(() => {
     if (!chosen) return null;
     const out: { x: number; y: number; label: string; id: string }[] = [];
@@ -164,6 +162,7 @@ export function MapCanvas() {
       else out.push({ x: wx(c[0]), y: wy(c[1]), id: e.pl!, label: e.y != null ? `${name} ${e.y}` : name });
     }
     return out.length ? out : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rev, chosen]);
   // The map flies to a way only for a person newly chosen: the data worked out anew (size of an area,
   // curated or original places) give the same person a new way, and the window must stay
@@ -180,6 +179,7 @@ export function MapCanvas() {
       if (!seen) r.flyTo(v.fit(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), covered()[0], 110, covered()[2]));
     }
     r.requestRender();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [way]);
   // A project opens on where its people lived
   const fit = (fly: boolean) => {
@@ -577,7 +577,7 @@ export function MapCanvas() {
           {m.playing ? <Pause size={15} /> : <Play size={15} />}
         </button>
         <b>{win ? `${win[0]}–${win[1]}` : `${span[0]}–${span[1]}`}</b>
-        <input type="range" min={span[0]} max={Math.max(span[0], span[1] - m.span + 1)} value={y} disabled={m.whole} onChange={(e) => set({ y: Number(e.target.value), playing: false })} />
+        <input type="range" min={span[0]} max={Math.max(span[0], span[1] - m.span + 1)} value={y} disabled={m.whole} aria-label={t("Year")} onChange={(e) => set({ y: Number(e.target.value), playing: false })} />
         <select className="field" value={m.span} onChange={(e) => set({ span: Number(e.target.value) })} disabled={m.whole} title={t("Window")}>
           {[5, 10, 25, 50].map((n) => (
             <option key={n} value={n}>

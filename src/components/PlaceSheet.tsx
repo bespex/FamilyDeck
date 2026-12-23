@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { ExternalLink, LoaderCircle, MapPin, Search, TriangleAlert, Users } from "lucide-react";
 import { decidePlace, locatePlace, saveUserFix } from "../actions";
 import { openPlaceLink, placeInfo, type PlaceInfo, type PlaceLink, type PlaceSource, type PlaceUnit } from "../backend";
-import { data } from "../data";
+import { data, type Data } from "../data";
 import { fmt, lang, t } from "../i18n";
 import { lonLat } from "../map/project";
 import { formatPlace } from "../placeRule";
@@ -131,9 +131,16 @@ function SourceRows({ title, src, link }: { title: string; src: PlaceSource; lin
   );
 }
 
+/** A place can go while its sheet is open: joined with another one, or left out by a new import. */
 export function PlaceSheet({ id }: { id: string }) {
+  useApp();
+  const pl = data().PLACES[id];
+  return pl ? <Sheet key={id} id={id} pl={pl} /> : null;
+}
+
+function Sheet({ id, pl }: { id: string; pl: Data["PLACES"][string] }) {
   const { demo, placeRule } = useApp();
-  const d = data(), pl = d.PLACES[id];
+  const d = data();
   const [info, setInfo] = useState<PlaceInfo | null | "wait">("wait");
   useEffect(() => {
     let gone = false;
@@ -141,7 +148,6 @@ export function PlaceSheet({ id }: { id: string }) {
     placeInfo(id).then((x) => gone || setInfo(x), () => gone || setInfo(null));
     return () => void (gone = true);
   }, [id]);
-  if (!pl) return null;
   const known = info !== "wait" ? info : null;
   const at = lonLat(d.PLACES, id);
   // Who was here, over the whole project: the sheet is about the place, not about a selection
@@ -174,6 +180,7 @@ export function PlaceSheet({ id }: { id: string }) {
     setOptChoice(pl.options?.[0] ? String(pl.options[0].gn) : "");
     setCoordInput(at ? `${at[1].toFixed(4)}, ${at[0].toFixed(4)}` : "");
     setNameInput(pl.name);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, pl.name]);
 
   // Open review findings referencing this place (back-references into Review)

@@ -69,6 +69,8 @@ eine Person anklickt.
 
 - Die rechte Leiste und die Färbe-Tafel stehen oben rechts **links neben der Detailspalte**: Ist sie
   offen, rücken beide um ihre Breite nach links, mit einer kurzen Bewegung. Beide bleiben offen.
+- Beim Start ist die Filter-Tafel zu (Taste `K` oder der Knopf links öffnen sie), damit die Leinwand Platz hat.
+  Die Färbe-Tafel ist offen, denn sie trägt die Legende.
 - Reicht der Platz nicht für Filter-Tafel, Leinwand und beide rechten Spalten (Fenster unter etwa
   1400 px), klappt die Färbe-Tafel auf ihre Legende zusammen (Kopf und Werte, ohne Kriterienliste);
   ein Klick auf den Kopf klappt sie wieder auf.

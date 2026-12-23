@@ -59,6 +59,7 @@ export function Review() {
   const w = timeWindow();
   const filterIds = reviewScopeSel && narrows(sel) ? selected().ids : null;
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const groups = useMemo(() => buildRules(d, demo, filterIds, w), [d, rev, demo, filterIds, w?.from]);
 
   const setArea = (v: ReviewAreaId) => update({ reviewArea: v });
@@ -92,6 +93,7 @@ export function Review() {
     };
   }, [demo, appRev]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const reviewStates = demo ? demoStates : (d.reviewStates ?? []);
   const fixes = demo ? demoFixes : (d.fixes ?? []);
 
@@ -137,6 +139,7 @@ export function Review() {
     return activeRule.hits
       .filter((h) => statusFilter === "all" || statusOf(h) === statusFilter)
       .filter((h) => !q || `${h.title} ${h.sub}`.toLowerCase().includes(q));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRule, query, statusFilter, stateByKey]);
 
   const paged = useMemo(() => paginate(filteredHits, page, REVIEW_PAGE_SIZE), [filteredHits, page]);
@@ -147,10 +150,12 @@ export function Review() {
     if (activeHit?.kind === "doubt") setChoice(activeHit.candidates[0]?.id ?? activeHit.placeId);
     else if (activeHit?.kind === "unsure") setChoice(activeHit.place.options?.[0] ? String(activeHit.place.options[0].gn) : null);
     else setChoice(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeHit?.id]);
   // The explanation follows the finding: beside another one it would be taken for that one's
   useEffect(() => {
     if (get().aiFinding != null && activeHit) update({ aiFinding: activeHit.kind === "review" && explains(activeHit.item) ? activeHit.item.findingKey : "" });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeHit?.id]);
 
   // Keyboard navigation inside the hit list (ArrowUp / ArrowDown / Escape)
@@ -201,6 +206,7 @@ export function Review() {
       gapCount,
       importCount,
     });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `rev` counts every change of the data
   }, [groups, rev, reviewStates, fixes, placeMode, filterIds]);
 
   const selectArea = (id: ReviewAreaId) => {
@@ -330,7 +336,7 @@ export function Review() {
                     {ap.hardOpen > 0 ? (
                       <>
                         <span className="hard">{t("{n} surely wrong", { n: fmt(ap.hardOpen) })}</span>
-                        {ap.cleared > 0 ? ` · ${fmt(ap.cleared)}/${fmt(ap.total)}` : ap.open + ap.deferred > ap.hardOpen ? ` · ${fmt(ap.open + ap.deferred - ap.hardOpen)}` : ""}
+                        {ap.cleared > 0 ? ` · ${fmt(ap.cleared)}/${fmt(ap.total)}` : ap.open + ap.deferred > ap.hardOpen ? ` · ${t("{n} more", { n: fmt(ap.open + ap.deferred - ap.hardOpen) })}` : ""}
                       </>
                     ) : ap.total > 0 ? (
                       ap.cleared > 0 ? (
