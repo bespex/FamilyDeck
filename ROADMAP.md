@@ -270,7 +270,7 @@ Ziel: Man richtet eine KI ein, sieht vor jeder Anfrage, wohin etwas geht, gibt D
 Voraussetzung: E4
 
 - [~] T131 Zugang: `crates/familydeck-ai` erkennt Server und Modelle, fragt mit fester Antwortform, bricht ab
-- [ ] T132 Einstellungen „KI“: erkennen, wählen, prüfen, Ziel benennen
+- [~] T132 Einstellungen „KI“: erkennen, wählen, prüfen, Ziel benennen
 - [ ] T133 Freigaben: Projektdaten und Lebende getrennt, Hinweis bei jeder Anfrage, Prüfung am Ausgang
 - [ ] T134 Brille und ihr Fenster, Zeile in Strg+K
 - [ ] T135 Filter in eigenen Worten

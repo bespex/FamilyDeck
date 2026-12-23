@@ -2,7 +2,7 @@
 // palette and the toast. Floating panels use the kit's overlay roles (`--sx-overlay`).
 
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { CalendarClock, Check, ChevronRight, LoaderCircle, Database, History, Info, Keyboard, Layers, MapPin, FolderOpen, FolderPlus, Globe, Monitor, Palette as Swatch, Settings as Gear, X } from "lucide-react";
+import { CalendarClock, Check, ChevronRight, LoaderCircle, Database, History, Info, Keyboard, Layers, MapPin, FolderOpen, FolderPlus, Globe, Monitor, Palette as Swatch, Settings as Gear, Glasses, X } from "lucide-react";
 import "@bespex/themes/appearance";
 import type { Appearance } from "@bespex/themes";
 import { defaultProjectsRoot, pickFolder, recentProjects, setSetting, type Recent } from "../backend";
@@ -13,6 +13,7 @@ import { choice, fmt, keyLabel, lang, setLang, t, tError, type LangChoice } from
 import { AXES_USED, setAppearance, useAppearance } from "../theme";
 import { update, useApp, VIEWS } from "../store";
 import { VIEW_NAME } from "./Frame";
+import { AiSetup } from "./AiSetup";
 import { GovSetup } from "./GovSetup";
 import { PlaceSheet } from "./PlaceSheet";
 import { WindowDlg } from "./TimeWindow";
@@ -65,13 +66,14 @@ function AppearancePicker() {
 }
 
 /** The settings, in sections: what the window does, how it looks, where projects go, the data FamilyDeck
- *  adds to a file, and the online services (planned). */
+ *  adds to a file, the online services (planned), and the access to an AI. */
 const SECTIONS = [
   ["interface", "Interface", Monitor],
   ["appearance", "Appearance", Swatch],
   ["projects", "Projects", FolderOpen],
   ["data", "Supplementary data", Database],
   ["online", "Online services", Globe],
+  ["ai", "AI", Glasses],
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
 
@@ -167,6 +169,7 @@ function SettingsDlg() {
               </section>
             </>
           )}
+          {at === "ai" && <AiSetup />}
           {at === "online" && (
             <>
               {/* The same switch as in the quick settings of the map: on request, the map section only */}

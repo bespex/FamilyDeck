@@ -486,6 +486,54 @@ export function govRemove(): Promise<void> {
   return Promise.resolve();
 }
 
+// ---- The access to an AI (T132, D59; src-tauri/src/ai.rs) ----
+
+export type AiProvider =
+  | { kind: "openai"; url: string; model: string; insecure?: boolean }
+  | { kind: "agy"; model: string }
+  | { kind: "claude"; model: string; folder?: string };
+export interface AiAccess {
+  name: string;
+  provider: AiProvider;
+  /** The user said that the model runs on this computer. */
+  runsHere: boolean;
+}
+/** The access in use: where a text goes, whether it stays here, and what a release is given for. */
+export interface AiInfo { access: AiAccess; to: string; place: "device" | "cloud"; destination: string }
+export interface AiFound { name: string; detail: string; provider: AiProvider }
+/** What the core throws at these commands, instead of a sentence. */
+export interface AiError { code: string; message: string }
+
+// The preview in the browser has an invented server, so the settings can be looked at
+let mockAi: AiInfo | null = null;
+const mockLater = <T,>(v: T, ms = 400) => new Promise<T>((ok) => setTimeout(() => ok(v), ms));
+
+export function aiInfo(): Promise<AiInfo | null> {
+  return inTauri ? invoke("ai_info") : Promise.resolve(mockAi);
+}
+export function aiFind(): Promise<AiFound[]> {
+  return inTauri ? invoke("ai_find") : mockLater([{ name: "Claude", detail: "name@example.org · pro", provider: { kind: "claude", model: "haiku" } }, { name: "Antigravity", detail: "Google", provider: { kind: "agy", model: "" } }, { name: "Ollama", detail: "localhost:11434", provider: { kind: "openai", url: "http://localhost:11434/v1", model: "example-small" } }]);
+}
+export function aiModels(provider: AiProvider, key: string): Promise<{ url: string | null; models: string[] }> {
+  return inTauri ? invoke("ai_models", { provider, key: key || null }) : mockLater({ url: null, models: ["example-large", "example-small", "example:120b-cloud"] });
+}
+/** Tests the access with one small question that holds nothing of the user; kept only if it answers. */
+export async function aiConnect(access: AiAccess, key: string): Promise<AiInfo> {
+  if (inTauri) return invoke("ai_connect", { access, key: key || null });
+  const url = access.provider.kind === "openai" ? new URL(access.provider.url) : null;
+  const place = access.runsHere && url?.hostname === "localhost" && !access.provider.model.endsWith("cloud") ? "device" : "cloud";
+  mockAi = { access, to: url?.hostname ?? access.name, place, destination: `${place}|${url?.href}|${access.provider.model}` };
+  return mockLater(mockAi, 1200);
+}
+export function aiCancel(): Promise<void> {
+  return inTauri ? invoke("ai_cancel") : Promise.resolve();
+}
+export function aiRemove(): Promise<void> {
+  if (inTauri) return invoke("ai_remove");
+  mockAi = null;
+  return Promise.resolve();
+}
+
 /** What the core knows about one place beyond the dataset (`places::info::PlaceInfo`). */
 export interface PlaceUnit {
   item: string | null;

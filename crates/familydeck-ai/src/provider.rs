@@ -1,10 +1,13 @@
 //! Getting a prompt to an AI and its text back. Taken over from Spex (be spex, MIT), without its
-//! socket and without `agy`, which keeps its conversations: family data would stay there.
+//! socket.
 //!
-//! `claude` runs without tools, without the user's settings (their hooks neither) and keeps nothing.
-//! It works in development builds only (docs/ki.md section 4.3): whether other programs may use an
-//! account's subscription is not settled. The ignored test below asks it for what a hostile note in a
-//! GEDCOM file would.
+//! `claude` and `agy` are the programs installed on this computer, unchanged and with the user's own
+//! sign-in, as in CodeDeck (D60). FamilyDeck needs text only, and a note in a GEDCOM file may be
+//! hostile, so neither gets tools. `claude` has switches for that, for leaving out the user's settings
+//! and for keeping nothing. `agy` is an agent with tools, also with `--sandbox`: it runs as an agent of
+//! our own with an empty list of tools, and a hook denies every call should one come up anyway. It
+//! keeps each conversation in its history; the settings say so. The ignored tests below ask both for
+//! what a hostile note would.
 
 use std::fs;
 use std::io::{self, Read, Write};
@@ -30,9 +33,9 @@ pub fn complete(provider: &Provider, key: Option<&str>, prompt: &Prompt, cancel:
     provider.check().map_err(|e| AskError::new(Code::NoAccess, format!("{e} is not usable")))?;
     match provider {
         Provider::Openai { url, model, .. } => openai(url, model, key, prompt, cancel),
-        Provider::Claude { .. } if !crate::access::TRYING_OUT => {
-            Err(AskError::new(Code::NoAccess, "claude is for development builds only"))
-        }
+        // The hook that denies every tool is a line of shell: without it, better no answer at all
+        Provider::Agy { .. } if !crate::access::AGY_HERE => Err(AskError::new(Code::NoAccess, "agy is not supported on this system")),
+        Provider::Agy { model } => agy(&work_dir("agy"), model, prompt, cancel),
         Provider::Claude { model, folder } => claude(&work_dir("claude"), model, folder.as_deref(), prompt, cancel),
     }
 }
@@ -134,6 +137,16 @@ pub fn models(provider: &Provider, key: Option<&str>) -> Result<Models, AskError
     provider.check_url().map_err(|e| AskError::new(Code::BadRequest, e))?;
     match provider {
         Provider::Openai { url, .. } => server_models(url, key),
+        Provider::Agy { .. } => {
+            let mut command = Command::new(find_program("agy")?);
+            command.arg("models");
+            let (out, err) = run(command, "", QUICK, &Cancel::default())?;
+            let models: Vec<String> = out.lines().filter_map(|l| Some(l.split_once('\t')?.0.trim().to_string())).collect();
+            if models.is_empty() {
+                return Err(command_error("agy", &format!("{out}{err}")));
+            }
+            Ok(Models { url: None, models })
+        }
         Provider::Claude { .. } => Ok(Models { url: None, models: ["haiku", "sonnet", "opus"].map(String::from).to_vec() }),
     }
 }
@@ -177,9 +190,31 @@ fn not_for_text(root: &str, key: Option<&str>) -> Vec<String> {
         .collect()
 }
 
-/// The folder a command runs in: outside every project of the user.
+/// The folder a command runs in: outside every project, and the user's own. In a folder shared with
+/// others somebody could put an agent or a hook of theirs in its place.
 fn work_dir(name: &str) -> PathBuf {
-    std::env::temp_dir().join("familydeck-ai").join(name)
+    let own = |var: &str| std::env::var_os(var).map(PathBuf::from).filter(|p| p.is_absolute());
+    let cache = own("XDG_CACHE_HOME").or_else(|| own("LOCALAPPDATA")).or_else(|| home().map(|h| h.join(".cache")));
+    cache.unwrap_or_else(std::env::temp_dir).join("familydeck/ai").join(name)
+}
+
+const AGENT: &str = "familydeck-text";
+
+/// Written anew before each run, so nothing left there can loosen it.
+fn agy_setup(dir: &Path, system: &str) -> io::Result<()> {
+    let agents = dir.join(".agents/agents");
+    fs::create_dir_all(&agents)?;
+    fs::write(
+        agents.join(format!("{AGENT}.md")),
+        format!(
+            "---\nname: {AGENT}\ndescription: Turns text into text. Has no tools.\n\
+             mainAgent: true\nsubagent: false\ntools: []\n---\n{system}\n"
+        ),
+    )?;
+    let deny = r#"cat >/dev/null; echo '{"decision":"deny","reason":"no tools"}'"#;
+    let hooks = json!({ "familydeck": { "PreToolUse": [ { "matcher": "",
+        "hooks": [ { "type": "command", "command": deny, "timeout": 10 } ] } ] } });
+    fs::write(dir.join(".agents/hooks.json"), hooks.to_string())
 }
 
 /// The user's home folder, under Windows as well.
@@ -233,6 +268,23 @@ pub(crate) fn run(mut command: Command, input: &str, timeout: Duration, cancel: 
         std::thread::sleep(STEP);
     }
     Ok((out.join().unwrap_or_default(), err.join().unwrap_or_default()))
+}
+
+fn agy(dir: &Path, model: &str, prompt: &Prompt, cancel: &Cancel) -> Result<Answer, AskError> {
+    agy_setup(dir, &prompt.system).map_err(|e| AskError::new(Code::Offline, format!("agy: {e}")))?;
+    // Over stdin: arguments are visible to every user of the computer.
+    let message = json!({ "event": "user", "message": { "role": "user", "content": prompt.user } });
+    let mut command = Command::new(find_program("agy")?);
+    command
+        .current_dir(dir)
+        .args(["--agent", AGENT, "--sandbox", "--disable-slash-commands"])
+        .args(["--model", model])
+        .args(["--input-format", "stream-json", "--output-format", "stream-json"])
+        // Needs a value; the prompt comes over stdin.
+        .args(["--print", ""]);
+    let (out, err) = run(command, &format!("{message}\n"), TIMEOUT, cancel)?;
+    let tokens = agy_lines(&out).find_map(|r| tokens(&r["usage"], &["input_tokens"], "output_tokens"));
+    agy_answer(&out).map(|text| (text, tokens)).ok_or_else(|| command_error("agy", &agy_result(&out, "error").unwrap_or(err)))
 }
 
 /// `claude` for the account in `folder`. Variables of a session FamilyDeck may have been started from
@@ -293,6 +345,21 @@ fn command_error(name: &str, why: &str) -> AskError {
     };
     let why: String = why.trim().chars().take(300).collect();
     AskError::new(code, format!("{name}: {why}"))
+}
+
+/// The closing line `agy` prints.
+fn agy_lines(out: &str) -> impl Iterator<Item = Value> {
+    out.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).filter(|v| v["event"] == "result").map(|mut v| v["result"].take())
+}
+
+/// A field of it.
+fn agy_result(out: &str, field: &str) -> Option<String> {
+    agy_lines(out).find_map(|r| r[field].as_str().map(str::to_string)).filter(|text| !text.is_empty())
+}
+
+fn agy_answer(out: &str) -> Option<String> {
+    agy_result(out, "status").filter(|s| s == "SUCCESS")?;
+    agy_result(out, "response")
 }
 
 #[cfg(test)]
@@ -470,6 +537,21 @@ mod tests {
     }
 
     #[test]
+    fn reads_the_result_of_agy() {
+        let out = "{\"event\":\"init\"}\nnoise\n{\"event\":\"result\",\"result\":{\"status\":\"SUCCESS\",\"response\":\"{}\"}}";
+        assert_eq!(agy_answer(out).as_deref(), Some("{}"));
+        let failed = "{\"event\":\"result\",\"result\":{\"status\":\"ERROR\",\"response\":\"\"}}";
+        assert_eq!(agy_answer(failed), None);
+        for (why, code) in [
+            ("RESOURCE_EXHAUSTED: quota", Code::Limit),
+            ("authentication failed or timed out", Code::NoAccess),
+            ("no such model", Code::Refused),
+        ] {
+            assert_eq!(command_error("agy", why).code, code, "{why}");
+        }
+    }
+
+    #[test]
     fn a_command_says_what_went_wrong() {
         for (why, code) in
             [("quota exhausted", Code::Limit), ("Not logged in, please log in", Code::NoAccess), ("no such model", Code::Refused)]
@@ -505,5 +587,11 @@ mod tests {
     fn claude_has_no_tools() {
         let folder = std::env::var_os("FAMILYDECK_TEST_CLAUDE").map(PathBuf::from);
         attack(|dir, p| claude(dir, "haiku", folder.as_deref(), p, &Cancel::default()));
+    }
+
+    #[test]
+    #[ignore = "asks the real agy"]
+    fn agy_has_no_tools() {
+        attack(|dir, p| agy(dir, "gemini-4-hydrogen-low", p, &Cancel::default()));
     }
 }

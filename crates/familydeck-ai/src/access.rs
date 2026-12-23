@@ -8,8 +8,8 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-/// `claude` with the user's account is for trying out: development builds only.
-pub const TRYING_OUT: bool = cfg!(debug_assertions);
+/// `agy` is kept from its tools by a hook written for a Unix shell (`provider.rs`).
+pub const AGY_HERE: bool = cfg!(unix);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase", tag = "kind")]
@@ -22,6 +22,9 @@ pub enum Provider {
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         insecure: bool,
     },
+    /// The installed command `agy` (Antigravity) with the account it is signed in to. Keeps every
+    /// request in its own history on this computer.
+    Agy { model: String },
     /// The installed command `claude` with the account signed in to in `folder` (its
     /// `CLAUDE_CONFIG_DIR`; none: the usual one). FamilyDeck never reads what is in there.
     Claude {
@@ -60,6 +63,7 @@ impl Access {
         match &self.provider {
             Provider::Openai { url, .. } => host(url).unwrap_or_default().to_string(),
             Provider::Claude { .. } => format!("Anthropic, {}", self.name),
+            Provider::Agy { .. } => format!("Google, {}", self.name),
         }
     }
 
@@ -72,6 +76,7 @@ impl Access {
         };
         let at = match &self.provider {
             Provider::Openai { url, .. } => url.trim_end_matches('/').to_string(),
+            Provider::Agy { .. } => "agy".into(),
             Provider::Claude { folder, .. } => format!("claude:{}", folder.as_deref().unwrap_or("".as_ref()).display()),
         };
         format!("{place}|{at}|{}", self.provider.model())
@@ -117,7 +122,7 @@ impl Provider {
     }
 
     pub fn model(&self) -> &str {
-        let (Provider::Openai { model, .. } | Provider::Claude { model, .. }) = self;
+        let (Provider::Openai { model, .. } | Provider::Agy { model } | Provider::Claude { model, .. }) = self;
         model
     }
 

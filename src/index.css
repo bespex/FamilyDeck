@@ -861,6 +861,23 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .setc > .chk { display: flex; align-items: center; gap: 8px; padding: 2px 0 }
 .setc > .line { gap: 10px; align-self: stretch }
 .setc > .dcard, .setc > section { align-self: stretch; margin: 0 0 2px }
+/* The access to an AI (AiSetup.tsx) */
+.aigoes { display: flex; gap: 8px; align-items: flex-start; line-height: 1.45 }
+.aigoes svg { flex: none; margin-top: 2px; color: var(--sx-ink-2) }
+.aiacts { gap: 8px; margin-top: 10px }
+.aiform fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px }
+.aihead { display: flex; align-items: center; gap: 6px }
+.aipick { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--kd-line); border-radius: 8px; cursor: pointer }
+.aipick:hover { background: var(--sx-hover) }
+.aipick.on { border-color: var(--sx-accent); background: var(--sx-accent-soft) }
+.aigrid { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 8px 10px; align-items: baseline }
+.aigrid .field { width: 100%; min-width: 0; font-size: 12.5px }
+.aigrid .line { flex-wrap: wrap; gap: 8px }
+.aigrid .line .field { width: auto; flex: 1 1 200px }
+.aigrid .small { display: block; margin-top: 4px; font-size: 12px }
+.aiwide { grid-column: 2 }
+.aiform .btn:disabled, .aiform .btn.pri:disabled { opacity: .4; cursor: default }
+.aihere { display: flex; flex-direction: column; gap: 3px; padding-top: 4px }
 /* The FamilyDeck menu: "Recent projects" opens its list beside it */
 .menu > button:disabled { opacity: .45; cursor: default; background: none }
 .menu .sub { position: relative }

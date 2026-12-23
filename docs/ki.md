@@ -1,7 +1,7 @@
 # KI in FamilyDeck: das große Ganze
 
 Stand 2026-12-23, **vom Nutzer freigegeben (D59)**. Vorgabe für E18 bis E23; gebaut sind `src/share/` und
-`crates/familydeck-ai`, in der App ist noch nichts zu sehen. Rahmen für alles mit KI; ersetzt `ki-entwurf.md` (I7).
+`crates/familydeck-ai`; in der App ist bisher nur der Bereich „KI“ in den Einstellungen zu sehen. Rahmen für alles mit KI; ersetzt `ki-entwurf.md` (I7).
 Die Berichte stehen im Einzelnen in `ki-werkstatt.md`, das Familienbuch ohne KI in `familienbuch.md`. Vorbild für Zugang und
 Bedienung ist Spex (`../Spexlets/Spex/docs/TECHNIK.md`, `../kit/docs/ki/KONZEPT.md`), Stand dort vom selben Tag.
 
@@ -88,14 +88,19 @@ Dafür läuft FamilyDeck überall gleich. Eine gemeinsame Bibliothek im Kit blei
 **Zum ersten Punkt:** Bei einem Server auf dem eigenen Rechner fragt FamilyDeck einmal, ob das Modell dort läuft oder
 weitergereicht wird. Ohne Antwort gilt es als Dienst.
 
-### 4.3 Programme mit Abo
+### 4.3 Claude und Antigravity
 
-`claude` und `agy` sind in Spex „nur zum Ausprobieren“ (dort T45: die Bedingungen sind ungeklärt; Anthropic untersagt fremden
-Programmen, Anfragen über Abo-Konten ihrer Nutzer zu leiten). Für FamilyDeck heißt das:
+FamilyDeck startet die installierten Programme `claude` und `agy` mit der Anmeldung des Nutzers, wie CodeDeck (D60). Sie erscheinen von
+selbst, bei Claude je Konto ein Eintrag.
 
-- in veröffentlichten Fassungen vorerst **nur Server und lokale Modelle**: LiteLLM, Ollama, LM Studio, Anbieter mit Schlüssel,
-- `claude` wird nur in Entwicklungsfassungen erkannt und angeboten, bis die Bedingungen geklärt sind,
-- `agy` gar nicht: Es hebt seine Gespräche selbst auf, Familiendaten blieben dort liegen.
+- **Unverändert und ohne Einblick:** Das Programm wird nicht mitgeliefert, FamilyDeck liest keine Zugangsdaten und bietet keine Anmeldung an.
+- **Als „inoffiziell“ gekennzeichnet:** Ob Anthropic den Betrieb über `--print` dazu zählt, ist nicht ausdrücklich geregelt (Recherche in
+  CodeDeck `docs/GESPRAECH.md`). Für Antigravity sind die Bedingungen noch nicht nachgelesen.
+- **Ohne Werkzeuge:** Beide können sonst Dateien lesen und Befehle ausführen, und Text aus einer GEDCOM-Datei kann feindlich sein. Bei `agy`
+  verhindert das zusätzlich ein Hook für die Unix-Shell; unter Windows wird es deshalb nicht angeboten.
+- **Verlauf:** `claude` behält nichts. `agy` behält jede Anfrage in seinem Verlauf auf dem Rechner; die Einstellungen sagen das, und die
+  Freigabe (T133) muss es nennen.
+- Codex ist nicht vorgesehen (Nutzer, 2026-12-23).
 
 ## 5. Datenschutz
 

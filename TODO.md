@@ -208,17 +208,20 @@
 - [~] T131 Zugang: `crates/familydeck-ai`
   - Gebaut und unter Linux geprüft (2026-12-23): Erkennen, Server nach Art von OpenAI und LiteLLM, feste Antwortform, Abbruch, Attrappe.
   - [ ] Unter Windows bauen und testen (CI beim nächsten Lauf; auf dem Entwicklungsrechner fehlt das Ziel)
-  - [ ] Eine echte Anfrage an einen Server stellen (erst mit T132 oder T136)
+  - [x] Echte Anfragen an `claude` (zwei Konten) und `agy`, auch der Angriffstest ohne Werkzeuge (`cargo run -p familydeck-ai --example check`)
+  - [ ] Eine echte Anfrage an einen Server wie LiteLLM (mit T132)
+  - [ ] Bedingungen von Google zu `agy` nachlesen (D60)
   - Siehe: docs/ki.md Abschnitt 4
-- [ ] T132 Einstellungen „KI“
-  - Voraussetzung: T131.
-  - Fertig, wenn: man erkennt, wählt und prüft; Schlüssel im Schlüsselbund des Systems liegen; bei einem Server auf diesem
-    Rechner gefragt wird, ob er weiterreicht, und ohne Antwort „Dienst“ gilt; ohne geprüften Zugang nichts von KI zu sehen ist.
+- [~] T132 Einstellungen „KI“
+  - Gebaut (2026-12-23): erkennen, wählen, prüfen, Ziel benennen, ändern, entfernen; geprüft in der Browser-Vorschau mit
+    einem erfundenen Server.
+  - [ ] In der App mit einem echten Server einrichten: Prüfen, Schlüssel im Schlüsselbund, Neustart, Entfernen (macht der Nutzer)
   - Siehe: docs/ki.md Abschnitte 3 und 4
 - [ ] T133 Freigaben und Prüfung am Ausgang
   - Voraussetzung: T132.
   - Fertig, wenn: Projektdaten und Lebende je Projekt und Ziel getrennt freigegeben und zurückgenommen werden; ein Wechsel des Ziels neu
-    fragt; der Hinweis auf Lebende vor jeder Anfrage mit Namen erscheint; ohne Freigabe nichts hinausgeht, geprüft an
+    fragt; der Hinweis auf Lebende vor jeder Anfrage mit Namen erscheint;
+    die Freigabe für Antigravity dessen Verlauf nennt (D60); ohne Freigabe nichts hinausgeht, geprüft an
     einer Stelle, die jede Hilfe durchläuft (`leaks` über die ganze Anfrage); Unklare sich dort als verstorben vermerken lassen;
     „Zuletzt gesendet“ den Wortlaut zeigt; README und der Satz in den Einstellungen („Personal data never leave …“) D59 folgen.
   - Siehe: docs/ki.md Abschnitt 5

@@ -1,6 +1,7 @@
 //! The Tauri side of FamilyDeck: thin, it only translates between the window and `familydeck-core`
 //! (docs/architektur.md). The open project lives here; every command works on it.
 
+mod ai;
 mod files;
 mod settings;
 
@@ -105,6 +106,10 @@ fn settings(app: State<'_, App>) -> Map<String, Value> {
 
 #[tauri::command]
 fn set_setting(app: State<'_, App>, key: String, value: Value) -> Result<(), String> {
+    // An access to an AI is kept only after its test (`ai_connect`)
+    if key == ai::KEY {
+        return Err("Set up in the AI settings only".into());
+    }
     app.config.set(&key, value)
 }
 
@@ -659,6 +664,7 @@ pub fn run() {
             open: Mutex::new(None),
             generation: Default::default(),
         })
+        .manage(ai::Test::default())
         // Files of the open project, by the number of the medium (files.rs). Read off the main thread
         .register_asynchronous_uri_scheme_protocol(files::SCHEME, |ctx, request, responder| {
             let app = ctx.app_handle().clone();
@@ -706,6 +712,12 @@ pub fn run() {
             list_review_states,
             set_review_state,
             clear_review_state,
+            ai::ai_info,
+            ai::ai_find,
+            ai::ai_models,
+            ai::ai_connect,
+            ai::ai_cancel,
+            ai::ai_remove,
             gov_info,
             gov_install,
             gov_remove,

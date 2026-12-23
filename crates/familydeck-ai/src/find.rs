@@ -9,7 +9,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::Cancel;
-use crate::access::{Provider, TRYING_OUT};
+use crate::access::{AGY_HERE, Provider};
 use crate::provider;
 
 /// An access that would work with these settings.
@@ -26,7 +26,7 @@ const LOCAL: [(&str, u16); 2] = [("Ollama", 11434), ("LM Studio", 1234)];
 
 pub fn find() -> Vec<Found> {
     let mut threads = Vec::new();
-    if TRYING_OUT && provider::program("claude").is_some() {
+    if provider::program("claude").is_some() {
         for folder in claude_folders(&provider::home().unwrap_or_default()) {
             threads.push(std::thread::spawn(move || claude(folder)));
         }
@@ -34,7 +34,11 @@ pub fn find() -> Vec<Found> {
     for (name, port) in LOCAL {
         threads.push(std::thread::spawn(move || local(name, port)));
     }
-    threads.into_iter().filter_map(|t| t.join().ok().flatten()).collect()
+    let mut found: Vec<Found> = threads.into_iter().filter_map(|t| t.join().ok().flatten()).collect();
+    if AGY_HERE && provider::program("agy").is_some() {
+        found.push(Found { name: "Antigravity".into(), detail: "Google".into(), provider: Provider::Agy { model: String::new() } });
+    }
+    found
 }
 
 /// The usual folder (none) and further ones beside it, one per account (`~/.claude-work`).
