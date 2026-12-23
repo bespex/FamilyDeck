@@ -501,7 +501,7 @@ export interface AiAccess {
   runsHere: boolean;
 }
 /** The access in use: where a text goes, whether it stays here, and what a release is given for. */
-export interface AiInfo { access: AiAccess; to: string; place: "device" | "cloud"; destination: string }
+export interface AiInfo { access: AiAccess; to: string; place: "device" | "cloud"; destination: string; /** Transcripts of Antigravity that could not be deleted yet. */ left: number }
 export interface AiFound { name: string; detail: string; provider: AiProvider }
 /** What the core throws at these commands, instead of a sentence. */
 export interface AiError { code: string; message: string }
@@ -524,7 +524,7 @@ export async function aiConnect(access: AiAccess, key: string): Promise<AiInfo> 
   if (inTauri) return invoke("ai_connect", { access, key: key || null });
   const url = access.provider.kind === "openai" ? new URL(access.provider.url) : null;
   const place = access.runsHere && url?.hostname === "localhost" && !access.provider.model.endsWith("cloud") ? "device" : "cloud";
-  mockAi = { access, to: url?.hostname ?? access.name, place, destination: `${place}|${url?.href}|${access.provider.model}` };
+  mockAi = { left: 0, access, to: url?.hostname ?? access.name, place, destination: `${place}|${url?.href}|${access.provider.model}` };
   return mockLater(mockAi, 1200);
 }
 export function aiCancel(): Promise<void> {

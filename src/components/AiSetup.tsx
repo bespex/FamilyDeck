@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Cloud, Glasses, LoaderCircle, Monitor, RefreshCw, Server, SquareTerminal, Trash2 } from "lucide-react";
 import { aiCancel, aiConnect, aiFind, aiInfo, aiModels, aiRemove, type AiError, type AiFound, type AiInfo, type AiProvider } from "../backend";
 import { aiErrorText, hostOf, isLocal, isOpen, mayRunHere, tidyUrl, usable } from "../ai/access";
-import { t } from "../i18n";
+import { plural, t } from "../i18n";
 import { update, useApp } from "../store";
 import { ReleaseRow, Remains, SentRow } from "./AiRelease";
 import { Dlg } from "./Dlg";
@@ -64,6 +64,7 @@ export function AiSetup() {
       </section>
       {error && <div className="err" role="alert">{t(aiErrorText(error))}</div>}
       {info && <ProgramNote provider={info.access.provider} />}
+      {!!info?.left && <div className="warn-t" role="alert">{t("{n} of Antigravity in ~/.gemini/antigravity-cli/brain could not be deleted. FamilyDeck tries again at the next request and start.", { n: plural(info.left, "transcript") })}</div>}
       {!(project && people) && <div className="foot">{t("Setting it up sends nothing. Data of a project go out only after you release them there; people who may be alive need a release of their own.")}</div>}
       {change && (
         <Dlg over title={t("Set up an AI")} onClose={() => setChange(false)}>

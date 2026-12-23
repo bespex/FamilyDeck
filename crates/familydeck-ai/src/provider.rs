@@ -304,31 +304,72 @@ fn agy(dir: &Path, model: &str, prompt: &Prompt, cancel: &Cancel) -> Result<Answ
         .args(["--print", ""]);
     let (out, ended) = run_to(command, &format!("{message}\n"), TIMEOUT, cancel);
     if let Some(id) = agy_conversation(&out) {
-        agy_forget(id);
+        agy_forget(dir, id);
     }
     let err = ended?;
     let tokens = agy_lines(&out).find_map(|r| tokens(&r["usage"], &["input_tokens"], "output_tokens"));
     agy_answer(&out).map(|text| (text, tokens)).ok_or_else(|| command_error("agy", &agy_result(&out, "error").unwrap_or(err)))
 }
 
-/// The id of the conversation `agy` just began. Only a whole id counts: it goes to a command that
-/// deletes, and what else it takes there (`--older-than` …) means other conversations.
+/// The id of the conversation `agy` just began. Only a whole id counts, see [`whole_id`].
 fn agy_conversation(out: &str) -> Option<String> {
     let first = out.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).find(|v| v["event"] == "init")?;
-    let id = first["conversation_id"].as_str()?;
-    let whole = id.len() == 36
-        && id.bytes().enumerate().all(|(i, b)| if matches!(i, 8 | 13 | 18 | 23) { b == b'-' } else { b.is_ascii_hexdigit() });
-    whole.then(|| id.to_string())
+    first["conversation_id"].as_str().filter(|id| whole_id(id)).map(str::to_string)
 }
 
-/// Takes the conversation out of the history of `agy` again (D60), also after a cancelled request.
-/// `agy` itself leaves a transcript behind (`brain/<id>`, seen with 1.6.3); the settings say so.
-fn agy_forget(id: String) {
-    let Some(program) = program("agy") else { return };
-    // Waited for: with the app closed right after the answer it would stay
-    let mut command = Command::new(program);
-    command.args(["conversations", "clean", "--yes", &id]);
-    let _ = run(command, "", QUICK, &Cancel::default());
+/// What gets deleted is named by such an id: anything else `agy conversations clean` takes
+/// (`--older-than` …) or a path could contain means conversations of the user.
+fn whole_id(id: &str) -> bool {
+    id.len() == 36 && id.bytes().enumerate().all(|(i, b)| if matches!(i, 8 | 13 | 18 | 23) { b == b'-' } else { b.is_ascii_hexdigit() })
+}
+
+/// Where `agy` keeps the transcripts, a folder for each conversation (seen with 1.6.3).
+fn agy_brain() -> Option<PathBuf> {
+    home().map(|h| h.join(".gemini/antigravity-cli/brain"))
+}
+
+/// Takes the conversation out of the history of `agy` again (D60), also after a cancelled request,
+/// and the transcript `agy` leaves of it. What does not work is noted in `dir` and tried again.
+fn agy_forget(dir: &Path, id: String) {
+    if let Some(program) = program("agy") {
+        // Waited for: with the app closed right after the answer it would stay
+        let mut command = Command::new(program);
+        command.args(["conversations", "clean", "--yes", &id]);
+        let _ = run(command, "", QUICK, &Cancel::default());
+    }
+    sweep(dir, agy_brain().as_deref(), Some(id));
+}
+
+/// Deletes the transcript of `new` and those that could not be deleted before; how many are left.
+fn sweep(dir: &Path, brain: Option<&Path>, new: Option<String>) -> usize {
+    // Two requests at once must not lose each other's note
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|p| p.into_inner());
+    let note = dir.join("transcripts-left");
+    let before = fs::read_to_string(&note).unwrap_or_default();
+    let mut left: Vec<String> = before.lines().map(str::to_string).chain(new).filter(|id| whole_id(id)).collect();
+    left.sort();
+    left.dedup();
+    left.retain(|id| !brain.is_some_and(|b| gone(&b.join(id))));
+    let _ = if left.is_empty() { fs::remove_file(&note) } else { fs::write(&note, left.join("\n")) };
+    left.len()
+}
+
+/// Deletes one folder and says whether it is gone. A link is left alone: it leads somewhere else.
+fn gone(folder: &Path) -> bool {
+    match fs::symlink_metadata(folder) {
+        Ok(m) if m.is_dir() => {
+            let _ = fs::remove_dir_all(folder);
+            fs::symlink_metadata(folder).is_err_and(|e| e.kind() == io::ErrorKind::NotFound)
+        }
+        Ok(_) => false,
+        Err(e) => e.kind() == io::ErrorKind::NotFound,
+    }
+}
+
+/// Tries again to delete what `agy` left of earlier requests; how many transcripts are still there.
+pub fn agy_left() -> usize {
+    sweep(&work_dir("agy"), agy_brain().as_deref(), None)
 }
 
 /// `claude` for the account in `folder`. Variables of a session FamilyDeck may have been started from
@@ -589,6 +630,48 @@ mod tests {
             assert_eq!(agy_conversation(&init(bad)), None, "{bad:?}");
         }
         assert_eq!(agy_conversation("{\"event\":\"result\"}"), None);
+    }
+
+    #[test]
+    fn deletes_its_own_transcript_and_nothing_else() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (dir, brain) = (tmp.path().join("work"), tmp.path().join("brain"));
+        fs::create_dir_all(&dir).unwrap();
+        let [mine, other, stuck] =
+            ["97d29016-65dc-41bd-b0ba-33118fc43b34", "97d29016-65dc-41bd-b0ba-33118fc43b35", "97d29016-65dc-41bd-b0ba-33118fc43b36"];
+        for id in [mine, other] {
+            fs::create_dir_all(brain.join(id).join("logs")).unwrap();
+            fs::write(brain.join(id).join("logs/transcript.jsonl"), "x").unwrap();
+        }
+        assert_eq!(sweep(&dir, Some(&brain), Some(mine.into())), 0);
+        assert!(!brain.join(mine).exists() && brain.join(other).join("logs/transcript.jsonl").exists());
+        assert!(!dir.join("transcripts-left").exists());
+        // One that is no folder cannot go: remembered, and tried again until it can
+        fs::write(brain.join(stuck), "").unwrap();
+        assert_eq!(sweep(&dir, Some(&brain), Some(stuck.into())), 1);
+        assert_eq!(sweep(&dir, Some(&brain), None), 1);
+        fs::remove_file(brain.join(stuck)).unwrap();
+        fs::create_dir(brain.join(stuck)).unwrap();
+        assert_eq!(sweep(&dir, Some(&brain), None), 0);
+        assert!(!brain.join(stuck).exists());
+        // A note somebody tampered with leads nowhere
+        fs::write(dir.join("transcripts-left"), format!("../work\n..\n\n{other}/..\n")).unwrap();
+        assert_eq!(sweep(&dir, Some(&brain), None), 0);
+        assert!(brain.join(other).exists() && dir.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_is_not_followed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (brain, id) = (tmp.path().join("brain"), "97d29016-65dc-41bd-b0ba-33118fc43b34");
+        let elsewhere = tmp.path().join("elsewhere");
+        fs::create_dir_all(&brain).unwrap();
+        fs::create_dir_all(&elsewhere).unwrap();
+        fs::write(elsewhere.join("keep"), "x").unwrap();
+        std::os::unix::fs::symlink(&elsewhere, brain.join(id)).unwrap();
+        assert_eq!(sweep(tmp.path(), Some(&brain), Some(id.into())), 1);
+        assert!(elsewhere.join("keep").exists());
     }
 
     #[cfg(unix)]

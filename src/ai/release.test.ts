@@ -30,7 +30,7 @@ function family() {
   return { d, life: livesOf(d), h: h.id, otto: otto.id, ilse: ilse.id, sabine: sabine.id };
 }
 
-const ai: AiInfo = { access: { name: "x", provider: { kind: "claude", model: "haiku" }, runsHere: false }, to: "Claude", place: "cloud", destination: "cloud|claude:|haiku" };
+const ai: AiInfo = { left: 0, access: { name: "x", provider: { kind: "claude", model: "haiku" }, runsHere: false }, to: "Claude", place: "cloud", destination: "cloud|claude:|haiku" };
 const release = (living = false): Release => ({ destination: ai.destination, to: ai.to, living, at: 1 });
 const wish = (text: string, more: Partial<Draft> = {}): Draft => ({ purpose: "Test", level: 0, instruction: "Turn the question into filters.", input: [{ name: "question", text }], schema: { type: "object" }, ...more });
 

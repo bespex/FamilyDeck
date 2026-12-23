@@ -98,8 +98,11 @@ selbst, bei Claude je Konto ein Eintrag.
   CodeDeck `docs/GESPRAECH.md`). Für Antigravity sind die Bedingungen noch nicht nachgelesen.
 - **Ohne Werkzeuge:** Beide können sonst Dateien lesen und Befehle ausführen, und Text aus einer GEDCOM-Datei kann feindlich sein. Bei `agy`
   verhindert das zusätzlich ein Hook für die Unix-Shell; unter Windows wird es deshalb nicht angeboten.
-- **Verlauf:** `claude` behält nichts. Bei `agy` räumt FamilyDeck das Gespräch nach jeder Anfrage auf (`agy conversations clean`), eine
-  Mitschrift im Wortlaut bleibt aber unter `~/.gemini/antigravity-cli/brain/` liegen. Einstellungen und Freigabe sagen das.
+- **Verlauf:** `claude` behält nichts. Bei `agy` räumt FamilyDeck nach jeder Anfrage auf, auch nach einer abgebrochenen: das Gespräch
+  mit `agy conversations clean`, danach die Mitschrift `~/.gemini/antigravity-cli/brain/<Kennung>`. Gelöscht wird nur der Ordner mit der
+  Kennung, die `agy` für diese Anfrage gemeldet hat, nie nach Muster, und keine Verknüpfung. Was nicht gelingt, merkt sich FamilyDeck,
+  versucht es bei der nächsten Anfrage und beim Start wieder und sagt es in den Einstellungen. Wird FamilyDeck mitten in einer Anfrage
+  hart beendet, bleibt deren Mitschrift liegen.
 - Codex ist nicht vorgesehen (Nutzer, 2026-12-23).
 
 ## 5. Datenschutz

@@ -17,7 +17,7 @@ import { Dlg } from "./Dlg";
 
 /** What stays behind at a program beyond the answer: part of what one agrees to. */
 export function Remains({ provider }: { provider: AiProvider }) {
-  return provider.kind === "agy" ? <p className="ailast">{t("Antigravity keeps a transcript of every request on this computer (~/.gemini/antigravity-cli), even though FamilyDeck clears the conversation there.")}</p> : null;
+  return provider.kind === "agy" ? <p className="ailast">{t("Antigravity writes down every request on this computer; FamilyDeck deletes that right after the answer. What Google keeps is not in its hands.")}</p> : null;
 }
 
 /** Somebody certainly dead with something to tell, as they would go out. */

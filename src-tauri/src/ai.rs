@@ -103,11 +103,14 @@ pub struct Info {
     place: Place,
     /// What a release is given for.
     destination: String,
+    /// Transcripts of Antigravity that could not be deleted yet (D60).
+    left: usize,
 }
 
 impl From<Access> for Info {
     fn from(access: Access) -> Self {
-        Self { to: access.to(), place: access.place(), destination: access.destination(), access }
+        let left = if matches!(access.provider, Provider::Agy { .. }) { provider::agy_left() } else { 0 };
+        Self { left, to: access.to(), place: access.place(), destination: access.destination(), access }
     }
 }
 
