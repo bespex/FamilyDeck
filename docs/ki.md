@@ -241,7 +241,7 @@ Ziel: Fragen, die mehrere Blicke brauchen, werden beantwortet, mit Belegen und a
 Voraussetzung: K0, K1
 
 - Nachschlagen in Runden, jeder Schritt sichtbar; Antwort mit anklickbaren Personen und „Als Auswahl übernehmen“
-- Weiterfragen im selben Bezug; nichts wird aufgehoben
+- Weiterfragen im selben Bezug; nichts wird aufgehoben (gebaut: T141, `docs/ki-ansichten.md` Abschnitt 3)
 
 Prüfung: 30 erfundene Fragen mit bekannter Antwort; keine Zahl in einer Antwort stammt vom Modell; was die Daten nicht hergeben, sagt sie.
 

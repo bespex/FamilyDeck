@@ -252,20 +252,27 @@ export function Graph() {
     return buildPathGraph(d, root.id, targetPerson.id, paths);
   }, [d, root, s.graphMode, s.depth, s.graphDownDepth, s.graphDir, targetPerson, allPathsMode, bloodGraph, paths]);
 
-  const fitView = () => {
+  /** `least`: not smaller than this; what then does not fit is left to dragging, beginning at the first person. */
+  const fitView = (least = 0.22) => {
     const el = stageRef.current;
     if (!el || !layout.width || !layout.height) return;
     const pad = 24;
     const cw = Math.max(200, el.clientWidth - pad * 2);
     const ch = Math.max(200, el.clientHeight - pad * 2);
-    const z = Math.min(1.0, Math.max(0.22, Math.min(cw / layout.width, ch / layout.height)));
-    const x = (el.clientWidth - layout.width * z) / 2;
-    const y = (el.clientHeight - layout.height * z) / 2;
+    const z = Math.min(1.0, Math.max(least, Math.min(cw / layout.width, ch / layout.height)));
+    const me = layout.nodes.find((n) => n.pid === root?.id);
+    const place = (room: number, size: number, at: number | undefined) => {
+      const over = size * z - (room - pad * 2);
+      if (over <= 0 || at == null) return (room - size * z) / 2;
+      return at < size / 2 ? pad : pad - over;
+    };
+    const x = place(el.clientWidth, layout.width, me?.x), y = place(el.clientHeight, layout.height, me?.y);
     setCam({ x, y, z });
   };
 
   useEffect(() => {
-    fitView();
+    // A way over many generations in one row would shrink to a thread nobody can read
+    fitView(s.graphMode === "path" ? 0.7 : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [root?.id, s.graphMode, s.depth, s.graphDownDepth, s.graphDir, targetPerson?.id, allPathsMode]);
 
@@ -841,7 +848,7 @@ export function Graph() {
             <Plus size={14} />
           </button>
           <i />
-          <button className="ib" onClick={fitView} title={t("Fit to view")}>
+          <button className="ib" onClick={() => fitView()} title={t("Fit to view")}>
             <LocateFixed size={14} />
           </button>
           <button className="ib" onClick={exportSvg} title={t("Export SVG")}>

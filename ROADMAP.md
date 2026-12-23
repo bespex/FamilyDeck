@@ -286,7 +286,7 @@ Ziel: Fragen, die mehrere Blicke brauchen, werden mit Belegen und als Auswahl be
 Voraussetzung: E18, T122
 
 - [~] T140 Nachschlagen in Runden, Antwort mit Belegen und als Filter
-- [ ] T141 Weiterfragen im selben Bezug
+- [~] T141 Weiterfragen im selben Bezug
 
 Prüfung: 30 erfundene Fragen mit bekannter Antwort; keine Zahl stammt vom Modell; was die Daten nicht hergeben, sagt die Antwort.
 

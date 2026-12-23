@@ -248,7 +248,7 @@ export interface Earlier {
   text: string;
   steps: Step[];
 }
-const GOES_ON = `The question goes on from these earlier ones, the latest last, each with the steps it became. "Of them", "only the men", "their children" mean the people of the latest one. Write all steps for what is asked now, those of the earlier question included where they still hold: nothing is kept from before. A question that means nobody from before stands alone.`;
+const GOES_ON = `The question goes on from these earlier ones, the latest last, each with the steps it became. "Of them", "only the men", "their children" mean the people of the latest one. Nothing is kept from before, so write all steps anew: start with every step and every condition the latest question became, leave none out, change only what the new question takes back, and add what it asks. "And their children" asks for the children alone, never for both together. Mere conditions ("born in X", "who died young") narrow the latest one further, in addition to all of its conditions. Only a question that names a new group of people itself ("women who were teachers") stands alone. Example: after "smiths", then "only those who died young", the question "who were born in X" becomes one filter with three conditions: occupation, died-child, birthplace.`;
 
 /** The request for a question whose names are gone already. */
 export function draftOf(m: Masked, earlier: Earlier[] = []): Draft {

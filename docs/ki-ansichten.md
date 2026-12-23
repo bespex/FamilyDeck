@@ -46,7 +46,13 @@ geht durch `src/ai/send.ts`.
   sie sie mit ihren eigenen und gab einmal eine falsche Antwort.
 - Geprüft mit Claude Haiku und acht erfundenen Fragen, vier zum Bezug und vier zum ganzen Baum: alle bezogen sich auf die Richtigen.
 - In Fenstern unter 1000 px liegt die Leiste über dem Rand, solange die KI offen ist; sonst ist sie dort nur ein Streifen.
-- Offen aus diesem Abschnitt: Weiterfragen (T141), Orte als Verweise (T144), Brille an Befund, Person und Ort. Statt des einen Felds mit
+- **Weiterfragen (T141).** Unter der Antwort steht ein Feld dafür, bei Fragen und beim Filtern. Die frühere Frage rückt zugeklappt nach
+  oben („Bisher“), „Neue Frage“ beginnt von vorn. Das Gespräch wird nicht gespeichert und endet mit der Spalte oder dem Wechsel des Reiters.
+  - Fragen: Mit gehen die letzten vier Fragen und Antworten (Namen als Platzhalter, Personen als Nummern) und die Angaben zu höchstens 40
+    Personen daraus. Die Personen der letzten Antwort sind der Schritt 101. Vielleicht Lebende werden bei jeder Frage neu genannt; ist
+    ihre Freigabe zurückgenommen, geht vom Gespräch nichts mehr mit.
+  - Filtern: Mit gehen nur die früheren Fragen und die Schritte daraus, weiterhin nichts aus dem Projekt.
+- Offen aus diesem Abschnitt: Orte als Verweise (T144), Brille an Befund, Person und Ort. Statt des einen Felds mit
   Umschaltung stehen die zwei Reiter weiter über dem Feld; Zeitraum der Karte als Bezug fehlt noch.
 
 Verworfen: ein Dialog, der sich verschieben lässt (verdeckt weiter), eine Leiste unter dem Kopf (kostet Höhe, zu flach für Belege), eine
@@ -107,6 +113,11 @@ Ein **Blick** ist eine Ansicht mit allem, was man sonst selbst einstellen müsst
   Zeitraum und Bündelung der Karte fehlen noch.
 - Der höchste oder niedrigste Wert öffnet den Baum, eingefärbt nach diesem Wert über alle Verglichenen (5 bis 200), nicht die Liste:
   So sieht man den Abstand zu den anderen.
+- **Die längste Linie:** Fragt jemand nach der längsten Kette von Eltern zu Kindern oder wie weit eine Familie reicht, nimmt die KI einen
+  eigenen Schritt (`line`, `longestLines` in `graph/model.ts`). Die Blicke sind dann der Weg vom letzten bis zum ersten im Graphen
+  (senkrecht, lesbar groß), alle Personen der Linie markiert im Baum und als Liste. Wenige gleich lange Linien (zusammen bis 40
+  Personen) gehören dazu, von mehr wird nur die Zahl genannt.
+- Für mehrere Personen kommt der Baum vor der Karte; die Karte steht nur bei Fragen nach Orten vorn.
 - Der Graph lässt den Filter stehen. Karte, Baum, Personen, Statistik und Verlauf setzen ihn; Karte und Baum holen alle Gezeigten ins Bild.
 - Ein Blick räumt weg, was ein früherer hinterließ: Karte und Baum die gewählte Person, wenn es um mehrere geht, die Karte auch die Einfärbung.
 - Strg+Z und Alt+Links nehmen einen Blick ganz zurück, auch abwechselnd: Was der eine Weg zurücknahm, steht im anderen nicht noch einmal.

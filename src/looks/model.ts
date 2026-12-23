@@ -116,7 +116,7 @@ export function looksFor(a: Answered, d: Data, home: string | null = null, map?:
   const row = chain.find((s) => s.op === "line" && s.refs.length === 2);
   if (row?.set) {
     const [first, end] = row.refs, says = { a: nm(d.PI[end]), b: nm(d.PI[first]) }, way = path(end, first);
-    if (way) add({ ...way, says: t("The line from {a} up to {b}", says) });
+    if (way) add({ ...way, says: t("The line from {a} up to {b}", says), set: { ...way.set, graphDir: "v" } });
     add(inTree(row.set, a.asked, t("All {n} on the line marked", { n: row.set.length }), { id: "path", ref: first, ref2: end }));
     add(asList(row.set));
   }

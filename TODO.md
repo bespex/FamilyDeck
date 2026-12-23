@@ -238,9 +238,10 @@
   - [ ] In der App mit echter KI und eigenem Projekt ausprobieren (macht der Nutzer)
   - [ ] Mit einem lokalen Modell messen
   - Siehe: docs/ki.md Abschnitt 7 (K3)
-- [ ] T141 Weiterfragen im selben Bezug
-  - Voraussetzung: T140.
-  - Fertig, wenn: „Und deren Kinder?“ nach einer Antwort weiß, wer gemeint ist, und der Hinweis auf Lebende auch dort gilt.
+- [~] T141 Weiterfragen im selben Bezug
+  - Gebaut (2026-12-23): Feld unter der Antwort, bei Fragen und beim Filtern; geprüft mit Tests und mit echter KI am Demo-Projekt.
+  - [ ] In der App am eigenen Projekt ausprobieren (macht der Nutzer)
+  - Siehe: docs/ki-ansichten.md Abschnitt 3
 - [~] T142 KI-Spalte statt Dialog (D63, V1)
   - Gebaut (2026-12-23): `AiColumn` oben in der rechten Leiste, Zusammenklappen, Bezug auf Filter und gewählte Person; geprüft mit Tests,
     in der Browser-Vorschau und mit echter KI am Demo-Projekt.

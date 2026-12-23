@@ -36,15 +36,15 @@ const deathPlace = (p: Person) => {
 /** What each column sorts by, and its share of the width: fixed, or the columns would jump with the
  *  rows in sight. */
 const COLUMNS: [string, string, number, (p: Person) => string | number][] = [
-  ["nm", "Name", 21, (p) => `${p.sur} ${p.given}`],
+  ["nm", "Name", 19, (p) => `${p.sur} ${p.given}`],
   // Without a year: after all the others
-  ["by", "Born", 10, (p) => p.by ?? 9999],
-  ["bp", "Place of birth", 15, (p) => (p.bp ? (data().PLACES[p.bp]?.name ?? "~") : "~")],
-  ["dy", "Died", 10, (p) => p.dy ?? 9999],
-  ["dp", "Place of death", 15, (p) => deathPlace(p) || "~"],
-  ["occ", "Occupation", 13, (p) => p.occ || "~"],
-  ["st", "Status", 8, (p) => p.status],
-  ["tags", "Tags", 8, (p) => p.tags.join()],
+  ["by", "Born", 12, (p) => p.by ?? 9999],
+  ["bp", "Place of birth", 14, (p) => (p.bp ? (data().PLACES[p.bp]?.name ?? "~") : "~")],
+  ["dy", "Died", 12, (p) => p.dy ?? 9999],
+  ["dp", "Place of death", 14, (p) => deathPlace(p) || "~"],
+  ["occ", "Occupation", 12, (p) => p.occ || "~"],
+  ["st", "Status", 10, (p) => p.status],
+  ["tags", "Tags", 7, (p) => p.tags.join()],
 ];
 
 export function People() {
