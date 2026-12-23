@@ -19,12 +19,14 @@ export function joined(old: Sel, next: Sel): Sel {
   return out;
 }
 
-function Answer({ answer, keep, close }: { answer: FilterAnswer; keep: Masked; close: () => void }) {
+type Keep = Masked & { asked: string };
+
+function Answer({ answer, keep, close }: { answer: FilterAnswer; keep: Keep; close: () => void }) {
   const { sel: now, regionLevel } = useApp();
   const [picks, setPicks] = useState<Record<string, string>>({});
   const [add, setAdd] = useState(false);
   const d = data();
-  const b = useMemo(() => build(answer, keep.names, picks, d), [answer, keep, picks, d, regionLevel]);
+  const b = useMemo(() => build(answer, keep.names, picks, keep.asked, d), [answer, keep, picks, d, regionLevel]);
   const sel = add ? joined(now, b.sel) : b.sel;
   const list = chips(b.sel);
   return (
@@ -41,6 +43,15 @@ function Answer({ answer, keep, close }: { answer: FilterAnswer; keep: Masked; c
             ))}
           </div>
         </>
+      )}
+      {b.trail.length > 0 && (
+        <ol className="aitrail">
+          {b.trail.map(([text, n], i) => (
+            <li key={i}>
+              {text} <span className="unc">{fmt(n)}</span>
+            </li>
+          ))}
+        </ol>
       )}
       {b.choices.map((c) => (
         <label key={c.key} className="line">
@@ -94,13 +105,13 @@ function Answer({ answer, keep, close }: { answer: FilterAnswer; keep: Masked; c
   );
 }
 
-export const filterTask: Task<Masked, FilterAnswer> = {
+export const filterTask: Task<Keep, FilterAnswer> = {
   id: "filter",
   title: "Filter in your own words",
   hint: "Whom are you looking for?",
-  examples: ["Women born before 1800", "My ancestors who emigrated", "Who had more than five children?", "People who died where they were born"],
+  examples: ["Women born before 1800", "My ancestors who emigrated", "Who had more than five children?", "Sons of farmers"],
   prepare: (words) => {
-    const keep = mask(words.trim(), data());
+    const keep = { ...mask(words.trim(), data()), asked: words.trim() };
     return { draft: draftOf(keep), keep };
   },
   Answer,

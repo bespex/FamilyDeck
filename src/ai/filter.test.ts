@@ -10,7 +10,7 @@ import { livesOf } from "../share/living";
 import { update } from "../store";
 import answers from "../testdata/filter-answers.json";
 import { QUESTIONS } from "../testdata/questions";
-import { build, draftOf, mask, type Cond, type FilterAnswer } from "./filter";
+import { build, draftOf, mask, type Cond, type FilterAnswer, type Step } from "./filter";
 import { check } from "./release";
 import { joined } from "./tasks/filter";
 
@@ -19,10 +19,10 @@ beforeEach(() => {
   update({ regionLevel: "land", start: null });
 });
 const ai = { destination: "x" } as AiInfo;
-const one = (c: Cond, names = {}, picks = {}) => build({ conditions: [c], unmet: [] }, names, picks);
+const one = (c: Cond, names = {}, picks = {}) => build({ steps: [{ op: "filter", conditions: [c] }], unmet: [] }, names, picks);
 
-test("forty questions become the filter they mean, but for a few", () => {
-  const wrong = QUESTIONS.filter((x, i) => !x.ok(build(answers[i] as FilterAnswer, mask(x.q, data()).names))).map((x) => x.q);
+test("questions become the people they mean, but for a few", () => {
+  const wrong = QUESTIONS.filter((x, i) => !x.ok(build(answers[i] as unknown as FilterAnswer, mask(x.q, data()).names))).map((x) => x.q);
   expect(wrong.length, wrong.join("\n")).toBeLessThanOrEqual(6);
 });
 
@@ -82,21 +82,46 @@ test("nothing is dropped or widened in silence", () => {
   says({ field: "ancestors" });
   says({ field: "ancestors", person: "N7" });
   says({ field: "place", text: "Atlantis", box: [9, 51, 7, 52] });
-  // Anywhere in the life is wider than born there: said, and never turned round
+});
+
+test("what the selection has no word for becomes a list of the people themselves", () => {
   update({ regionLevel: "region" });
-  const wide = one({ field: "deathplace", text: "Hessen" });
-  expect(wide.sel.region).toBeTruthy();
-  expect(wide.notes).toHaveLength(1);
-  says({ field: "deathplace", text: "Hessen", not: true });
-  // Two of a kind cannot both hold
-  const two = build({ conditions: [{ field: "sex", value: "M" }, { field: "sex", value: "F" }], unmet: ["N1 zuerst"] }, { N1: { typed: "Anna" } });
-  expect(two.sel).toEqual({ sex: "M" });
-  expect(two.misses).toHaveLength(2);
-  expect(two.misses[1]).toBe("Anna zuerst");
-  // Both gaps at once hold side by side
-  const gaps = build({ conditions: [{ field: "no-birth" }, { field: "no-birth-place" }], unmet: [] }, {});
-  expect(gaps.misses).toEqual([]);
-  expect(count(gaps.sel)).toBe(data().P.filter((p) => p.bq === "none" && !p.bp).length);
+  const d = data(), dead = d.P.filter((p) => d.PLACES[p.ev.find((e) => e.t === "DEAT")?.pl ?? ""]?.region === "Hessen").map((p) => p.id);
+  const list = (conds: Cond[], more = {}) => build({ steps: [{ op: "filter", conditions: conds, ...more }], unmet: ["N1 zuerst"] }, { N1: { typed: "Anna" } }, {}, "wie gefragt");
+  const in_ = list([{ field: "deathplace", text: "Hessen" }]);
+  expect(in_.sel).toEqual({ list: ["wie gefragt", dead] });
+  expect(in_.trail).toHaveLength(1);
+  expect(in_.misses).toEqual(["Anna zuerst"]);
+  expect(count(list([{ field: "deathplace", text: "Hessen", not: true }]).sel)).toBe(d.P.length - dead.length);
+  // Two of a kind: both hold, or one of them
+  const sexes: Cond[] = [{ field: "sex", value: "M" }, { field: "sex", value: "F" }];
+  expect(count(list(sexes).sel)).toBe(0);
+  expect(count(list(sexes, { any: true }).sel)).toBe(d.P.filter((p) => p.sex !== "U").length);
+  const gaps = list([{ field: "no-birth" }, { field: "no-birth-place" }]);
+  expect(count(gaps.sel)).toBe(d.P.filter((p) => p.bq === "none" && !p.bp).length);
+});
+
+test("a way that breaks off gives nobody instead of the wrong people", () => {
+  const way = (...steps: Step[]) => build({ steps, unmet: [] }, {});
+  for (const b of [
+    way({ op: "person", person: "N1" }, { op: "relatives", of: 1, relation: "children" }),
+    way({ op: "relatives", relation: "children" }),
+    way({ op: "filter", of: 3, conditions: [{ field: "twins" }] }),
+    way({ op: "filter", conditions: [] }),
+    way({ op: "filter", conditions: [{ field: "sex", value: "M" }] }, { op: "union", of: 1, with: 2 }),
+    way({ op: "filter", any: true, conditions: [{ field: "sex", value: "M" }, { field: "place", text: "Atlantis" }] }),
+    way({ op: "most", by: "surname" }),
+    way({ op: "delete" }),
+  ]) {
+    expect(b.sel).toEqual({});
+    expect(b.misses).toHaveLength(1);
+  }
+  // Of two conditions one is unknown: the other holds, and the missing one is told
+  const half = one({ field: "sex", value: "M" });
+  expect(half.misses).toEqual([]);
+  const b = way({ op: "filter", conditions: [{ field: "sex", value: "M" }, { field: "place", text: "Atlantis" }] });
+  expect(b.sel).toEqual({ sex: "M" });
+  expect(b.misses).toHaveLength(1);
 });
 
 test("added to the filter that holds, the newer condition of a kind counts", () => {

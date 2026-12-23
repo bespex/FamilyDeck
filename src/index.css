@@ -908,6 +908,7 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .aianswer select { flex: 1; min-width: 0 }
 .aichips { display: flex; flex-wrap: wrap; gap: 7px }
 .aichip { padding: 4px 10px; border: 1px solid var(--sx-accent); border-radius: 999px; background: var(--sx-accent-soft) }
+.aitrail { padding-left: 20px; line-height: 1.6 }
 .aimiss { padding: 9px 11px; border: 1px solid var(--sx-warn); border-radius: 8px }
 .aimiss ul { margin: 4px 0 0; padding-left: 18px }
 .aisent + .aisent { margin-top: 8px }

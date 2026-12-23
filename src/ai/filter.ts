@@ -4,11 +4,11 @@
 // meant is looked up here (`build`). What no condition says comes back as a sentence, never as a
 // filter that means something else. Pure, but for the home person and the level of the regions.
 
-import { criteria, criterion, field, type Criterion } from "../criteria/model";
+import { criteria, criterion, field, kinOf, type Criterion } from "../criteria/model";
 import { data, jobTitles, NO_REGION, regionAt, THIS_YEAR, type Data, type Person, type RegionLevel } from "../data";
 import { t } from "../i18n";
-import { countryOf, farMove, relocation } from "../moves";
-import { life, nm, startPerson } from "../select";
+import { countryOf, relocation } from "../moves";
+import { life, match, nm, selText, startPerson } from "../select";
 import { get, type CritCond, type Sel, type SelKey } from "../store";
 import type { Draft } from "./release";
 
@@ -137,8 +137,8 @@ const OWN: [string, string][] = [
   ["place", "text: had any event of the life there; a village, town, region, state or country"],
   ["near", "text and km: had an event within so many kilometres of a place"],
   ["birthplace", "text: born there; a village, town, region, state or country"],
-  ["deathplace", "text: died there; a village or town"],
-  ["moved", "text and to_text: the centre of life moved from text to to_text; either may be left out"],
+  ["deathplace", "text: died there; a village, town, region, state or country"],
+  ["moved", "text and to_text, from/to: moved from text to to_text, in the years from–to; each may be left out"],
   ["occupation", "text: an occupation, in the singular, male form unless the question says otherwise"],
 ];
 /** Said by the words above, about the drawing of the tree, or with values out of the project. */
@@ -155,23 +155,40 @@ function say(c: Criterion): string {
   return `${c.id}: ${c.name}${c.two ? " person and person2" : c.ref ? " person" : ""} (${how})`;
 }
 
-export const INSTRUCTION = `Turn the user's question about the people of a family tree into conditions of a filter. All conditions hold together (and).
-Use only the conditions listed. Give the fewest that say what was asked; add nothing the question does not say.
+/** How a step gets from people to other people. */
+const RELATIONS = ["children", "parents", "father", "mother", "siblings", "partners", "ancestors", "descendants"] as const;
+type Relation = (typeof RELATIONS)[number];
+
+export const INSTRUCTION = `Turn the user's question about the people of a family tree into steps that find them. The app takes the steps; you see no data. Each step gives a set of people; the last step is the answer. Later steps name earlier ones by number, the first is 1.
+Steps (op):
+- filter: the people of step "of" (left out: everybody) whom all "conditions" fit; with any: true, whom at least one fits.
+- person: the one person in "person".
+- relatives: the "relation" (${RELATIONS.join(", ")}) of the people of step "of". Sons are children, then a filter by sex. Uncles and aunts of a person are the siblings of its parents, so those of my father: me, father, parents, siblings; cousins are their children; grandchildren the children of the children.
+- union, minus: the people of step "of" and of step "with" together; those of "of" without those of "with".
+- most, least: of the people of step "of" (left out: everybody) the "n" (left out: 1) with the highest or lowest figure "by", a condition with from/to.
+Use as few steps as possible. Most questions are one filter step: all conditions that hold together go into it, never into steps one after the other. Use only the conditions listed; add nothing the question does not say. Write only fields that say something, no nulls.
+In conditions:
 - from, to: whole numbers, both included; leave out an open end. "before 1800" is to 1799, "after 1850" is from 1851, "in the 1870s" is 1870 to 1879, "more than 5" is from 6, "18th century" is 1700 to 1799. "around 1850" is 1845 to 1855.
 - not: true turns a condition round ("who did not", "without").
 - text: the word of the question in its basic form (nominative, singular), without prepositions. also: always the other names the same thing may be written with in the records: the German and the English name, for a country its official and its short name (Amerika: USA, Vereinigte Staaten), a synonym of an occupation; no other things. to_also: the same for to_text.
 - box: always for a region, landscape, state or country, also in "moved", its rough bounds in degrees as [west, south, east, north]; not for towns.
-- person: a placeholder such as N1, or "me" for the user ("my ancestors" is ancestors with person "me"). Relatives other than those a condition names cannot be asked.
-- Placeholders such as N1 stand for names; what each is stands below. Use them as text or person, never guess the name. If one may be two things, decide by the question; where it fits both, a plural group ("N1 who died") is the occupation.
-- unmet: for every part of the question no condition can say (also "or" between different conditions, orders, counts, "most", the year of a move), a few words in the language of the question that name this part. Never replace it by a condition that means something else. A question that asks for no people at all: no conditions, and say so in unmet.
-Emigrated alone is the condition "emigrated"; with a destination it is "moved" with to_text. "Moved to X" is "moved" with to_text, "from X to Y" both. "Lived in", "in X" or "from X" is "place", "born in X" is "birthplace". Children, sons or daughters of a person cannot be asked, descendants can.`;
+- person: a placeholder such as N1, or "me" for the user ("my ancestors" is ancestors with person "me").
+- Placeholders such as N1 stand for names; what each is stands below. Use them as text or person, never guess the name. Every name in the project is a placeholder already: a plural word without one, such as "Schmieden", is an occupation, never a surname. If one may be two things, decide by the question; where it fits both, a plural group ("N1 who died") is the occupation.
+"Emigrated" alone is the condition "emigrated"; with a destination or a year it is "moved" with to_text, from and to. "Lived in", "in X" or "from X" is "place", "born in X" is "birthplace". "Oldest" is by age, "earliest" by born; "died young" is died-child. Ancestors and descendants of one person are conditions, not steps.
+unmet: for every part of the question the steps cannot say, a few words in the language of the question that name this part. Never replace it by something that means something else. Do not list what is only a nuance of the wording. A question that asks for no people at all: no steps, and say so in unmet.
+Examples:
+"Sons of N1 who were smiths": [{"op":"person","person":"N1"},{"op":"relatives","of":1,"relation":"children"},{"op":"filter","of":2,"conditions":[{"field":"sex","value":"M"},{"field":"occupation","text":"Schmied","also":["smith"]}]}]
+"Teachers and their wives": [{"op":"filter","conditions":[{"field":"occupation","text":"Lehrer","also":["teacher"]}]},{"op":"relatives","of":1,"relation":"partners"},{"op":"union","of":1,"with":2}]
+"Farmers without daughters": [{"op":"filter","conditions":[{"field":"occupation","text":"Bauer","also":["farmer"]}]},{"op":"relatives","of":1,"relation":"children"},{"op":"filter","of":2,"conditions":[{"field":"sex","value":"F"}]},{"op":"relatives","of":3,"relation":"parents"},{"op":"minus","of":1,"with":4}]
+"Women born before 1800": [{"op":"filter","conditions":[{"field":"sex","value":"F"},{"field":"born","to":1799}]}]`;
 
 /** The request for a question whose names are gone already. */
 export function draftOf(m: Masked): Draft {
   const list = offered();
   const conditions = [...OWN.map(([id, how]) => `${id}: ${how}`), ...list.map(say)].join("\n");
   const names = Object.entries(m.names).map(([id, x]) => `${id}: ${kindOf(x)}`).join("\n");
-  const word = { type: ["string", "null"] }, number = { type: ["integer", "null"] };
+  const word = { type: ["string", "null"] }, number = { type: ["integer", "null"] }, yes = { type: ["boolean", "null"] };
+  const words = { type: ["array", "null"], items: { type: "string" } };
   return {
     purpose: "Filter in your own words",
     level: 0,
@@ -179,22 +196,33 @@ export function draftOf(m: Masked): Draft {
     input: [{ name: "question", text: m.text }, ...(names ? [{ name: "placeholders", text: names }] : [])],
     schema: {
       type: "object",
-      required: ["conditions", "unmet"],
+      required: ["steps", "unmet"],
       properties: {
-        conditions: {
+        steps: {
           type: "array",
-          maxItems: 10,
+          maxItems: 12,
           items: {
             type: "object",
-            required: ["field"],
+            required: ["op"],
             properties: {
-              field: { type: "string", enum: [...OWN.map(([id]) => id), ...list.map((c) => c.id)] },
-              not: { type: ["boolean", "null"] },
-              text: word, to_text: word, value: word, person: word, person2: word,
-              from: number, to: number, km: number,
-              also: { type: ["array", "null"], items: { type: "string" } },
-              to_also: { type: ["array", "null"], items: { type: "string" } },
-              box: { type: ["array", "null"], items: { type: "number" } },
+              op: { type: "string", enum: ["filter", "person", "relatives", "union", "minus", "most", "least"] },
+              of: number, with: number, n: number, person: word, any: yes,
+              relation: { type: ["string", "null"], enum: [...RELATIONS, null] },
+              by: word,
+              conditions: {
+                type: ["array", "null"],
+                items: {
+                  type: "object",
+                  required: ["field"],
+                  properties: {
+                    field: { type: "string", enum: [...OWN.map(([id]) => id), ...list.map((c) => c.id)] },
+                    not: yes, text: word, to_text: word, value: word, person: word, person2: word,
+                    from: number, to: number, km: number,
+                    also: words, to_also: words,
+                    box: { type: ["array", "null"], items: { type: "number" } },
+                  },
+                },
+              },
             },
           },
         },
@@ -221,8 +249,20 @@ export interface Cond {
   to_also?: string[] | null;
   box?: number[] | null;
 }
+export interface Step {
+  op: string;
+  /** Numbers of earlier steps, from 1. */
+  of?: number | null;
+  with?: number | null;
+  conditions?: Cond[] | null;
+  any?: boolean | null;
+  relation?: string | null;
+  person?: string | null;
+  by?: string | null;
+  n?: number | null;
+}
 export interface FilterAnswer {
-  conditions: Cond[];
+  steps: Step[];
   unmet: string[];
 }
 /** Several people or places fit a name: the first is taken, the user may choose another. */
@@ -234,6 +274,8 @@ export interface Choice {
 }
 export interface Built {
   sel: Sel;
+  /** The way through the tree, where conditions alone do not say it: each step and how many it found. */
+  trail: [string, number][];
   /** Parts of the question the filter does not hold, each a sentence. */
   misses: string[];
   /** What the filter says a little differently than the question. */
@@ -243,9 +285,19 @@ export interface Built {
 
 const MAX_CHOICES = 40;
 
-/** The filter an answer means. `picks`: the user's choices, by `Choice.key`. */
-export function build(a: FilterAnswer, names: Record<string, Named>, picks: Record<string, string> = {}, d: Data = data()): Built {
-  const out: Built = { sel: {}, misses: [], notes: [], choices: [] };
+interface Reader {
+  misses: string[];
+  notes: string[];
+  choices: Choice[];
+  plain: (s: string) => string;
+  personOf: (s: string | null | undefined) => string | null;
+  /** One condition: as the selection says it, or as a test where the selection has no word for it. */
+  read: (c: Cond) => { sel: Sel } | { test: (p: Person) => boolean; text: string } | null;
+}
+
+/** Looks up what an answer names, in the project. */
+export function reader(names: Record<string, Named>, picks: Record<string, string>, d: Data): Reader {
+  const out = { misses: [] as string[], notes: [] as string[], choices: [] as Choice[] };
   const lex = lexiconOf(d);
   const plain = (s: string) => s.replace(/\bN\d+\b/g, (id) => names[id]?.typed ?? id);
   const miss = (s: string) => void (out.misses.includes(s) || out.misses.push(s));
@@ -292,103 +344,79 @@ export function build(a: FilterAnswer, names: Record<string, Named>, picks: Reco
     if (say) miss(t("No place “{name}” is in this project.", { name: words[0] ?? text }));
     return null;
   };
-  /** One condition of a kind can hold: a second one is said, not dropped in silence. */
-  const put = <K extends SelKey>(k: K, v: NonNullable<Sel[K]>, not?: boolean | null) => {
-    if (out.sel[k] != null && JSON.stringify(out.sel[k]) !== JSON.stringify(v)) return miss(t("Only one condition of the same kind can hold at a time."));
-    out.sel[k] = v;
-    if (not) out.sel.not = [...new Set([...(out.sel.not ?? []), k])];
+  const inside = (w: Where): ((id: string | null | undefined) => boolean) => {
+    if ("place" in w) return (id) => !!id && ((d.curatedOf ?? {})[id] ?? id) === ((d.curatedOf ?? {})[w.place] ?? w.place);
+    if ("region" in w) return (id) => !!id && regionAt(d.PLACES[id], w.region[0]) === w.region[1];
+    if ("spots" in w) return (id) => !!id && w.spots[2].includes(id);
+    const [west, south, east, north] = w.area;
+    return (id) => {
+      const at = id ? d.PLACES[id] : null;
+      return at?.lat != null && at.lon != null && at.lon >= west && at.lon <= east && at.lat >= south && at.lat <= north;
+    };
   };
-  const putCrit = (id: string, cond: CritCond, not?: boolean | null) => {
-    const had = out.sel.crit?.[id];
-    if (had && JSON.stringify({ ...had, not: undefined }) !== JSON.stringify({ ...cond, not: undefined })) return miss(t("Only one condition of the same kind can hold at a time."));
-    out.sel.crit = { ...out.sel.crit, [id]: { ...cond, ...(not ? { not: true as const } : {}) } };
-  };
-  const putWhere = (w: Where, not?: boolean | null) => {
-    if ("place" in w) put("place", w.place, not);
-    else if ("region" in w) put("region", w.region, not);
-    else if ("spots" in w) put("spots", w.spots, not);
-    else put("area", w.area, not), note(t("“{name}” is no region of this project: the filter takes a rectangle on the map.", { name: w.name }));
-  };
+  const areaNote = (w: Where | null) => w && "area" in w && note(t("“{name}” is no region of this project: the filter takes a rectangle on the map.", { name: w.name }));
+  const unread = () => (miss(t("A part of the answer could not be read.")), null);
 
-  for (const c of a.conditions) {
-    const text = c.text?.trim() ?? "";
-    if (["surname", "place", "near", "birthplace", "deathplace", "occupation"].includes(c.field) && !text) {
-      miss(t("A part of the answer could not be read."));
-      continue;
-    }
+  const read: Reader["read"] = (c) => {
+    const text = c.text?.trim() ?? "", not = c.not ? true : undefined;
+    const sel = <K extends SelKey>(k: K, v: NonNullable<Sel[K]>) => ({ sel: { [k]: v, ...(not ? { not: [k] } : {}) } as Sel });
+    const crit = (id: string, cond: CritCond) => ({ sel: { crit: { [id]: { ...cond, ...(not ? { not } : {}) } } } as Sel });
+    const own = (test: (p: Person) => boolean, words: string) => ({ test: not ? (p: Person) => !test(p) : test, text: not ? `${t("not")} ${words}` : words });
+    if (["surname", "place", "near", "birthplace", "deathplace", "occupation"].includes(c.field) && !text) return unread();
     switch (c.field) {
       case "lived": {
-        const [lo, hi] = span(d.P.map((p) => p.by));
-        const v = between(c, lo, Math.max(hi, THIS_YEAR));
-        if (v) put("range", v, c.not);
-        else miss(t("A part of the answer could not be read."));
-        break;
+        const [lo, hi] = span(d.P.map((p) => p.by)), v = between(c, lo, Math.max(hi, THIS_YEAR));
+        return v ? sel("range", v) : unread();
       }
       case "surname": {
         const x = named(text), hit = x?.surname ?? wordsOf(text, c.also).map((w) => lex.sur.get(low(w))).find(Boolean);
-        if (hit) put("surname", hit, c.not);
-        else miss(t("Nobody called “{name}” is in this project.", { name: x?.typed ?? text }));
-        break;
+        return hit ? sel("surname", hit) : (miss(t("Nobody called “{name}” is in this project.", { name: x?.typed ?? text })), null);
       }
       case "occupation": {
         const hit = named(text)?.occ ?? wordsOf(text, c.also).map((w) => lex.occ.get(low(w))).find(Boolean);
-        if (hit) put("occ", hit, c.not);
-        else miss(t("Nobody in this project has the occupation “{name}”.", { name: named(text)?.typed ?? text }));
-        break;
+        return hit ? sel("occ", hit) : (miss(t("Nobody in this project has the occupation “{name}”.", { name: named(text)?.typed ?? text })), null);
       }
       case "place": {
         const w = whereOf(text, c.also, c.box);
-        if (w) putWhere(w, c.not);
-        break;
+        areaNote(w);
+        return !w ? null : "place" in w ? sel("place", w.place) : "region" in w ? sel("region", w.region) : "spots" in w ? sel("spots", w.spots) : sel("area", w.area);
       }
       case "near": {
         const w = whereOf(text, c.also);
-        if (w && "place" in w && d.PLACES[w.place]?.lat != null) put("near", [w.place, c.km && c.km > 0 ? c.km : 25], c.not);
-        else if (w) miss(t("“{name}” has no point on the map to measure from.", { name: plain(text) }));
-        break;
+        if (w && "place" in w && d.PLACES[w.place]?.lat != null) return sel("near", [w.place, c.km && c.km > 0 ? c.km : 25]);
+        if (w) miss(t("“{name}” has no point on the map to measure from.", { name: plain(text) }));
+        return null;
       }
       case "birthplace":
       case "deathplace": {
         const birth = c.field === "birthplace", w = whereOf(text, c.also, c.box);
-        if (!w) break;
-        if ("place" in w) putCrit(birth ? "birth-place" : "death-place", { v: d.PLACES[w.place].name }, c.not);
-        else if (birth && "region" in w && w.region[0] === get().regionLevel) putCrit("birth-region", { v: w.region[1] }, c.not);
-        // Anywhere in the life is wider than born there; turned round it would be narrower, and wrong
-        else if (c.not) miss(t("Being born or dying in “{name}” cannot be asked, only whether an event took place there.", { name: plain(text) }));
-        else putWhere(w), note(t("The filter shows everybody with an event in “{name}”, not only births or deaths.", { name: plain(text) }));
-        break;
+        if (!w) return null;
+        areaNote(w);
+        if ("place" in w) return crit(birth ? "birth-place" : "death-place", { v: d.PLACES[w.place].name });
+        if (birth && "region" in w && w.region[0] === get().regionLevel) return crit("birth-region", { v: w.region[1] });
+        const at = inside(w);
+        return own((p) => at(birth ? p.bp : p.ev.find((e) => e.t === "DEAT")?.pl), t(birth ? "born in {name}" : "died in {name}", { name: plain(text) }));
       }
       case "moved": {
-        const to = c.to_text?.trim(), a = text ? whereOf(text, c.also, to ? null : c.box) : null, b = to ? whereOf(to, c.to_also, text ? null : c.box) : null;
-        if ((text && !a) || (to && !b)) break;
-        const label = (w: Where) => ("region" in w ? w.region[1] : "place" in w ? regionAt(d.PLACES[w.place], get().regionLevel) : "spots" in w ? w.spots[1] : w.name);
-        if (a && b) {
-          if ("place" in a && "place" in b && d.TRIPS.some((m) => m.from === a.place && m.to === b.place)) put("trip", [a.place, b.place], c.not);
-          else if (d.P.some((p) => { const r = relocation(p, d); return r?.from === label(a) && r.to === label(b); })) put("move", [label(a), label(b)], c.not);
-          else miss(t("Nobody moved from “{a}” to “{b}”, as far as this project knows.", { a: plain(text), b: plain(to!) }));
-          break;
-        }
-        const w = a ?? b;
-        if (!w) {
-          miss(t("A part of the answer could not be read."));
-          break;
-        }
-        // To another country, or from one: the filter knows these with one end only
-        const kind = b ? "abroad" : "in", name = low(label(w));
-        const far = d.P.map((p) => farMove(p, d)).find((m) => m?.kind === kind && low(kind === "abroad" ? m.to : m.from) === name);
-        if (far) put("move", kind === "abroad" ? [far.from, far.to, "abroad"] : [far.from, far.to, "in"], c.not);
-        else if (c.not) miss(t("A move with only one end can not be turned round."));
-        else putWhere(w), note(t("The filter knows moves only with both ends: it shows everybody with an event in “{name}”.", { name: plain(to || text) }));
-        break;
+        const to = c.to_text?.trim(), a = text ? whereOf(text, c.also, c.to_text ? null : c.box) : null, b = to ? whereOf(to, c.to_also, c.box) : null;
+        if ((text && !a) || (to && !b)) return null;
+        const dated = c.from != null || c.to != null;
+        if (!a && !b && !dated) return unread();
+        areaNote(a), areaNote(b);
+        const label = (w: Where) => ("region" in w ? w.region[1] : "place" in w ? regionAt(d.PLACES[w.place], get().regionLevel) : null);
+        // From region to region the selection counts moves itself, by the centre of a life
+        if (a && b && !dated && "region" in a && "region" in b && d.P.some((p) => { const r = relocation(p, d); return r?.from === label(a) && r.to === label(b); })) return sel("move", [label(a)!, label(b)!]);
+        const [from, into] = [a && inside(a), b && inside(b)];
+        const who = new Set(d.TRIPS.filter((m) => (from ? from(m.from) : !into?.(m.from)) && (into ? into(m.to) : !from?.(m.to)) && (c.from == null || m.y >= c.from) && (c.to == null || m.y <= c.to)).map((m) => m.p));
+        note(t("A move is a change between two dated places of a life; its year is that of the first record at the new one."));
+        const years = !dated ? "" : c.from == null ? t("until {y}", { y: c.to! }) : c.to == null ? t("from {y} on", { y: c.from }) : `${c.from}–${c.to}`;
+        return own((p) => who.has(p.id), [t("moved"), [a && plain(text), b && plain(to!)].some(Boolean) ? `${a ? plain(text) : "…"} → ${b ? plain(to!) : "…"}` : "", years].filter(Boolean).join(" "));
       }
       default: {
         const k = criterion(c.field);
-        if (!k || !offered().includes(k)) {
-          miss(t("A part of the answer could not be read."));
-          break;
-        }
+        if (!k || !offered().includes(k)) return unread();
         const ref = k.ref ? personOf(c.person) : null, ref2 = k.two ? personOf(c.person2) : null;
-        if ((k.ref && !ref) || (k.two && !ref2)) break;
+        if ((k.ref && !ref) || (k.two && !ref2)) return null;
         let v: CritCond["v"] | null = true;
         if (k.kind === "num") {
           const all = field(k, d, ref, ref2).num!, [lo, hi] = span([...all]);
@@ -400,25 +428,131 @@ export function build(a: FilterAnswer, names: Record<string, Named>, picks: Reco
           const x = named(text || c.value), w = x?.given ?? wordsOf(text || c.value || "", c.also).map((s) => lex.given.get(low(s))).find(Boolean);
           // The criterion reads the first given name
           const first = w && d.P.map((p) => p.given.split(" ")[0]).find((g) => low(g) === low(w));
-          if (!first) {
-            miss(t("Nobody called “{name}” is in this project.", { name: x?.typed ?? text }));
-            break;
-          }
+          if (!first) return miss(t("Nobody called “{name}” is in this project.", { name: x?.typed ?? text })), null;
           v = first;
         } else if (k.kind === "cat") v = VALUES[k.id].find((x) => x === (c.value ?? c.text)?.trim()) ?? null;
-        if (v == null) {
-          miss(t("A part of the answer could not be read."));
-          break;
-        }
+        if (v == null) return unread();
         const fixed = ref2 ? null : k.fixed?.(v, ref ?? undefined), pair = fixed && (Object.entries(fixed)[0] as [SelKey, never]);
-        // Two gaps at once share one place in the selection: the second holds as a criterion
-        if (pair && (out.sel[pair[0]] == null || k.kind !== "flag" || k.ref)) put(pair[0], pair[1], c.not);
-        else putCrit(k.id, { v, ...(ref ? { ref } : {}), ...(ref2 ? { ref2 } : {}) }, c.not);
+        return pair ? sel(pair[0], pair[1]) : crit(k.id, { v, ...(ref ? { ref } : {}), ...(ref2 ? { ref2 } : {}) });
       }
     }
+  };
+  return { ...out, plain, personOf, read };
+}
+
+/** Conditions side by side in one selection, or `null` where two are of one kind. */
+function together(sels: Sel[]): Sel | null {
+  const out: Sel = {};
+  for (const s of sels) {
+    const { not, crit, ...rest } = s;
+    for (const k of Object.keys(rest) as SelKey[]) {
+      if (out[k] != null) {
+        if (JSON.stringify(out[k]) === JSON.stringify(rest[k]) && !!out.not?.includes(k) === !!not?.includes(k)) continue;
+        return null;
+      }
+      Object.assign(out, { [k]: rest[k] });
+      if (not?.includes(k)) out.not = [...(out.not ?? []), k];
+    }
+    for (const id in crit) {
+      if (out.crit?.[id] && JSON.stringify(out.crit[id]) !== JSON.stringify(crit[id])) return null;
+      out.crit = { ...out.crit, [id]: crit[id] };
+    }
   }
-  a.unmet.map((s) => plain(s).trim()).filter(Boolean).forEach(miss);
   return out;
+}
+
+/** Whom a relation leads to, once each. */
+function relatives(d: Data, people: Set<string>, relation: Relation): Set<string> {
+  const kin = kinOf(d), out = new Set<string>();
+  const add = (xs: Iterable<string | null | undefined>, me?: string) => {
+    for (const x of xs) if (x && x !== me && d.PI[x]) out.add(x);
+  };
+  for (const id of people) {
+    const p = d.PI[id];
+    if (relation === "children") add(kin.children(p).map((x) => x.id));
+    else if (relation === "parents") add(kin.parents(p).map((x) => x.id));
+    else if (relation === "father" || relation === "mother") add([kin[relation](p)?.id]);
+    else if (relation === "siblings") add(p.famc ? (d.FI[p.famc]?.ch ?? []) : [], id);
+    else if (relation === "partners") add(kin.families(p).flatMap((f) => [f.h, f.w]), id);
+    else add(kin[relation](id), id);
+  }
+  return out;
+}
+const RELATION: Record<Relation, string> = { children: "their children", parents: "their parents", father: "their fathers", mother: "their mothers", siblings: "their siblings", partners: "their partners", ancestors: "their ancestors", descendants: "their descendants" };
+
+export interface Walked {
+  /** The people of each step; `null` where one could not be taken. */
+  sets: (Set<string> | null)[];
+  trail: [string, number][];
+  /** The whole plan as conditions, if it is that simple. */
+  sel: Sel | null;
+}
+
+/** Takes the steps, one after the other. A step that cannot be taken ends the way: what follows it
+ *  would mean something else. */
+export function walk(steps: Step[], r: Reader, d: Data, all: Iterable<string> = d.P.map((p) => p.id)): Walked {
+  const out: Walked = { sets: [], trail: [], sel: null };
+  const everybody = new Set(all);
+  const at = (n: number | null | undefined) => (n == null ? null : (out.sets[n - 1] ?? null));
+  const lost = (say = true) => {
+    if (say) {
+      const s = t("A part of the answer could not be read.");
+      if (!r.misses.includes(s)) r.misses.push(s);
+    }
+    out.sets.push(null);
+    return out;
+  };
+  for (const s of steps) {
+    const of = s.of == null ? everybody : at(s.of);
+    if (!of) return lost();
+    let set: Set<string>, text: string;
+    if (s.op === "person") {
+      const id = r.personOf(s.person);
+      if (!id || !everybody.has(id)) return lost(!!id);
+      (set = new Set([id])), (text = nm(d.PI[id]));
+    } else if (s.op === "filter") {
+      const read = (s.conditions ?? []).map(r.read);
+      // One that means nothing here is told; the others still hold, unless any of them was enough
+      const good = read.filter((x) => x != null);
+      if (!good.length || (s.any && good.length < read.length)) return lost(!read.length);
+      const tests = good.map((x) => ("sel" in x ? (p: Person) => match(p, x.sel) : x.test));
+      set = new Set([...of].filter((id) => (s.any ? tests.some((f) => f(d.PI[id])) : tests.every((f) => f(d.PI[id])))));
+      const words = good.map((x) => ("sel" in x ? selText(x.sel) : x.text)).join(s.any ? ` ${t("or")} ` : " · ");
+      text = s.of == null ? words : t("of these: {what}", { what: words });
+      if (steps.length === 1 && !s.any && good.every((x) => "sel" in x)) out.sel = together(good.map((x) => (x as { sel: Sel }).sel));
+    } else if (s.op === "relatives" && RELATIONS.includes(s.relation as Relation) && s.of != null) {
+      set = new Set([...relatives(d, of, s.relation as Relation)].filter((id) => everybody.has(id)));
+      text = t(RELATION[s.relation as Relation]);
+    } else if (s.op === "union" || s.op === "minus") {
+      const other = at(s.with);
+      if (!other || s.of == null) return lost();
+      set = s.op === "union" ? new Set([...of, ...other]) : new Set([...of].filter((id) => !other.has(id)));
+      text = s.op === "union" ? t("both together") : t("without these");
+    } else if (s.op === "most" || s.op === "least") {
+      const k = criterion(s.by ?? "");
+      if (k?.kind !== "num" || k.ref || !offered().includes(k)) return lost();
+      const f = field(k, d).num!, index = kinOf(d).index;
+      const rank = [...of].map((id): [string, number] => [id, f[index.get(id)!]]).filter(([, v]) => !Number.isNaN(v)).sort((a, b) => (s.op === "most" ? b[1] - a[1] : a[1] - b[1]));
+      // Whoever has the same figure as the last one belongs to them
+      const last = rank[Math.min(Math.max(1, s.n ?? 1), rank.length) - 1]?.[1];
+      set = new Set(rank.filter(([, v]) => last != null && (s.op === "most" ? v >= last : v <= last)).map(([id]) => id));
+      text = `${t(s.op === "most" ? "highest: {what}" : "lowest: {what}", { what: t(k.name) })}${last == null ? "" : ` (${last})`}`;
+    } else return lost();
+    out.sets.push(set);
+    out.trail.push([text, set.size]);
+  }
+  return out;
+}
+
+/** The filter an answer means. `picks`: the user's choices, by `Choice.key`; `asked`: the question as
+ *  typed, which names a list of people no conditions describe. */
+export function build(a: FilterAnswer, names: Record<string, Named>, picks: Record<string, string> = {}, asked = "", d: Data = data()): Built {
+  const r = reader(names, picks, d);
+  const w = walk(a.steps, r, d);
+  const last = w.sets.at(-1);
+  const sel: Sel = w.sel ?? (last ? { list: [asked || t("In your own words"), [...last]] } : {});
+  a.unmet.map((s) => r.plain(s).trim()).filter(Boolean).forEach((s) => r.misses.includes(s) || r.misses.push(s));
+  return { sel, trail: w.sel || !last ? [] : w.trail, misses: r.misses, notes: r.notes, choices: r.choices };
 }
 
 const span = (xs: (number | null | undefined)[]): [number, number] => {

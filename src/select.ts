@@ -111,6 +111,9 @@ function trips(by: "place" | "room" | "province" | "country") {
   return had.out;
 }
 
+const lists = new WeakMap<string[], Set<string>>();
+const listed = (ids: string[]) => lists.get(ids) ?? (lists.set(ids, new Set(ids)), lists.get(ids)!);
+
 const TESTS: { [K in SelKey]-?: (p: Person, v: NonNullable<Sel[K]>) => boolean } = {
   range: (p, [a, b]) => {
     const lived = years(p);
@@ -147,6 +150,7 @@ const TESTS: { [K in SelKey]-?: (p: Person, v: NonNullable<Sel[K]>) => boolean }
       return !!c && c[0] >= w && c[0] <= e && c[1] >= s && c[1] <= n;
     });
   },
+  list: (p, [, ids]) => listed(ids).has(p.id),
   spots: (p, [, , ids]) => ids.some((id) => p.places.has(id)),
   near: (p, [place, dist]) => {
     const { PLACES } = data(), o = lonLat(PLACES, place);
@@ -292,6 +296,8 @@ export function chip<K extends SelKey>(k: K, v: NonNullable<Sel[K]>): [string, s
       const [fact, step, ids] = v as [string, string, string[]];
       return [t(PLACE_FACTS.find((f) => f.id === fact)?.name ?? "Places"), `${step} · ${t("{n} places", { n: ids.length })}`];
     }
+    case "list":
+      return [t("Found"), (v as [string, string[]])[0]];
     case "near":
       return [t("Within {km} km of", { km: (v as [string, number])[1] }), PLACES[(v as [string, number])[0]]?.name ?? "?"];
     case "sex":

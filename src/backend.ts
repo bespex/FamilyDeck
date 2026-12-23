@@ -545,7 +545,7 @@ export function aiAsk(destination: string, purpose: string, request: AiAsk): Pro
   if (inTauri) return invoke("ai_ask", { destination, purpose, request });
   mockSent.unshift({ at: Math.floor(Date.now() / 1000), purpose, to: mockAi?.to ?? "", text: [request.instruction, ...request.input.map((p) => p.text)].join("\n\n") });
   // One answer for every question: enough to look at the window
-  return mockLater({ conditions: [{ field: "sex", value: "F" }, { field: "born", to: 1799 }], unmet: ["…"] }, 900);
+  return mockLater({ steps: [{ op: "filter", conditions: [{ field: "occupation", text: "Lehrer" }] }, { op: "relatives", of: 1, relation: "children" }, { op: "filter", of: 2, conditions: [{ field: "sex", value: "M" }] }], unmet: [] }, 900);
 }
 export function aiStop(): Promise<void> {
   return inTauri ? invoke("ai_stop") : Promise.resolve();

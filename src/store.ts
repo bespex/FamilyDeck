@@ -106,6 +106,9 @@ export interface Sel {
   /** Has an event at one of these places: a step of the map's legend of a fact about the places
    *  (its id and the step's text, for the chip), and the places it holds. */
   spots?: [string, string, string[]];
+  /** People found by a way through the tree no other condition says (src/ai/filter.ts): what was
+   *  asked, and who they are. */
+  list?: [string, string[]];
   /** Conditions turned round: the people they do not fit. */
   not?: SelKey[];
   /** Conditions on criteria of the register (`src/criteria/`, docs/baum-filter.md), by their id. */
