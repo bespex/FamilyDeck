@@ -10,6 +10,7 @@ import { data, type Place } from "../../data";
 import { t } from "../../i18n";
 import { type PlaceBelonging, type PlaceLanguage, type PlaceLevelKey, type PlacePrefixMode, type PlaceRule } from "../../placeRule";
 import { nm, openPerson, openPlace } from "../../select";
+import { DECEASED_RULE } from "../../share/living";
 import { update } from "../../store";
 import { BatchPreviewDialog, type BatchCandidate } from "./BatchPreviewDialog";
 
@@ -391,9 +392,9 @@ export function LogPane({ fixes, states }: { fixes: Fix[]; states: ReviewState[]
                   <tr key={e.key}>
                     <td className="cns-time">{formatTime(e.at)}</td>
                     <td>{t("Review decision")}</td>
-                    <td>{st.ruleId}</td>
+                    <td>{st.ruleId === DECEASED_RULE ? t("Deceased") : st.ruleId}</td>
                     <td>
-                      <div className="cns-cell-main">{t(st.state === "cleared" ? "Marked as cleared" : "Deferred for later")}</div>
+                      <div className="cns-cell-main">{t(st.ruleId === DECEASED_RULE ? "Noted as deceased" : st.state === "cleared" ? "Marked as cleared" : "Deferred for later")}</div>
                       <div className="cns-cell-sub">{st.note || st.findingKey}</div>
                     </td>
                     <td>

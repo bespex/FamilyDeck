@@ -1,8 +1,8 @@
 # TODO
 
-<!-- Nächste Kennungen: T120, I26. -->
+<!-- Nächste Kennungen: T140, I26. -->
 <!-- Cluster: Windows (E9), Große Datenmengen (E13), Unplausible Daten (E14), Prüfen und Korrigieren
-     (E10, E15), Erprobung mit Nutzern (E16), Weitere. -->
+     (E10, E15), Erprobung mit Nutzern (E16), Familienbuch (E17), KI (E18–E23), Weitere. -->
 
 ## Offene Punkte
 <!-- Fragestellungen, offene Entscheidungen, notwendige Abklärungen -->
@@ -69,6 +69,17 @@
     mitteilen sollen, ohne Familiendaten zu schicken (Befunde nur als Struktur, Screenshots ohne Namen),
     ab wann (nach E9, damit Windows-Nutzer mitmachen können).
   - Fertig, wenn: Foren, Aufruf und Rückmeldeweg mit dem Nutzer abgestimmt sind.
+
+### Familienbuch
+- [ ] T120 Probe auf echten Geräten (Etappe 0, macht der Nutzer)
+  - Warum: Die iPhone-Vorschau führt vermutlich keine Skripte aus; belegt ist das nur durch einen Anbieter. Davon
+    hängt ab, wie „Du bist hier“ gebaut wird und wie wichtig das PDF ist.
+  - [ ] iPhone: `.scratch/familienbuch/probe.html` und `index.html` aus Mail, WhatsApp und „Dateien“ öffnen
+  - [ ] Android: dasselbe aus Gmail, WhatsApp und „Downloads“ mit Chrome
+  - [ ] Kommt der Anhang bei GMX, WEB.DE und Outlook an?
+  - Fertig, wenn: je Weg feststeht, ob Skripte, Sprungmarken und Mailknopf gehen, und das Ergebnis in
+    `docs/familienbuch.md` Abschnitt 8 steht. Gehen ohne Skript wenigstens Auswahlfelder, „Du bist hier“ ohne Skript erwägen.
+  - Siehe: docs/familienbuch.md Abschnitt 8
 
 ### Weitere
 - [ ] T100 Baum noch stark auseinandergerissen (Befund 10)
@@ -141,6 +152,101 @@
     Windows, Datenschutz (Daten bleiben auf dem Rechner) und Weg für Rückmeldungen zeigt.
   - Vor Beginn: Repository und Aufbau der Webseite beim Nutzer erfragen.
 
+### Familienbuch
+<!-- E17, D58. Reihenfolge: T120 (Offene Punkte), dann T123–T125 als erste Fassung; T121 und T122 sind gebaut zum Verschicken.
+     Vorlage zum Ansehen: .scratch/familienbuch/ (index.html, heft.pdf; Skripte in werkzeug/, nicht im Repo). -->
+
+- [ ] T123 Umschlag, Du bist hier, Kette der Hände, Lebensbilder, Druckfassung
+  - Voraussetzung: T120.
+  - Baut auf der Faktenliste (T122); jeder Satz trägt die Kennungen seiner Belege, damit die KI-Berichte dieselbe Form nutzen.
+  - Fertig, wenn: das Buch deutsch und englisch entsteht (D4), jeder Satz Bedingung oder Ersatz hat, nur
+    belegte gemeinsame Jahre in der Kette zählen; ohne Skripte vollständig lesbar, bei 390 px ohne Querscrollen, hell, dunkel
+    und auf A4 gut aussieht; keine Netzanfrage.
+  - Siehe: docs/familienbuch.md Abschnitte 4 und 7
+- [ ] T124 Fragen aus Lücken mit Mailvorlage
+  - Voraussetzung: T123.
+  - Fertig, wenn: höchstens drei Fragen vorgeschlagen werden (in der ersten Fassung zwei aus Lücken bei den Jüngsten, eine
+    offene), der Nutzer sie ändern kann, der Knopf eine vorbereitete Mail öffnet und im Druck Schreiblinien stehen.
+  - Siehe: docs/familienbuch.md Abschnitt 4
+- [ ] T125 Dialog mit Vorschau und Freigabe, Speichern als HTML und PDF
+  - Voraussetzung: T123.
+  - [ ] Zuerst prüfen, ob WebKitGTK die Druckfassung richtig als PDF ausgibt (der Entwurf ist nur mit Chromium geprüft);
+    sonst Weg über den Browser
+  - Fertig, wenn: Ausgang und Antwortadresse genügen, die Vorschau genau die gespeicherte Datei zeigt, die Freigabe
+    Weggelassene und Unklare mit Namen nennt (mit „verstorben“ je Person, `confirmDeceased` in `src/actions.ts`), ein Fund der Prüfung das Speichern verhindert und immer beide
+    Dateien angeboten werden. Danach einer verwandten Person schicken.
+  - Siehe: docs/familienbuch.md Abschnitte 3 und 5.3
+- [ ] T126 Bilder im Buch
+  - Voraussetzung: T125.
+  - Fertig, wenn: der Nutzer wählt (nichts vorgewählt), Bilder auf 1.200 px neu gerechnet werden und keine
+    Metadaten tragen (Testbild mit GPS), Bilder an vielleicht Lebenden gesperrt sind, das Budget von 10 MB sichtbar ist und der
+    Hinweis auf Rechte erscheint; Gesichter lassen sich für „Wer ist auf diesem Bild?“ nummerieren.
+  - Siehe: docs/familienbuch.md Abschnitt 6
+- [ ] T127 Eigene Worte im Buch
+  - Voraussetzung: T125, E3 (Wiedererkennen beim Re-Import).
+  - Fertig, wenn: Vorwort und Texte je Person und Paar in `usr_note` an der Identität hängen, einen Re-Import überstehen, im
+    Buch als Erzähltes erkennbar sind und auf Namen Weggelassener durchsucht werden; die Einstellungen des Buchs im Projekt
+    gemerkt werden.
+  - Siehe: docs/familienbuch.md Abschnitt 7
+- [ ] T128 Die Reise: Karte und Zeit als erzählte Strecke
+  - Voraussetzung: T125.
+  - Fertig, wenn: Demo-Familie und beide Beispieldateien (nur lokal) drei bis sechs sinnvolle Kapitel ergeben oder keines, die
+    Karte unter 100 KB bleibt und ohne Skripte als stehendes Bild da ist; „belegte Stationen“, keine Routen.
+  - Siehe: docs/familienbuch.md Abschnitt 4
+- [ ] T129 Umfang erweitern: Nachkommen eines Paars, Linie, Auswahl
+  - Voraussetzung: T125.
+  - Fertig, wenn: ab rund 40 Personen Kapitel je Zweig entstehen und der Dialog über 150 Personen abrät.
+  - Siehe: docs/familienbuch.md Abschnitte 3 und 8
+- [ ] T130 Antworten zurückholen
+  - Voraussetzung: T124, E3 (Anmerkungen).
+  - Fertig, wenn: eine eingefügte Antwort über das Kurzzeichen der Mailvorlage mit zwei Klicks zur Anmerkung an der
+    richtigen Person wird und gestellte und beantwortete Fragen als Liste stehen.
+
+### KI
+<!-- E18 und E19, D59. E20 bis E23 bekommen Aufgaben, wenn E19 steht. -->
+
+- [~] T131 Zugang: `crates/familydeck-ai`
+  - Gebaut und unter Linux geprüft (2026-12-23): Erkennen, Server nach Art von OpenAI und LiteLLM, feste Antwortform, Abbruch, Attrappe.
+  - [ ] Unter Windows bauen und testen (CI beim nächsten Lauf; auf dem Entwicklungsrechner fehlt das Ziel)
+  - [ ] Eine echte Anfrage an einen Server stellen (erst mit T132 oder T136)
+  - Siehe: docs/ki.md Abschnitt 4
+- [ ] T132 Einstellungen „KI“
+  - Voraussetzung: T131.
+  - Fertig, wenn: man erkennt, wählt und prüft; Schlüssel im Schlüsselbund des Systems liegen; bei einem Server auf diesem
+    Rechner gefragt wird, ob er weiterreicht, und ohne Antwort „Dienst“ gilt; ohne geprüften Zugang nichts von KI zu sehen ist.
+  - Siehe: docs/ki.md Abschnitte 3 und 4
+- [ ] T133 Freigaben und Prüfung am Ausgang
+  - Voraussetzung: T132.
+  - Fertig, wenn: Projektdaten und Lebende je Projekt und Ziel getrennt freigegeben und zurückgenommen werden; ein Wechsel des Ziels neu
+    fragt; der Hinweis auf Lebende vor jeder Anfrage mit Namen erscheint; ohne Freigabe nichts hinausgeht, geprüft an
+    einer Stelle, die jede Hilfe durchläuft (`leaks` über die ganze Anfrage); Unklare sich dort als verstorben vermerken lassen;
+    „Zuletzt gesendet“ den Wortlaut zeigt; README und der Satz in den Einstellungen („Personal data never leave …“) D59 folgen.
+  - Siehe: docs/ki.md Abschnitt 5
+- [ ] T134 Brille und ihr Fenster, Zeile in Strg+K
+  - Voraussetzung: T133.
+  - Fertig, wenn: ein Baustein Bezug, eigene Worte, höchstens vier Vorschläge, Ziel, Vorschau und Abbrechen trägt.
+  - Siehe: docs/ki.md Abschnitt 3
+- [ ] T135 Filter in eigenen Worten
+  - Voraussetzung: T134.
+  - Fertig, wenn: nur die Frage und die Namen der Filter hinausgehen, FamilyDeck Namen und Orte selbst auflöst, das Ergebnis eine sichtbare
+    Auswahl ist und Unerfüllbares genannt wird; von 40 erfundenen Fragen stimmen mindestens 34.
+  - Siehe: docs/ki.md Abschnitt 7 (K1)
+- [ ] T136 Probe ohne Oberfläche: ein Bericht aus Fakten
+  - Voraussetzung: T131.
+  - Fertig, wenn: ein Lebensbild der Demo-Familie mit einem lokalen und einem starken Modell entstanden ist, der Vergleich in
+    `docs/ki-werkstatt.md` steht und der Nutzer entschieden hat, ob T138 gebaut wird.
+- [ ] T137 Satzprüfung (`src/ai/claims.ts`)
+  - Fertig, wenn: eingebaute falsche Namen, Jahre, Orte und Zahlen alle gefunden werden.
+  - Siehe: docs/ki-werkstatt.md Abschnitt 3
+- [ ] T138 Berichts-Werkstatt mit Lebensbild und erzählter Linie
+  - Voraussetzung: T125, T134, T136, T137.
+  - Fertig, wenn: Quellen, Wunsch, Gliederung und einzelne Abschnitte änderbar sind, ein Klick auf einen Satz den Beleg zeigt und HTML
+    und PDF entstehen; Lebende vor dem Speichern noch einmal genannt werden.
+  - Siehe: docs/ki-werkstatt.md Abschnitt 2.1
+- [ ] T139 Vorlagen Forschungsbericht und Rede
+  - Voraussetzung: T138.
+  - Fertig, wenn: die Rede zu einem lebenden Menschen nur mit der Freigabe für Lebende entsteht und der Hinweis bei jeder Anfrage kommt.
+
 ### Weitere
 - [ ] T90 Britische Inseln in die Ortsverzeichnisse
   - Warum: England, Wales, Schottland, Irland und ihre Grafschaften fehlen im Ebenen-Verzeichnis, britische
@@ -205,14 +311,10 @@
 - I1 MCP-Server
   - FamilyDeck stellt Projekt, Auswahl und Anmerkungen einer KI über MCP bereit, damit sie Fragen direkt
     beantwortet und Rechercheschritte vorschlägt (Konvention: kit `docs/mcp.md`).
-  - Weg 1 zu KI in FamilyDeck; Weg 2 ist I7.
-- I7 KI-Analysen direkt in FamilyDeck
-  - Fertige und eigene Prompts für Stammbäume, an eine lokale KI oder einen Dienst (Claude, Gemini,
-    Codex); Ergebnis als Bericht oder kleine Fundstücke im Dashboard. Daten nur mit Zustimmung, sparsam
-    oder anonymisiert über Kennungen. Ergänzt I1.
-  - Siehe: docs/ki-entwurf.md
+  - Eingeplant als Teil von E23.
 - I2 Web-Betrachter für exportierte Projekte
   - Dieselbe Oberfläche im Browser, liest ein `.familydeck`-Archiv nur lesend; liefe auch auf dem iPad.
+    Zum Weitergeben an Verwandte gibt es das Familienbuch (E17); hier geht es um das eigene Auswerten.
 - I3 Historische Grenzen und Karten
   - Zuschaltbare Ebene mit Grenzen von 1815, 1871, 1914, 1937; Quelle offen.
 - I5 Weitere Dialekte

@@ -1,0 +1,129 @@
+# KI mit echtem Mehrwert: Berichts-Werkstatt und mehr
+
+> Rahmen, Zugang, Datenschutz und Etappen für alles mit KI stehen in `ki.md`. Wo sich beide unterscheiden, gilt `ki.md`. Dieses
+> Dokument ist die Ausarbeitung der Berichte (dort K2).
+
+Stand 2026-12-23. Vorschlag aus einem Gespräch mit dem Nutzer, freigegeben mit D59, Vorgabe für E19. Baut auf der Idee I7
+(`ki-entwurf.md`) auf und soll mit dem laufenden Vorhaben verbunden werden, Berichte und PDF zu erzeugen (E17, `familienbuch.md`).
+
+**Wunsch des Nutzers:** FamilyDeck bietet selbst Funktionen, die KI nutzen. Ein Bericht wird damit individuell und lässt sich frei
+steuern, ähnlich wie Dokumente in NotebookLM. Die KI durchsucht den Stammbaum und beantwortet Fragen in natürlicher Sprache. Ein
+MCP-Server (I1) wäre möglich, aber nur lesend; gesucht ist etwas Eingebautes mit echtem Mehrwert.
+
+## 1. Leitgedanke
+
+**FamilyDeck rechnet, die KI fragt und erzählt.** Sprachmodelle verzählen sich und ergänzen Plausibles; bei Vorfahren wäre das
+fatal. Karte, Statistik, Graph und Prüfungen gibt es schon als verlässliche Werkzeuge.
+
+- Zahlen, Alter, Verwandtschaft und Auswahl kommen immer aus FamilyDeck.
+- Die KI wählt aus, ordnet, formuliert und übersetzt Fragen in Filter.
+- Jede Aussage verweist auf ihre Belege. Was die Daten nicht hergeben, ist als Vermutung oder Lücke erkennbar.
+- Ohne KI bleibt FamilyDeck vollständig.
+- Die KI ändert keine Daten. Übernommen wird nur per Klick, als Anmerkung oder eigener Text.
+
+**Warum eingebaut statt nur MCP:** Von außen sieht eine KI nur Daten. In FamilyDeck kann sie eine Auswahl setzen, Personen zeigen
+und mit geprüften Zahlen schreiben.
+
+## 2. Vier Funktionen
+
+### 2.1 Berichts-Werkstatt (Empfehlung für den Anfang)
+
+1. **Quellen wählen:** eine Abstammung, eine Linie, die aktuelle Auswahl, dazu Anmerkungen und Bilder.
+2. **Wunsch frei sagen**, oder eine Vorlage nehmen:
+   - „Die Auswanderer, spannend für Jugendliche, zwei Seiten“
+   - „Sachlicher Forschungsbericht über die Linie Schulte, mit offenen Fragen“
+   - „Rede zum 80. Geburtstag, fünf Minuten“: kommt nach den ersten Vorlagen und braucht die Freigabe für Lebende (`ki.md`
+     Abschnitt 5); der Hinweis erscheint trotzdem bei jeder Anfrage
+3. **Gliederung ansehen und ändern**, bevor geschrieben wird.
+4. **Abschnittsweise überarbeiten:** „kürzer“, „mehr über Hedwig“, „ohne Todesfälle“. Der Rest bleibt, wie er ist.
+5. **Prüfen und ausgeben:** Ein Klick auf einen Satz zeigt Person und Ereignis. Danach HTML und PDF.
+
+### 2.2 Fragen an den Stammbaum
+
+„Wer zog nach 1850 ins Ruhrgebiet und hatte einen Handwerker als Vater?“ Die Antwort ist **eine Auswahl in FamilyDeck**, sichtbar als
+Bedingungen und weiterverwendbar auf Karte, Statistik und in der Liste. So lässt sie sich prüfen und ändern. Was die Filter nicht
+ausdrücken können, sagt die Antwort.
+
+### 2.3 Entdeckungen
+
+FamilyDeck errechnet Kandidaten: Todesfälle im selben Winter, wiederkehrende Paten (falls in der Datei erfasst), abbrechende Berufe,
+ungewöhnliche Wanderungen. Die KI wählt aus, was erzählenswert ist, und nennt mögliche Erklärungen, klar als Vermutung.
+
+Beachten: Die Übersicht verzichtet bewusst auf KI-Texte und die Suche nach Auffälligkeiten (`uebersicht.md`). Entdeckungen
+brauchen deshalb einen eigenen Ort.
+
+### 2.4 Forschungshilfe
+
+- „Was weiß ich über Annas Eltern, und wo könnte ich suchen?“ Ergebnis: ein Plan mit Art der Quelle, Ort und Zeitraum.
+- Alte Urkunden vom Foto lesen, mit dem Bild daneben zum Prüfen. Ergebnis als Anmerkung, nie als Fakt.
+
+## 3. Wie Text und Fakten verlässlich zusammenkommen
+
+1. FamilyDeck stellt eine **Faktenliste** zusammen: nur freigegebene Personen und Felder, jede Angabe mit neuer Kennung
+   (`p3`, `e12`) und ihrer Genauigkeit („um 1852“).
+2. Die KI liefert **Abschnitte aus Sätzen in fester Form**: Text, Kennungen der Belege, Art (belegt, Vermutung, Hintergrund).
+3. FamilyDeck **prüft jeden Satz**: Gibt es die Kennungen? Stehen Namen, Jahre und Orte des Satzes in diesen Belegen? Sonst wird
+   der Satz markiert oder verworfen.
+4. Historischer Hintergrund, etwa zur Auswanderung um 1880, stammt aus dem Modell und ist als solcher gekennzeichnet.
+
+**Grenze:** Die Prüfung erkennt falsche Namen, Zahlen und Orte. Einen falschen Zusammenhang („deshalb zog er fort“) erkennt sie
+nicht sicher. Der Nutzer liest vor der Weitergabe.
+
+## 4. Verbindung mit dem Bericht und PDF (E17)
+
+Das Familienbuch bleibt, wie es entschieden ist: feste Sätze, keine KI-Texte, ohne KI vollständig (D58). Die Werkstatt ist ein zweiter
+Weg zu einem Dokument und nutzt denselben Unterbau.
+
+| Baustein | Familienbuch | Werkstatt |
+|---|---|---|
+| Regel „sicher tot“ (T121) | Voraussetzung | Voraussetzung, bevor etwas an eine KI geht |
+| Positivliste und neue Kennungen (T122) | Buchmodell | zugleich die Faktenliste für die KI |
+| Prüfung der fertigen Datei auf Lebende (T122) | vor dem Speichern | ebenso, auch über KI-Texte |
+| Freigabe, Vorschau, HTML und PDF (T125) | Dialog | dieselbe Ausgabe |
+| Eigene Worte (T127) | vom Nutzer geschrieben | gelungene Texte lassen sich dorthin übernehmen, als solche erkennbar |
+
+**Was der jetzige Bau schon berücksichtigen könnte**, ohne dass eine KI nötig wird:
+
+- Inhalt und Aussehen trennen: Ein Dokument ist eine Liste von Abschnitten und Sätzen, HTML und PDF entstehen daraus.
+- Jeder Satz trägt die Kennungen seiner Belege. Das hilft auch dem Familienbuch bei Tests und in der Vorschau.
+- Buchmodell, Lebenden-Prüfung und PDF-Weg nicht fest an das Familienbuch binden.
+
+Neben beiden bleibt der Bericht-Export des Steckbriefs (E6): ein Überblick über die Daten, keine Erzählung.
+
+## 5. Datenschutz
+
+Es gilt `ki.md` Abschnitt 5 (D59): Freigabe je Projekt und Ziel, Lebende nur mit gesonderter Freigabe und Hinweis bei jeder Anfrage.
+
+- **Notizen, Quellen und Bilder** nur, wenn man sie einzeln als Quelle wählt.
+- Platzhalter statt Namen sind für Auswertungen möglich. Für erzählte Berichte helfen sie wenig, weil Ort, Jahr und
+  Verwandtschaft Personen oft trotzdem erkennbar machen.
+
+Texte aus der GEDCOM-Datei können von anderen stammen. Sie sind für die KI Daten, nie Anweisungen.
+
+## 6. Zugang zur KI
+
+FamilyDeck bringt den Zugang selbst mit und braucht kein anderes Programm dafür (`ki.md` Abschnitt 4).
+
+Lange Berichte abschnittsweise anfragen: Das hält Anfragen klein und erlaubt das Überarbeiten einzelner Teile.
+
+## 7. Offene Fragen an den Nutzer
+
+| Frage | Empfehlung |
+|---|---|
+| Eigener Eintrag „Werkstatt“ oder Teil des Familienbuch-Dialogs? | eigener Eintrag; gemeinsam ist nur der Unterbau |
+| Darf das Familienbuch KI-Texte enthalten? | nein (D58), nur vom Nutzer übernommene eigene Worte |
+| Welche Vorlagen zuerst? | Lebensbild und erzählte Linie, danach Forschungsbericht und Rede |
+
+## 8. Reihenfolge
+
+| Schritt | Ergebnis |
+|---|---|
+| 1 | T121 und T122 so bauen, dass beide Wege sie nutzen (Abschnitt 4) |
+| 2 | Klickbarer Entwurf der Werkstatt mit der erfundenen Demo-Familie |
+| 3 | Probe ohne Oberfläche: Faktenliste, ein Bericht, Prüfung der Sätze; mit einem lokalen und einem starken Modell vergleichen |
+| 4 | Werkstatt mit einer Abstammung und zwei Vorlagen, Ausgabe über den PDF-Weg aus T125 |
+| 5 | Fragen an den Stammbaum |
+| 6 | Entdeckungen, dann Forschungshilfe |
+
+Nach Schritt 3 entscheiden: Sind die Texte ohne viel Nacharbeit brauchbar, und findet die Prüfung eingebaute Fehler? Wenn nicht, zuerst
+bei den Fragen weitermachen, denn dort ist das Ergebnis eine nachprüfbare Auswahl.

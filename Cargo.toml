@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/familydeck-core", "src-tauri"]
+members = ["crates/familydeck-ai", "crates/familydeck-core", "src-tauri"]
 
 [workspace.package]
 version = "0.6.3"
@@ -10,6 +10,7 @@ license = "MIT"
 repository = "https://github.com/bespex/FamilyDeck"
 
 [workspace.dependencies]
+familydeck-ai = { path = "crates/familydeck-ai" }
 familydeck-core = { path = "crates/familydeck-core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

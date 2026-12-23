@@ -5,7 +5,7 @@
 Ziel: Eine Desktop-App für Linux, die Ancestry-GEDCOM-Dateien tolerant einliest, über Dashboard,
 Statistik, Karte und Graph auf Anforderung erschließt und Re-Importe ohne Verlust eigener Daten übersteht.
 
-Stand: 2026-12-20
+Stand: 2026-12-23
 
 ## E1: Oberflächen-Gerüst
 
@@ -96,7 +96,7 @@ Status: offen
 
 Ziel: Vorfahren, Nachkommen und Verwandtschaftspfad auf Anforderung; Projekte und Anmerkungen lassen sich exportieren.
 
-Voraussetzung: E3
+Voraussetzung: E3; für „ohne lebende Personen“ die Regel aus T121 (D58)
 
 Prüfung: Ein exportiertes `.familydeck`-Archiv öffnet auf einem zweiten Rechner vollständig; der KI-Export trägt den Zusammenhang jeder Anmerkung.
 
@@ -238,6 +238,99 @@ Voraussetzung: E9 (Windows-Installer), damit auch Windows-Nutzer mitmachen könn
 - [ ] T108 Testnutzer gewinnen: in Foren um Unterstützung bitten
 
 Prüfung: Mehrere Tester außerhalb des Projekts haben FamilyDeck mit eigenen Dateien benutzt, und ihre Rückmeldungen stehen als Befunde in `TODO.md`.
+
+## E17: Familienbuch zum Weitergeben
+
+Status: in Arbeit
+
+Ziel: Einer forscht, die ganze Familie liest: Aus einer Abstammung entsteht eine einzelne Datei, die ohne Installation und Netz aufgeht, von jedem Leser aus erzählt und ihn nach dem fragt, was nur er noch weiß (D58, `docs/familienbuch.md`).
+
+Voraussetzung: E4; T127 und T130 bauen auf E3 auf
+
+- [ ] T120 Probe auf echten Geräten: was iPhone, Android und Mailanbieter mit der Datei machen (Etappe 0)
+- [x] T121 Regel „sicher tot“ mit Schätzung über Verwandte, auch für das Archiv in E6 (Etappe 1)
+- [x] T122 Faktenliste als Positivliste und Prüfung jedes Textes auf Lebende, auch für die KI (Etappe 1)
+- [ ] T123 Umschlag, Du bist hier, Kette der Hände, Lebensbilder, Druckfassung (Etappe 1)
+- [ ] T124 Fragen aus Lücken mit Mailvorlage (Etappe 1)
+- [ ] T125 Dialog mit Vorschau und Freigabe, Speichern als HTML und PDF (Etappe 1)
+- [ ] T126 Bilder: wählen, neu rechnen, Budget, Rechte, „Wer ist auf diesem Bild?“ (Etappe 2)
+- [ ] T127 Eigene Worte: Vorwort, Texte je Person und Paar (Etappe 2)
+- [ ] T128 Die Reise: Karte und Zeit als erzählte Strecke (Etappe 3)
+- [ ] T129 Umfang erweitern: Nachkommen, Linie, Auswahl (Etappe 3)
+- [ ] T130 Antworten zurückholen: von der Mail zur Anmerkung (Etappe 4)
+
+Prüfung: Nach Etappe 1 liest eine verwandte Person das Buch am eigenen Handy ohne Erklärung; in keiner erzeugten Datei steht eine vielleicht lebende Person, auch nicht im Quelltext oder als Zahl; die Datei ist ohne Skripte vollständig lesbar und fragt nichts aus dem Netz an.
+
+## E18: KI: Zugang und Filter in eigenen Worten
+
+Status: in Arbeit
+
+Ziel: Man richtet eine KI ein, sieht vor jeder Anfrage, wohin etwas geht, gibt Daten klar frei und schreibt Filter in eigenen Worten (D59, `docs/ki.md`, K1).
+
+Voraussetzung: E4
+
+- [~] T131 Zugang: `crates/familydeck-ai` erkennt Server und Modelle, fragt mit fester Antwortform, bricht ab
+- [ ] T132 Einstellungen „KI“: erkennen, wählen, prüfen, Ziel benennen
+- [ ] T133 Freigaben: Projektdaten und Lebende getrennt, Hinweis bei jeder Anfrage, Prüfung am Ausgang
+- [ ] T134 Brille und ihr Fenster, Zeile in Strg+K
+- [ ] T135 Filter in eigenen Worten
+
+Prüfung: Ohne Zugang ist nichts von KI zu sehen; ohne Freigabe geht keine Angabe aus dem Projekt hinaus, ohne die zweite keine vielleicht lebende Person; von 40 erfundenen Fragen am Demo-Projekt ergeben mindestens 34 die richtige Auswahl.
+
+## E19: KI: Berichts-Werkstatt
+
+Status: offen
+
+Ziel: Aus Quellen und einem Wunsch wird ein Bericht, der stimmt und den man gern liest (`docs/ki-werkstatt.md`, K2).
+
+Voraussetzung: E18, T122, T125
+
+- [ ] T136 Probe ohne Oberfläche: ein Bericht aus Fakten, lokales und starkes Modell im Vergleich; danach entscheiden
+- [ ] T137 Satzprüfung: jeder Satz gegen seine Belege
+- [ ] T138 Werkstatt: Quellen, Wunsch, Gliederung, Abschnitte überarbeiten, HTML und PDF; Lebensbild und erzählte Linie
+- [ ] T139 Vorlagen Forschungsbericht und Rede
+
+Prüfung: Die Satzprüfung findet alle eingebauten falschen Namen, Jahre, Orte und Zahlen; ein Bericht über die Demo-Familie braucht höchstens zwei Korrekturen je Seite.
+
+## E20: KI: Fragen an den Stammbaum
+
+Status: offen
+
+Ziel: Fragen, die mehrere Blicke brauchen, werden mit Belegen und als Auswahl beantwortet (`docs/ki.md`, K3).
+
+Voraussetzung: E18, T122
+
+Prüfung: 30 erfundene Fragen mit bekannter Antwort; keine Zahl stammt vom Modell; was die Daten nicht hergeben, sagt die Antwort.
+
+## E21: KI: Hilfe an Ort und Stelle
+
+Status: offen
+
+Ziel: Prüfen, Konsolidieren, Personen, Verlauf und Statistik erklären und ordnen, was man vor sich hat; das Familienbuch lässt sich übersetzen (`docs/ki.md`, K4).
+
+Voraussetzung: E18, T122; T127 für eigene Worte
+
+Prüfung: Ein Vorschlag lässt sich nur einzeln und über den gewohnten Dialog übernehmen, trägt seine Herkunft und ist rücknehmbar.
+
+## E22: KI: Forschungshilfe
+
+Status: offen
+
+Ziel: Wo suchen, was steht in der Urkunde, was hat die Familie geantwortet (`docs/ki.md`, K5)?
+
+Voraussetzung: E20, E3 (Anmerkungen)
+
+Prüfung: Zehn erfundene Urkunden in Kurrent; Unsicheres ist als unsicher markiert.
+
+## E23: KI: Entdeckungen und MCP
+
+Status: offen
+
+Ziel: FamilyDeck errechnet Auffälliges, die KI wählt auf Knopfdruck aus; fremde Assistenten lesen über MCP (`docs/ki.md`, K6; I1).
+
+Voraussetzung: E20
+
+Prüfung: Unter zehn Entdeckungen am Demo-Projekt sind höchstens zwei belanglos; über MCP gelten dieselben Freigaben.
 
 ## Später
 

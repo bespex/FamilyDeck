@@ -5,6 +5,7 @@ Vorschlag, noch nicht bestätigt (`TODO.md`).
 
 Grundsatz: Personendaten verlassen den Rechner nie. Nach außen gehen nur Kartenausschnitte und, wenn der
 Nutzer einen Dienst einschaltet, Ortsnamen. Alles funktioniert auch ohne Netz, dann mit weniger Komfort.
+Einzige Ausnahme: eine KI, die der Nutzer selbst einrichtet und für das Projekt freigibt (D59, `ki.md` Abschnitt 5).
 
 ## Grundkarte
 

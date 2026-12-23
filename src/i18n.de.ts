@@ -2142,4 +2142,7 @@ export const de: Record<string, string> = {
   "Main places": "Schwerpunkt",
   "Connected via": "Verbunden über",
   "{n} of {all} in filter": "{n} von {all} im Filter",
+  Deceased: "Verstorben",
+  "Noted as deceased": "Als verstorben vermerkt",
+  "Noted as deceased (no data changed)": "Als verstorben vermerkt (keine Daten geändert)",
 };

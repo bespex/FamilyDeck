@@ -1,5 +1,7 @@
 # KI in FamilyDeck (Entwurf, Idee I7)
 
+> Abgelöst durch `ki.md` (2026-12-23); bleibt als Ausgangsidee stehen.
+
 Stand: Idee, nicht freigegeben. Ergänzt I1 (MCP-Server, eine KI außerhalb fragt FamilyDeck).
 
 ## Was die KI liefert

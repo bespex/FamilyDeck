@@ -3,7 +3,9 @@
 
 import * as be from "./backend";
 import { t, tError, plural } from "./i18n";
-import { data, fromCore, setData, setPlaceMode, setRooms, setWindow, type RegionLevel } from "./data";
+import { data, fromCore, setData, setPlaceMode, setRooms, setWindow, type Person, type RegionLevel } from "./data";
+import { nm } from "./select";
+import { DECEASED_RULE, DECEASED_VERSION, deceasedFingerprint, deceasedKey } from "./share/living";
 import { fingerprintOf, REVIEW_RULE_VERSION, type ReviewItem } from "./review";
 import { DEFAULT_PLACE_RULE, parsePlaceRule, type PlaceRule } from "./placeRule";
 import { offer } from "./window";
@@ -236,6 +238,18 @@ export async function markFinding(item: ReviewItem, state: "cleared" | "deferred
     });
     await refreshFixes(false);
     toast(state === "cleared" ? t("Marked as cleared (no data changed)") : t("Deferred for later"), () => void reopenFinding(item.findingKey));
+  } catch (e) {
+    toast(tError(String(e)));
+  }
+}
+
+/** The user knows that somebody has died, though the file does not say so (T121): they count as
+ *  certainly dead wherever data leave the project, until the file says something new about them. */
+export async function confirmDeceased(p: Person) {
+  try {
+    await be.setReviewState({ findingKey: deceasedKey(p.id), ruleId: DECEASED_RULE, ruleVersion: DECEASED_VERSION, inputFingerprint: deceasedFingerprint(p), state: "cleared", note: nm(p) });
+    await refreshFixes(false);
+    toast(t("Noted as deceased (no data changed)"), () => void reopenFinding(deceasedKey(p.id)));
   } catch (e) {
     toast(tError(String(e)));
   }
