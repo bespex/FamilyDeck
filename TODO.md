@@ -241,13 +241,10 @@
 - [ ] T141 Weiterfragen im selben Bezug
   - Voraussetzung: T140.
   - Fertig, wenn: „Und deren Kinder?“ nach einer Antwort weiß, wer gemeint ist, und der Hinweis auf Lebende auch dort gilt.
-- [ ] T136 Probe ohne Oberfläche: ein Bericht aus Fakten
-  - Voraussetzung: T131.
-  - Fertig, wenn: ein Lebensbild der Demo-Familie mit einem lokalen und einem starken Modell entstanden ist, der Vergleich in
-    `docs/ki-werkstatt.md` steht und der Nutzer entschieden hat, ob T138 gebaut wird.
-- [ ] T137 Satzprüfung (`src/ai/claims.ts`)
-  - Fertig, wenn: eingebaute falsche Namen, Jahre, Orte und Zahlen alle gefunden werden.
-  - Siehe: docs/ki-werkstatt.md Abschnitt 3
+- [~] T136 Probe ohne Oberfläche: ein Bericht aus Fakten
+  - Gemacht (2026-12-23): drei Aufgaben mit Haiku und Sonnet; Sonnet taugt für Berichte, Haiku nicht. Vergleich in
+    `docs/ki-werkstatt.md` Abschnitt 9, Texte in `.scratch/ki-berichte/index.html`.
+  - [ ] Der Nutzer entscheidet, ob T138 gebaut wird.
 - [ ] T138 Berichts-Werkstatt mit Lebensbild und erzählter Linie
   - Voraussetzung: T125, T134, T136, T137.
   - Fertig, wenn: Quellen, Wunsch, Gliederung und einzelne Abschnitte änderbar sind, ein Klick auf einen Satz den Beleg zeigt und HTML

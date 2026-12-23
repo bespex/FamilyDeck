@@ -159,7 +159,7 @@ function factLine(f: Fact, me: string): string {
     f.value ?? "",
     day != null ? `${ABOUT[f.about ?? ""] ?? ""}${day}` : "",
     f.place ? `in ${f.place}${f.region ? ` (${f.region})` : ""}` : "",
-    f.n != null ? `${f.n}${f.around ? " or a year less" : ""}` : "",
+    f.n != null ? (f.around ? `${f.n - 1} or ${f.n}` : `${f.n}`) : "",
     f.doubt ? "(contradicts other dates)" : "",
   ].filter(Boolean).join(" ");
 }

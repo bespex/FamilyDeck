@@ -127,3 +127,38 @@ Lange Berichte abschnittsweise anfragen: Das hält Anfragen klein und erlaubt da
 
 Nach Schritt 3 entscheiden: Sind die Texte ohne viel Nacharbeit brauchbar, und findet die Prüfung eingebaute Fehler? Wenn nicht, zuerst
 bei den Fragen weitermachen, denn dort ist das Ergebnis eine nachprüfbare Auswahl.
+
+## 9. Probe: Haiku und Sonnet (T136, 2026-12-23)
+
+Drei Aufgaben mit der erfundenen Demo-Familie, je Modell zweimal, gleiche Fakten und Anweisung: ein Lebensbild, eine erzählte Linie über
+vier Generationen und eine Person, von der wenig bekannt ist, mit dem Wunsch „spannend für Jugendliche“. Ein lokales Modell wurde auf Wunsch
+des Nutzers nicht verglichen.
+
+| | Haiku | Sonnet |
+|---|---|---|
+| Zeit je Bericht | 37 bis 57 s | 16 bis 20 s |
+| Falsche Fakten, beim Lesen gefunden | keine | keine |
+| Lesbarkeit | Karteiblatt: ein Eintrag je Satz, Namen und „(Westfalen)“ wiederholt | flüssig, gut geordnet, Ton passt zum Wunsch |
+| Unstimmiges (Heirat mit 14, zwei Töchter Hedwig im Abstand von elf Wochen) | bemerkt es, erklärt es umständlich | bemerkt es und erklärt es klar |
+| Vermutungen | 13, einige gewagt („früh von der Familie getrennt“) | 1, begründet |
+| Nacharbeit | jede Seite umschreiben | einzelne Sätze |
+
+**Ergebnis:** Für Berichte Sonnet, für Filter und Fragen reicht Haiku. Gelesen und beurteilt hat das der Coding-Agent, nicht der Nutzer.
+
+**Was die Probe an der Anweisung geändert hat:**
+
+- Jeder Name steht als `[p1:Hedwigs]` im Text. So ist er prüfbar und später anklickbar.
+- Ungenaue Alter stehen als „29 oder 30“ in den Fakten, sonst schreibt das Modell „30 oder ein Jahr weniger“.
+- Die Liste ist nie vollständig: Ohne diesen Satz schrieb Haiku, es seien keine Kinder genannt, obwohl sie nur ausgelassen waren.
+
+**Satzprüfung (T137, `src/ai/claims.ts`):** In die Sätze eingebaute Fehler, je Art 24 bis 213 Fälle:
+
+| Fehler | gefunden |
+|---|---|
+| Jahr, Tag, Ort, Nachname, Ereignis, Zahlwort, falscher Name an einer Person | alle |
+| Monat, Alter, verwechselte Person | alle bis auf je einen |
+| erfundener Vorname **ohne** Personennummer | 91 von 165 |
+
+Die Einzelfälle sind Werte, die an anderer Stelle desselben Satzes stimmen. In 314 Sätzen gab es zwei falsche Alarme. Nicht erkannt werden
+falsche Zusammenhänge und falscher Hintergrund. Folgerung für T138: Sätze mit Fakten, aber ohne Personennummer und ohne „er“ oder „sie“,
+zeigt die Werkstatt zum Nachsehen.

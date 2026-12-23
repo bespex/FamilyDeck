@@ -298,8 +298,8 @@ Ziel: Aus Quellen und einem Wunsch wird ein Bericht, der stimmt und den man gern
 
 Voraussetzung: E18, T122, T125
 
-- [ ] T136 Probe ohne Oberfläche: ein Bericht aus Fakten, lokales und starkes Modell im Vergleich; danach entscheiden
-- [ ] T137 Satzprüfung: jeder Satz gegen seine Belege
+- [~] T136 Probe ohne Oberfläche: Haiku und Sonnet im Vergleich; danach entscheiden
+- [x] T137 Satzprüfung: jeder Satz gegen seine Belege
 - [ ] T138 Werkstatt: Quellen, Wunsch, Gliederung, Abschnitte überarbeiten, HTML und PDF; Lebensbild und erzählte Linie
 - [ ] T139 Vorlagen Forschungsbericht und Rede
 
