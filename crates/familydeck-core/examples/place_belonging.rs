@@ -12,6 +12,9 @@ use familydeck_core::{
 };
 use std::collections::{HashMap, HashSet};
 
+/// A unit of the directory a place belongs to: level, from, to, named by the place itself.
+type Unit = (Level, Option<i32>, Option<i32>, bool);
+
 #[derive(Default)]
 struct LevelStats {
     /** Dated events with a place where a unit at this level has year bounds covering the event year. */
@@ -44,7 +47,7 @@ fn covers(from: Option<i32>, to: Option<i32>, year: i32) -> Option<bool> {
 
 /// Collects all directory entries reachable from a place's known level names (and their `within`
 /// ancestors), tagged with the effective `(from, to)` bounds.
-fn units_for_place(dir: &Directory, levels: &HashMap<String, String>) -> Vec<(Level, Option<i32>, Option<i32>, bool)> {
+fn units_for_place(dir: &Directory, levels: &HashMap<String, String>) -> Vec<Unit> {
     let mut seeds: Vec<(usize, Level)> = Vec::new();
     for (k, lv) in [
         ("region", Level::Region),
@@ -95,7 +98,7 @@ fn units_for_place(dir: &Directory, levels: &HashMap<String, String>) -> Vec<(Le
     out
 }
 
-fn eval_level(units: &[(Level, Option<i32>, Option<i32>, bool)], level: Level, year: i32, stats: &mut LevelStats) {
+fn eval_level(units: &[Unit], level: Level, year: i32, stats: &mut LevelStats) {
     let matching: Vec<_> = units.iter().filter(|(lv, _, _, _)| *lv == level).collect();
     if matching.is_empty() {
         stats.missing += 1;
@@ -132,7 +135,7 @@ fn main() {
     let dir = Directory::shipped();
 
     // Precompute reachable directory units for each curated place
-    let place_units: HashMap<String, Vec<(Level, Option<i32>, Option<i32>, bool)>> = data
+    let place_units: HashMap<String, Vec<Unit>> = data
         .places
         .iter()
         .map(|p| (p.id.clone(), units_for_place(dir, &p.levels)))
