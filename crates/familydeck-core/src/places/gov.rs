@@ -131,7 +131,7 @@ fn text_of(bytes: &[u8]) -> Result<String> {
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|_| Error::NotMiniGov("not a zip file"))?;
     for i in 0..zip.len() {
         let mut f = zip.by_index(i).map_err(|_| Error::NotMiniGov("damaged zip file"))?;
-        if f.name().ends_with(".txt") {
+        if f.name().is_ok_and(|n| n.ends_with(".txt")) {
             let mut text = String::new();
             f.read_to_string(&mut text).map_err(|_| Error::NotMiniGov("not UTF-8"))?;
             return Ok(text);
@@ -264,6 +264,14 @@ X3\tDorf\t55\tWymyślony\tMusterdorf\tPL\t\t\t\t\t\t54.0\t20.0
         // The last German name finds the place now in Poland
         assert_eq!(gaz.lookup("Musterdorf"), gaz.lookup("Wymyślony"));
         assert!(gaz.lookup("Friedhof Erfundenweiler").is_empty());
+    }
+
+    #[test]
+    fn the_zip_as_downloaded_is_read() {
+        // Packed by another program (Python's zipfile, deflate), with a second file before the text
+        let zip = include_bytes!("testdata/mini-gov.zip");
+        assert_eq!(text_of(zip).unwrap(), SAMPLE);
+        assert!(text_of(&zip[..zip.len() / 2]).is_err(), "a download that broke off is refused");
     }
 
     #[test]
