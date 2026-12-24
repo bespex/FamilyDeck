@@ -57,6 +57,8 @@ Bedingungen aus allen Ansichten lassen sich kombinieren und als Gruppe speichern
 ## Datenschutz
 
 - Personendaten bleiben auf dem Rechner. FamilyDeck arbeitet ohne Konto und ohne Netz.
+- Als AppImage und unter Windows fragt FamilyDeck beim Start bei GitHub nach, ob es eine neue Version gibt. Dabei geht
+  nichts über dich oder deine Daten hinaus. Aus dem Paket (`.deb`) installiert fragt es nicht, dort aktualisiert `apt`.
 - Einzige Ausnahme ist eine KI, die man selbst einrichtet und für das jeweilige Projekt freigibt. Menschen, die vielleicht
   leben, brauchen eine eigene Freigabe und werden vor jeder Anfrage genannt.
 - Ortsverzeichnisse liegen auf dem Rechner. Nach außen geht höchstens ein Ortsname, und nur bei einem Dienst,

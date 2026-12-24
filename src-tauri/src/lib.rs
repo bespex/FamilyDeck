@@ -4,6 +4,7 @@
 mod ai;
 mod files;
 mod settings;
+mod updates;
 
 use familydeck_core::gedcom::Scan;
 use familydeck_core::import;
@@ -670,8 +671,10 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         // The steps of long work go to the window, which shows them while a project loads
         .setup(|app| {
+            updates::check_in_background(app.handle(), settings::german(&Store::open(settings::config_file())));
             let h = app.handle().clone();
             familydeck_core::progress::listen(Box::new(move |step, at, tally| {
                 let _ =

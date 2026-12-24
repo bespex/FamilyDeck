@@ -127,6 +127,12 @@ impl Store {
     }
 }
 
+/// The language chosen in the settings, else that of the system, for the few texts the shell shows itself.
+pub fn german(config: &Store) -> bool {
+    let chosen = config.all().get("language").and_then(|v| v.as_str().map(str::to_owned));
+    chosen.or_else(sys_locale::get_locale).is_some_and(|l| l.to_lowercase().starts_with("de"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

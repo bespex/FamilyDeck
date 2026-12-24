@@ -138,7 +138,8 @@ testdata/              nur erfundene GEDCOM-Dateien und Medien
   `npm run views` geht im Browser (Chromium oder Chrome) in zwei Breiten durch alle Ansichten der Demo und
   scheitert bei Fehlern in der Konsole, fehlenden Übersetzungen, abgeschnittenen Knöpfen und Bedienelementen
   ohne Namen; `npm run views -- <ordner>` legt Bilder ab. Der Linter (`eslint.config.js`) hat wenige Regeln,
-  alle gegen Fehler, keine zum Stil. `.github/workflows/check.yml` prüft das bei jedem Push (ohne Clippy).
+  alle gegen Fehler, keine zum Stil. `.github/workflows/check.yml` prüft das bei jedem Push, dazu Clippy und bekannte Lücken in
+  Abhängigkeiten; die Schritte teilen sich alle be-spex-Apps (https://github.com/bespex/.github).
   Die Oberfläche ohne App: `npx vite`, dann `http://localhost:1460/?demo` (Demo-Projekt).
   `cargo run -p familydeck-core --example survey -- <datei.ged>` gibt für echte Dateien nur Zahlen und Tags
   aus: Kodierung, Arten von Datensätzen, Abweichungen je Art, Datumsformen (Ziffern und Wörter
