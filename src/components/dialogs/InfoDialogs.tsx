@@ -78,13 +78,19 @@ export function AboutDlg() {
         </span>
         <div>
           <b style={{ fontSize: 16 }}>FamilyDeck</b>
-          <div className="unc">{t("Version {v} · part of be spex", { v: "0.1.0" })}</div>
+          <div className="unc">{t("Version {v} · part of be spex", { v: __APP_VERSION__ })}</div>
         </div>
       </div>
       <p>{t("An analytical viewer for genealogy data from GEDCOM files: dashboard, statistics, map and time instead of a family tree.")}</p>
       <p className="unc" style={{ fontSize: 12 }}>
         {t("Places: coordinates and place names from GeoNames (geonames.org), licensed under CC BY 4.0; levels of places from Wikidata, CC0.")}{" "}
         {t("With the Mini-GOV: GOV, the Geschichtliches Ortsverzeichnis of the Verein für Computergenealogie (gov.genealogy.net), CC BY-ND 4.0.")}
+      </p>
+      <p className="unc" style={{ fontSize: 12 }}>
+        {t("Project page and feedback:")}{" "}
+        <a className="lnk" href="https://github.com/bespex/FamilyDeck" target="_blank" rel="noopener noreferrer">
+          github.com/bespex/FamilyDeck
+        </a>
       </p>
       {p && (
         <div className="kv">
@@ -187,7 +193,7 @@ export function ExportDlg({ forAi }: { forAi: boolean }) {
       }
     >
       <pre className="exp">{text}</pre>
-      <div className="foot">{forAi ? t("Nothing is sent anywhere: the text only goes to the clipboard, and you decide where it goes from there.") : t("Saving as a file follows with E6.")}</div>
+      <div className="foot">{forAi ? t("Nothing is sent anywhere: the text only goes to the clipboard, and you decide where it goes from there.") : t("Saving as a file is planned.")}</div>
     </Dlg>
   );
 }

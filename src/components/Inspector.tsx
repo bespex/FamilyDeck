@@ -75,7 +75,7 @@ function MediaDetails({ id }: { id: number }) {
           </button>
         )}
         <span className="wr">
-          <button className="act ico" title={t("Annotate")} aria-label={t("Annotate")} data-plan={t("Annotate a medium (E3)")}>
+          <button className="act ico" title={t("Annotate")} aria-label={t("Annotate")} data-plan={t("Annotate a medium")}>
             <NotebookPen size={16} />
           </button>
         </span>

@@ -1663,3 +1663,29 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 
 /* Areas of the review: the whole name, on two lines where one is too short */
 .rev-tab .rev-name, .rev-tab .rev-meta { white-space: normal; overflow: visible; line-height: 1.25; hyphens: auto }
+
+/* Guided quick tour dialog */
+.tour-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px }
+.tour-nav button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--kd-line); background: var(--sx-raised); color: var(--sx-ink-2); font: inherit; font-size: 12px; cursor: pointer }
+.tour-nav button:hover { border-color: var(--sx-line-strong); color: var(--sx-ink) }
+.tour-nav button.on { border-color: var(--sx-accent); background: var(--sx-accent-soft); color: var(--sx-ink); font-weight: 500 }
+.tour-nav button .n { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--sx-hover); font-size: 11px; color: var(--sx-ink-2) }
+.tour-nav button.on .n { background: var(--sx-accent); color: var(--sx-accent-on, #fff) }
+.tour-body { display: flex; flex-direction: column; gap: 10px; min-height: 170px }
+.tour-head { display: flex; align-items: center; gap: 10px; margin-bottom: 2px }
+.tour-head h3 { margin: 0; font-size: 17px; font-weight: 600 }
+.tour-ico { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: var(--sx-accent-soft); color: var(--sx-accent-ink); flex-shrink: 0 }
+.tour-body p { margin: 0; line-height: 1.55; color: var(--sx-ink) }
+.tour-body .tour-tip { padding: 9px 12px; border-radius: 8px; background: var(--sx-raised); border: 1px solid var(--kd-line); color: var(--sx-ink-2); font-size: 13px }
+
+/* First-visit intro card on Map, Tree and Review */
+.vintro { position: fixed; right: 22px; bottom: 22px; width: min(410px, calc(100vw - 32px)); z-index: 40; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 12px; background: var(--sx-overlay, var(--sx-surface)); border: 1px solid var(--sx-line-strong); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24) }
+.vintro-h { display: flex; align-items: center; gap: 10px }
+.vintro-h b { flex: 1; font-size: 14px; font-weight: 600 }
+.vintro-h .tour-ico { width: 28px; height: 28px; border-radius: 7px }
+.vintro-b { display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.5; color: var(--sx-ink) }
+.vintro-b p { margin: 0 }
+.vintro-b .tour-tip { padding: 8px 10px; border-radius: 7px; background: var(--sx-raised); border: 1px solid var(--kd-line); color: var(--sx-ink-2); font-size: 12px }
+.vintro-f { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2px }
+
+

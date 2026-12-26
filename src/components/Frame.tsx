@@ -7,6 +7,8 @@ import {
   Trees,
   Bookmark,
   ChartColumn,
+  ChevronDown,
+  FileInput,
   FolderOpen,
   Images,
   ChartSpline, LayoutDashboard,
@@ -14,6 +16,8 @@ import {
   Network,
   FileText,
   NotebookPen,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Search,
   SlidersHorizontal,
@@ -21,7 +25,7 @@ import {
   TriangleAlert,
   Users,
   type LucideIcon, Combine, FunnelX } from "lucide-react";
-import { go, openFolder } from "../actions";
+import { go, importFile, openFolder } from "../actions";
 import { AiButton, SelBar } from "./Selection";
 import { WindowChip } from "./TimeWindow";
 import { fmt, keyLabel, plural, t, yearSpan, yearText } from "../i18n";
@@ -105,9 +109,9 @@ const navGroup = (v: View) => NAV_GROUPS.findIndex((g) => g.includes(v)) + 1;
 export function Side() {
   const s = useApp();
   const p = s.project;
-  const openMenu = (kind: "quick" | "app") => (e: React.MouseEvent) => {
+  const openMenu = (kind: "quick" | "app" | "project") => (e: React.MouseEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    update((st) => ({ menu: st.menu?.kind === kind ? null : { kind, x: r.left - 10, y: r.bottom + 6 } }));
+    update((st) => ({ menu: st.menu?.kind === kind ? null : { kind, x: kind === "project" ? r.left : r.left - 10, y: r.bottom + 6 } }));
   };
   const media = p?.media;
   const mediaProblems = media ? media.outside + media.missing + media.ambiguous : 0;
@@ -147,11 +151,17 @@ export function Side() {
     return (
       <aside id="side" className={`sx-chrome ${p ? "" : "noproj"}`}>
         <div className="shead">
-          <button className="logo mark" onClick={fold} title={t("Unfold the navigation")}>
+          <button className="logo mark" onClick={() => go("dash")} title={t(VIEW_NAME.dash)}>
             <Mark size={22} />
           </button>
         </div>
         <div className="sbody nstrip">
+          <button className="ib" onClick={fold} title={t("Unfold the navigation")} aria-label={t("Unfold the navigation")}>
+            <PanelLeftOpen size={16} />
+          </button>
+          <button className="ib" onClick={openMenu("app")} aria-expanded={s.menu?.kind === "app"} title={t("FamilyDeck menu")} aria-label={t("FamilyDeck menu")}>
+            <MenuIcon size={16} />
+          </button>
           <button className="ib" onClick={() => update({ dialog: "palette" })} title={`${t("Search …")} (${keyLabel("Ctrl K")})`}>
             <Search size={16} />
           </button>
@@ -177,11 +187,8 @@ export function Side() {
   return (
     <aside id="side" className={`sx-chrome ${p ? "" : "noproj"}`}>
       <div className="shead">
-        {/* The sign folds the bar, the name leads to the overview */}
-        <button className="logo mark" onClick={fold} title={t("Fold the navigation")}>
-          <Mark size={22} />
-        </button>
-        <button className="logo" onClick={() => go("dash")} title={t(VIEW_NAME.dash)}>
+        <button className="logo" onClick={() => go("dash")} title={t(VIEW_NAME.dash)} style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+          <Mark size={20} />
           <span className="wordmark">
             <span className="fam">Family</span>
             <span className="deck">Deck</span>
@@ -194,6 +201,9 @@ export function Side() {
         <button className="ib" onClick={openMenu("app")} aria-expanded={s.menu?.kind === "app"} title={t("FamilyDeck menu")}>
           <MenuIcon size={17} />
         </button>
+        <button className="ib" onClick={fold} title={t("Fold the navigation")} aria-label={t("Fold the navigation")}>
+          <PanelLeftClose size={16} />
+        </button>
       </div>
       <div className="sbody">
         <button className="search" onClick={() => update({ dialog: "palette" })}>
@@ -203,7 +213,7 @@ export function Side() {
         </button>
         <h2 className="cap">{t("Project")}</h2>
         {p ? (
-          <button className="row proj" onClick={() => update({ dialog: "about" })} title={p.dir}>
+          <button className="row proj" onClick={openMenu("project")} aria-expanded={s.menu?.kind === "project"} title={`${p.dir} · ${t("Project menu")}`}>
             <span className="pt">{initials(p.name)}</span>
             <span className="l">
               {p.name}
@@ -211,12 +221,19 @@ export function Side() {
                 {s.demo ? t("Demo · invented data") : (p.header.sourceName ?? p.header.source ?? "GEDCOM")} · {plural(p.people, "person", "people")}
               </span>
             </span>
+            <ChevronDown size={14} style={{ color: "var(--sx-ink-2)", flexShrink: 0 }} />
           </button>
         ) : (
-          <button className="row muted" onClick={() => void openFolder()}>
-            <FolderOpen size={16} />
-            <span className="l">{t("Open a folder …")}</span>
-          </button>
+          <>
+            <button className="row muted" onClick={() => void importFile()}>
+              <FileInput size={16} />
+              <span className="l">{t("Open GEDCOM file …")}</span>
+            </button>
+            <button className="row muted" onClick={() => void openFolder()}>
+              <FolderOpen size={16} />
+              <span className="l">{t("Open project folder …")}</span>
+            </button>
+          </>
         )}
         <h2 className="cap">{t("Views")}</h2>
         {(() => {

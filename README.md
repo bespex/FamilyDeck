@@ -33,7 +33,8 @@ Aus dem Quelltext (Rust, Node.js mit npm, die Tauri-Abhängigkeiten für Linux m
 3. Beim ersten Start bietet FamilyDeck das **Mini-GOV** an, ein Ortsverzeichnis, das man selbst lädt.
    Ohne es kennt FamilyDeck Orte in Deutschland, Polen, Tschechien, Österreich, den Niederlanden und
    Dänemark; mit ihm auch die USA, Frankreich, Skandinavien und weitere Länder.
-4. Eine neue Fassung der Datei ersetzt die Importdaten; eigene Angaben bleiben.
+4. Eigene Berichtigungen und Entscheidungen liegen getrennt in `project.db`; die GEDCOM-Datei bleibt unverändert.
+   Das spätere Einspielen einer aktualisierten Fassung derselben Datei (Re-Import) ist in Arbeit.
 
 Ohne eigene Datei zeigt das **Demo-Projekt** alle Ansichten mit einer erfundenen Familie.
 
@@ -63,8 +64,7 @@ Bedingungen aus allen Ansichten lassen sich kombinieren und als Gruppe speichern
   leben, brauchen eine eigene Freigabe und werden vor jeder Anfrage genannt.
 - Ortsverzeichnisse liegen auf dem Rechner. Nach außen geht höchstens ein Ortsname, und nur bei einem Dienst,
   den man selbst einschaltet (Kartenkacheln, Ortssuche, `docs/online-dienste.md`).
-- Die GEDCOM-Datei wird nie geändert. Eigene Angaben liegen getrennt in `project.db` und überstehen einen
-  neuen Import.
+- Die GEDCOM-Datei wird nie geändert. Eigene Angaben liegen getrennt in `project.db`.
 
 ## Mehr
 

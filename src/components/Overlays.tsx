@@ -2,7 +2,7 @@
 // palette and the toast. Floating panels use the kit's overlay roles (`--sx-overlay`).
 
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { CalendarClock, Check, ChevronRight, LoaderCircle, Database, History, Info, Keyboard, Layers, MapPin, FolderOpen, FolderPlus, Globe, Monitor, Palette as Swatch, Settings as Gear, Glasses, X } from "lucide-react";
+import { CalendarClock, Check, ChevronRight, FileInput, FlaskConical, LoaderCircle, Database, History, Info, Keyboard, Layers, MapPin, FolderOpen, Globe, Monitor, Palette as Swatch, Settings as Gear, Glasses, X } from "lucide-react";
 import "@bespex/themes/appearance";
 import type { Appearance } from "@bespex/themes";
 import { defaultProjectsRoot, pickFolder, recentProjects, setSetting, type Recent } from "../backend";
@@ -11,7 +11,7 @@ import { data } from "../data";
 import { addFilter, life, nm, openPerson, openPlace, setSel as setSelection, setStart, startPerson } from "../select";
 import { choice, fmt, keyLabel, lang, setLang, t, tError, type LangChoice } from "../i18n";
 import { AXES_USED, setAppearance, useAppearance } from "../theme";
-import { offered, openAi, update, useApp } from "../store";
+import { offered, openAi, toast, update, useApp } from "../store";
 import { VIEW_NAME } from "./Frame";
 import { AiSetup } from "./AiSetup";
 import { Dlg } from "./Dlg";
@@ -20,6 +20,7 @@ import { PlaceSheet } from "./PlaceSheet";
 import { WindowDlg } from "./TimeWindow";
 import { GovDlg, MediaRootsDlg, TakeInDlg } from "./dialogs/MediaDialogs";
 import { AboutDlg, ExportDlg, KeysDlg, NewDlg, QualityDlg } from "./dialogs/InfoDialogs";
+import { TourDlg, TourIcon, ViewIntro } from "./dialogs/TourDialog";
 
 /** The kit's picker, `<sx-appearance>`: a custom element, so made with createElement. */
 function AppearancePicker() {
@@ -83,6 +84,24 @@ function SettingsDlg() {
               </span>
               <h4 className="cap">{t("Display")}</h4>
               <Toggles />
+              <h4 className="cap">{t("Introduction")}</h4>
+              <div className="line">
+                <button
+                  className="btn"
+                  onClick={() => {
+                    update({ showHints: true, seenFilter: false, seenViews: [] });
+                    void setSetting("showHints", true);
+                    void setSetting("seenFilter", false);
+                    void setSetting("seenViews", []);
+                    toast(t("Introduction hints reactivated for map, tree, review and first filter."));
+                  }}
+                >
+                  {t("Show intro hints again")}
+                </button>
+                <button className="btn" onClick={() => update({ tourStep: 0, dialog: "tour" })}>
+                  {t("Quick tour")}
+                </button>
+              </div>
             </>
           )}
           {at === "appearance" && <AppearancePicker />}
@@ -147,8 +166,8 @@ function SettingsDlg() {
               <label className="chk" title={t("Sends only the map section, no names and no data of people")}>
                 <input type="checkbox" checked={s.mapTiles !== "off"} onChange={(e) => update({ mapTiles: e.target.checked ? "back" : "off" })} /> {t("Map tiles from OpenFreeMap")}
               </label>
-              <label className="chk" data-plan={t("Place search with GOV and Nominatim, only on request (E5)")}>
-                <input type="checkbox" disabled /> {t("Place search online, on request")} <span className="pb">E5</span>
+              <label className="chk" data-plan={t("Place search with GOV and Nominatim, only on request")}>
+                <input type="checkbox" disabled /> {t("Place search online, on request")} <span className="pb">{t("planned")}</span>
               </label>
               <div className="foot">{t("These services never get personal data. Place names go out only if you switch one on.")}</div>
             </>
@@ -180,9 +199,12 @@ function Toggles() {
           checked={s.showHints}
           onChange={(e) => {
             // Switched on again, the hints of the first time come back too
-            update({ showHints: e.target.checked, ...(e.target.checked ? { seenFilter: false } : {}) });
+            update({ showHints: e.target.checked, ...(e.target.checked ? { seenFilter: false, seenViews: [] } : {}) });
             void setSetting("showHints", e.target.checked);
-            if (e.target.checked) void setSetting("seenFilter", false);
+            if (e.target.checked) {
+              void setSetting("seenFilter", false);
+              void setSetting("seenViews", []);
+            }
           }}
         />
         {t("Show hints")}
@@ -432,7 +454,7 @@ function Menus() {
     if (!s.menu) return;
     const away = (e: MouseEvent) => {
       const el = e.target as HTMLElement;
-      if (!ref.current?.contains(el) && !el.closest(".shead")) update({ menu: null });
+      if (!ref.current?.contains(el) && !el.closest(".shead") && !el.closest(".row.proj")) update({ menu: null });
     };
     document.addEventListener("mousedown", away);
     return () => document.removeEventListener("mousedown", away);
@@ -466,18 +488,50 @@ function Menus() {
             <span className="s">{keyLabel("Ctrl+,")}</span>
           </button>
         </>
-      ) : (
+      ) : s.menu.kind === "project" ? (
         <>
-          <button onClick={close(() => update({ dialog: "new" }))}>
-            <FolderPlus size={15} />
-            {t("New project …")}
+          <button onClick={close(() => void importFile())}>
+            <FileInput size={15} />
+            {t("Open GEDCOM file …")}
           </button>
-          <hr />
           <button onClick={close(() => void openFolder())}>
             <FolderOpen size={15} />
             {t("Open project folder …")}
           </button>
           <RecentMenu close={() => update({ menu: null })} />
+          {!s.demo && (
+            <button onClick={close(() => void openDemo())}>
+              <FlaskConical size={15} />
+              {t("Demo project")}
+            </button>
+          )}
+          <hr />
+          <button onClick={close(() => update({ dialog: "about" }))}>
+            <Info size={15} />
+            {t("Project info")}
+          </button>
+          <button onClick={close(() => void closeProject())}>
+            <X size={15} />
+            {t("Close project")}
+          </button>
+        </>
+      ) : (
+        <>
+          <button onClick={close(() => void importFile())}>
+            <FileInput size={15} />
+            {t("Open GEDCOM file …")}
+          </button>
+          <button onClick={close(() => void openFolder())}>
+            <FolderOpen size={15} />
+            {t("Open project folder …")}
+          </button>
+          <RecentMenu close={() => update({ menu: null })} />
+          {!s.demo && (
+            <button onClick={close(() => void openDemo())}>
+              <FlaskConical size={15} />
+              {t("Demo project")}
+            </button>
+          )}
           <hr />
           <button disabled={!s.project || !s.people} onClick={close(() => update({ dialog: "window" }))}>
             <CalendarClock size={15} />
@@ -488,6 +542,10 @@ function Menus() {
             {t("Close project")}
           </button>
           <hr />
+          <button onClick={close(() => update({ tourStep: 0, dialog: "tour" }))}>
+            <TourIcon size={15} />
+            {t("Quick tour")}
+          </button>
           <button onClick={close(() => update({ dialog: "keys" }))}>
             <Keyboard size={15} />
             {t("Keyboard shortcuts")}
@@ -628,7 +686,7 @@ function ContextMenu() {
           <button
             key={i}
             role="menuitem"
-            data-plan={it.plan ? `${it.label} (${it.plan})` : undefined}
+            data-plan={it.plan ? it.label : undefined}
             style={it.plan ? { opacity: 0.6 } : undefined}
             onClick={() => {
               update({ ctx: null });
@@ -636,7 +694,7 @@ function ContextMenu() {
             }}
           >
             {it.label}
-            {it.plan && <span className="pb">{it.plan}</span>}
+            {it.plan && <span className="pb">{t("planned")}</span>}
             {it.hint && <span className="s">{it.hint}</span>}
           </button>
         ),
@@ -659,6 +717,8 @@ export function Overlays() {
       {s.dialog === "window" && <WindowDlg Dlg={Dlg} />}
       {s.dialog === "keys" && <KeysDlg />}
       {s.dialog === "about" && <AboutDlg />}
+      {s.dialog === "tour" && <TourDlg />}
+      <ViewIntro />
       {s.dialog === "palette" && <Palette />}
       {s.dialog === "pick-start" && <PersonPicker purpose="start" />}
       {s.dialog === "pick-graph" && <PersonPicker purpose="graph" />}

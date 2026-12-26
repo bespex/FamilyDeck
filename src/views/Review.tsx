@@ -329,7 +329,7 @@ export function Review() {
                         ? t("Window from {y}", { y: yearText(w.from) })
                         : demo
                           ? t("Re-import preview")
-                          : t("Re-import (E3)")}
+                          : t("Re-import")}
                   </div>
                 ) : (
                   <div className="rev-meta">
@@ -407,7 +407,7 @@ export function Review() {
               <div className="rev-empty">
                 {area === "import" && !demo ? (
                   <>
-                    {t("Nothing to decide yet: questions arise when a new version of the file is brought in.")} <span className="pb">E3</span>
+                    {t("Nothing to decide yet: questions arise when a new version of the file is brought in.")} <span className="pb">{t("planned")}</span>
                   </>
                 ) : (
                   t("nothing found")

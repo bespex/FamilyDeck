@@ -33,7 +33,12 @@ if (!inTauri) {
 void openLaunchPath();
 void aiInfo().then((ai) => update({ ai }), () => {});
 void settings().then(async (s) => {
-  update({ showPlanned: s.showPlanned ?? false, showHints: s.showHints ?? true, seenFilter: !!s.seenFilter });
+  update({
+    showPlanned: s.showPlanned ?? false,
+    showHints: s.showHints ?? true,
+    seenFilter: !!s.seenFilter,
+    seenViews: Array.isArray(s.seenViews) ? s.seenViews : [],
+  });
   // The Mini-GOV once at the first start (docs/orte.md section 9); later in the settings
   if (inTauri && !s.govAsked && !(await govInfo())) update({ dialog: "gov" });
 });

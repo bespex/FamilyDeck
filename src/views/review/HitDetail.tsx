@@ -525,7 +525,7 @@ export function HitDetail({
 
       {hit.kind === "reimport" && (
         <div className="sec">
-          <h4 className="cap">{t("Re-import (E3)")}</h4>
+          <h4 className="cap">{t("Re-import")}</h4>
           <div className="kv">
             <span>{t("so far")}</span>
             <span>
@@ -545,19 +545,19 @@ export function HitDetail({
           <div className="rev-do" style={{ marginTop: 12 }}>
             {hit.missing ? (
               <>
-                <button className="btn" data-plan={t("Assign to a person of the new file (E3)")}>
+                <button className="btn" data-plan={t("Assign to a person of the new file")}>
                   {t("assign …")}
                 </button>
-                <button className="btn" data-plan={t("Keep as “missing” (E3)")}>
+                <button className="btn" data-plan={t("Keep as “missing”")}>
                   {t("keep")}
                 </button>
               </>
             ) : (
               <>
-                <button className="btn" data-plan={t("Confirm as the same person (E3)")}>
+                <button className="btn" data-plan={t("Confirm as the same person")}>
                   {t("same")}
                 </button>
-                <button className="btn" data-plan={t("Keep as two different people (E3)")}>
+                <button className="btn" data-plan={t("Keep as two different people")}>
                   {t("different")}
                 </button>
               </>

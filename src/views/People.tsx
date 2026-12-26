@@ -21,7 +21,7 @@ export function PeopleTools() {
       <button className="act" data-plan={t("Choose columns (later)")}>
         {t("Columns")}
       </button>
-      <button className="act" data-plan={t("Export as CSV (E6)")}>
+      <button className="act" data-plan={t("Export as CSV")}>
         CSV
       </button>
     </>

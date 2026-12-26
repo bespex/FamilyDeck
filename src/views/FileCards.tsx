@@ -165,7 +165,7 @@ export function FileCards({ below = false }: { below?: boolean }) {
           </>
         )}
 
-        <Card title={t("The file")} icon={<FileText size={16} />} span={below ? "f-file" : "s5"} foot={p.changed ? <span className="warn">{t("The file has changed since the last import. Re-import follows in E3.")}</span> : t("Only read, never changed.")}>
+        <Card title={t("The file")} icon={<FileText size={16} />} span={below ? "f-file" : "s5"} foot={p.changed ? <span className="warn">{t("The file has changed since the last import. Re-importing an updated file is planned.")}</span> : t("Only read, never changed.")}>
           <div className="kv">
             <span>{t("File")}</span>
             <span className="mono">{p.gedcom}</span>

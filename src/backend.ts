@@ -326,6 +326,8 @@ export interface Settings {
   showHints?: boolean;
   /** The hint at the first filter was read (docs/filter-rueckmeldung.md, B6). */
   seenFilter?: boolean;
+  /** Views whose first-visit intro card was already dismissed (map, tree, review). */
+  seenViews?: string[];
   /** The Mini-GOV was offered at the first start. */
   govAsked?: boolean;
 }

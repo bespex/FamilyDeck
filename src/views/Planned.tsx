@@ -31,12 +31,12 @@ export function Planned() {
     );
   return (
     <>
-      <div className="card" style={{ maxWidth: 720, margin: "4vh auto 0" }} data-plan={t("This view comes with {stage}", { stage: plan.stage })}>
+      <div className="card" style={{ maxWidth: 720, margin: "4vh auto 0" }} data-plan={t("This view is planned")}>
         <div className="empty" style={{ textAlign: "left", padding: "26px 10px 18px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, color: "var(--sx-ink-2)" }}>
             <Icon size={22} />
-            <b style={{ fontSize: 15 }}>{t("Planned for {stage}", { stage: plan.stage })}</b>
-            <span className="pb">{plan.stage}</span>
+            <b style={{ fontSize: 15 }}>{t("Planned")}</b>
+            <span className="pb">{t("planned")}</span>
           </div>
           <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.7 }}>
             {plan.what.map((w) => (

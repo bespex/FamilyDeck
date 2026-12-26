@@ -42,8 +42,8 @@ export interface Show {
 export type MapTiles = "off" | "back" | "clear";
 export type TreeParts = "off" | "soft" | "strong";
 
-export type Dialog = "quality" | "window" | "settings" | "new" | "gov" | "keys" | "about" | "takein" | "mediaroots" | "palette" | "pick-start" | "pick-graph" | "pick-branch" | "export-md" | "export-ai" | "place" | null;
-export type Menu = { kind: "quick" | "app"; x: number; y: number } | null;
+export type Dialog = "quality" | "window" | "settings" | "new" | "gov" | "keys" | "about" | "tour" | "takein" | "mediaroots" | "palette" | "pick-start" | "pick-graph" | "pick-branch" | "export-md" | "export-ai" | "place" | null;
+export type Menu = { kind: "quick" | "app" | "project"; x: number; y: number } | null;
 /** What an annotation hangs on; `value` is the figure as it was, `ref` the person it belongs to. */
 export interface NoteDraft {
   kind: "Figure" | "Person" | "Fact" | "Relation" | "Place";
@@ -232,6 +232,10 @@ export interface AppState {
   selFx: SelFx | null;
   /** The hint at the first filter was read (B6); it comes back when hints are switched on again. */
   seenFilter: boolean;
+  /** Views whose first-visit intro card was dismissed (map, tree, review). */
+  seenViews: string[];
+  /** Optional initial step when opening the quick tour dialog. */
+  tourStep: number;
   showPlanned: boolean;
   showHints: boolean;
   /** The demo project is open: invented people, everything works, nothing is saved. */
@@ -365,6 +369,8 @@ let state: AppState = {
   toast: null,
   selFx: null,
   seenFilter: false,
+  seenViews: [],
+  tourStep: 0,
   showPlanned: false,
   showHints: true,
   demo: false,

@@ -453,7 +453,7 @@ export async function importFile(path?: string) {
     update({
       ask: {
         title: t("Create a project folder?"),
-        text: t("FamilyDeck copies the GEDCOM file into a new folder. Media outside it can be taken in afterwards."),
+        text: t("FamilyDeck copies the GEDCOM file into a new project folder for its own working data. Your original file stays untouched in its place; media outside can be taken in afterwards."),
         input: {
           label: t("Project folder"),
           value,

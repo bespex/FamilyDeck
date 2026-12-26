@@ -88,7 +88,7 @@ export function PersonDetails({ id }: { id: string }) {
           {t("Life path")}
         </button>
         <span className="wr">
-          <button className="act ico" title={t("Annotate")} aria-label={t("Annotate")} data-plan={planned && t("Annotations, kept in the project (E3)")} onClick={() => !planned && annotate({ kind: "Person", label: nm(p), ref: p.id })}>
+          <button className="act ico" title={t("Annotate")} aria-label={t("Annotate")} data-plan={planned && t("Annotations, kept in the project")} onClick={() => !planned && annotate({ kind: "Person", label: nm(p), ref: p.id })}>
             <NotebookPen size={16} />
           </button>
         </span>
@@ -208,7 +208,7 @@ export function PersonDetails({ id }: { id: string }) {
             className="field"
             value={p.status}
             disabled={!s.demo}
-            title={s.demo ? undefined : t("Planned: {what}", { what: t("Research status, kept in the project (E3)") })}
+            title={s.demo ? undefined : t("Planned: {what}", { what: t("Research status, kept in the project") })}
             onChange={(e) => {
               // The demo keeps it in memory only; the app writes own data to the project (E3)
               p.status = e.target.value as Status;
@@ -229,7 +229,7 @@ export function PersonDetails({ id }: { id: string }) {
               #{x}
             </span>
           ))}
-          <button className="act" data-plan={t("Give tags (E3)")}>
+          <button className="act" data-plan={t("Give tags")}>
             <Plus size={16} />
             {t("Tag")}
           </button>
@@ -407,10 +407,10 @@ export function PlaceDetails({ id }: { id: string }) {
         )}
         <span className="wr">
           {!demo && !original && <MergePlace id={id} />}
-          <button className="act ico" title={t("Correct …")} aria-label={t("Correct …")} data-plan={t("Correct coordinates, historic affiliation from GOV (E10)")}>
+          <button className="act ico" title={t("Correct …")} aria-label={t("Correct …")} data-plan={t("Correct coordinates, historic affiliation from GOV")}>
             <Pencil size={16} />
           </button>
-          <button className="act ico" title={t("Annotate")} aria-label={t("Annotate")} data-plan={demo ? undefined : t("Annotations, kept in the project (E3)")} onClick={() => demo && annotate({ kind: "Place", label: pl.name })}>
+          <button className="act ico" title={t("Annotate")} aria-label={t("Annotate")} data-plan={demo ? undefined : t("Annotations, kept in the project")} onClick={() => demo && annotate({ kind: "Place", label: pl.name })}>
             <NotebookPen size={16} />
           </button>
         </span>
@@ -483,9 +483,9 @@ export function PlaceDetails({ id }: { id: string }) {
           </button>
         )}
       </div>
-      <div className="own" data-plan={t("Merge the spellings of a place and correct it (E10)")}>
+      <div className="own" data-plan={t("Merge the spellings of a place and correct it")}>
         <h4 className="cap">
-          {t("Own data")} <span className="pb">E10</span>
+          {t("Own data")} <span className="pb">{t("planned")}</span>
         </h4>
         {demo && <div className="unc">{t("Spellings in the file: “{a}”, “{a}, {b}” → merged", { a: pl.name, b: pl.region })}</div>}
       </div>
@@ -539,7 +539,7 @@ export function NoteEditor({ draft }: { draft: NoteDraft }) {
             {t("Cancel")}
           </button>
         </div>
-        <div className="foot">{t("If a re-import changes the value of a figure, FamilyDeck shows the old and the new value (E3).")}</div>
+        <div className="foot">{t("If a re-import changes the value of a figure, FamilyDeck shows the old and the new value.")}</div>
       </div>
     </>
   );

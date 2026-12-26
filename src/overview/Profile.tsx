@@ -113,8 +113,8 @@ export function Profile({ contents, hero }: { contents: Partial<Record<ModuleId,
           </a>
         ))}
         <a onClick={() => show("file")}>{t("The file")}</a>
-        <a className="end" data-plan={t("Export the profile as a report, PDF or Markdown (E6)")}>
-          {t("Export as a report")} <span className="pb">E6</span>
+        <a className="end" data-plan={t("Export the profile as a report, PDF or Markdown")}>
+          {t("Export as a report")} <span className="pb">{t("planned")}</span>
         </a>
       </nav>
       {MODULES.map((m) => {

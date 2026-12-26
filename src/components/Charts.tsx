@@ -411,7 +411,7 @@ export function NoteButton({ kind, label, value, refId }: { kind: "Figure" | "Pe
       className="ib"
       title={t("Annotate")}
       // A real project offers it once annotations are kept; typing one that is lost on closing helps nobody
-      data-plan={get().demo ? undefined : t("Annotations on figures, people and facts, kept in the project (E3)")}
+      data-plan={get().demo ? undefined : t("Annotations on figures, people and facts, kept in the project")}
       onClick={(e) => {
         if (!get().demo) return;
         e.stopPropagation();
