@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.7.0 (2026-12-26)
+
+- **Einstieg, Einführung und Projektverwaltung:** „GEDCOM-Datei öffnen“ steht auf der Startseite und in den Menüs an
+  erster Stelle und erklärt klar, dass dafür ein eigener Projektordner entsteht und die Originaldatei unverändert
+  bleibt. Ein Klick auf das offene Projekt in der Seitenleiste öffnet ein eigenes Projekt-Menü (Öffnen, Wechseln,
+  Zuletzt geöffnet, Projektinfo, Schließen); die Seitenleiste hat ein eigenes Ein-/Ausklapp-Symbol.
+- **Kurze Einführung & Erstbesuch-Hinweise:** Eine freiwillige 7-Schritte-Einführung erklärt Idee, Filter,
+  Bezugsperson, Seitenleiste, Karte, Baum, Prüfen/Konsolidieren und Grenzen. Beim ersten Besuch von Karte, Baum und
+  Prüfen erscheint zusätzlich eine kleine, einmalige Einführungskarte; in den Einstellungen lassen sich alle
+  Einführungshinweise jederzeit wieder aktivieren.
+- **Optionale KI-Hilfen (nur nach eigener Einrichtung):** Ohne Einrichtung bleibt KI unsichtbar. Wer einen eigenen
+  Zugang einrichtet und Projektdaten ausdrücklich freigibt (Lebende nur mit eigener zweiter Freigabe), kann in der
+  KI-Spalte neben den Ansichten in eigenen Worten filtern, Fragen an den Stammbaum stellen (mit passenden „Blicken“),
+  Befunde in „Prüfen“ erklären lassen und in der Werkstatt Berichte mit Satzprüfung gegen die Belege entwerfen.
+- **Automatische Updates:** AppImage und die Windows-Installation prüfen beim Start auf neue Versionen und bieten
+  Updates direkt an.
+- **Kleinere Verbesserungen:** Personenliste scrollt unbegrenzt und per Tastatur; echte Versionsnummer und
+  Projekt-Link im „Über“-Dialog; interne Meilenstein-Kürzel in Hinweisen durch „geplant“ ersetzt; langsamere Medien-
+  und Berichtigungs-Aufgaben blockieren das Fenster nicht mehr.
+
 ## 0.6.3 (2026-12-22)
 
 - **Windows-Installer in der Release:** `FamilyDeck_<Version>_x64-setup.exe` für Windows 10 und 11,
