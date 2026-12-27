@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.1 (2026-12-27)
+
+- **Mini-GOV herunterladen:** Ein Knopf lässt den Browser die neueste Gesamtdatei direkt laden, statt auf eine
+  Seite mit rund 300 Dateien zu verweisen.
+- **Meldungen beim Start:** Mini-GOV, Einlesebericht, Zeitfenster und erste Wahl der Bezugsperson verschwinden
+  nicht mehr durch einen Klick daneben. Die Einführungskarten von Karte, Baum und Prüfen stehen mittig.
+- **Bezugsperson:** Nach dem ersten Import fragt FamilyDeck nach ihr; oben rechts ist sie deutlicher zu erkennen
+  (auch, ob sie automatisch gewählt ist).
+
 ## 0.7.0 (2026-12-26)
 
 - **Einstieg, Einführung und Projektverwaltung:** „GEDCOM-Datei öffnen“ steht auf der Startseite und in den Menüs an
