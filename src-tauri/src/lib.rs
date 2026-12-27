@@ -3,6 +3,7 @@
 
 mod ai;
 mod files;
+mod minigov;
 mod settings;
 mod updates;
 
@@ -429,14 +430,6 @@ fn gov_remove() -> Result<(), String> {
     familydeck_core::places::gov::remove(&settings::gov_dir()).map_err(err)
 }
 
-/// The download page of the Mini-GOV, in the browser: a fixed address, nothing of the user goes along.
-#[tauri::command]
-fn open_gov_page() -> Result<(), String> {
-    tauri_plugin_opener::open_url(GOV_PAGE, None::<&str>).map_err(err)
-}
-
-const GOV_PAGE: &str = "http://www.genealogy.net/gov/minigov/";
-
 /// All the core knows about one place, for the sheet (off the main thread: the directories are read
 /// from their files for it).
 #[tauri::command(async)]
@@ -750,7 +743,8 @@ pub fn run() {
             gov_info,
             gov_install,
             gov_remove,
-            open_gov_page,
+            minigov::open_gov_page,
+            minigov::download_gov,
             open_map,
             place_info,
             open_place_link,

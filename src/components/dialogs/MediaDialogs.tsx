@@ -37,7 +37,7 @@ export function GovDlg() {
     update({ dialog: null });
   };
   return (
-    <Dlg title={t("Set up the place directory")} onClose={close} foot={
+    <Dlg title={t("Set up the place directory")} onClose={close} stays foot={
         <button className={`btn ${done ? "pri" : ""}`} onClick={close}>
           {done ? t("Done") : t("Later")}
         </button>

@@ -222,6 +222,8 @@ export interface AppState {
   dialog: Dialog;
   /** The file has early data and the user has not yet decided on a time window. */
   windowAsk: boolean;
+  /** Ask the user to pick a home person right after the first import of a GEDCOM file. */
+  askStart: boolean;
   /** The place the sheet "About this place" shows (dialog `place`). */
   sheetPlace: string | null;
   ask: Ask | null;
@@ -363,6 +365,7 @@ let state: AppState = {
   viewer: null,
   dialog: null,
   windowAsk: false,
+  askStart: false,
   sheetPlace: null,
   ask: null,
   menu: null,

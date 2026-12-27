@@ -521,9 +521,14 @@ export function SideStrip() {
         </button>
       )}
       {start && (
-        <span className="flag" title={t("Home person: {name}", { name: nm(PI[start.id]) })}>
-          <Flag size={16} />
-        </span>
+        <button
+          className={`ib flag ${start.chosen ? "chosen" : "auto"}`}
+          onClick={(e) => (e.stopPropagation(), update({ dialog: "pick-start" }))}
+          title={`${t("Home person: {name}", { name: nm(PI[start.id]) })} · ${t("Choose another home person")}`}
+          aria-label={t("Home person: {name}", { name: nm(PI[start.id]) })}
+        >
+          <Flag size={15} />
+        </button>
       )}
       <div className="name">
         {shown && (

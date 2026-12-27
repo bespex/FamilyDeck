@@ -15,7 +15,7 @@ import type { Sel } from "./store";
 import { get, toast, update, type AppState, type View } from "./store";
 
 /** What belongs to one project and must not carry over into the next. */
-const FRESH: Partial<AppState> = { demo: false, people: false, sel: {}, hist: [], navHist: [], inspectHist: [], groups: [], notes: [], focus: null, graphHist: [], graphMode: "ancestors", graphTarget: null, start: null, overviewLayout: "compact", overviewAnchor: null, pq: "", reviewKind: null, reviewArea: "places", reviewRuleId: null, reviewHitId: null, reviewScopeSel: false, consolidateTab: "places", consolidatePlace: null, placeRule: DEFAULT_PLACE_RULE, aiRelease: null, aiOpen: false, aiWords: "", aiTask: "filter", aiFinding: null, look: null, anchor: null, reports: [], reportId: null, inspect: null, viewer: null, ctx: null, media: null };
+const FRESH: Partial<AppState> = { demo: false, people: false, askStart: false, sel: {}, hist: [], navHist: [], inspectHist: [], groups: [], notes: [], focus: null, graphHist: [], graphMode: "ancestors", graphTarget: null, start: null, overviewLayout: "compact", overviewAnchor: null, pq: "", reviewKind: null, reviewArea: "places", reviewRuleId: null, reviewHitId: null, reviewScopeSel: false, consolidateTab: "places", consolidatePlace: null, placeRule: DEFAULT_PLACE_RULE, aiRelease: null, aiOpen: false, aiWords: "", aiTask: "filter", aiFinding: null, look: null, anchor: null, reports: [], reportId: null, inspect: null, viewer: null, ctx: null, media: null };
 
 /** The start page shows the error in place; with a project open nothing would, so it comes as a toast. */
 function failed(e: unknown) {
@@ -355,7 +355,8 @@ async function loaded(info: be.ProjectInfo) {
   // A file imported just now: the summary of what was read and how good it is (quality.ts)
   const fresh = !!info.import?.fresh && !!info.import.counts.people;
   const people = info.import ? await loadPeople(fresh) : (setWindow(null, false), setData(null), {});
-  update({ ...FRESH, windowAsk: false, ...people, project: info, busy: false, loading: null, error: null, view: "dash", ask: null, ...(fresh ? { dialog: "quality" as const } : {}) });
+  const askStart = fresh && !people.start;
+  update({ ...FRESH, windowAsk: false, ...people, askStart, project: info, busy: false, loading: null, error: null, view: "dash", ask: null, ...(fresh ? { dialog: "quality" as const } : {}) });
   await loadMedia();
   if (info.changed) toast(t("The GEDCOM file has changed since the last import."));
 }

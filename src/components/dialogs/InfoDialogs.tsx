@@ -119,11 +119,12 @@ export function AboutDlg() {
 }
 
 export function QualityDlg() {
-  const { project: p, windowAsk } = useApp();
+  const { project: p, windowAsk, askStart, start } = useApp();
   const a = assessed();
   if (!p || !a) return null;
   const c = p.import!.counts;
   const title = t("{name} is read", { name: p.name });
+  const pickNext = askStart && !start;
   const summary = (
     <>
       <p className="unc" style={{ marginTop: 0 }}>
@@ -134,7 +135,7 @@ export function QualityDlg() {
           media: fmt(c.media),
         })}
       </p>
-      <QualityList a={a} onGo={() => update({ dialog: null })} />
+      <QualityList a={a} onGo={() => update({ dialog: null, askStart: false })} />
       <p className="unc" style={{ marginBottom: 0 }}>
         {t("The file stays as it is. The summary stays in the profile under “Quality”.")}
       </p>
@@ -149,10 +150,23 @@ export function QualityDlg() {
   return (
     <Dlg
       title={title}
+      stays
+      onClose={() => update({ dialog: null, askStart: false })}
       foot={
-        <button className="btn pri" autoFocus onClick={() => update({ dialog: null })}>
-          {t("Close")}
-        </button>
+        pickNext ? (
+          <>
+            <button className="btn" onClick={() => update({ dialog: null, askStart: false })}>
+              {t("Later")}
+            </button>
+            <button className="btn pri" autoFocus onClick={() => update({ dialog: "pick-start", askStart: false })}>
+              {t("Next: choose home person")}
+            </button>
+          </>
+        ) : (
+          <button className="btn pri" autoFocus onClick={() => update({ dialog: null, askStart: false })}>
+            {t("Close")}
+          </button>
+        )
       }
     >
       {summary}

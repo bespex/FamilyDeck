@@ -393,9 +393,16 @@ function PersonPicker({ purpose }: { purpose: "start" | "graph" | "branch" }) {
     else update({ focus: id });
   };
   const youngest = purpose === "start" && start?.chosen;
+  // The first choice of a home person is offered by FamilyDeck itself and has its own way out below
   return (
-    <div className="veil" onClick={() => update({ dialog: null })}>
+    <div className="veil" onClick={purpose === "start" && !start?.chosen ? undefined : () => update({ dialog: null })}>
       <section className="dlg pal" onClick={(e) => e.stopPropagation()}>
+        {purpose === "start" && (
+          <div className="pal-intro">
+            <b>{t("Choose home person")}</b>
+            <span>{t("Ancestors, descendants, relationships, the graph and the tree are read from this person. You can change it any time in the top right.")}</span>
+          </div>
+        )}
         <input
           autoFocus
           placeholder={purpose === "start" ? t("Choose the home person …") : purpose === "branch" ? t("Descendants of …") : t("Draw the graph for …")}
@@ -429,7 +436,7 @@ function PersonPicker({ purpose }: { purpose: "start" | "graph" | "branch" }) {
         </div>
         <div className="foot" style={{ padding: "6px 18px 10px", margin: 0, borderTop: "1px solid var(--sx-overlay-line)", display: "flex", gap: 12 }}>
           <span>{q ? t("↑↓ choose · Enter take") : t("The youngest first; type a name or a year")}</span>
-          {youngest && (
+          {youngest ? (
             <span
               className="lnk"
               style={{ marginLeft: "auto" }}
@@ -440,7 +447,11 @@ function PersonPicker({ purpose }: { purpose: "start" | "graph" | "branch" }) {
             >
               {t("Back to the centre of the tree")}
             </span>
-          )}
+          ) : purpose === "start" ? (
+            <span className="lnk" style={{ marginLeft: "auto" }} onClick={() => update({ dialog: null })}>
+              {t("Keep automatic choice")}
+            </span>
+          ) : null}
         </div>
       </section>
     </div>

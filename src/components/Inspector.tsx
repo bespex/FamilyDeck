@@ -156,13 +156,20 @@ export function StartChip() {
   const p = start ? data().PI[start.id] : null;
   if (!start || !p) return <span className="cap">{t("Details")}</span>;
   return (
-    <span className="startp">
-      <button className="who" onClick={() => openPerson(start.id)} title={`${start.chosen ? t("Home person") : t("Home person: the centre of the tree, as none is chosen")} · ${t("Details of {name}", { name: nm(p) })}`}>
-        <Flag size={15} />
-        <span>{nm(p)}</span>
+    <span className={`startp ${start.chosen ? "chosen" : "auto"}`}>
+      <button
+        className="who"
+        onClick={() => openPerson(start.id)}
+        title={`${start.chosen ? t("Home person") : t("Home person: the centre of the tree, as none is chosen")} · ${t("Details of {name}", { name: nm(p) })}`}
+      >
+        <Flag size={14} />
+        <span className="stxt">
+          <small>{start.chosen ? t("Home person") : t("Home person · auto")}</small>
+          <b>{nm(p)}</b>
+        </span>
       </button>
-      <button className="ib" onClick={() => update({ dialog: "pick-start" })} title={t("Choose another home person")}>
-        <Pencil size={15} />
+      <button className="ib" onClick={() => update({ dialog: "pick-start" })} title={t("Choose another home person")} aria-label={t("Choose another home person")}>
+        <Pencil size={13} />
       </button>
     </span>
   );

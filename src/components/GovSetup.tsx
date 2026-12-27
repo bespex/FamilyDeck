@@ -3,8 +3,8 @@
 // FamilyDeck keep the file only as it is, so the user downloads it; FamilyDeck ships nothing of it.
 
 import { useEffect, useState } from "react";
-import { Check, ExternalLink, FileUp, Landmark, LoaderCircle, Trash2 } from "lucide-react";
-import { govInfo, govInstall, govRemove, openGovPage, pickGov, type GovInfo } from "../backend";
+import { Check, Download, ExternalLink, FileUp, Landmark, LoaderCircle, Trash2 } from "lucide-react";
+import { downloadGov, govInfo, govInstall, govRemove, openGovPage, pickGov, type GovInfo } from "../backend";
 import { placesChanged } from "../actions";
 import { t, tError } from "../i18n";
 
@@ -16,6 +16,8 @@ export function GovSetup({ onChange }: { onChange?: (installed: boolean) => void
   // What FamilyDeck is doing: reading the file, then placing the open project's places anew
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The download the button asked for: started in the browser, or only the page could be opened
+  const [loaded, setLoaded] = useState<"file" | "page" | null>(null);
   const setInfo = (i: GovInfo | null) => {
     setInfoState(i);
     onChange?.(!!i);
@@ -36,6 +38,11 @@ export function GovSetup({ onChange }: { onChange?: (installed: boolean) => void
       setError(tError(String(e)));
     }
     setBusy(null);
+  };
+  const failed = (e: unknown) => setError(`${tError(String(e))} · ${GOV_PAGE}`);
+  const download = () => {
+    setError(null);
+    downloadGov().then((file) => setLoaded(file ? "file" : "page"), failed);
   };
   const remove = async () => {
     setBusy(t("Placing the places anew …"));
@@ -95,15 +102,21 @@ export function GovSetup({ onChange }: { onChange?: (installed: boolean) => void
       ) : (
         <ol className="steps">
           <li>
-            {t("Open the Mini-GOV page:")}{" "}
-            <button className="lnk" style={{ border: 0, background: "none", padding: 0, font: "inherit" }} onClick={() => openGovPage().catch((e) => setError(`${tError(String(e))} · ${GOV_PAGE}`))}>
-              genealogy.net/gov/minigov <ExternalLink size={12} />
+            <div className="govpick">
+              <span>{t("Download the file (about 25 MB). Your browser saves it, usually in “Downloads”.")}</span>
+              <button className="btn pri" onClick={download}>
+                <Download size={14} /> {t("Download")}
+              </button>
+            </div>
+            {loaded === "file" && <span className="unc">{t("The download has started in the browser. When it is finished, go on below.")}</span>}
+            {loaded === "page" && <div className="govhint">{t("The newest file could not be found. On the page now open, take the one named gov-data_ followed only by numbers, without a country code or “names”.")}</div>}
+            <button className="lnk" style={{ border: 0, background: "none", padding: 0, font: "inherit", fontSize: 12 }} onClick={() => openGovPage().catch(failed)}>
+              {t("All files at genealogy.net")} <ExternalLink size={12} />
             </button>
           </li>
-          <li>{t("Download the file gov-data_<date>.txt there, the whole of it (about 25 MB as zip). Do not choose an extract by country or kind.")}</li>
           <li>
             <div className="govpick">
-              <span>{t("Choose it here, zipped or unpacked:")}</span>
+              <span>{t("Then choose the downloaded file here (no need to unpack it).")}</span>
               <button className="btn" disabled={info === undefined} onClick={() => void choose()}>
                 <FileUp size={14} /> {t("Choose file …")}
               </button>

@@ -258,7 +258,10 @@ der Welt kennen, nur die der Datei; die Verzeichnisse erlauben, sie ohne Netz zu
   etwa 110 MB, 1,3 Millionen Einträge) von `http://www.genealogy.net/gov/minigov/`, Spalten: Kennung,
   Typ, Typnummer, Name heute, letzter deutscher Name, Staat (Kfz-Zeichen), Zugehörigkeit 1 bis 4 als
   Kennungen anderer Einträge (in Deutschland Bundesland, Regierungsbezirk, Kreis, Gemeinde),
-  Postleitzahl, Breite, Länge. Die Zugehörigkeit ist die heutige, ohne Zeiträume. Der Nutzer lädt die
+  Postleitzahl, Breite, Länge. Die Seite ist eine Cloud-Freigabe mit rund 300 Dateien (Auszüge, ältere
+  Stände), in der niemand die richtige findet; „Herunterladen“ fragt deshalb ihre Liste ab und lässt den
+  Browser die neueste Gesamtdatei `gov-data_<Datum>_<Zeit>.zip` laden (`src-tauri/src/minigov.rs`;
+  gelingt das nicht, öffnet sich die Seite). Die Zugehörigkeit ist die heutige, ohne Zeiträume. Der Nutzer lädt die
   Datei herunter und wählt sie beim ersten Start oder in den Einstellungen; FamilyDeck bewahrt sie
   unverändert in `~/.local/share/familydeck/gov/` auf und legt daneben für sich einen Index im Format des
   GeoNames-Auszugs an (rund 820.000 Orte mit Koordinaten, ohne Friedhöfe, Kirchen, Ämter), einmal etwa

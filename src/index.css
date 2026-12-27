@@ -174,13 +174,20 @@ kbd { font: 10.5px ui-monospace, monospace; border: 1px solid var(--kd-line); bo
 .twin-step .grow { flex: 1 }
 .selp.pop { position: absolute; top: calc(100% + 9px); left: 50%; transform: translateX(-50%); width: 340px; max-height: 70vh; z-index: 40; border: 1px solid var(--sx-overlay-line, var(--kd-line)); border-radius: var(--sx-radius-l, 10px); background: var(--sx-overlay, var(--sx-raised)); box-shadow: var(--kd-shadow) }
 /* The start person in the head of the right column */
-.startp { display: inline-flex; align-items: center; gap: 2px; min-width: 0 }
-.startp .who { display: inline-flex; align-items: center; gap: 7px; min-width: 0; height: 28px; padding: 0 8px; margin-left: -8px; border: 0; border-radius: 6px; background: none; color: var(--sx-ink); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer }
-.startp .who:hover { background: var(--sx-hover) }
-.startp .who > svg { color: var(--sx-accent); flex: none }
-.startp .who > span { min-width: 0; max-width: 190px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.dhead .startp .who { margin-left: 0 }
-.sstrip .flag { color: var(--sx-accent); display: inline-grid }
+.startp { display: inline-flex; align-items: center; gap: 2px; min-width: 0; max-width: 100%; padding: 2px 3px 2px 2px; border-radius: 8px; background: var(--sx-accent-soft); border: 1px solid color-mix(in oklab, var(--sx-accent) 34%, transparent) }
+.startp.auto { border-style: dashed; background: color-mix(in oklab, var(--sx-accent-soft) 65%, transparent) }
+.startp .who { display: inline-flex; align-items: center; gap: 7px; min-width: 0; padding: 2px 6px; border: 0; border-radius: 6px; background: none; color: var(--sx-ink); font: inherit; text-align: left; cursor: pointer }
+.startp .who:hover { background: color-mix(in oklab, var(--sx-accent) 14%, transparent) }
+.startp .who > svg { color: var(--sx-accent-ink, var(--sx-accent)); flex: none }
+.startp .stxt { display: flex; flex-direction: column; min-width: 0; line-height: 1.12 }
+.startp .stxt small { font-size: 9.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--sx-accent-ink, var(--sx-accent)); white-space: nowrap }
+.startp .stxt b { min-width: 0; max-width: 165px; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.startp .ib { width: 24px; height: 24px; color: var(--sx-accent-ink, var(--sx-accent)); flex: none }
+.sstrip .flag { color: var(--sx-accent-ink, var(--sx-accent)); background: var(--sx-accent-soft); border: 1px solid color-mix(in oklab, var(--sx-accent) 34%, transparent); border-radius: 7px }
+.sstrip .flag.auto { border-style: dashed }
+.pal-intro { display: flex; flex-direction: column; gap: 3px; padding: 12px 18px 10px; border-bottom: 1px solid var(--sx-overlay-line, var(--kd-line)); background: var(--sx-raised) }
+.pal-intro b { font-size: 14px; font-weight: 600; color: var(--sx-ink) }
+.pal-intro span { font-size: 12.5px; line-height: 1.45; color: var(--sx-ink-2) }
 .chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 3px 1px 9px; border-radius: 999px; background: var(--sx-accent-soft); color: var(--sx-accent-ink); white-space: nowrap; font-size: 12.5px }
 .chip b { font-weight: 600 }
 .chip button { border: 0; background: transparent; border-radius: 50%; width: 18px; height: 18px; line-height: 16px; padding: 0; color: inherit }
@@ -1679,7 +1686,8 @@ b.go { text-decoration: underline; text-decoration-color: color-mix(in srgb, var
 .tour-body .tour-tip { padding: 9px 12px; border-radius: 8px; background: var(--sx-raised); border: 1px solid var(--kd-line); color: var(--sx-ink-2); font-size: 13px }
 
 /* First-visit intro card on Map, Tree and Review */
-.vintro { position: fixed; right: 22px; bottom: 22px; width: min(410px, calc(100vw - 32px)); z-index: 40; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 12px; background: var(--sx-overlay, var(--sx-surface)); border: 1px solid var(--sx-line-strong); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24) }
+.veil.intro { align-items: center; padding-top: 0; background: color-mix(in oklab, #000 30%, transparent) }
+.vintro { width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 12px; background: var(--sx-overlay, var(--sx-surface)); border: 1px solid var(--sx-line-strong); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24) }
 .vintro-h { display: flex; align-items: center; gap: 10px }
 .vintro-h b { flex: 1; font-size: 14px; font-weight: 600 }
 .vintro-h .tour-ico { width: 28px; height: 28px; border-radius: 7px }

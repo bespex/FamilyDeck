@@ -29,6 +29,8 @@ sys-locale = "0.3"
 serde.workspace = true
 serde_json.workspace = true
 toml = "0.8"
+# The one request for the name of the newest Mini-GOV file
+ureq = "3"
 
 # The key of an AI access: the Secret Service (GNOME Keyring, KWallet), the credentials of Windows
 [target.'cfg(target_os = "linux")'.dependencies]

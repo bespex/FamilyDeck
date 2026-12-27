@@ -73,7 +73,7 @@ const STEPS: Step[] = [
     title: "Separate family trees, filtering and colouring",
     body: [
       "The tree canvas lays out your whole file as separate, self-contained family trees (shaded areas) that you can zoom smoothly from overview down to single names.",
-      "Use the left panel to narrow down by criteria, the right panel to colour people by properties (such as age, origin or findings), and the search box at the top to jump straight to a person.",
+      "In the top bar, “Filtering” (K) opens the filter panel on the left to narrow down by criteria, “Colouring” (E) opens the panel on the right to colour people by properties (such as age, origin or findings), and the search box jumps straight to a person.",
     ],
     view: "tree",
   },
@@ -236,37 +236,40 @@ export function ViewIntro() {
   const step = STEPS[cfg.step];
   const Icon = step.icon;
 
+  // In the middle of the window, so that it is seen; only its buttons and Escape take it away
   return (
-    <aside className="vintro" role="region" aria-label={t(cfg.heading)}>
-      <div className="vintro-h">
-        <span className="tour-ico">
-          <Icon size={17} />
-        </span>
-        <b>{t(cfg.heading)}</b>
-        <button className="ib" onClick={dismiss} title={t("Close")} aria-label={t("Close")}>
-          <X size={15} />
-        </button>
-      </div>
-      <div className="vintro-b">
-        {step.body.map((p, i) => (
-          <p key={i}>{t(p)}</p>
-        ))}
-        {step.tip && <p className="tour-tip">{t(step.tip)}</p>}
-      </div>
-      <div className="vintro-f">
-        <button
-          className="lnk"
-          onClick={() => {
-            dismiss();
-            update({ tourStep: cfg.step, dialog: "tour" });
-          }}
-        >
-          {t("Open full tour")}
-        </button>
-        <button className="btn pri" onClick={dismiss}>
-          {t("Got it")}
-        </button>
-      </div>
-    </aside>
+    <div className="veil intro">
+      <aside className="vintro" role="region" aria-label={t(cfg.heading)}>
+        <div className="vintro-h">
+          <span className="tour-ico">
+            <Icon size={17} />
+          </span>
+          <b>{t(cfg.heading)}</b>
+          <button className="ib" onClick={dismiss} title={t("Close")} aria-label={t("Close")}>
+            <X size={15} />
+          </button>
+        </div>
+        <div className="vintro-b">
+          {step.body.map((p, i) => (
+            <p key={i}>{t(p)}</p>
+          ))}
+          {step.tip && <p className="tour-tip">{t(step.tip)}</p>}
+        </div>
+        <div className="vintro-f">
+          <button
+            className="lnk"
+            onClick={() => {
+              dismiss();
+              update({ tourStep: cfg.step, dialog: "tour" });
+            }}
+          >
+            {t("Open full tour")}
+          </button>
+          <button className="btn pri" autoFocus onClick={dismiss}>
+            {t("Got it")}
+          </button>
+        </div>
+      </aside>
+    </div>
   );
 }

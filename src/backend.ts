@@ -638,6 +638,14 @@ export function openGovPage(): Promise<void> {
   return Promise.resolve();
 }
 
+/** Has the browser download the newest whole Mini-GOV. `false`: its name could not be had, the page
+ *  was opened instead. */
+export async function downloadGov(): Promise<boolean> {
+  if (inTauri) return invoke("download_gov");
+  await openGovPage();
+  return false;
+}
+
 export async function pickGov(title: string): Promise<string | null> {
   if (!inTauri) return null;
   const { open } = await import("@tauri-apps/plugin-dialog");

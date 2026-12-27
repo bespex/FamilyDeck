@@ -8,7 +8,7 @@ import * as be from "../backend";
 import { births, perCentury, stepCounts } from "../window";
 import { projectRaw, setWindow, timeWindow } from "../data";
 import { fmt, t, yearText } from "../i18n";
-import { update, useApp } from "../store";
+import { get, update, useApp } from "../store";
 
 /** Takes a step: the views work it out anew, the project keeps it. */
 async function choose(from: number | null) {
@@ -27,7 +27,8 @@ function useDecision() {
       className="btn pri"
       disabled={pick === undefined}
       onClick={() => {
-        update({ dialog: null, windowAsk: false });
+        const next = get().askStart && !get().start ? ("pick-start" as const) : null;
+        update({ dialog: next, windowAsk: false, askStart: false });
         void choose(pick!);
       }}
     >
@@ -79,7 +80,7 @@ export function WindowChoice({ value, onPick }: { value: number | null | undefin
   );
 }
 
-type DlgOf = (p: { title: string; className?: string; children: React.ReactNode; foot?: React.ReactNode }) => React.ReactElement;
+type DlgOf = (p: { title: string; className?: string; children: React.ReactNode; foot?: React.ReactNode; stays?: boolean }) => React.ReactElement;
 
 /** The dialog after an import while the question is open: what was read on the left, the decision on
  *  the right, so that neither needs scrolling. */
@@ -87,6 +88,7 @@ export function DecideDlg({ Dlg, title, children }: { Dlg: DlgOf; title: string;
   const { pick, setPick, confirm } = useDecision();
   return (
     <Dlg
+      stays
       title={title}
       className="split"
       foot={
@@ -114,6 +116,7 @@ export function WindowDlg({ Dlg }: { Dlg: DlgOf }) {
   const { pick, setPick, confirm } = useDecision();
   return (
     <Dlg
+      stays
       title={t("Time window")}
       foot={
         asking ? (
